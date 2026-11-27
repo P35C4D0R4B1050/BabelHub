@@ -46,6 +46,16 @@ Hecho por la persona responsable, sin túnel ni despliegue:
 
 Estas observaciones de la guía (§5.1, §10.2 y §13) **no** se aplicaron en la guía 08: la rama `claude/dos-vms-y-r2-0105cd` la está reescribiendo. Se incorporan allí o después de fusionarla.
 
+## Tercera parte (2026-11-26): almacén de Oracle
+
+Hecho en Cloud Shell con `v0.1.1`: compartimento `babelhub`, política del servicio de almacenamiento y `almacen.sh aplicar` (cinco contenedores; bloqueo efectivo el 2026-12-12T04:39:19Z).
+
+| Problema | Resolución |
+| :--- | :--- |
+| La guía no pedía la política del servicio para el ciclo de vida | Creada antes de aplicar; añadida a la guía §9. |
+| `comprobar` decía «no tiene regla de retención» con las tres reglas creadas | El script leía `time-amount` fuera de `duration`, donde lo devuelve el CLI real; por lo mismo `aplicar` habría intentado crearlas otra vez. Corregido en `scripts/almacen.sh`; el doble de las pruebas imita ya la respuesta real (6 pruebas en rojo antes del arreglo, 40 de 40 después). |
+| La guía §8.4 fijaba `v0.1.0` | Es `v0.1.1`. |
+
 ## No comprobado
 
 - El tamaño real de las copias y del WAL.

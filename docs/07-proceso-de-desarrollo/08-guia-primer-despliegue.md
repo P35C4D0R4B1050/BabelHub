@@ -388,17 +388,17 @@ Los scripts y los Compose viven en el repositorio. Se clonan como **root** (los 
 
 ```bash
 sudo git clone https://github.com/<propietario>/BabelHub.git /opt/babelhub
-cd /opt/babelhub && sudo git checkout v0.1.0
+cd /opt/babelhub && sudo git checkout v0.1.1        # la MISMA etiqueta de las imágenes que vas a desplegar
 sudo git log -1 --format='%H %s'        # debe ser el commit de tu etiqueta
 ```
 
-(Repo público: no pide contraseña. Para actualizar: `cd /opt/babelhub && sudo git fetch --tags && sudo git checkout v0.1.1`.)
+(Repo público: no pide contraseña. Para actualizar a una versión posterior: `cd /opt/babelhub && sudo git fetch --tags && sudo git checkout <etiqueta>`.)
 
 ## 9. Paso 5 — El almacén de objetos de Oracle
 
 Guarda los **libros digitales**, las **portadas** y el **registro de supresiones**. Los **respaldos cifrados** van a Cloudflare R2 (§9b). Cada tarea tiene su propia credencial con permisos mínimos (`infra/almacen/politicas.md`).
 
-**[Tu equipo]** — configura la CLI una vez: `oci setup config` (te pide el OCID de tu usuario y tenancy, que están en *Perfil → Tenancy/User settings*, y crea una llave de API que subes en *User settings → API keys*). Comprueba con `oci iam region list`.
+**[Tu equipo]** — configura la CLI una vez: `oci setup config` (te pide el OCID de tu usuario y tenancy, que están en *Perfil → Tenancy/User settings*, y crea una llave de API que subes en *User settings → API keys*). Comprueba con `oci iam region list`. **Alternativa sin instalar nada ni guardar una llave de administración:** haz esta sección en **Cloud Shell** (icono `>_` de la consola), clonando allí el repositorio en la misma etiqueta.
 
 1. Datos que necesitas: el **espacio de nombres** (`oci os ns get`) y el **OCID del compartimento** (crea uno llamado `babelhub`: *Identity → Compartments*).
 2. Mira lo que se va a hacer, **sin ejecutar nada**:
@@ -408,7 +408,9 @@ Guarda los **libros digitales**, las **portadas** y el **registro de supresiones
    bash scripts/almacen.sh plan --compartimento-id <ocid> --compartimento-nombre babelhub --espacio <espacio-de-nombres>
    ```
 
-3. Aplícala (la retención de los tres contenedores `supresiones-*` lleva bloqueo de 100 días, **irreversible** a los 15 días: revisa antes el plan):
+3. **Antes de aplicar, autoriza al servicio de almacenamiento** a ejecutar las [reglas de ciclo de vida](https://docs.oracle.com/en-us/iaas/Content/Object/Tasks/usinglifecyclepolicies.htm): *Identity → Policies → Create*, compartimento **raíz**, y la sentencia `Allow service objectstorage-sa-santiago-1 to manage object-family in compartment babelhub`. Espera unos 5 minutos.
+
+   Después aplícala (la retención de los tres contenedores `supresiones-*` lleva bloqueo de 100 días, **irreversible** a los 15 días: revisa antes el plan):
 
    ```bash
    bash scripts/almacen.sh aplicar --compartimento-id <ocid> --compartimento-nombre babelhub --espacio <espacio-de-nombres>
@@ -416,7 +418,7 @@ Guarda los **libros digitales**, las **portadas** y el **registro de supresiones
 
    **Debes ver** los cinco contenedores creados: `libros`, `portadas` y `supresiones-entradas`, `-sellos` y `-copia`. No crees ningún `respaldos-*` en Oracle. Si habías creado a mano alguno de los cinco, el script lo respeta y solo le añade lo que falta.
 4. Las políticas de acceso: `bash scripts/almacen.sh politicas-iam --compartimento-nombre babelhub` imprime las sentencias; créalas en *Identity → Policies*. Cada credencial de `infra/almacen/credenciales.txt` es un **usuario de IAM** propio (por ejemplo `bh-biblioteca-lector`) dentro de un grupo con esa política; para cada usuario crea una **Customer Secret Key** (*Usuario → Customer secret keys → Generate*): te da una **clave de acceso** y una **clave secreta** (la secreta se muestra **una sola vez**: cópiala a tu gestor de contraseñas en el acto).
-5. Comprueba: `bash scripts/almacen.sh comprobar --espacio <espacio-de-nombres>`. Durante los primeros 15 días termina con **código 3** («bloqueo pendiente»): es lo esperado; repítelo pasada la fecha que mostró `aplicar`. El endpoint S3 de las credenciales es `https://<espacio-de-nombres>.compat.objectstorage.sa-santiago-1.oraclecloud.com`.
+5. Comprueba: `bash scripts/almacen.sh comprobar --espacio <espacio-de-nombres>`. Durante los primeros 15 días termina con **código 3** («bloqueo pendiente»): es lo esperado; repítelo pasada la fecha que mostró `aplicar`. (La etiqueta `v0.1.1` lee mal la retención y dice «no tiene regla de retención» aunque exista: usa el `scripts/almacen.sh` corregido en `main`, y **no repitas `aplicar`** con la versión antigua.) El endpoint S3 de las credenciales es `https://<espacio-de-nombres>.compat.objectstorage.sa-santiago-1.oraclecloud.com`.
 
 Qué credencial va a qué archivo (§10): `catalogo-archivos`, `biblioteca-lector` y `supresiones-registro` → `ecommerce.env` y `ecommerce-gestion.env`; `registro-lector` → solo tu equipo (verificar la copia del registro al restaurar). Las credenciales de vigilancia (`registro-vigilante`, `supresiones-sello`, `respaldos-copia-registro` y `cuota-lectura`) son de VM-AUX: **no las crees mientras esté aplazada**.
 
