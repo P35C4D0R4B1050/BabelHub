@@ -56,6 +56,11 @@ Hecho en Cloud Shell con `v0.1.1`: compartimento `babelhub`, política del servi
 | `comprobar` decía «no tiene regla de retención» con las tres reglas creadas | El script leía `time-amount` fuera de `duration`, donde lo devuelve el CLI real; por lo mismo `aplicar` habría intentado crearlas otra vez. Corregido en `scripts/almacen.sh`; el doble de las pruebas imita ya la respuesta real (6 pruebas en rojo antes del arreglo, 40 de 40 después). |
 | La guía §8.4 fijaba `v0.1.0` | Es `v0.1.1`. |
 
+## Cuarta parte (2026-11-27): usuarios de Oracle y R2
+
+- Oracle: cuatro grupos, cuatro usuarios, la política `babelhub-accesos` y sus claves secretas (guardadas fuera del repositorio); `comprobar` corregido terminó en código 3 (bloqueo pendiente).
+- R2: activado, cuatro contenedores aplicados, dos credenciales de objetos y prueba T47 superada. Resultado y hallazgos en `progress/ensayos/2026-11-27-T47-r2.md` y `2026-11-27-cuenta-r2.md`.
+
 ## No comprobado
 
 - El tamaño real de las copias y del WAL.

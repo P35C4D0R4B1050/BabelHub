@@ -471,7 +471,7 @@ En *My Profile → API Tokens* (y *Manage Account → Account API Tokens*) no de
 
 ### 9b.5 Prueba tu cuenta antes de poner datos que importen (obligatorio, T47)
 
-**[Tu equipo]**, con las claves de `respaldos-escritor` (usa `respaldos-wal`: lo que dejes allí se retira solo a los 7 días):
+**[Tu equipo]**, con las claves de `respaldos-escritor` (usa `respaldos-wal`: lo que dejes allí se retira solo a los 7 días). Ejecútala **dentro de la imagen de PostgreSQL publicada**, que trae el mismo `rclone` que hará el respaldo (el 1.60 de Ubuntu 24.04 respondió `501 NotImplemented` al subir): `docker run --rm -it --entrypoint sh <IMAGEN_POSTGRES>` y pega allí el bloque, **con cada línea `read` por separado**. Si sale `Using anonymous credentials`, `secret_access_key not found` o `didn't find section`, faltan variables o su `export`: ese «rechazado» no prueba nada.
 
 ```bash
 export RCLONE_CONFIG_PRUEBA_TYPE=s3 RCLONE_CONFIG_PRUEBA_PROVIDER=Cloudflare RCLONE_CONFIG_PRUEBA_REGION=auto
@@ -509,7 +509,7 @@ unset v pedir
 
 La primera respuesta debe decir `"status":"active"` (si el panel lo creó como token de cuenta, usa `…/accounts/<account-id>/tokens/verify`) y las cuatro líneas siguientes deben terminar en **403**: un 200 es un fallo grave; un 400 o un 401 no prueban nada.
 
-**No alcanza otro contenedor.** Crea en el panel un contenedor vacío `t47-ajeno` y comprueba que `rclone lsf prueba:t47-ajeno` y `rclone copyto $o /tmp/uno.txt prueba:t47-ajeno/x` **fallan** (403 / `AccessDenied`); bórralo al terminar. Y que las claves de `catalogo-archivos` (Oracle) no abren R2 ni las de R2 abren Oracle: define otro remoto con las claves de unas y el endpoint del otro y `rclone lsd` debe fallar.
+**No alcanza otro contenedor.** Crea en el panel un contenedor vacío `t47-ajeno` y comprueba que `rclone lsf prueba:t47-ajeno` y `rclone copyto $o /tmp/uno.txt prueba:t47-ajeno/x` **fallan** (403 / `AccessDenied`); vacíalo y bórralo al terminar. El contenedor debe existir (un `NoSuchBucket` no prueba nada). Si **funcionan**, el token quedó para todos los contenedores o como administrador: edítalo a «Lectura y escritura de objetos», solo los cuatro `respaldos-*`, repite y revisa también `respaldos-lector`. Y que las claves de `catalogo-archivos` (Oracle) no abren R2 ni las de R2 abren Oracle: define otro remoto con las claves de unas y el endpoint del otro y `rclone lsd` debe fallar.
 
 Anota cada resultado en `progress/ensayos/AAAA-MM-DD-T47-r2.md` (sin pegar claves). **Si algo que debía fallar funcionó, no actives los respaldos y avisa.** Cierra la terminal al terminar.
 
