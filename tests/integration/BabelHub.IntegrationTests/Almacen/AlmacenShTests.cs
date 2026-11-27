@@ -62,10 +62,12 @@ public sealed class AlmacenShTests : IDisposable
         case "$orden" in
           "os bucket get") echo "${ACCESO:-null}" ;;
           "os retention-rule list")
+            # Como el CLI real (visto en Oracle el 2026-11-26): la duración va anidada en «duration»; fuera de ahí no hay dato.
             case "$consulta" in
-              *time-amount*) echo "${RET_MONTO:-null}" ;;
-              *time-unit*) echo "${RET_UNIDAD:-null}" ;;
-              *time-rule-locked*) echo "${RET_BLOQUEO:-null}" ;;
+              *'duration."time-amount"'*) echo "${RET_MONTO:-null}" ;;
+              *'duration."time-unit"'*) echo "${RET_UNIDAD:-null}" ;;
+              *'items[0]."time-rule-locked"'*) echo "${RET_BLOQUEO:-null}" ;;
+              *) echo null ;;
             esac ;;
           "os object-lifecycle-policy get")
             case "$consulta" in

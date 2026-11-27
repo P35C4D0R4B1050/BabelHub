@@ -208,7 +208,7 @@ aplicar() {
 
     dias="${RETENCION[$nombre]}"
     if [[ "$dias" -gt 0 ]]; then
-      if [[ "$MODO" == aplicar && -n "$(consulta os retention-rule list --namespace-name "$ESPACIO" --bucket-name "$nombre" --query 'data.items[0]."time-amount"' || true)" ]]; then
+      if [[ "$MODO" == aplicar && -n "$(consulta os retention-rule list --namespace-name "$ESPACIO" --bucket-name "$nombre" --query 'data.items[0].duration."time-amount"' || true)" ]]; then
         echo "= $nombre: ya tiene su regla de retención (no se cambia: puede estar bloqueada)"
       elif [[ "${BLOQUEADA[$nombre]}" == si ]]; then
         ejecutar os retention-rule create --namespace-name "$ESPACIO" --bucket-name "$nombre" --display-name "retencion-${dias}-dias" --time-amount "$dias" --time-unit days --time-rule-locked "$fecha"
@@ -255,8 +255,8 @@ comprobar() {
 
     dias="${RETENCION[$nombre]}"
     if [[ "$dias" -gt 0 ]]; then
-      valor="$(consulta os retention-rule list --namespace-name "$ESPACIO" --bucket-name "$nombre" --query 'data.items[0]."time-amount"' || true)"
-      unidad="$(consulta os retention-rule list --namespace-name "$ESPACIO" --bucket-name "$nombre" --query 'data.items[0]."time-unit"' || true)"
+      valor="$(consulta os retention-rule list --namespace-name "$ESPACIO" --bucket-name "$nombre" --query 'data.items[0].duration."time-amount"' || true)"
+      unidad="$(consulta os retention-rule list --namespace-name "$ESPACIO" --bucket-name "$nombre" --query 'data.items[0].duration."time-unit"' || true)"
       if [[ -z "$valor" ]]; then
         echo "x $nombre: no tiene regla de retención"
         fallos=$((fallos + 1))
