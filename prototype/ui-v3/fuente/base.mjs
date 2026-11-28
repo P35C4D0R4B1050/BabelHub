@@ -23,6 +23,13 @@ export const ICONOS = {
   reloj: 'M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
   camion: 'M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12',
   // Propios de v3 (también Heroicons)
+  embudo: 'M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z',
+  grafico: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z',
+  inicio: 'm2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25',
+  cajas: 'm20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z',
+  ajustes: 'M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75',
+  traslado: 'M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5',
+  mas: 'M12 4.5v15m7.5-7.5h-15',
   buscar: 'm21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z',
   sol: 'M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z',
   luna: 'M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z',
@@ -114,14 +121,74 @@ export const campoContrasena = ({ etiqueta, nombre, nueva = false, repite = '', 
 </div>`;
 
 // QR del segundo factor: dibujado como lo dibuja el servidor (rectángulos), con datos de ejemplo
-export function qrSvg() {
-  let r = 5381;
+export function qrSvg({ etiqueta = 'Código QR para agregar esta cuenta a tu aplicación de autenticación', semilla = 5381, clase = '' } = {}) {
+  let r = semilla;
   const azar = () => ((r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   const n = 29, celdas = [];
   const enMarca = (x, y) => [[0, 0], [n - 7, 0], [0, n - 7]].some(([a, b]) => x >= a && x < a + 7 && y >= b && y < b + 7);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!enMarca(x, y) && azar() > 0.52) celdas.push(`<rect class="bh-qr-tinta" x="${x + 4}" y="${y + 4}" width="1" height="1"/>`);
   const marcaQr = (a, b) => `<rect class="bh-qr-tinta" x="${a + 4}" y="${b + 4}" width="7" height="7"/><rect class="bh-qr-fondo" x="${a + 5}" y="${b + 5}" width="5" height="5"/><rect class="bh-qr-tinta" x="${a + 6}" y="${b + 6}" width="3" height="3"/>`;
-  return `<svg class="bh-qr" data-bh-qr role="img" aria-label="Código QR para agregar esta cuenta a tu aplicación de autenticación" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges"><rect class="bh-qr-fondo" width="37" height="37"/>${marcaQr(0, 0)}${marcaQr(n - 7, 0)}${marcaQr(0, n - 7)}${celdas.join('')}</svg>`;
+  return `<svg class="bh-qr ${clase}" data-bh-qr role="img" aria-label="${etiqueta}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges"><rect class="bh-qr-fondo" width="37" height="37"/>${marcaQr(0, 0)}${marcaQr(n - 7, 0)}${marcaQr(0, n - 7)}${celdas.join('')}</svg>`;
+}
+
+// ---------- Buscador de tablas y listas (js/buscador.js lo hace funcionar; sin JavaScript es un formulario GET) ----------
+// Atributos de una fila filtrable: f = { campo: valor | [valores] }, sugerir = textos para el autocompletado
+export const fila = (f = {}, sugerir = []) =>
+  ` data-bh-fila${Object.entries(f).map(([k, v]) => ` data-bh-f-${k}="${esc([].concat(v).join(' '))}"`).join('')}${sugerir.length ? ` data-bh-sugerir="${esc(sugerir.join('|'))}"` : ''}`;
+
+/**
+ * filtros: [{ campo, titulo, opciones: [[valor, texto]], tipo: 'casillas' | 'lista' }]
+ * contenido: la tabla o la lista con filas marcadas con fila(); total: cuántas filas trae.
+ */
+export function buscador({ id, etiqueta, placeholder = '', filtros = [], porPagina = 8, total, items = 'resultados', item = 'resultado', contenido, vacio = '', accion = '' }) {
+  const paginas = Math.max(1, Math.ceil(total / porPagina));
+  let n = 0;
+  const filasPrimeraPagina = contenido.replace(/ data-bh-fila/g, (m) => (++n > porPagina ? ' hidden data-bh-fila' : m));
+  const grupo = (x) => x.tipo === 'lista'
+    ? `<label class="flex flex-col gap-1" data-bh-grupo="${x.titulo}"><span class="font-semibold text-sm">${x.titulo}</span><select name="${x.campo}" class="select select-sm w-full"><option value="">Todas</option>${x.opciones.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>`
+    : `<fieldset data-bh-grupo="${x.titulo}"><legend class="font-semibold text-sm mb-1.5">${x.titulo}</legend><div class="grid grid-cols-1 gap-1">${x.opciones.map(([v, t]) => `<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="${x.campo}" value="${v}" class="checkbox checkbox-sm">${t}</label>`).join('')}</div></fieldset>`;
+  const conteo = total > porPagina ? `Mostrando 1–${porPagina} de ${total} ${items}` : `${total} ${total === 1 ? item : items}`;
+  return `<div class="bh-buscador-zona">
+<form id="${id}" method="get" action="" role="search" aria-label="${etiqueta}" class="bh-buscador" data-bh-buscador data-bh-objetivo="${id}-lista" data-bh-por-pagina="${porPagina}" data-bh-items="${items}" data-bh-item="${item}">
+  <div class="bh-buscador-barra">
+    <div class="bh-combo">
+      <label for="${id}-q" class="sr-only">${etiqueta}</label>${ic('buscar', 'size-5 bh-combo-icono')}
+      <input id="${id}-q" name="q" type="search" class="input w-full" placeholder="${placeholder}" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-sugerencias">
+      <ul id="${id}-sugerencias" role="listbox" aria-label="Sugerencias" class="bh-sugerencias" hidden></ul>
+      <p class="sr-only" aria-live="polite" data-bh-anuncio-sugerencias></p>
+    </div>
+    <button class="btn btn-primary" type="submit">Buscar</button>
+    ${filtros.length ? `<details class="bh-embudo">
+      <summary class="btn btn-outline">${ic('embudo', 'size-5')}Filtros<span class="badge badge-sm badge-secondary" aria-hidden="true" data-bh-num-filtros hidden>0</span><span class="sr-only">, <span data-bh-embudo-resumen>sin filtros</span></span></summary>
+      <div class="bh-embudo-panel">
+        ${filtros.map(grupo).join('')}
+        <div class="flex gap-2 pt-1"><button type="submit" class="btn btn-primary btn-sm">Aplicar</button><a class="btn btn-ghost btn-sm" href="?" data-bh-limpiar="${id}">Limpiar</a></div>
+      </div>
+    </details>` : ''}
+    ${accion}
+  </div>
+  <div class="bh-activos" data-bh-activos hidden><span class="text-sm font-medium">Filtros activos:</span><ul class="contents" data-bh-activos-lista></ul><a class="link text-sm" href="?" data-bh-limpiar="${id}">Limpiar</a></div>
+</form>
+<p class="text-sm mt-4 mb-2" role="status" data-bh-conteo="${id}">${conteo}</p>
+<div id="${id}-lista"><div data-bh-contenedor>${filasPrimeraPagina}</div></div>
+<div data-bh-vacio="${id}" hidden>${vacio || estado({ icono: 'buscar', titulo: `No encontramos ${items}`, mensaje: 'Prueba con otra búsqueda o quita algunos filtros.', acciones: `<a class="btn btn-sm" href="?" data-bh-limpiar="${id}">Limpiar la búsqueda y los filtros</a>` })}</div>
+<nav aria-label="Paginación de ${items}" class="join mt-6" data-bh-paginacion="${id}"${paginas < 2 ? ' hidden' : ''}><a class="join-item btn btn-sm btn-disabled" aria-disabled="true" data-bh-anterior data-bh-ir="0">Anterior</a><span class="join-item btn btn-sm btn-ghost pointer-events-none" data-bh-pagina-texto>Página 1 de ${paginas}</span><a class="join-item btn btn-sm" href="?pagina=2" data-bh-siguiente data-bh-ir="2">Siguiente</a></nav>
+</div>`;
+}
+
+// Tabla con buscador. Cada opción de filtro es [valor, texto, coincide?]: una fila lleva el valor si su texto contiene
+// «coincide» (o el texto de la opción); sugerir = índices de las celdas que alimentan el autocompletado.
+const textoPlano = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\s+/g, ' ');
+const celdas = (h) => [...h.matchAll(/<t[dh][^>]*>([^]*?)<\/t[dh]>/g)].map((m) => textoPlano(m[1]).trim());
+export function tablaBuscable({ buscar, sugerir = [0], ...cfg }) {
+  const filas = cfg.filas.map((h) => {
+    const txt = textoPlano(h);
+    const f = {};
+    for (const x of buscar.filtros ?? []) f[x.campo] = x.opciones.filter(([, t, c]) => (c instanceof RegExp ? c.test(txt) : txt.includes(c ?? t))).map(([v]) => v);
+    const s = celdas(h).filter((_, i) => sugerir.includes(i)).map((t) => t.split(' · ')[0]).filter(Boolean);
+    return h.replace(/^\s*<tr/, '<tr' + fila(f, s));
+  });
+  return buscador({ ...buscar, filtros: (buscar.filtros ?? []).map((x) => ({ ...x, opciones: x.opciones.map(([v, t]) => [v, t]) })), total: filas.length, contenido: tabla({ ...cfg, filas }) });
 }
 
 // ---------- Plantillas ----------
@@ -139,8 +206,11 @@ const MENU_TIENDA = (sesion) => [
 
 const MENU_GESTION = {
   admin: [
+    ['admin-indicadores', 'Indicadores', 'admin-indicadores.html', 'grafico'],
     ['admin-catalogo', 'Catálogo nacional', 'admin-catalogo.html', 'libro'],
+    ['admin-sucursales', 'Sucursales y rutas', 'admin-sucursales.html', 'sucursal'],
     ['admin-pedidos', 'Pedidos', 'admin-pedidos.html', 'bandeja'],
+    ['admin-comprobantes', 'Comprobantes', 'admin-comprobantes.html', 'documento'],
     ['admin-devoluciones', 'Devoluciones', 'admin-devoluciones.html', 'devolver'],
     ['admin-reembolsos', 'Reembolsos', 'admin-reembolsos.html', 'bandeja'],
     ['admin-costos-de-envio', 'Costos de envío', 'admin-costos-de-envio.html', 'camion'],
@@ -152,16 +222,20 @@ const MENU_GESTION = {
     ['admin-alertas', 'Alertas de seguridad', 'admin-alertas.html', 'aviso']
   ],
   encargado: [
+    ['sucursal-resumen', 'Resumen', 'sucursal-resumen.html', 'inicio'],
+    ['sucursal-inventario', 'Inventario', 'sucursal-inventario.html', 'cajas'],
+    ['sucursal-ajustes', 'Ajustes', 'sucursal-ajustes.html', 'ajustes'],
     ['sucursal-pedidos-de-recojo', 'Pedidos de recojo', 'sucursal-pedidos-de-recojo.html', 'bandeja'],
-    ['sucursal-devoluciones', 'Devoluciones', 'sucursal-devoluciones.html', 'bandeja'],
-    ['logistica-envios', 'Envíos', 'logistica-envios.html', 'camion']
+    ['sucursal-traslados', 'Traslados', 'sucursal-traslados.html', 'traslado'],
+    ['sucursal-devoluciones', 'Devoluciones', 'sucursal-devoluciones.html', 'devolver'],
+    ['sucursal-indicadores', 'Indicadores', 'sucursal-indicadores.html', 'grafico']
   ],
   logistica: [
+    ['logistica-traslados', 'Traslados', 'logistica-traslados.html', 'traslado'],
     ['logistica-envios', 'Envíos', 'logistica-envios.html', 'camion'],
     ['logistica-pedidos', 'Pedidos a domicilio', 'logistica-pedidos.html', 'bandeja']
   ]
 };
-
 const ROLES = { admin: ['Administración', 'Administración central'], encargado: ['Sucursal', 'Encargado · Ayacucho'], logistica: ['Sucursal', 'Logística'] };
 
 function cabeceraTienda(sesion, activo) {
@@ -192,7 +266,7 @@ function cabeceraGestion(rol) {
   const items = MENU_GESTION[rol];
   return `<header class="bh-cabecera relative">
   <div class="max-w-[90rem] mx-auto px-4 py-3 flex items-center gap-3">
-    ${marca(rol === 'admin' ? 'admin-catalogo.html' : rol === 'logistica' ? 'logistica-envios.html' : 'sucursal-pedidos-de-recojo.html')}
+    ${marca(rol === 'admin' ? 'admin-indicadores.html' : rol === 'logistica' ? 'logistica-traslados.html' : 'sucursal-resumen.html')}
     <span class="bh-insignia">${insignia}</span>
     <span class="hidden xl:inline text-sm bh-suave">${quien}</span>
     <div class="ml-auto flex items-center gap-2">
@@ -206,9 +280,6 @@ function cabeceraGestion(rol) {
   </div>
 </header>`;
 }
-
-const avisosSimulados = () => `<aside class="bh-aviso-simulado bg-warning text-warning-content" aria-label="Aviso: pagos simulados" data-bh-pagos-simulados>${ic('aviso')}<span>Pagos simulados: no se realiza ningún cobro</span></aside>
-<aside class="bh-aviso-simulado bg-info text-info-content" aria-label="Aviso: envíos simulados" data-bh-envios-simulados>${ic('camion')}<span>Los envíos son simulados: proyecto académico</span></aside>`;
 
 const pie = (tienda) => `<footer class="bh-pie bh-laberinto bg-neutral text-neutral-content">
   <div class="max-w-7xl mx-auto px-4 py-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
@@ -235,8 +306,8 @@ const pie = (tienda) => `<footer class="bh-pie bh-laberinto bg-neutral text-neut
   </div>
 </footer>`;
 
-const barraPrototipo = (id) => `<div class="bh-proto bh-no-imprimir"><div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap gap-x-4 gap-y-1 justify-between"><span>Prototipo v3 · datos ficticios · <code>${id}</code></span><span><a class="link" href="../index.html">Índice de pantallas</a> · <a class="link" href="../componentes.html">Componentes</a></span></div></div>`;
-
+const ACTORES = [['visitante', 'Visitante', 'tienda-inicio.html'], ['cliente', 'Cliente', 'tienda-mis-pedidos.html'], ['encargado', 'Encargado de sucursal', 'sucursal-resumen.html'], ['logistica', 'Logística', 'logistica-traslados.html'], ['admin', 'Administración central', 'admin-indicadores.html']];
+const barraPrototipo = (id, actor) => `<div class="bh-proto bh-no-imprimir"><div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap gap-x-6 gap-y-1.5 justify-between items-center"><span>Prototipo v3 · datos ficticios · <code>${id}</code></span><nav aria-label="Cambiar de actor (prototipo)" class="bh-actores"><span>Ver como:</span>${ACTORES.map(([k, t, h]) => `<a class="link" href="${h}"${k === actor ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav><span><a class="link" href="../index.html">Índice de pantallas</a> · <a class="link" href="../componentes.html">Componentes</a></span></div></div>`;
 const variantesHtml = (variantes) => !variantes?.length ? '' : `
 <section class="bh-variantes mt-14 pt-8" aria-labelledby="titulo-variantes">
   <h2 id="titulo-variantes" class="bh-subtitulo">Otros estados de esta pantalla</h2>
@@ -272,15 +343,15 @@ export function pagina({ id, titulo, area = 'tienda', sesion = 'cliente', rol = 
 <link rel="stylesheet" href="../css/estilos.css">
 <script src="../js/prototipo.js"></script>
 <script src="../js/contrasenas.js" defer></script>
+<script src="../js/buscador.js" defer></script>
 </head>
 <body class="min-h-screen flex flex-col" data-pantalla="${id}">
 <a class="bh-saltar" href="#contenido">Saltar al contenido</a>
 ${spriteMarca()}
 ${cab}
 ${sinMain ? `<main id="contenido" tabindex="-1" class="flex-1">${contenido}</main>` : contenido}
-${avisosSimulados()}
 ${pie(tienda)}
-${barraPrototipo(id)}
+${barraPrototipo(id, area === 'gestion' ? rol : area === 'tienda' ? sesion : '')}
 </body>
 </html>
 `;

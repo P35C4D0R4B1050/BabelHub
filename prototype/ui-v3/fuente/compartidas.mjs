@@ -1,7 +1,7 @@
 // Vistas compartidas entre la tienda y la gestión (como en la aplicación):
 // lista y detalle de pedidos (Views/Shared/Pedidos) y lista y detalle de devoluciones (Areas/Tienda/Views/Devoluciones).
 import { libro } from './datos.mjs';
-import { ic, chip, esc, soles, tabla, paginacion, alerta, nombreSucursal } from './base.mjs';
+import { ic, chip, esc, soles, tabla, alerta, nombreSucursal, buscador, fila } from './base.mjs';
 
 export const ESTADOS_PEDIDO = {
   confirmado: ['info', 'reloj', 'Confirmado'], transito: ['info', 'camion', 'En tránsito'], recibido: ['info', 'bandeja', 'Recibido en la sucursal'],
@@ -10,24 +10,40 @@ export const ESTADOS_PEDIDO = {
 };
 export const chipPedido = (e) => chip(...ESTADOS_PEDIDO[e]);
 
-const FILTROS = ['Todos', 'Confirmados', 'En tránsito', 'Recibidos', 'En preparación', 'Listos para recojo', 'Despachados', 'Entregados', 'No recogidos', 'Anulados'];
-
 export const PEDIDOS = [
   { id: 'BH-2026-000123', fecha: '27/11/2026 18:40', lineas: 5, estado: 'preparacion', entrega: 'Entrega a domicilio', sucs: ['AYA', 'CUS'], total: 918.5 },
+  { id: 'BH-2026-000121', fecha: '27/11/2026 11:05', lineas: 1, estado: 'confirmado', entrega: 'Recojo en sucursal', sucs: ['AYA'], total: 45.0 },
   { id: 'BH-2026-000118', fecha: '24/11/2026 10:12', lineas: 2, estado: 'listo', entrega: 'Recojo en sucursal', sucs: ['AYA'], total: 87.9 },
+  { id: 'BH-2026-000112', fecha: '23/11/2026 17:48', lineas: 3, estado: 'recibido', entrega: 'Recojo en sucursal', sucs: ['AYA'], total: 129.7 },
+  { id: 'BH-2026-000109', fecha: '22/11/2026 08:20', lineas: 2, estado: 'despachado', entrega: 'Entrega a domicilio', sucs: ['LIM'], total: 104.8 },
   { id: 'BH-2026-000101', fecha: '20/11/2026 16:05', lineas: 1, estado: 'transito', entrega: 'Recojo en sucursal', sucs: ['AQP'], total: 64.9 },
   { id: 'BH-2026-000097', fecha: '18/11/2026 09:30', lineas: 3, estado: 'entregado', entrega: 'Entrega a domicilio', sucs: ['TRU', 'PIU'], total: 212.0 },
+  { id: 'BH-2026-000094', fecha: '17/11/2026 13:15', lineas: 1, estado: 'norecogido', entrega: 'Recojo en sucursal', sucs: ['AYA'], total: 54.0 },
   { id: 'BH-2026-000090', fecha: '15/11/2026 21:14', lineas: 1, estado: 'entregado', entrega: 'Digital', sucs: [], total: 14.9 },
-  { id: 'BH-2026-000085', fecha: '12/11/2026 12:02', lineas: 2, estado: 'anulado', entrega: 'Recojo en sucursal', sucs: ['LIM'], total: 93.9 }
+  { id: 'BH-2026-000088', fecha: '14/11/2026 10:40', lineas: 4, estado: 'entregado', entrega: 'Recojo en sucursal', sucs: ['AYA', 'CUS'], total: 176.6 },
+  { id: 'BH-2026-000085', fecha: '12/11/2026 12:02', lineas: 2, estado: 'anulado', entrega: 'Recojo en sucursal', sucs: ['LIM'], total: 93.9 },
+  { id: 'BH-2026-000079', fecha: '09/11/2026 19:33', lineas: 2, estado: 'entregado', entrega: 'Entrega a domicilio', sucs: ['AYA'], total: 119.8 }
 ];
 
-// modo: 'tienda' (nombres de sucursal) | 'personal' (códigos)
-export function listaPedidos({ modo = 'tienda', filas = PEDIDOS, hrefDetalle = 'tienda-pedido-detalle.html' } = {}) {
-  const atiende = (p) => p.sucs.length ? `<span class="block text-sm">Atiende: ${p.sucs.map((s) => (modo === 'tienda' ? nombreSucursal(s) : s)).join(', ')}</span>` : '';
-  return `<nav aria-label="Filtrar por estado" class="flex flex-wrap gap-1.5 mb-4">${FILTROS.map((f, i) => `<a class="btn btn-sm ${i === 0 ? 'btn-primary' : 'btn-ghost border-[var(--bh-linea)]'}" href=""${i === 0 ? ' aria-current="page"' : ''}>${f}</a>`).join('')}</nav>
-<p class="text-sm mb-2">${filas.length} pedidos</p>
-${tabla({ aria: 'Pedidos (se desplaza horizontalmente)', caption: 'Pedidos', cols: ['Pedido', 'Estado', 'Entrega', { t: 'Total', clase: 'text-right' }, { t: '<span class="sr-only">Detalle</span>' }], filas: filas.map((p) => `<tr id="pedido-${p.id}"><td><span class="font-semibold">${p.id}</span><span class="block text-sm">${modo === 'tienda' ? p.fecha.slice(0, 10) : p.fecha} · ${p.lineas} ${p.lineas === 1 ? 'línea' : 'líneas'}</span></td><td>${chipPedido(p.estado)}</td><td>${p.entrega}${atiende(p)}</td><td class="text-right tabular-nums whitespace-nowrap">${soles(p.total)}</td><td><a class="btn btn-sm btn-outline whitespace-nowrap" href="${hrefDetalle}" aria-label="Ver el pedido ${p.id}">Ver el pedido</a></td></tr>`) })}
-${paginacion(1, 1)}`;
+const ENTREGAS = [['domicilio', 'Entrega a domicilio'], ['recojo', 'Recojo en sucursal'], ['digital', 'Digital']];
+const claveEntrega = (t) => ENTREGAS.find(([, x]) => x === t)[0];
+
+// modo: 'tienda' (nombres de sucursal) | 'personal' (códigos). Usa el buscador común (búsqueda, embudo, conteo y paginación).
+export function listaPedidos({ modo = 'tienda', filas = PEDIDOS, hrefDetalle = 'tienda-pedido-detalle.html', conSucursal = true, id = 'buscar-pedidos' } = {}) {
+  const suc = (s) => (modo === 'tienda' ? nombreSucursal(s) : s);
+  const atiende = (p) => p.sucs.length ? `<span class="block text-sm">Atiende: ${p.sucs.map(suc).join(', ')}</span>` : '';
+  const estados = Object.keys(ESTADOS_PEDIDO).filter((e) => filas.some((p) => p.estado === e));
+  const sucursales = [...new Set(filas.flatMap((p) => p.sucs))].sort();
+  const entregas = ENTREGAS.filter(([, t]) => filas.some((p) => p.entrega === t));
+  return buscador({
+    id, etiqueta: 'Buscar pedidos', placeholder: 'Número de pedido o sucursal', total: filas.length, items: 'pedidos', item: 'pedido', porPagina: 6,
+    filtros: [
+      { campo: 'estado', titulo: 'Estado', opciones: estados.map((e) => [e, ESTADOS_PEDIDO[e][2]]) },
+      ...(entregas.length > 1 ? [{ campo: 'entrega', titulo: 'Entrega', opciones: entregas }] : []),
+      ...(conSucursal && sucursales.length > 1 ? [{ campo: 'sucursal', titulo: 'Sucursal que atiende', tipo: 'lista', opciones: sucursales.map((s) => [s, modo === 'tienda' ? nombreSucursal(s) : `${s} · ${nombreSucursal(s)}`]) }] : [])
+    ],
+    contenido: tabla({ aria: 'Pedidos (se desplaza horizontalmente)', caption: 'Pedidos', cols: ['Pedido', 'Estado', 'Entrega', { t: 'Total', clase: 'text-right' }, { t: '<span class="sr-only">Detalle</span>' }], filas: filas.map((p) => `<tr id="pedido-${p.id}"${fila({ estado: p.estado, entrega: claveEntrega(p.entrega), sucursal: p.sucs }, [p.id, ...p.sucs.map(nombreSucursal)])}><td><span class="font-semibold">${p.id}</span><span class="block text-sm">${modo === 'tienda' ? p.fecha.slice(0, 10) : p.fecha} · ${p.lineas} ${p.lineas === 1 ? 'línea' : 'líneas'}</span></td><td>${chipPedido(p.estado)}</td><td>${p.entrega}${atiende(p)}</td><td class="text-right tabular-nums whitespace-nowrap">${soles(p.total)}</td><td><a class="btn btn-sm btn-outline whitespace-nowrap" href="${hrefDetalle}" aria-label="Ver el pedido ${p.id}">Ver el pedido</a></td></tr>`) })
+  });
 }
 
 // Líneas del pedido BH-2026-000123: dos sucursales, una línea anulada (anulación parcial) y un digital
@@ -60,6 +76,7 @@ export function detallePedido({ modo = 'tienda', volver = 'tienda-mis-pedidos.ht
       <div class="flex justify-between gap-3"><dt>Entrega</dt><dd>Entrega a domicilio</dd></div>
       ${modo === 'sucursal' ? '' : `<div class="flex justify-between gap-3"><dt>Envío</dt><dd class="tabular-nums">${soles(60)}</dd></div>`}
       <div class="flex justify-between gap-3 border-t border-[var(--bh-linea)] pt-2 font-semibold"><dt>Total</dt><dd class="font-display text-2xl">${soles(918.5)}</dd></div></dl></div>
+    ${modo === 'tienda' || modo === 'admin' ? `<a class="btn btn-outline w-full" href="${modo === 'tienda' ? 'tienda-comprobante.html' : 'admin-comprobante.html'}">${ic('documento', 'size-4')}Ver el comprobante B001-00000123</a>` : ''}
     ${contacto}
   </aside>`;
   return `<nav aria-label="Migas de pan" class="text-sm mb-3"><a class="link" href="${volver}">← Volver a la lista</a></nav>
@@ -94,16 +111,21 @@ export const seguimiento = (pagina = true) => `<section aria-labelledby="envio-t
 
 // ---------- Devoluciones ----------
 export const ESTADOS_DEV = { solicitada: ['info', 'reloj', 'Solicitada'], aprobada: ['exito', 'exito', 'Aprobada'], rechazada: ['error', 'candado', 'Rechazada'], recibida: ['info', 'sucursal', 'Recibida'], reembolsada: ['exito', 'exito', 'Reembolsada'] };
-const DEVS = [
+export const DEVS = [
   { id: '7f3a91c2', pedido: 'BH-2026-000097', tipo: 'Libro impreso', suc: 'TRU', reporte: false, lineas: [['solicitada', '1 × S/ 54,00']], fecha: '26/11/2026' },
   { id: '2b88d0e4', pedido: 'BH-2026-000090', tipo: 'Libro digital', suc: null, reporte: true, lineas: [['aprobada', '1 × S/ 14,90 · reembolso pendiente']], fecha: '22/11/2026' },
   { id: 'c4019a7d', pedido: 'BH-2026-000071', tipo: 'Libro impreso', suc: 'AYA', reporte: false, lineas: [['reembolsada', '2 × S/ 29,90'], ['rechazada', '1 × S/ 45,00']], fecha: '10/11/2026' }
 ];
 
-export function listaDevoluciones({ href = 'tienda-devolucion-detalle.html', filas = DEVS } = {}) {
-  return `<p class="text-sm mb-2">${filas.length} devoluciones</p>
-${tabla({ aria: 'Devoluciones (se desplaza en horizontal)', caption: 'Devoluciones', cols: ['Devolución', 'Tipo', 'Estado de los libros', 'Fecha'], filas: filas.map((d) => `<tr id="devolucion-${d.id}"><td><a class="link font-semibold font-mono" href="${href}">${d.id}</a><span class="block text-sm">Pedido ${d.pedido}</span></td><td>${d.tipo}${d.reporte ? ' · reporte de archivo' : ''}${d.suc ? ` · ${d.suc}` : ''}</td><td class="space-y-1">${d.lineas.map(([e, t]) => `<div class="flex flex-wrap items-center gap-2">${chip(...ESTADOS_DEV[e])}<span class="text-sm">${t}</span></div>`).join('')}</td><td class="whitespace-nowrap">${d.fecha}</td></tr>`) })}
-${paginacion(1, 1)}`;
+export function listaDevoluciones({ href = 'tienda-devolucion-detalle.html', filas = DEVS, id = 'buscar-devoluciones' } = {}) {
+  return buscador({
+    id, etiqueta: 'Buscar devoluciones', placeholder: 'Devolución o número de pedido', total: filas.length, items: 'devoluciones', item: 'devolución',
+    filtros: [
+      { campo: 'estado', titulo: 'Estado de los libros', opciones: Object.keys(ESTADOS_DEV).filter((e) => filas.some((d) => d.lineas.some(([x]) => x === e))).map((e) => [e, ESTADOS_DEV[e][2]]) },
+      { campo: 'tipo', titulo: 'Tipo', opciones: [['impreso', 'Libro impreso'], ['digital', 'Libro digital'], ['reporte', 'Reporte de archivo']].filter(([v]) => filas.some((d) => (v === 'reporte' ? d.reporte : d.tipo.endsWith(v)))) }
+    ],
+    contenido: tabla({ aria: 'Devoluciones (se desplaza en horizontal)', caption: 'Devoluciones', cols: ['Devolución', 'Tipo', 'Estado de los libros', 'Fecha'], filas: filas.map((d) => `<tr id="devolucion-${d.id}"${fila({ estado: d.lineas.map(([e]) => e), tipo: [d.tipo.endsWith('impreso') ? 'impreso' : 'digital', ...(d.reporte ? ['reporte'] : [])] }, [d.id, d.pedido])}><td><a class="link font-semibold font-mono" href="${href}">${d.id}</a><span class="block text-sm">Pedido ${d.pedido}</span></td><td>${d.tipo}${d.reporte ? ' · reporte de archivo' : ''}${d.suc ? ` · ${d.suc}` : ''}</td><td class="space-y-1">${d.lineas.map(([e, t]) => `<div class="flex flex-wrap items-center gap-2">${chip(...ESTADOS_DEV[e])}<span class="text-sm">${t}</span></div>`).join('')}</td><td class="whitespace-nowrap">${d.fecha}</td></tr>`) })
+  });
 }
 
 export function detalleDevolucion({ modo = 'tienda', volver = 'tienda-devoluciones.html' } = {}) {
