@@ -1,9 +1,11 @@
 ---
 id: web-busqueda-en-listas
 titulo: Búsqueda con autocompletado y filtros en las tablas y listas
-estado: Approved
+estado: Planned
 aprobado_por: Claude (delegado por Diego Amiquero)
 aprobado_en: 2026-11-28
+plan_aprobado_por: Claude (delegado por Diego Amiquero)
+plan_aprobado_en: 2026-11-28
 servicio: Transversal
 prefijo: BUS
 origen: [RF19, RNF05, RNF08, RNF13, RNF15, RNF17, RNF23, RNF25, RC01, NN03, NN06, NN08]
