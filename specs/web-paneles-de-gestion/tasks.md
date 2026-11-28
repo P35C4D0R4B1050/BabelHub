@@ -21,7 +21,7 @@ spec: web-paneles-de-gestion
 - [x] T04 [Aplicación] Existencias con unidades vendidas por edición y filtro «con físico» (cubre: AC-PNL-06, AC-PNL-07, PNL-06, PNL-07)
 - [x] T05 [Aplicación] Historial de ajustes por motivo, nota solo para la administración central y total de pedidos en el rechazo por conteo (cubre: AC-PNL-12, AC-PNL-28, PNL-12, PNL-28)
 - [x] T06 [Aplicación] Traslados por origen y destino con la intersección del alcance del encargado, orden de más antiguos y número visible (cubre: AC-PNL-14, AC-PNL-19, PNL-14, PNL-19, PNL-30)
-- [ ] T07 [Infraestructura] Consultas EF de T04 a T06 contra PostgreSQL y revisión de sus planes (cubre: AC-PNL-07, AC-PNL-12, AC-PNL-19)
+- [x] T07 [Infraestructura] Consultas EF de T04 a T06 contra PostgreSQL y revisión de sus planes (cubre: AC-PNL-07, AC-PNL-12, AC-PNL-19)
 - [ ] T08 [Api] Parámetros y respuestas de T03 a T06 en la Api, con integración (cubre: AC-PNL-05, AC-PNL-14, AC-PNL-19)
 
 ## E-commerce (carril E)
