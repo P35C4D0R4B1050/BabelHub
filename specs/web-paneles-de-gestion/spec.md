@@ -1,9 +1,11 @@
 ---
 id: web-paneles-de-gestion
 titulo: Pantallas de gestión de sucursal, traslados, sucursales y rutas
-estado: Approved
+estado: Planned
 aprobado_por: Claude (delegado por Diego Amiquero)
 aprobado_en: 2026-11-28
+plan_aprobado_por: Claude (delegado por Diego Amiquero)
+plan_aprobado_en: 2026-11-28
 servicio: Transversal
 prefijo: PNL
 origen: [RF12, RF15, RF16, RF17, RNF01, RNF04, RNF05, RNF13, RNF23, RNF25, NN06, NN07, NN09]
