@@ -238,16 +238,20 @@ internal sealed class RepositorioDeDevolucionesEnMemoria : IRepositorioDeDevoluc
         return Task.CompletedTask;
     }
 
-    public Task<PaginaDeDevolucionesDelDominio> ListarDePedidos(IReadOnlyCollection<Guid> pedidoIds, int pagina, int tamano, CancellationToken cancelacion = default)
+    public List<BusquedaDeDevoluciones?> Busquedas { get; } = [];
+
+    public Task<PaginaDeDevolucionesDelDominio> ListarDePedidos(IReadOnlyCollection<Guid> pedidoIds, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default)
     {
         Comprobar();
+        Busquedas.Add(busqueda);
         var todas = _devoluciones.Values.Where(d => pedidoIds.Contains(d.PedidoId)).OrderByDescending(d => d.CreadaEn).ThenBy(d => d.Id).ToList();
         return Task.FromResult(new PaginaDeDevolucionesDelDominio([.. todas.Skip((pagina - 1) * tamano).Take(tamano)], todas.Count));
     }
 
-    public Task<PaginaDeDevolucionesDelDominio> ListarDeLaSucursal(string codigoDeSucursal, int pagina, int tamano, CancellationToken cancelacion = default)
+    public Task<PaginaDeDevolucionesDelDominio> ListarDeLaSucursal(string codigoDeSucursal, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default)
     {
         Comprobar();
+        Busquedas.Add(busqueda);
         var todas = _devoluciones.Values.Where(d => d.Tipo == TipoDeDevolucion.Impreso && d.Origen == OrigenDeDevolucion.Solicitud && d.CodigoDeSucursalReceptora == codigoDeSucursal).OrderByDescending(d => d.CreadaEn).ThenBy(d => d.Id).ToList();
         return Task.FromResult(new PaginaDeDevolucionesDelDominio([.. todas.Skip((pagina - 1) * tamano).Take(tamano)], todas.Count));
     }
@@ -309,9 +313,10 @@ internal sealed class RepositorioDeDevolucionesEnMemoria : IRepositorioDeDevoluc
         return Task.FromResult(ids);
     }
 
-    public Task<PaginaDeDevolucionesDelDominio> ListarDeLaAdministracion(FiltroDeLaAdministracion filtro, int pagina, int tamano, CancellationToken cancelacion = default)
+    public Task<PaginaDeDevolucionesDelDominio> ListarDeLaAdministracion(FiltroDeLaAdministracion filtro, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default)
     {
         Comprobar();
+        Busquedas.Add(busqueda);
         var todas = _devoluciones.Values.Where(d => (filtro.Tipo is null || d.Tipo == filtro.Tipo) && (!filtro.SoloReportes || d.Origen == OrigenDeDevolucion.Reporte)).OrderByDescending(d => d.CreadaEn).ThenBy(d => d.Id).ToList();
         return Task.FromResult(new PaginaDeDevolucionesDelDominio([.. todas.Skip((pagina - 1) * tamano).Take(tamano)], todas.Count));
     }
@@ -406,6 +411,8 @@ internal sealed class EntornoDeDevoluciones
         Armar();
     }
 
+    public BusquedaEnPedidosFalsa Busqueda { get; } = new();
+
     private void Armar()
     {
         Autorizador = new AutorizadorDeDevoluciones(Actor, Denegaciones, Cuentas, Sucursales);
@@ -420,7 +427,7 @@ internal sealed class EntornoDeDevoluciones
         Recepcion = new ConfirmarRecepcion(Autorizador, LimitesDeUso, Inventario, Reembolsos, Repositorio, Unidad, Auditoria, Avisos, Alertas, Procesador, Reloj);
         Conciliacion = new ConciliarReembolsosDeDevoluciones(Autorizador, Repositorio, Reembolsos, Unidad, Procesador, Reloj);
         Localizador = new LocalizadorDeDevolucionesDeUnaCuenta(Pedidos, Repositorio);
-        Consultas = new ConsultasDeDevoluciones(Autorizador, LimitesDeUso, Pedidos, Localizador, Repositorio);
+        Consultas = new ConsultasDeDevoluciones(Autorizador, LimitesDeUso, Pedidos, Localizador, Repositorio, Busqueda);
         Pendientes = new ContarPendientesDeCuenta(Localizador);
         Redaccion = new RedactarDevolucionesDeUnaCuenta(Localizador, Repositorio, Auditoria, Reloj);
         ControlDeDepuracion = new ControlDeLaDepuracionDeDevoluciones(Reloj);
@@ -552,4 +559,34 @@ internal sealed class NotificadorDeDevolucionesEspia : BabelHub.Ecommerce.Applic
     public object Capturar() => _solicitudes.ToList();
 
     public void Restaurar(object instantanea) => _solicitudes = (List<BabelHub.Ecommerce.Application.Notificaciones.SolicitudDeAviso>)instantanea;
+}
+
+/// <summary>La búsqueda de Pedidos para otras listas, en memoria; con <see cref="Falla"/>, no responde.</summary>
+internal sealed class BusquedaEnPedidosFalsa : BabelHub.Ecommerce.Application.Pedidos.IBusquedaEnPedidos
+{
+    public bool Falla { get; set; }
+
+    public List<Guid> Lineas { get; } = [];
+
+    public List<Guid> Pedidos { get; } = [];
+
+    public Dictionary<Guid, string> NumerosConocidos { get; } = [];
+
+    public List<string> Llamadas { get; } = [];
+
+    public Task<Resultado<IReadOnlyList<Guid>>> LineasPorTitulo(string parte, CancellationToken cancelacion = default) => Responder<Guid>("lineas " + parte, [.. Lineas]);
+
+    public Task<Resultado<IReadOnlyList<Guid>>> PedidosPorNumero(string comienzo, CancellationToken cancelacion = default) => Responder<Guid>("pedidos " + comienzo, [.. Pedidos]);
+
+    public Task<Resultado<IReadOnlyList<BabelHub.Ecommerce.Application.Pedidos.NumeroDeUnPedido>>> Numeros(IReadOnlyCollection<Guid> pedidoIds, CancellationToken cancelacion = default) =>
+        Responder<BabelHub.Ecommerce.Application.Pedidos.NumeroDeUnPedido>(
+            "numeros", [.. pedidoIds.Where(NumerosConocidos.ContainsKey).Select(id => new BabelHub.Ecommerce.Application.Pedidos.NumeroDeUnPedido(id, NumerosConocidos[id]))]);
+
+    private Task<Resultado<IReadOnlyList<T>>> Responder<T>(string llamada, IReadOnlyList<T> datos)
+    {
+        Llamadas.Add(llamada);
+        return Task.FromResult(Falla
+            ? Resultado<IReadOnlyList<T>>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "servicio-no-disponible"))
+            : Resultado<IReadOnlyList<T>>.Exito(datos));
+    }
 }

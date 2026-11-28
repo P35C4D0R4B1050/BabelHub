@@ -2,6 +2,12 @@ using BabelHub.Ecommerce.Domain.Envios;
 
 namespace BabelHub.Ecommerce.Application.Envios.Interno;
 
+/// <summary>
+/// La búsqueda y el filtro de sucursal de los envíos (<c>web-busqueda-en-listas</c> BUS-03). Con <see cref="Busca"/>, un envío vale si cumple <b>alguna</b>: su número corto o el de su pedido empieza por <see cref="PrefijoDeNumero"/> (hexadecimal en
+/// minúsculas) o su sucursal de origen es una de <see cref="CodigosDeSucursales"/>; sin ninguna de las dos no vale ninguno. <see cref="CodigoDeOrigen"/> se cumple además.
+/// </summary>
+internal sealed record CriterioDeEnvios(bool Busca, string? PrefijoDeNumero = null, IReadOnlyList<string>? CodigosDeSucursales = null, string? CodigoDeOrigen = null);
+
 /// <summary>El almacén (Infraestructura) no pudo atender a tiempo (un <c>lock_timeout</c>, una conexión caída): se responde «servicio no disponible» sin dejar nada a medias.</summary>
 internal sealed class EnviosNoDisponiblesException : Exception
 {
@@ -59,8 +65,8 @@ internal interface IRepositorioDeEnvios
     /// <summary>Los envíos cancelados que tenían guía y se cancelaron en la ventana dada (una guía sin uso en el operador que logística debe avisar fuera del sistema).</summary>
     Task<IReadOnlyList<Envio>> ObtenerCanceladosConGuiaEntre(DateTimeOffset desde, DateTimeOffset hasta, int maximo, CancellationToken cancelacion = default);
 
-    /// <summary>Lista por fecha de creación descendente, con el estado opcional.</summary>
-    Task<ListadoDeEnvios> Listar(EstadoDeEnvio? estado, int pagina, int tamano, CancellationToken cancelacion = default);
+    /// <summary>Lista por fecha de creación descendente, con el estado opcional y, si se busca o se filtra, el criterio; todo se aplica antes de paginar.</summary>
+    Task<ListadoDeEnvios> Listar(EstadoDeEnvio? estado, int pagina, int tamano, CriterioDeEnvios? criterio = null, CancellationToken cancelacion = default);
 }
 
 /// <summary>

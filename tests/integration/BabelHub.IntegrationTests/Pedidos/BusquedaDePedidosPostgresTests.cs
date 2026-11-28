@@ -112,6 +112,31 @@ public sealed class BusquedaDePedidosPostgresTests(PostgresDePedidosFixture bd) 
     }
 
     [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    public async Task OtrasListasEncuentranLineasPorTituloYPedidosPorNumero_YLasFallidasTambienPorElNumeroCorto()
+    {
+        var pedido = await Pedido("CCCC444444", 1, null, Linea("Conversación en La Catedral"), Linea("Otro"));
+        await Pedido("DDDD555555", 2, null, Linea("Ficciones"));
+        await bd.Ejecutar(
+            "INSERT INTO pedidos.entregas (id, pedido_id, estado, iniciada_por, rol_del_iniciador, intentos, creada_en) "
+            + $"VALUES ('{Guid.NewGuid()}', '{pedido.Id}', 'fallida', '{Guid.NewGuid()}', 'encargado-de-sucursal', 3, now())");
+
+        Assert.Equal([pedido.Lineas.Single(l => l.Titulo.StartsWith("Conv", StringComparison.Ordinal)).Id], await bd.Pedidos.LineasPorTitulo("catedral"));
+        Assert.Empty(await bd.Pedidos.LineasPorTitulo("%"));
+        Assert.Equal([pedido.Id], await bd.Pedidos.PedidosPorNumero("cccc"));
+        Assert.Empty(await bd.Pedidos.PedidosPorNumero("C_C"));
+        foreach (var escrito in new[] { "cccc4", pedido.Id.ToString("N")[..6].ToUpperInvariant() })
+        {
+            var fallidas = await bd.Pedidos.OperacionesFallidas(1, 20, escrito);
+            Assert.Equal(("CCCC444444", 1), (Assert.Single(fallidas.Operaciones).Numero, fallidas.Total));
+        }
+
+        Assert.Equal(0, (await bd.Pedidos.OperacionesFallidas(1, 20, "dddd")).Total);
+        Assert.Equal(0, (await bd.Pedidos.OperacionesFallidas(1, 20, null, "anulacion")).Total);
+        Assert.Equal(1, (await bd.Pedidos.OperacionesFallidas(1, 20, null, "entrega")).Total);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-BUS-14")]
     public async Task ElEncargadoYElClienteSoloComparanConLoQueVen_YLaSucursalSeBuscaYSeFiltraPorLaLinea()
     {

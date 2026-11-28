@@ -105,21 +105,37 @@ internal sealed class RepositorioDeReembolsosPostgres(AccesoAlEsquemaDePagos acc
             },
             cancelacion);
 
-    public Task<(IReadOnlyList<Reembolso> Reembolsos, int Total)> ListarPendientes(int pagina, int tamano, CancellationToken cancelacion = default) =>
+    public Task<(IReadOnlyList<Reembolso> Reembolsos, int Total)> ListarPendientes(
+        int pagina, int tamano, EstadoDeReembolso? estado = null, IReadOnlyCollection<Guid>? pedidoIds = null, CancellationToken cancelacion = default) =>
         acceso.Ejecutar(
             async (conexion, transaccion, token) =>
             {
-                int total;
-                await using (var contar = new NpgsqlCommand("SELECT count(*) FROM pagos.reembolsos WHERE estado IN ('pendiente', 'solicitado')", conexion, transaccion))
+                // El texto de la condición es fijo; el estado y los pedidos llegan como parámetros.
+                var condicion = estado is null ? "estado IN ('pendiente', 'solicitado')" : "estado = @estado";
+                if (pedidoIds is not null)
                 {
+                    // La intención de pago lleva el identificador del pedido.
+                    condicion += " AND intencion_id = ANY (@pedidos)";
+                }
+
+                NpgsqlParameter[] Filtros() =>
+                [
+                    .. estado is { } e ? [new NpgsqlParameter("estado", e == EstadoDeReembolso.Pendiente ? "pendiente" : "solicitado")] : Array.Empty<NpgsqlParameter>(),
+                    .. pedidoIds is not null ? [new NpgsqlParameter("pedidos", pedidoIds.ToArray())] : Array.Empty<NpgsqlParameter>(),
+                ];
+
+                int total;
+                await using (var contar = new NpgsqlCommand($"SELECT count(*) FROM pagos.reembolsos WHERE {condicion}", conexion, transaccion))
+                {
+                    contar.Parameters.AddRange(Filtros());
                     total = Convert.ToInt32(await contar.ExecuteScalarAsync(token).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
                 }
 
                 var lista = await Leer(
                     conexion,
                     transaccion,
-                    "estado IN ('pendiente', 'solicitado')",
-                    [new NpgsqlParameter("tamano", tamano), new NpgsqlParameter("desde", (long)(pagina - 1) * tamano)],
+                    condicion,
+                    [.. Filtros(), new NpgsqlParameter("tamano", tamano), new NpgsqlParameter("desde", (long)(pagina - 1) * tamano)],
                     " ORDER BY creado_en, id LIMIT @tamano OFFSET @desde",
                     false,
                     token).ConfigureAwait(false);

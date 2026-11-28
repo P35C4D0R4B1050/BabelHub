@@ -74,6 +74,7 @@ public sealed class ComposicionYTrabajosDeDevolucionesTests
         servicios.AddSingleton(Doble<IReembolsos>());
         servicios.AddSingleton(Doble<IAccesosDeBiblioteca>());
         servicios.AddSingleton(Doble<IPedidosParaDevoluciones>());
+        servicios.AddSingleton(Doble<BabelHub.Ecommerce.Application.Pedidos.IBusquedaEnPedidos>());
         servicios.AddSingleton(Doble<IRegistroDeTrabajosDeFondo>());
         if (conInventario)
         {

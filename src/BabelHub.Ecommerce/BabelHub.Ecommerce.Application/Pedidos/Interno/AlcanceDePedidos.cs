@@ -137,6 +137,20 @@ internal sealed class AutorizadorDePedidos(IActorActual actores, IDenegacionDeAc
         return new ErrorDeAplicacion(CategoriaDeError.Prohibido, ClavesDePedidos.Prohibido);
     }
 
+    /// <summary>Cualquier persona con sesión y un rol de la plataforma: para las lecturas que solo devuelven identificadores y números a otra lista, que comprueba su propio alcance. Si no, «no autenticado» o «prohibido», con su evento.</summary>
+    public async Task<ErrorDeAplicacion?> ExigirPersona(CancellationToken cancelacion)
+    {
+        var actor = actores.Actual;
+        if (actor is { Tipo: TipoDeActor.Usuario, UsuarioId: not null, Rol: { } rol } && Enum.GetValues<OperacionDePedidos>().Any(o => RolPermitido(o, rol)))
+        {
+            return null;
+        }
+
+        var sinSesion = actor is null or { Tipo: TipoDeActor.Anonimo };
+        await Denegar(sinSesion ? MotivosDeDenegacionDePedidos.SinSesion : MotivosDeDenegacionDePedidos.FueraDeRol, sinSesion ? "ECO-NO-AUTENTICADO" : "ECO-PROHIBIDO", cancelacion).ConfigureAwait(false);
+        return sinSesion ? new ErrorDeAplicacion(CategoriaDeError.NoAutenticado, ClavesDePedidos.NoAutenticado) : new ErrorDeAplicacion(CategoriaDeError.Prohibido, ClavesDePedidos.Prohibido);
+    }
+
     /// <summary>Una sucursal en el filtro de una lista que no filtra por sucursal (<c>web-busqueda-en-listas</c> BUS-24): «prohibido», con un evento.</summary>
     public async Task<ErrorDeAplicacion?> ProhibirElFiltroDeSucursal(CancellationToken cancelacion)
     {

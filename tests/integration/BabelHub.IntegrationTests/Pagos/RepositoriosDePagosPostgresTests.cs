@@ -614,12 +614,30 @@ public sealed class RepositoriosDePagosPostgresTests(PostgresDePagosFixture bd) 
             await Agregar(DeLineas(intencion, intento, OrigenDeReembolso.Devolucion, ClaveDeReembolso.Devolucion(Guid.NewGuid(), LineaImpresa), Inicio.AddMinutes(10 + i)));
         }
 
-        var (primera, total) = await bd.Unidad.Ejecutar(token => bd.Reembolsos.ListarPendientes(1, 2, token));
-        var (segunda, _) = await bd.Unidad.Ejecutar(token => bd.Reembolsos.ListarPendientes(2, 2, token));
+        var (primera, total) = await bd.Unidad.Ejecutar(token => bd.Reembolsos.ListarPendientes(1, 2, null, null, token));
+        var (segunda, _) = await bd.Unidad.Ejecutar(token => bd.Reembolsos.ListarPendientes(2, 2, null, null, token));
 
         Assert.Equal(3, total);
         Assert.Equal((2, 1), (primera.Count, segunda.Count));
         Assert.Empty(primera.Select(r => r.Id).Intersect(segunda.Select(r => r.Id)));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    public async Task Los_reembolsos_pendientes_se_filtran_por_el_pedido_y_el_estado()
+    {
+        var (intencion, intento) = await ConIntentoAprobado();
+        await Agregar(DeLineas(intencion, intento, OrigenDeReembolso.Devolucion, ClaveDeReembolso.Devolucion(Guid.NewGuid(), LineaImpresa), Inicio.AddMinutes(10)));
+
+        async Task<int> Cuantos(EstadoDeReembolso? estado, params Guid[]? pedidos) =>
+            (await bd.Unidad.Ejecutar(token => bd.Reembolsos.ListarPendientes(1, 20, estado, pedidos, token))).Total;
+
+        Assert.Equal(1, await Cuantos(null, intencion.Id));
+        Assert.Equal(1, await Cuantos(EstadoDeReembolso.Pendiente, intencion.Id, Guid.NewGuid()));
+        Assert.Equal(0, await Cuantos(EstadoDeReembolso.Solicitado, intencion.Id));
+        Assert.Equal(0, await Cuantos(null, Guid.NewGuid()));
+        Assert.Equal(0, await Cuantos(null));
+        Assert.Equal(1, await Cuantos(null, null));
     }
 
     [Fact]

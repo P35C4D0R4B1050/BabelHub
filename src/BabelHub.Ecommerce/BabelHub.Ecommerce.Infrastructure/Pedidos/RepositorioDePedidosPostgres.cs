@@ -187,6 +187,32 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
             cancelacion);
     }
 
+    public Task<IReadOnlyList<Guid>> LineasPorTitulo(string parte, CancellationToken cancelacion = default) =>
+        Identificadores("SELECT id FROM pedidos.lineas_de_pedido WHERE strpos(pedidos.normalizar(titulo), pedidos.normalizar(@texto)) > 0", parte, cancelacion);
+
+    public Task<IReadOnlyList<Guid>> PedidosPorNumero(string comienzo, CancellationToken cancelacion = default) =>
+        Identificadores("SELECT id FROM pedidos.pedidos WHERE starts_with(upper(numero), upper(@texto))", comienzo, cancelacion);
+
+    private Task<IReadOnlyList<Guid>> Identificadores(string sentencia, string texto, CancellationToken cancelacion)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(texto);
+        return acceso.Ejecutar<IReadOnlyList<Guid>>(
+            async (conexion, transaccion, token) =>
+            {
+                await using var comando = new NpgsqlCommand(sentencia, conexion, transaccion);
+                comando.Parameters.AddWithValue("texto", texto);
+                var encontrados = new List<Guid>();
+                await using var filas = await comando.ExecuteReaderAsync(token).ConfigureAwait(false);
+                while (await filas.ReadAsync(token).ConfigureAwait(false))
+                {
+                    encontrados.Add(filas.GetGuid(0));
+                }
+
+                return encontrados;
+            },
+            cancelacion);
+    }
+
     public Task<IReadOnlyDictionary<Guid, string>> NumerosDe(IReadOnlyCollection<Guid> pedidoIds, string? deRecojoEnLaSucursal, CancellationToken cancelacion = default)
     {
         ArgumentNullException.ThrowIfNull(pedidoIds);
@@ -646,7 +672,10 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
                            array_remove(ARRAY[CASE WHEN EXISTS (SELECT 1 FROM pedidos.entrega_lineas l WHERE l.entrega_id = e.id AND l.cierre_confirmado_en IS NOT NULL) THEN 'cierre-confirmado' END], NULL)
                     FROM pedidos.entregas e WHERE e.estado = 'fallida'
                     """;
-                const string Desde = "pedidos.pedidos p ON p.id = f.pedido_id WHERE (@numero::text IS NULL OR starts_with(upper(p.numero), upper(@numero))) AND (@tipo::text IS NULL OR f.tipo = @tipo)";
+                // El número es el del pedido o el corto (8 hexadecimales de su identificador) que la lista viene mostrando.
+                const string Desde =
+                    "pedidos.pedidos p ON p.id = f.pedido_id WHERE (@numero::text IS NULL OR starts_with(upper(p.numero), upper(@numero)) OR starts_with(left(replace(p.id::text, '-', ''), 8), lower(@numero))) "
+                    + "AND (@tipo::text IS NULL OR f.tipo = @tipo)";
                 void Filtros(NpgsqlCommand destino)
                 {
                     destino.Parameters.Add(new NpgsqlParameter("numero", NpgsqlDbType.Text) { Value = (object?)numero ?? DBNull.Value });

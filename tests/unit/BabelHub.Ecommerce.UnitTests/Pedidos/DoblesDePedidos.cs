@@ -49,6 +49,18 @@ internal sealed class RepositorioDePedidosFalso : IRepositorioDePedidos
         return Task.FromResult(_pedidos.Values.Count(p => DeLaSucursal(p, codigoDeSucursal).Any(l => l.EstadoImpreso!.Value.EstaPorPreparar(l.RequiereTraslado))));
     }
 
+    public Task<IReadOnlyList<Guid>> LineasPorTitulo(string parte, CancellationToken cancelacion = default)
+    {
+        Llamadas.Add("lineas-por-titulo");
+        return Task.FromResult<IReadOnlyList<Guid>>([.. _pedidos.Values.SelectMany(p => p.Lineas).Where(l => BabelHub.Ecommerce.Application.Plataforma.TextoBuscado.Leer(parte).Texto!.SeEncuentraEn(l.Titulo)).Select(l => l.Id)]);
+    }
+
+    public Task<IReadOnlyList<Guid>> PedidosPorNumero(string comienzo, CancellationToken cancelacion = default)
+    {
+        Llamadas.Add("pedidos-por-numero");
+        return Task.FromResult<IReadOnlyList<Guid>>([.. _pedidos.Values.Where(p => p.Numero.Valor.StartsWith(comienzo, StringComparison.OrdinalIgnoreCase)).Select(p => p.Id)]);
+    }
+
     public Task<IReadOnlyDictionary<Guid, string>> NumerosDe(IReadOnlyCollection<Guid> pedidoIds, string? deRecojoEnLaSucursal, CancellationToken cancelacion = default)
     {
         Llamadas.Add("numeros");

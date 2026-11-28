@@ -195,17 +195,53 @@ internal sealed class RepositorioDeDevolucionesPostgres(AccesoAlEsquemaDeDevoluc
             cancelacion);
     }
 
-    public Task<PaginaDeDevolucionesDelDominio> ListarDePedidos(IReadOnlyCollection<Guid> pedidoIds, int pagina, int tamano, CancellationToken cancelacion = default)
+    public Task<PaginaDeDevolucionesDelDominio> ListarDePedidos(IReadOnlyCollection<Guid> pedidoIds, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default)
     {
         ArgumentNullException.ThrowIfNull(pedidoIds);
         var ids = pedidoIds.ToArray();
-        return Pagina("d.pedido_id = ANY(@valor)", () => [new NpgsqlParameter("valor", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = ids }], pagina, tamano, cancelacion);
+        return Buscando("d.pedido_id = ANY(@valor)", () => [new NpgsqlParameter("valor", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = ids }], busqueda, pagina, tamano, cancelacion);
     }
 
-    public Task<PaginaDeDevolucionesDelDominio> ListarDeLaSucursal(string codigoDeSucursal, int pagina, int tamano, CancellationToken cancelacion = default) =>
-        Pagina("d.tipo = 'impreso' AND d.origen = 'solicitud' AND d.codigo_de_sucursal_receptora = @valor", () => [new NpgsqlParameter("valor", codigoDeSucursal)], pagina, tamano, cancelacion);
+    public Task<PaginaDeDevolucionesDelDominio> ListarDeLaSucursal(string codigoDeSucursal, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default) =>
+        Buscando("d.tipo = 'impreso' AND d.origen = 'solicitud' AND d.codigo_de_sucursal_receptora = @valor", () => [new NpgsqlParameter("valor", codigoDeSucursal)], busqueda, pagina, tamano, cancelacion);
 
-    public Task<PaginaDeDevolucionesDelDominio> ListarDeLaAdministracion(FiltroDeLaAdministracion filtro, int pagina, int tamano, CancellationToken cancelacion = default)
+    /// <summary>
+    /// La página del alcance (<paramref name="alcance"/>, que nunca se amplía) con la búsqueda y el tipo (<c>web-busqueda-en-listas</c> BUS-02, BUS-14): el número corto de la devolución o del pedido por su comienzo o una de <b>sus</b> líneas
+    /// entre las que coincidieron por título. El texto de la condición es fijo; lo buscado llega como parámetro.
+    /// </summary>
+    private Task<PaginaDeDevolucionesDelDominio> Buscando(
+        string alcance, Func<NpgsqlParameter[]> parametros, BusquedaDeDevoluciones? busqueda, int pagina, int tamano, CancellationToken cancelacion)
+    {
+        var condiciones = new List<string> { $"({alcance})" };
+        if (busqueda?.Tipo is not null)
+        {
+            condiciones.Add("d.tipo = @tipo_buscado");
+        }
+
+        if (busqueda is { Busca: true })
+        {
+            condiciones.Add(
+                "(starts_with(replace(d.id::text, '-', ''), @prefijo) OR starts_with(replace(d.pedido_id::text, '-', ''), @prefijo) "
+                + "OR EXISTS (SELECT 1 FROM devoluciones.lineas_de_devolucion b WHERE b.devolucion_id = d.id AND b.linea_id = ANY (@lineas)))");
+        }
+
+        NpgsqlParameter[] Todos() =>
+        [
+            .. parametros(),
+            .. busqueda?.Tipo is { } t ? [new NpgsqlParameter("tipo_buscado", Codigo(t))] : Array.Empty<NpgsqlParameter>(),
+            .. busqueda is { Busca: true }
+                ? [
+                    new NpgsqlParameter("prefijo", NpgsqlDbType.Text) { Value = (object?)busqueda.PrefijoDeNumero ?? DBNull.Value },
+                    new NpgsqlParameter("lineas", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = busqueda.LineasDePedido?.ToArray() ?? [] },
+                ]
+                : Array.Empty<NpgsqlParameter>(),
+        ];
+
+        return Pagina(string.Join(" AND ", condiciones), Todos, pagina, tamano, cancelacion);
+    }
+
+    public Task<PaginaDeDevolucionesDelDominio> ListarDeLaAdministracion(
+        FiltroDeLaAdministracion filtro, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default)
     {
         ArgumentNullException.ThrowIfNull(filtro);
         var condiciones = new List<string> { "TRUE" };
@@ -219,7 +255,8 @@ internal sealed class RepositorioDeDevolucionesPostgres(AccesoAlEsquemaDeDevoluc
             condiciones.Add("d.origen = 'reporte'");
         }
 
-        return Pagina(string.Join(" AND ", condiciones), () => filtro.Tipo is { } t ? [new NpgsqlParameter("tipo", Codigo(t))] : [], pagina, tamano, cancelacion);
+        // El tipo de la administración es el filtro de siempre: la búsqueda no lo repite.
+        return Buscando(string.Join(" AND ", condiciones), () => filtro.Tipo is { } t ? [new NpgsqlParameter("tipo", Codigo(t))] : [], busqueda is null ? null : busqueda with { Tipo = null }, pagina, tamano, cancelacion);
     }
 
     public Task<IReadOnlyList<(Guid DevolucionId, Guid LineaDePedidoId)>> ObtenerConReembolsoPendiente(int maximo, CancellationToken cancelacion = default) =>

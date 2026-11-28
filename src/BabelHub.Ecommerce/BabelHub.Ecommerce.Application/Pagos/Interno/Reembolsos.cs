@@ -423,7 +423,7 @@ internal sealed class ReintentarReembolso(AutorizadorDePagos autorizador, IRepos
     }
 }
 
-internal sealed record EntradaDeListarReembolsos(int Pagina, int Tamano);
+internal sealed record EntradaDeListarReembolsos(int Pagina, int Tamano, EstadoDelReembolso? Estado = null, IReadOnlyCollection<Guid>? PedidoIds = null);
 
 /// <summary>Los reembolsos pendientes de la plataforma para la administración central (PAG-10, PAG-24): sin datos de pago ni de la persona.</summary>
 internal sealed class ListarReembolsosPendientes(AutorizadorDePagos autorizador, IRepositorioDeReembolsos reembolsos, IUnidadDeTrabajo unidad) : ICasoDeUso<EntradaDeListarReembolsos, PaginaDeReembolsos>
@@ -443,8 +443,16 @@ internal sealed class ListarReembolsosPendientes(AutorizadorDePagos autorizador,
             return FallosDePagos.De<PaginaDeReembolsos>(CategoriaDeError.Validacion, ClavesDePagos.ValidacionFallida, [new ErrorDeCampo(entrada.Pagina < 1 ? "pagina" : "tamano", "invalido")]);
         }
 
-        var (lista, total) = await unidad.Ejecutar(token => reembolsos.ListarPendientes(entrada.Pagina, entrada.Tamano, token), cancelacion).ConfigureAwait(false);
-        return Resultado<PaginaDeReembolsos>.Exito(new PaginaDeReembolsos(lista.Select(r => r.AVista()).ToArray(), entrada.Pagina, entrada.Tamano, total));
+        // Esta lista solo tiene pendientes y solicitados: otro estado no es un valor de su filtro (BUS-15).
+        if (entrada.Estado is { } estado && estado is not (EstadoDelReembolso.Pendiente or EstadoDelReembolso.Solicitado))
+        {
+            return Resultado<PaginaDeReembolsos>.Fallo(RechazosDeBusqueda.Campo("estado", ConstructorDeValidacion.FormatoInvalido));
+        }
+
+        var pedido = entrada.Estado switch { EstadoDelReembolso.Pendiente => EstadoDeReembolso.Pendiente, EstadoDelReembolso.Solicitado => EstadoDeReembolso.Solicitado, _ => (EstadoDeReembolso?)null };
+        var (lista, total) = await unidad.Ejecutar(token => reembolsos.ListarPendientes(entrada.Pagina, entrada.Tamano, pedido, entrada.PedidoIds, token), cancelacion).ConfigureAwait(false);
+        // La intención de pago lleva el identificador del pedido: es el pedido de cada reembolso.
+        return Resultado<PaginaDeReembolsos>.Exito(new PaginaDeReembolsos([.. lista.Select(r => r.AVista() with { PedidoId = r.IntencionId })], entrada.Pagina, entrada.Tamano, total));
     }
 }
 
@@ -476,6 +484,12 @@ internal sealed class ReembolsosDePagos(
     }
 
     public Task<Resultado<PaginaDeReembolsos>> ListarPendientes(int pagina, int tamano, CancellationToken cancelacion = default) => listar.Ejecutar(new EntradaDeListarReembolsos(pagina, tamano), cancelacion);
+
+    public Task<Resultado<PaginaDeReembolsos>> BuscarPendientes(FiltroDeReembolsos filtro, CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        return listar.Ejecutar(new EntradaDeListarReembolsos(filtro.Pagina, filtro.Tamano, filtro.Estado, filtro.PedidoIds), cancelacion);
+    }
 
     public Task<Resultado<EstadoDelReembolso>> Reintentar(Guid reembolsoId, CancellationToken cancelacion = default) => reintentar.Ejecutar(reembolsoId, cancelacion);
 }

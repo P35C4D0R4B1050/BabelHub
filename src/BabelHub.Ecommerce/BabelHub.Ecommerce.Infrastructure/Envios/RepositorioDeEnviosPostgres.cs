@@ -122,12 +122,46 @@ internal sealed class RepositorioDeEnviosPostgres(AccesoAlEsquemaDeEnvios acceso
             cancelacion);
     }
 
-    public Task<ListadoDeEnvios> Listar(EstadoDeEnvio? estado, int pagina, int tamano, CancellationToken cancelacion = default) =>
+    public Task<ListadoDeEnvios> Listar(EstadoDeEnvio? estado, int pagina, int tamano, CriterioDeEnvios? criterio = null, CancellationToken cancelacion = default) =>
         acceso.Ejecutar(
             async (conexion, transaccion, token) =>
             {
-                var filtro = estado is null ? "TRUE" : "estado = @estado";
-                var parametros = () => estado is null ? Array.Empty<NpgsqlParameter>() : [new NpgsqlParameter("estado", estado.Value.Codigo())];
+                // El texto de la condición es fijo; lo buscado llega como parámetro (el comienzo hexadecimal se compara con starts_with: literal).
+                var condiciones = new List<string>();
+                if (estado is not null)
+                {
+                    condiciones.Add("estado = @estado");
+                }
+
+                if (criterio?.CodigoDeOrigen is not null)
+                {
+                    condiciones.Add("codigo_de_fuente = @origen");
+                }
+
+                if (criterio is { Busca: true })
+                {
+                    var alguna = new List<string> { "FALSE" };
+                    if (criterio.PrefijoDeNumero is not null)
+                    {
+                        alguna.Add("starts_with(replace(id::text, '-', ''), @prefijo) OR starts_with(replace(pedido_id::text, '-', ''), @prefijo)");
+                    }
+
+                    if (criterio.CodigosDeSucursales is { Count: > 0 })
+                    {
+                        alguna.Add("codigo_de_fuente = ANY (@sucursales)");
+                    }
+
+                    condiciones.Add($"({string.Join(" OR ", alguna)})");
+                }
+
+                var filtro = condiciones.Count == 0 ? "TRUE" : string.Join(" AND ", condiciones);
+                NpgsqlParameter[] parametros() =>
+                [
+                    .. estado is { } e ? [new NpgsqlParameter("estado", e.Codigo())] : Array.Empty<NpgsqlParameter>(),
+                    .. criterio?.CodigoDeOrigen is { } o ? [new NpgsqlParameter("origen", o)] : Array.Empty<NpgsqlParameter>(),
+                    .. criterio is { Busca: true, PrefijoDeNumero: { } p } ? [new NpgsqlParameter("prefijo", p)] : Array.Empty<NpgsqlParameter>(),
+                    .. criterio is { Busca: true, CodigosDeSucursales: { Count: > 0 } s } ? [new NpgsqlParameter("sucursales", s.ToArray())] : Array.Empty<NpgsqlParameter>(),
+                ];
                 int total;
                 await using (var contar = new NpgsqlCommand($"SELECT count(*) FROM envios.envios WHERE {filtro}", conexion, transaccion))
                 {

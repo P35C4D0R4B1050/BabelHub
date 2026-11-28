@@ -16,7 +16,7 @@ internal sealed class ConsultasDePedidos(
     IRepositorioDePedidos pedidos,
     IReembolsos reembolsos,
     IAuditoriaDeContacto auditoriaDeContacto,
-    IClienteDelInventario inventario)
+    IClienteDelInventario? inventario = null)
 {
     // ---------- Listados ----------
 
@@ -110,8 +110,8 @@ internal sealed class ConsultasDePedidos(
         IReadOnlyList<SucursalPublica> red = [];
         if (porSucursal && (texto is not null || sucursalPedida is not null))
         {
-            var lista = await inventario.ListarSucursales(cancelacion).ConfigureAwait(false);
-            if (!lista.Exitosa)
+            var lista = inventario is null ? null : await inventario.ListarSucursales(cancelacion).ConfigureAwait(false);
+            if (lista is not { Exitosa: true })
             {
                 return Rechazo(RechazosDeBusqueda.ServicioNoDisponible());
             }

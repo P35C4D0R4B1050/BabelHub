@@ -21,7 +21,7 @@ spec: web-busqueda-en-listas
 
 - [x] T05 [Dominio] Texto de búsqueda, número corto y política de límite en `Plataforma`; listas buscables y orden en `Web`; contratos publicados (incluida la ampliación del puerto de gestión del Inventario, con dobles), dependencias en `docs/03` y prueba de arquitectura de que `Carrito` no referencia a `Web` (cubre: AC-BUS-03, AC-BUS-15, AC-BUS-20, BUS-03, BUS-15, BUS-20)
 - [x] T06 [Infraestructura] Listas de Pedidos con líneas visibles y alcance, con integración (cubre: AC-BUS-02, AC-BUS-14, AC-BUS-24, BUS-02, BUS-11, BUS-14, BUS-24)
-- [ ] T07 [Infraestructura] Envíos, Devoluciones (título por las líneas de Pedidos) y reembolsos por número de pedido con su columna, con integración (cubre: AC-BUS-01, AC-BUS-14, BUS-01)
+- [x] T07 [Infraestructura] Envíos, Devoluciones (título por las líneas de Pedidos) y reembolsos por número de pedido con su columna, con integración (cubre: AC-BUS-01, AC-BUS-14, BUS-01)
 - [ ] T08 [Aplicación] Sugerencias: cupo, acceso por lista, tipos, números con alcance, mínimo, máximo y orden; y las listas de gestión compuestas en `Web` (cubre: AC-BUS-01, AC-BUS-08, AC-BUS-16, AC-BUS-19, AC-BUS-21, AC-BUS-24, BUS-08, BUS-19, BUS-21)
 - [ ] T09 [Infraestructura] Cliente del Inventario con lo nuevo sin registrar consultas, aviso de más de 50 y servicio no disponible (cubre: AC-BUS-16, AC-BUS-17, BUS-16, BUS-17)
 

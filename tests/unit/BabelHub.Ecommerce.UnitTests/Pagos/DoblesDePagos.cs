@@ -343,9 +343,11 @@ internal sealed class RepositorioDeReembolsosEnMemoria(RepositorioDePagosEnMemor
     public Task<int> ContarPendientesDeLaCuenta(Guid cuentaId, OrigenDeReembolso origen, bool sinLosDeCancelacionDeCuenta = false, CancellationToken cancelacion = default) =>
         Task.FromResult(_reembolsos.Values.Count(r => r.Origen == origen && r.CuentaComoPendiente && pagos.Intenciones.Any(i => i.Id == r.IntencionId && i.CuentaId == cuentaId) && !(sinLosDeCancelacionDeCuenta && pagos.Compensaciones.Any(c => c.IntentoId == r.IntentoId && c.Motivo == MotivoDeCompensacion.CancelacionDeCuentaEnCurso))));
 
-    public Task<(IReadOnlyList<Reembolso> Reembolsos, int Total)> ListarPendientes(int pagina, int tamano, CancellationToken cancelacion = default)
+    public Task<(IReadOnlyList<Reembolso> Reembolsos, int Total)> ListarPendientes(
+        int pagina, int tamano, EstadoDeReembolso? estado = null, IReadOnlyCollection<Guid>? pedidoIds = null, CancellationToken cancelacion = default)
     {
-        var pendientes = _reembolsos.Values.Where(r => r.CuentaComoPendiente).OrderBy(r => r.CreadoEn).ToArray();
+        var pendientes = _reembolsos.Values.Where(r => r.CuentaComoPendiente && (estado is null || r.Estado == estado)
+            && (pedidoIds is null || pedidoIds.Contains(r.IntencionId))).OrderBy(r => r.CreadoEn).ToArray();
         return Task.FromResult(((IReadOnlyList<Reembolso>)pendientes.Skip((pagina - 1) * tamano).Take(tamano).Select(r => r.Copiar()).ToArray(), pendientes.Length));
     }
 

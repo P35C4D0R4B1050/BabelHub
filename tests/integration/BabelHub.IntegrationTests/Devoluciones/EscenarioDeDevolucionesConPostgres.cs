@@ -339,11 +339,15 @@ internal sealed class RepositorioQueFallaAlGuardar(IRepositorioDeDevoluciones in
 
     public Task DevolverCupos(IReadOnlyList<(Guid LineaId, int Unidades)> cupos, CancellationToken cancelacion = default) => interno.DevolverCupos(cupos, cancelacion);
 
-    public Task<PaginaDeDevolucionesDelDominio> ListarDePedidos(IReadOnlyCollection<Guid> pedidoIds, int pagina, int tamano, CancellationToken cancelacion = default) => interno.ListarDePedidos(pedidoIds, pagina, tamano, cancelacion);
+    public Task<PaginaDeDevolucionesDelDominio> ListarDePedidos(IReadOnlyCollection<Guid> pedidoIds, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default) =>
+        interno.ListarDePedidos(pedidoIds, pagina, tamano, busqueda, cancelacion);
 
-    public Task<PaginaDeDevolucionesDelDominio> ListarDeLaSucursal(string codigoDeSucursal, int pagina, int tamano, CancellationToken cancelacion = default) => interno.ListarDeLaSucursal(codigoDeSucursal, pagina, tamano, cancelacion);
+    public Task<PaginaDeDevolucionesDelDominio> ListarDeLaSucursal(string codigoDeSucursal, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default) =>
+        interno.ListarDeLaSucursal(codigoDeSucursal, pagina, tamano, busqueda, cancelacion);
 
-    public Task<PaginaDeDevolucionesDelDominio> ListarDeLaAdministracion(FiltroDeLaAdministracion filtro, int pagina, int tamano, CancellationToken cancelacion = default) => interno.ListarDeLaAdministracion(filtro, pagina, tamano, cancelacion);
+    public Task<PaginaDeDevolucionesDelDominio> ListarDeLaAdministracion(
+        FiltroDeLaAdministracion filtro, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default) =>
+        interno.ListarDeLaAdministracion(filtro, pagina, tamano, busqueda, cancelacion);
 
     public Task<IReadOnlyList<(Guid DevolucionId, Guid LineaDePedidoId)>> ObtenerConReembolsoPendiente(int maximo, CancellationToken cancelacion = default) => interno.ObtenerConReembolsoPendiente(maximo, cancelacion);
 
