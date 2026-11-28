@@ -137,6 +137,13 @@ internal sealed class AutorizadorDePedidos(IActorActual actores, IDenegacionDeAc
         return new ErrorDeAplicacion(CategoriaDeError.Prohibido, ClavesDePedidos.Prohibido);
     }
 
+    /// <summary>Una sucursal en el filtro de una lista que no filtra por sucursal (<c>web-busqueda-en-listas</c> BUS-24): «prohibido», con un evento.</summary>
+    public async Task<ErrorDeAplicacion?> ProhibirElFiltroDeSucursal(CancellationToken cancelacion)
+    {
+        await Denegar(MotivosDeDenegacionDePedidos.FueraDeSucursal, "ECO-PROHIBIDO", cancelacion).ConfigureAwait(false);
+        return new ErrorDeAplicacion(CategoriaDeError.Prohibido, ClavesDePedidos.Prohibido);
+    }
+
     /// <summary>
     /// El paso 2: el pedido y su alcance. Devuelve <see langword="null"/> si <paramref name="pedido"/> es del alcance de quien pide; si no, el «no encontrado» uniforme, con un evento por cada intento.
     /// </summary>

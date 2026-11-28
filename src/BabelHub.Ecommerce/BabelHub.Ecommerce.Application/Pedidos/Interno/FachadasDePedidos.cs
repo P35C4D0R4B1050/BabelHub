@@ -51,5 +51,8 @@ internal sealed class AdministracionDePedidosDeLaAplicacion(ConsultasDePedidos c
 
     public Task<Resultado<ResultadoDeAnulacion>> ReintentarElReembolso(Guid pedidoId, CancellationToken cancelacion = default) => reintento.Reintentar(pedidoId, cancelacion);
 
-    public Task<Resultado<PaginaDeOperacionesFallidas>> ListarOperacionesFallidas(int pagina, int tamano, CancellationToken cancelacion = default) => fallidas.Listar(pagina, tamano, cancelacion);
+    public Task<Resultado<PaginaDeOperacionesFallidas>> ListarOperacionesFallidas(int pagina, int tamano, CancellationToken cancelacion = default) =>
+        fallidas.Listar(new FiltroDeOperacionesFallidas(Pagina: pagina, Tamano: tamano), cancelacion);
+
+    public Task<Resultado<PaginaDeOperacionesFallidas>> BuscarOperacionesFallidas(FiltroDeOperacionesFallidas filtro, CancellationToken cancelacion = default) => fallidas.Listar(filtro, cancelacion);
 }

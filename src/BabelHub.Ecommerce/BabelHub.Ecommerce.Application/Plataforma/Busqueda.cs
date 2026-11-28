@@ -55,6 +55,14 @@ public sealed class TextoBuscado
     public override string ToString() => nameof(TextoBuscado);
 }
 
+/// <summary>Por qué una búsqueda no se hace (<c>web-busqueda-en-listas</c> BUS-15, BUS-17): el campo que está mal, sin repetir su valor, o un servicio necesario que no responde (nunca un resultado vacío ni parcial en su lugar).</summary>
+public static class RechazosDeBusqueda
+{
+    public static ErrorDeAplicacion Campo(string campo, string clave) => new(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campo, clave)]);
+
+    public static ErrorDeAplicacion ServicioNoDisponible() => new(CategoriaDeError.NoDisponible, "servicio-no-disponible");
+}
+
 /// <summary>El número corto con el que las listas muestran un envío o una devolución, definido una sola vez.</summary>
 public static class NumerosDeLista
 {

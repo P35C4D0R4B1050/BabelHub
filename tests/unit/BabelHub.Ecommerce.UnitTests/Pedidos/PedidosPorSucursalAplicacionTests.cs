@@ -42,7 +42,7 @@ public sealed class PedidosPorSucursalAplicacionTests
 
         private ControlesDeGestionDePedidos Controles => new(Limites, new EstadoDeCuentaFalso(), Repositorio);
 
-        public ConsultasDePedidos Consultas => new(Autorizador, Controles, Repositorio, Reembolsos, new AuditoriaDeContactoFalsa());
+        public ConsultasDePedidos Consultas => new(Autorizador, Controles, Repositorio, Reembolsos, new AuditoriaDeContactoFalsa(), new BabelHub.Ecommerce.UnitTests.Web.SucursalesDeLaGestionFalsas());
 
         public OperarLineasDelPedido Operar => new(Autorizador, Controles, Repositorio, Unidad, Despacho, Auditoria, Notificador, new RelojFijo(Ahora));
 

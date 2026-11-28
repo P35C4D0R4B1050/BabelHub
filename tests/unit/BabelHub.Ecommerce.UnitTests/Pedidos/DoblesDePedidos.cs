@@ -105,9 +105,14 @@ internal sealed class RepositorioDePedidosFalso : IRepositorioDePedidos
         return Task.CompletedTask;
     }
 
+    public List<CriterioDeListado> Criterios { get; } = [];
+
+    public List<(string? Numero, string? Tipo)> BusquedasDeFallidas { get; } = [];
+
     public Task<PaginaDeDominio> Listar(CriterioDeListado criterio, CancellationToken cancelacion = default)
     {
         Llamadas.Add("listar");
+        Criterios.Add(criterio);
         var filtrados = _pedidos.Values
             .Where(p => criterio.CuentaId is null || p.CuentaId == criterio.CuentaId)
             .Where(p => criterio.CodigoDeSucursalDelEncargado is not { } sucursal || (p.Tipo == TipoDeEntregaDelPedido.Recojo && LineasDe(p, sucursal).Count > 0))
@@ -246,8 +251,9 @@ internal sealed class RepositorioDePedidosFalso : IRepositorioDePedidos
         return Task.CompletedTask;
     }
 
-    public Task<PaginaDeOperacionesFallidasGuardada> OperacionesFallidas(int pagina, int tamano, CancellationToken cancelacion = default)
+    public Task<PaginaDeOperacionesFallidasGuardada> OperacionesFallidas(int pagina, int tamano, string? numero = null, string? tipo = null, CancellationToken cancelacion = default)
     {
+        BusquedasDeFallidas.Add((numero, tipo));
         var todas = Anulaciones.Where(a => a.Estado == EstadoDeOperacion.Fallida)
             .Select(a => new OperacionFallidaGuardada(a.Id, a.PedidoId, "anulacion", MotivosDeAnulacion.Codigo(a.Motivo), [.. Enum.GetValues<PasoDeAnulacion>().Where(p => a.PasoConfirmadoEn(p) is not null).Select(p => p.ToString())], a.CreadaEn))
             .Concat(Entregas.Where(e => e.Estado == EstadoDeOperacion.Fallida).Select(e => new OperacionFallidaGuardada(e.Id, e.PedidoId, "entrega", null, e.Lineas.Any(l => l.CierreConfirmadoEn is not null) ? ["cierre-confirmado"] : [], e.CreadaEn)))

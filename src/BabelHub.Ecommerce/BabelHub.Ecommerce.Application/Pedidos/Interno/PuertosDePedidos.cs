@@ -5,7 +5,18 @@ namespace BabelHub.Ecommerce.Application.Pedidos.Interno;
 // Los puertos propios del módulo Pedidos (plan §2): lo externo que la Aplicación necesita y la Infraestructura del módulo implementa. Usan tipos del Dominio, así que son internos al módulo y no están en la raíz del contrato público (regla 13).
 
 /// <summary>Los criterios de un listado: la cuenta (el cliente), la sucursal del encargado (los pedidos de recojo con alguna línea suya, PED-08), solo pedidos a domicilio (logística, PED-26), el estado y la página; el tamaño ya viene acotado a 50. Con la sucursal del encargado, el estado se compara con el que derivan <b>sus</b> líneas.</summary>
-public sealed record CriterioDeListado(Guid? CuentaId, string? CodigoDeSucursalDelEncargado, bool SoloADomicilio, EstadoDePedido? Estado, int Pagina, int Tamano);
+public sealed record CriterioDeListado(
+    Guid? CuentaId, string? CodigoDeSucursalDelEncargado, bool SoloADomicilio, EstadoDePedido? Estado, int Pagina, int Tamano,
+    BusquedaDePedidos? Busqueda = null, string? CodigoDeSucursalFiltrada = null);
+
+/// <summary>
+/// Lo que se busca en los pedidos (<c>web-busqueda-en-listas</c> BUS-03), ya leído: basta cumplir <b>uno</b>. El número y el ISBN por su comienzo (el ISBN sin guiones), el título por una parte (sin tildes ni mayúsculas; la base lo normaliza) y
+/// las sucursales cuyo nombre coincidió. Con la sucursal del encargado, el título y el ISBN se comparan solo con sus líneas (BUS-14). Todo es texto literal.
+/// </summary>
+public sealed record BusquedaDePedidos(string Numero, string? Titulo, string? Isbn, IReadOnlyList<string>? CodigosDeSucursales = null)
+{
+    public override string ToString() => nameof(BusquedaDePedidos);
+}
 
 /// <summary>Un estado de traslado ya aplicado (<c>estados_de_traslado_recibidos</c>): el evento, el traslado, el pedido, el estado y la huella del cuerpo; se purga a los 90 días.</summary>
 public sealed record EstadoDeTrasladoRegistrado(string EventoId, Guid TrasladoId, Guid PedidoId, string Estado, string HuellaDelCuerpo, DateTimeOffset RecibidoEn);
@@ -17,7 +28,7 @@ public sealed class EsperaDeBloqueoDeUnPedidoAgotadaException() : Exception("No 
 public sealed record LiberacionDeReservaPendiente(Guid PedidoId, Guid LineaId, string Motivo, DateTimeOffset PendienteDesde, int Intentos);
 
 /// <summary>Una anulación o entrega que quedó <c>fallida</c> tal como la lee la administración (PED-24): sin datos personales, con los pasos que alcanzó a hacer.</summary>
-public sealed record OperacionFallidaGuardada(Guid Id, Guid PedidoId, string Tipo, string? Motivo, IReadOnlyList<string> PasosHechos, DateTimeOffset CreadaEn);
+public sealed record OperacionFallidaGuardada(Guid Id, Guid PedidoId, string Tipo, string? Motivo, IReadOnlyList<string> PasosHechos, DateTimeOffset CreadaEn, string? Numero = null);
 
 public sealed record PaginaDeOperacionesFallidasGuardada(IReadOnlyList<OperacionFallidaGuardada> Operaciones, int Total);
 
@@ -120,8 +131,11 @@ public interface IRepositorioDePedidos
     /// <summary>Borra los estados de traslado recibidos antes de <paramref name="recibidosAntesDe"/> (90 días: solo sirven para la idempotencia) y devuelve cuántos.</summary>
     Task<int> PurgarEstadosDeTraslado(DateTimeOffset recibidosAntesDe, CancellationToken cancelacion = default);
 
-    /// <summary>Las anulaciones y entregas <c>fallida</c>s, de la más reciente a la más antigua (PED-24): lo que ve la administración para reintentar.</summary>
-    Task<PaginaDeOperacionesFallidasGuardada> OperacionesFallidas(int pagina, int tamano, CancellationToken cancelacion = default);
+    /// <summary>
+    /// Las anulaciones y entregas <c>fallida</c>s, de la más reciente a la más antigua (PED-24): lo que ve la administración para reintentar; con <paramref name="numero"/>, las de pedidos cuyo número empieza así (texto literal, sin distinguir
+    /// mayúsculas) y con <paramref name="tipo"/> (<c>anulacion</c> o <c>entrega</c>), solo esas.
+    /// </summary>
+    Task<PaginaDeOperacionesFallidasGuardada> OperacionesFallidas(int pagina, int tamano, string? numero = null, string? tipo = null, CancellationToken cancelacion = default);
 
     /// <summary>Cuántos pedidos de la cuenta tienen alguna línea impresa sin entregar ni anular, incluidas las no recogidas hasta que se anulen (PED-31, AC-PED-26): un pedido solo digital no cuenta.</summary>
     Task<int> ContarPedidosConImpresaSinCerrar(Guid cuentaId, CancellationToken cancelacion = default);
