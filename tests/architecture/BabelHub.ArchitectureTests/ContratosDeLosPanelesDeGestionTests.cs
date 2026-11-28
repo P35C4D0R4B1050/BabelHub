@@ -165,6 +165,21 @@ public sealed class ContratosDeLosPanelesDeGestionTests
         Assert.All(Contratos, c => Assert.Contains(c.Name, error.Message, StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void Nada_fuera_de_la_composicion_guardada_puede_registrar_un_provisional_de_los_paneles()
+    {
+        // La guarda de producción está en la composición: ni los dobles ni sus extensiones pueden ser públicos, o la Api podría registrarlos antes y producción los aceptaría.
+        var publicos = typeof(ComposicionDeLosPanelesDeGestion).Assembly.GetExportedTypes()
+            .Where(t => t.Name.StartsWith("GestionDelInventarioPendiente", StringComparison.Ordinal)
+                || t.Name.StartsWith("EdicionesParaLaGestionPendiente", StringComparison.Ordinal)
+                || t.Name.StartsWith("PedidosParaPanelesDeSucursalPendiente", StringComparison.Ordinal)
+                || t.Name.StartsWith("PantallasDeGestionPendientes", StringComparison.Ordinal))
+            .Select(t => t.Name)
+            .ToList();
+
+        Assert.True(publicos.Count == 0, $"Tipos provisionales públicos: {string.Join(", ", publicos)}.");
+    }
+
     private static ServiceProvider Provisionales()
     {
         var servicios = new ServiceCollection();

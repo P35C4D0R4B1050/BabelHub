@@ -74,8 +74,11 @@ public sealed record ReingresarPorDevolucionEntrada(Guid DevolucionId, Guid Pedi
 /// <summary>El resultado de un reingreso: <see cref="YaAplicado"/> es verdadero si esa devolución ya se reingresó y no se sumó nada; los ajustes son los de sus líneas, nuevos o ya existentes.</summary>
 public sealed record ReingresoRegistrado(Guid DevolucionId, bool YaAplicado, IReadOnlyList<AjusteRegistrado> Ajustes);
 
-/// <summary>Pide el historial de ajustes de una fuente (AJU-17): del más reciente al más antiguo, con tamaño de página de 1 a 100. El encargado de esa fuente o la administración central.</summary>
-public sealed record ConsultarHistorialDeAjustesEntrada(string CodigoDeFuente, int Pagina, int Tamano);
+/// <summary>
+/// Pide el historial de ajustes de una fuente (AJU-17): del más reciente al más antiguo, con tamaño de página de 1 a 100 y, con <see cref="Motivo"/>, solo los de ese motivo (PNL-12). El encargado de esa fuente o la administración central; la
+/// nota de cada ajuste solo se entrega a la administración central.
+/// </summary>
+public sealed record ConsultarHistorialDeAjustesEntrada(string CodigoDeFuente, int Pagina, int Tamano, string? Motivo = null);
 
 /// <summary>Una página del historial de ajustes y el total de ajustes de la fuente.</summary>
 public sealed record PaginaDeAjustes(IReadOnlyList<AjusteRegistrado> Elementos, int Total, int Pagina, int Tamano);

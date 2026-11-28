@@ -30,6 +30,9 @@ internal sealed class AutorizadorDeAjustes(IActorActual actores, IDenegacionDeAc
     /// <summary>El usuario responsable (con identificador): quien ajusta es siempre una persona del personal.</summary>
     public Guid? UsuarioId => Actor is { Tipo: TipoDeActor.Usuario, UsuarioId: { } id } && id != Guid.Empty ? id : null;
 
+    /// <summary>Si quien pide es un usuario de la administración central (decide qué datos se le entregan, no si puede pedirlos: eso lo hacen las comprobaciones de abajo).</summary>
+    public bool EsAdministracionCentral => Actor is { } actor && EsUsuario(actor) && actor.EsAdministracionCentral();
+
     /// <summary>El rol que pide un ajuste, un reingreso o el historial: administración central o encargado de sucursal (logística y cliente, rechazados). La fuente se comprueba aparte con <see cref="ExigirFuente"/>.</summary>
     public Task<ErrorDeAplicacion?> ExigirAdministracionOEncargado(CancellationToken cancelacion) =>
         Evaluar(actor => EsUsuario(actor) && (actor.EsAdministracionCentral() || actor.EsEncargado()) ? null : MotivosDeDenegacionDeAjustes.FueraDeRol, cancelacion);

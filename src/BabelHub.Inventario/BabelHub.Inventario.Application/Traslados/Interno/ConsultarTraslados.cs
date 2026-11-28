@@ -57,9 +57,9 @@ internal sealed class ConsultarTraslado(
 }
 
 /// <summary>
-/// La lista de traslados con filtros (TRA-12): el encargado solo ve los de su sucursal como origen o destino (sin <c>codigoDeFuente</c> se filtra a la suya; con el de otra sucursal, o con uno que no existe, 403 con un único
-/// evento, AUD-08); logística y administración ven todos y pueden filtrar por cualquier fuente (un código inexistente da una página vacía, no un 404); cliente y otros roles, 403 con evento. La demora mínima, en horas, filtra los
-/// <c>solicitado</c> desde hace al menos ese tiempo (TRA-22).
+/// La lista de traslados con filtros (TRA-12, PNL-14, PNL-19): el resultado del encargado se interseca siempre con su sucursal como origen o destino (403 con un único evento, AUD-08, si <c>codigoDeFuente</c> nombra otra sucursal o una que
+/// no existe, si vienen origen o destino y ninguno es la suya, o si no tiene sucursal); logística y administración ven todos y pueden filtrar por cualquier fuente, origen o destino (un código inexistente da una página vacía, no un 404);
+/// cliente y otros roles, 403 con evento. La demora mínima, en horas, filtra los <c>solicitado</c> desde hace al menos ese tiempo (TRA-22). Va del más reciente al más antiguo salvo que se pida lo contrario.
 /// </summary>
 internal sealed class ListarTraslados(
     AutorizadorDeTraslados autorizador,
@@ -84,23 +84,31 @@ internal sealed class ListarTraslados(
         }
 
         var todas = await CodigosDeFuentes.Cargar(fuentes, cancelacion).ConfigureAwait(false);
-        var pedida = entrada.CodigoDeFuente is null ? null : todas.Values.FirstOrDefault(f => f.Codigo == entrada.CodigoDeFuente);
+        Guid? IdDe(string? codigo) => codigo is null ? null : todas.Values.FirstOrDefault(f => f.Codigo == codigo)?.Id;
+        var fuenteId = IdDe(entrada.CodigoDeFuente);
+        var origenId = IdDe(entrada.CodigoDeOrigen);
+        var destinoId = IdDe(entrada.CodigoDeDestino);
 
-        Guid? fuenteId = pedida?.Id;
+        // Un código que no existe: nadie lo tiene como origen ni como destino.
+        var hayUnCodigoInexistente = (entrada.CodigoDeFuente is not null && fuenteId is null)
+            || (entrada.CodigoDeOrigen is not null && origenId is null)
+            || (entrada.CodigoDeDestino is not null && destinoId is null);
+
         if (autorizador.Rol == RolDeTraslado.EncargadoDeSucursal)
         {
-            // El alcance se compara aquí: el encargado solo pide su sucursal (la política de filas es la segunda capa).
+            // El alcance se compara aquí (la política de filas es la segunda capa): el encargado solo pide su sucursal y el resultado se interseca siempre con ella.
             var propia = autorizador.Sucursal;
-            if (entrada.CodigoDeFuente is null)
-            {
-                fuenteId = propia;
-            }
-            else if (pedida is null || propia != pedida.Id)
+            var otraFuente = entrada.CodigoDeFuente is not null && fuenteId != propia;
+            var extremosAjenos = (entrada.CodigoDeOrigen is not null || entrada.CodigoDeDestino is not null) && origenId != propia && destinoId != propia;
+            if (propia is null || otraFuente || extremosAjenos)
             {
                 return FallosDeTraslados.Fallo<PaginaDeTraslados>(await autorizador.DenegadoPorAlcance(cancelacion).ConfigureAwait(false));
             }
+
+            fuenteId = propia;
         }
-        else if (entrada.CodigoDeFuente is not null && pedida is null)
+
+        if (hayUnCodigoInexistente)
         {
             return Resultado<PaginaDeTraslados>.Exito(new PaginaDeTraslados([], 0, entrada.Pagina, entrada.Tamano));
         }
@@ -109,7 +117,10 @@ internal sealed class ListarTraslados(
             entrada.Estado is null ? null : EstadosDeTraslado.DeIdentificador(entrada.Estado),
             fuenteId,
             entrada.Vinculado,
-            entrada.DemoraMinimaEnHoras is { } horas ? reloj.Ahora.AddHours(-horas) : null);
+            entrada.DemoraMinimaEnHoras is { } horas ? reloj.Ahora.AddHours(-horas) : null,
+            origenId,
+            destinoId,
+            entrada.Orden == ListarTrasladosEntrada.MasAntiguosPrimero);
         var pagina = await traslados.Listar(filtro, entrada.Pagina, entrada.Tamano, cancelacion).ConfigureAwait(false);
 
         return Resultado<PaginaDeTraslados>.Exito(new PaginaDeTraslados([.. pagina.Elementos.Select(t => CodigosDeFuentes.Convertir(t, todas))], pagina.Total, entrada.Pagina, entrada.Tamano));

@@ -212,13 +212,18 @@ internal sealed class ValidadorDeConsultarHistorialDeAjustes : IValidador<Consul
             errores.Add(new ErrorDeCampo("tamano", ConstructorDeValidacion.FueraDeRango));
         }
 
+        if (entrada.Motivo is not null && MotivosDeAjuste.DeIdentificador(entrada.Motivo) is null)
+        {
+            errores.Add(new ErrorDeCampo("motivo", ConstructorDeValidacion.FormatoInvalido));
+        }
+
         return ReglasDeEntradaDeAjustes.Resultado(errores);
     }
 }
 
 /// <summary>
-/// El historial de ajustes de una fuente (AJU-17): edición, motivo, usuario, fecha y cantidades anterior y posterior, del más reciente al más antiguo. El alcance se compara en la Aplicación: el encargado de esa fuente o la
-/// administración central; otra fuente, logística y cliente, rechazados con acceso denegado (AJU-09). Sin nombres de usuarios: los compone la web (D07).
+/// El historial de ajustes de una fuente (AJU-17): edición, motivo, usuario, fecha y cantidades anterior y posterior, del más reciente al más antiguo, filtrable por motivo. El alcance se compara en la Aplicación: el encargado de esa fuente o la
+/// administración central; otra fuente, logística y cliente, rechazados con acceso denegado (AJU-09). La nota, que es texto libre de un empleado, solo se entrega a la administración central (PNL-12). Sin nombres de usuarios: los compone la web (D07).
 /// </summary>
 internal sealed class ConsultarHistorialDeAjustes(
     AutorizadorDeAjustes autorizador,
@@ -235,16 +240,19 @@ internal sealed class ConsultarHistorialDeAjustes(
             return FallosDeAjustes.Fallo<PaginaDeAjustes>(rechazo);
         }
 
+        // El alcance va antes que la validación del resto (PNL-03): pedir otra sucursal con un filtro inválido es un acceso denegado, no un dato inválido. Un código mal formado no nombra ninguna sucursal.
+        var errores = new List<ErrorDeCampo>();
+        ReglasDeEntradaDeAjustes.Codigo(errores, "codigoDeFuente", entrada.CodigoDeFuente);
+        var fuente = errores.Count == 0 ? await fuentes.PorCodigo(entrada.CodigoDeFuente, cancelacion).ConfigureAwait(false) : null;
+        if (errores.Count == 0 && await autorizador.ExigirFuente(fuente?.Id, cancelacion).ConfigureAwait(false) is { } fueraDeAlcance)
+        {
+            return FallosDeAjustes.Fallo<PaginaDeAjustes>(fueraDeAlcance);
+        }
+
         var validacion = validador.Validar(entrada);
         if (!validacion.EsValido)
         {
             return FallosDeAjustes.Validacion<PaginaDeAjustes>(validacion);
-        }
-
-        var fuente = await fuentes.PorCodigo(entrada.CodigoDeFuente, cancelacion).ConfigureAwait(false);
-        if (await autorizador.ExigirFuente(fuente?.Id, cancelacion).ConfigureAwait(false) is { } fueraDeAlcance)
-        {
-            return FallosDeAjustes.Fallo<PaginaDeAjustes>(fueraDeAlcance);
         }
 
         if (fuente is null)
@@ -252,8 +260,10 @@ internal sealed class ConsultarHistorialDeAjustes(
             return FallosDeAjustes.De<PaginaDeAjustes>(CategoriaDeError.NoEncontrado, ClavesDeAjustes.FuenteNoEncontrada);
         }
 
-        var pagina = await ajustes.Historial(fuente.Id, entrada.Pagina, entrada.Tamano, cancelacion).ConfigureAwait(false);
-        return Resultado<PaginaDeAjustes>.Exito(new PaginaDeAjustes([.. pagina.Elementos.Select(a => ConversionDeAjustes.ARespuesta(a, fuente.Codigo) with { Nota = null })], pagina.Total, entrada.Pagina, entrada.Tamano));
+        var pagina = await ajustes.Historial(fuente.Id, MotivosDeAjuste.DeIdentificador(entrada.Motivo), entrada.Pagina, entrada.Tamano, cancelacion).ConfigureAwait(false);
+        var conNota = autorizador.EsAdministracionCentral;
+        var elementos = pagina.Elementos.Select(a => ConversionDeAjustes.ARespuesta(a, fuente.Codigo)).Select(a => conNota ? a : a with { Nota = null });
+        return Resultado<PaginaDeAjustes>.Exito(new PaginaDeAjustes([.. elementos], pagina.Total, entrada.Pagina, entrada.Tamano));
     }
 }
 

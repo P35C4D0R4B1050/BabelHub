@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using BabelHub.Ecommerce.Application.Catalogo;
 using BabelHub.Ecommerce.Application.Plataforma;
-using BabelHub.Ecommerce.Application.Web;
 using BabelHub.Ecommerce.Domain.Carrito;
 using CarritoDeDominio = BabelHub.Ecommerce.Domain.Carrito.Carrito;
 using TextoLegal = BabelHub.Ecommerce.Domain.Carrito.TextoLegal;
@@ -24,7 +23,7 @@ internal sealed partial class ServiciosDelCheckout(
     ServiciosDelCarrito carrito,
     IInventarioDelCarrito inventario,
     ICostoDeEnvioConfigurado costoDeEnvio,
-    ITextosLegales textosLegales,
+    IVersionesDeTextosDeCompra textosLegales,
     IConsentimientoDeAvisos consentimiento,
     IMarcaDeCancelacion marcaDeCancelacion,
     ICalculadorDeHuella calculadorDeHuella,
@@ -40,7 +39,7 @@ internal sealed partial class ServiciosDelCheckout(
 
     public ICalculadorDeHuella Huellas => calculadorDeHuella;
 
-    public ITextosLegales Textos => textosLegales;
+    public IVersionesDeTextosDeCompra Textos => textosLegales;
 
     public IConsentimientoDeAvisos Consentimiento => consentimiento;
 
@@ -401,13 +400,6 @@ internal sealed partial class ServiciosDelCheckout(
         TextoLegal.Terminos => "terminos",
         TextoLegal.Privacidad => "privacidad",
         _ => "reembolsoDigital",
-    };
-
-    public static TipoDeTextoLegal TipoDeTextoWeb(TextoLegal texto) => texto switch
-    {
-        TextoLegal.Terminos => TipoDeTextoLegal.Terminos,
-        TextoLegal.Privacidad => TipoDeTextoLegal.Privacidad,
-        _ => TipoDeTextoLegal.Reembolso,
     };
 
     public static TextoLegal DeTextoDeCompra(TextoLegalDeCompra texto) => texto switch

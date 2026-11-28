@@ -144,6 +144,22 @@ public sealed class AjusteManualTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-PNL-28")]
+    public async Task ElRechazoPorConteoInformaElTotalDePedidosAunqueLaListaSeaMasCorta()
+    {
+        var libro = _e.Impresa();
+        _e.Poner(_e.Lima, libro, 30, 22);
+        var veinte = Enumerable.Range(0, 20).Select(_ => Guid.NewGuid()).ToArray();
+        _e.Base.Reservas.Pedidos = new(veinte, 22);
+
+        var rechazado = await _e.AjusteManual().Ejecutar(Conteo("lima", libro, 4));
+
+        Assert.True(DetalleDeConteoMenorQueReservas.TryLeer(rechazado.Error!.Errores, out var ids, out var total));
+        Assert.Equal((20, 22), (ids.Count, total));
+        Assert.Equal((30, 22), _e.Stock(_e.Lima, libro));
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-AJU-06")]
     public async Task UnConteoMenorQueLoReservadoSeRechazaConLosPedidos_YUnoIgualSeAceptaYDejaElVendibleEnCero()
     {

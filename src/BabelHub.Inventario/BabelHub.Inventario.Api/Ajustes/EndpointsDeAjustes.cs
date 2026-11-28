@@ -85,7 +85,7 @@ public static class ErroresDeAjustes
 
     private static ProblemaDeConteoDto ConteoMenorQueReservas(ProblemaDto problema, ErrorDeAplicacion error)
     {
-        DetalleDeConteoMenorQueReservas.TryLeer(error.Errores, out var pedidos, out _);
+        var conTotal = DetalleDeConteoMenorQueReservas.TryLeer(error.Errores, out var pedidos, out var total);
         return new ProblemaDeConteoDto
         {
             Type = problema.Type,
@@ -96,6 +96,7 @@ public static class ErroresDeAjustes
             TraceId = problema.TraceId,
             Errores = [],
             PedidosQueReservan = pedidos,
+            TotalDePedidos = conTotal ? total : null,
         };
     }
 }
@@ -223,7 +224,8 @@ public static class EndpointsDeAjustes
     {
         var consulta = c.Request.Query;
         var codigos = consulta["codigoDeFuente"];
-        var invalida = new ConsultarHistorialDeAjustesEntrada(string.Empty, 0, 0);
+        // Con la sucursal pedida, para que el alcance se compruebe aunque otro parámetro venga mal formado (PNL-03).
+        var invalida = new ConsultarHistorialDeAjustesEntrada(codigos.Count == 1 ? codigos[0] ?? string.Empty : string.Empty, 0, 0);
         if (codigos.Count != 1 || !Entero(consulta["pagina"], 1, out var pagina))
         {
             return await AutorizarAntes(caso, invalida, c, e, codigos.Count != 1 ? "codigoDeFuente" : "pagina", codigos.Count != 1 ? "obligatorio" : "no-es-numero").ConfigureAwait(false);
@@ -234,7 +236,13 @@ public static class EndpointsDeAjustes
             return await AutorizarAntes(caso, invalida, c, e, "tamano", "no-es-numero").ConfigureAwait(false);
         }
 
-        var resultado = await caso.Ejecutar(new ConsultarHistorialDeAjustesEntrada(codigos[0]!, pagina, tamano), c.RequestAborted).ConfigureAwait(false);
+        var motivos = consulta["motivo"];
+        if (motivos.Count > 1)
+        {
+            return await AutorizarAntes(caso, invalida, c, e, "motivo", "formato-invalido").ConfigureAwait(false);
+        }
+
+        var resultado = await caso.Ejecutar(new ConsultarHistorialDeAjustesEntrada(codigos[0]!, pagina, tamano, motivos.Count == 1 ? motivos[0] : null), c.RequestAborted).ConfigureAwait(false);
         return resultado.EsExito
             ? Results.Json(new PaginaDto<AjusteRegistradoDto>([.. resultado.Valor.Elementos.Select(AAjuste)], resultado.Valor.Pagina, resultado.Valor.Tamano, resultado.Valor.Total))
             : await ErroresDeAjustes.Falla(c, e, resultado.Error!).ConfigureAwait(false);

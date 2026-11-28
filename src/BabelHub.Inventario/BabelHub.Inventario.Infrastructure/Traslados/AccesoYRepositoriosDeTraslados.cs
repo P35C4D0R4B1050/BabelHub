@@ -187,7 +187,12 @@ internal sealed class NpgsqlRepositorioDeTraslados(AccesoATraslados acceso) : IR
                       AND (@fuente::uuid IS NULL OR origen_id = @fuente OR destino_id = @fuente)
                       AND (@vinculado::boolean IS NULL OR (pedido_id IS NOT NULL) = @vinculado)
                       AND (@antes::timestamptz IS NULL OR (estado = 'solicitado' AND solicitado_en <= @antes))
+                      AND (@origen::uuid IS NULL OR origen_id = @origen)
+                      AND (@destino::uuid IS NULL OR destino_id = @destino)
                     """;
+
+                // Texto fijo del programa: nada de lo que llega de fuera entra en la sentencia.
+                var orden = filtro.MasAntiguosPrimero ? "ORDER BY solicitado_en ASC, id ASC" : "ORDER BY solicitado_en DESC, id DESC";
 
                 void Filtros(NpgsqlCommand comando)
                 {
@@ -195,13 +200,15 @@ internal sealed class NpgsqlRepositorioDeTraslados(AccesoATraslados acceso) : IR
                     comando.Parameters.Add(new NpgsqlParameter("fuente", NpgsqlDbType.Uuid) { Value = filtro.FuenteId is { } f ? f : DBNull.Value });
                     comando.Parameters.Add(new NpgsqlParameter("vinculado", NpgsqlDbType.Boolean) { Value = filtro.Vinculado is { } v ? v : DBNull.Value });
                     comando.Parameters.Add(new NpgsqlParameter("antes", NpgsqlDbType.TimestampTz) { Value = filtro.SolicitadoAntesDe is { } a ? a.ToUniversalTime() : DBNull.Value });
+                    comando.Parameters.Add(new NpgsqlParameter("origen", NpgsqlDbType.Uuid) { Value = filtro.OrigenId is { } o ? o : DBNull.Value });
+                    comando.Parameters.Add(new NpgsqlParameter("destino", NpgsqlDbType.Uuid) { Value = filtro.DestinoId is { } d ? d : DBNull.Value });
                 }
 
                 await using var total = new NpgsqlCommand($"SELECT count(*) FROM traslados.traslados {Condicion}", conexion, transaccion);
                 Filtros(total);
                 var cuenta = (long)(await total.ExecuteScalarAsync(token).ConfigureAwait(false))!;
 
-                await using var comandoPagina = new NpgsqlCommand($"SELECT {Columnas} FROM traslados.traslados {Condicion} ORDER BY solicitado_en DESC, id DESC LIMIT @limite OFFSET @desde", conexion, transaccion);
+                await using var comandoPagina = new NpgsqlCommand($"SELECT {Columnas} FROM traslados.traslados {Condicion} {orden} LIMIT @limite OFFSET @desde", conexion, transaccion);
                 Filtros(comandoPagina);
                 comandoPagina.Parameters.AddWithValue("limite", tamano);
                 comandoPagina.Parameters.AddWithValue("desde", (long)(pagina - 1) * tamano);

@@ -32,7 +32,7 @@ internal sealed class ObtenerCheckout(ServiciosDelCheckout servicios) : ICasoDeU
 }
 
 /// <summary>
-/// <c>RegistrarAceptaciones</c> (CAR-12, CAR-13, CAR-18, CAR-22, CAR-28; AC-CAR-11, AC-CAR-15, AC-CAR-16, AC-CAR-20): compara las versiones vistas con las <b>vigentes</b> (<c>ITextosLegales</c>, de Identidad), exige términos y privacidad
+/// <c>RegistrarAceptaciones</c> (CAR-12, CAR-13, CAR-18, CAR-22, CAR-28; AC-CAR-11, AC-CAR-15, AC-CAR-16, AC-CAR-20): compara las versiones vistas con las <b>vigentes</b> (<c>IVersionesDeTextosDeCompra</c>, de Identidad por la web), exige términos y privacidad
 /// siempre y el reembolso digital si hay digitales, guarda la versión y la fecha de <b>cada</b> texto (repetir la misma versión conserva la primera fecha) e invalida las aceptaciones de una versión que cambió. Una versión vista que ya no
 /// es la vigente responde <c>checkout-texto-cambio</c> (409) y falta de un texto requerido, <c>checkout-aceptacion-requerida</c> (422); lo que sí cambió se guarda igual. Con el checkout <c>en_pago</c> un cambio reabre la intención (edición
 /// común de T11) y uno sin variación no. El <b>consentimiento de WhatsApp</b> se pide a Identidad <b>fuera de la transacción</b>, solo si todo lo demás salió bien, solo si se ofrece (la cuenta ya tiene número), con la huella enmascarada
@@ -75,13 +75,13 @@ internal sealed class RegistrarAceptaciones(ServiciosDelCheckout servicios) : IC
         var vigentes = new Dictionary<TextoLegal, string>();
         foreach (var texto in requeridos)
         {
-            var obtenido = await servicios.Textos.Obtener(ServiciosDelCheckout.TipoDeTextoWeb(texto), cancelacion).ConfigureAwait(false);
+            var obtenido = await servicios.Textos.VersionVigente(ServiciosDelCheckout.DeTexto(texto), cancelacion).ConfigureAwait(false);
             if (!obtenido.EsExito)
             {
                 return Resultado<VistaDelCheckout>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, ClavesDelCarrito.ServicioNoDisponible));
             }
 
-            vigentes[texto] = obtenido.Valor.Version;
+            vigentes[texto] = obtenido.Valor;
         }
 
         // 3. Qué se acepta y qué cambió: solo cuentan los textos requeridos; la versión vista debe ser la vigente.

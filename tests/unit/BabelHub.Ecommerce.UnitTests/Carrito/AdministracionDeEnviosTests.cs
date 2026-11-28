@@ -18,7 +18,7 @@ public sealed class AdministracionDeEnviosTests
 
     private IAdministracionDeEnvios Administracion(ActorDePrueba? actor = null) => new AdministracionDeEnvios(
         new AutorizadorDelCarrito(actor ?? ActorDePrueba.DeAdministradorCentral(), _denegaciones),
-        _sucursales,
+        new BabelHub.Ecommerce.Application.Web.Interno.SucursalesRegistradasDeLaWeb(_sucursales),
         _tarifas,
         new CostoDeEnvioFijo(30m),
         new UnidadDeTrabajoReversible(_tarifas),

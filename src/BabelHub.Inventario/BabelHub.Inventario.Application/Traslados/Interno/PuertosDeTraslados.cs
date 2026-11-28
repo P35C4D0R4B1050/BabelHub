@@ -94,7 +94,7 @@ internal interface IRepositorioDeTraslados
     /// <summary>Los traslados por identificador, bloqueados <c>FOR UPDATE</c> y ordenados por identificador (la anulación de un pedido los toma después del pedido y antes de las líneas).</summary>
     Task<IReadOnlyList<Traslado>> PorIdsBloqueados(IReadOnlyCollection<Guid> trasladoIds, CancellationToken cancelacion = default);
 
-    /// <summary>Una página de traslados que cumplen el filtro, del más reciente al más antiguo (fecha de solicitud e identificador descendentes), con el total.</summary>
+    /// <summary>Una página de traslados que cumplen el filtro, del más reciente al más antiguo (fecha de solicitud e identificador descendentes, o ascendentes si el filtro pide los más antiguos primero), con el total.</summary>
     Task<PaginaDeTrasladosGuardados> Listar(FiltroDeTraslados filtro, int pagina, int tamano, CancellationToken cancelacion = default);
 
     /// <summary>Los traslados vinculados a un pedido (cualquier estado), del más reciente al más antiguo.</summary>
@@ -117,10 +117,11 @@ internal interface IRepositorioDeTraslados
 }
 
 /// <summary>
-/// Los filtros de la lista de traslados: por estado, por fuente (origen <b>o</b> destino), vinculados o no, y los <c>solicitado</c> con fecha de solicitud no posterior a <see cref="SolicitadoAntesDe"/> (la demora mínima ya
-/// convertida en un instante por quien llama).
+/// Los filtros de la lista de traslados: por estado, por fuente (origen <b>o</b> destino), vinculados o no, los <c>solicitado</c> con fecha de solicitud no posterior a <see cref="SolicitadoAntesDe"/> (la demora mínima ya
+/// convertida en un instante por quien llama), por origen y por destino; todos se cumplen a la vez. <see cref="MasAntiguosPrimero"/> invierte el orden.
 /// </summary>
-internal sealed record FiltroDeTraslados(EstadoDeTraslado? Estado, Guid? FuenteId, bool? Vinculado, DateTimeOffset? SolicitadoAntesDe);
+internal sealed record FiltroDeTraslados(
+    EstadoDeTraslado? Estado, Guid? FuenteId, bool? Vinculado, DateTimeOffset? SolicitadoAntesDe, Guid? OrigenId = null, Guid? DestinoId = null, bool MasAntiguosPrimero = false);
 
 /// <summary>Una página de traslados leída del repositorio.</summary>
 internal sealed record PaginaDeTrasladosGuardados(IReadOnlyList<Traslado> Elementos, int Total);
