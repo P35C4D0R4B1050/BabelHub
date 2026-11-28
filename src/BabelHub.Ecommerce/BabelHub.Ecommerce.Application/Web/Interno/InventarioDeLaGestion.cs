@@ -10,7 +10,6 @@ internal sealed class InventarioDeLaGestion(
     AutorizadorDeLaGestion autorizador, IClienteDeGestionDelInventario inventario, IEdicionesParaLaGestion catalogo, IListaDeSucursales sucursales) : IInventarioEnPantalla
 {
     private const int TamanoDePagina = 20;
-    private const int LargoMaximoDelTexto = 100;
 
     public async Task<Resultado<InventarioEnPantalla>> Consultar(ConsultaDeInventarioEnPantalla consulta, CancellationToken cancelacion = default)
     {
@@ -28,9 +27,9 @@ internal sealed class InventarioDeLaGestion(
         var busqueda = EstadoDeLaBusqueda.SinTexto;
         IReadOnlyList<EdicionParaLaGestion>? encontradas = null;
 
-        if (Sanear(consulta.Texto) is { } texto)
+        if (TextoDeBusqueda.Sanear(consulta.Texto) is { } texto)
         {
-            var coincidencias = await Buscar(texto, cancelacion).ConfigureAwait(false);
+            var coincidencias = await LibrosDeLaGestion.Buscar(catalogo, texto, cancelacion).ConfigureAwait(false);
             if (coincidencias is null)
             {
                 return await Pantalla(codigo, EstadoDeLaBusqueda.NoDisponible, BloqueDePantalla<PaginaEnPantalla<FilaDeInventario>>.NoDisponible(), cancelacion).ConfigureAwait(false);
@@ -69,31 +68,6 @@ internal sealed class InventarioDeLaGestion(
         var filas = RespuestasDeLaGestion.ABloque(existencias, p => new PaginaEnPantalla<FilaDeInventario>(
             [.. p.Elementos.Select(e => new FilaDeInventario(libro(e.EdicionId), e.Fisico, e.Reservado, e.Vendible, e.Vendidas30, e.Estado))], p.Pagina, p.Tamano, p.Total));
         return await Pantalla(codigo, busqueda, filas, cancelacion).ConfigureAwait(false);
-    }
-
-    /// <summary>Sin caracteres de control, recortado al largo que admite el catálogo y sin partir un par sustituto; <see langword="null"/> si no queda texto.</summary>
-    private static string? Sanear(string? texto)
-    {
-        var limpio = new string([.. (texto ?? string.Empty).Select(c => char.IsControl(c) ? ' ' : c)]).Trim();
-        if (limpio.Length > LargoMaximoDelTexto)
-        {
-            limpio = limpio[..(char.IsHighSurrogate(limpio[LargoMaximoDelTexto - 1]) ? LargoMaximoDelTexto - 1 : LargoMaximoDelTexto)].TrimEnd();
-        }
-
-        return limpio.Length == 0 ? null : limpio;
-    }
-
-    private async Task<BusquedaDeEdicionesParaLaGestion?> Buscar(string texto, CancellationToken cancelacion)
-    {
-        try
-        {
-            var resultado = await catalogo.Buscar(texto, IEdicionesParaLaGestion.MaximoDeEdiciones, cancelacion).ConfigureAwait(false);
-            return resultado.EsExito ? resultado.Valor : null;
-        }
-        catch (Exception) when (!cancelacion.IsCancellationRequested)
-        {
-            return null;
-        }
     }
 
     private async Task<Resultado<InventarioEnPantalla>> Pantalla(

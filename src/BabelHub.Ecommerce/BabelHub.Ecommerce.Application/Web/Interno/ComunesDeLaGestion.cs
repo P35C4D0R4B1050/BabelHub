@@ -151,6 +151,20 @@ internal static class LibrosDeLaGestion
 {
     public static FichaEnPantalla Ficha(EdicionParaLaGestion edicion) => new(edicion.Titulo, edicion.Autor, edicion.Isbn, edicion.DadaDeBaja);
 
+    /// <summary>La búsqueda por título, autor o ISBN (hasta 50); <see langword="null"/> si el catálogo no responde, que no es lo mismo que no encontrar nada.</summary>
+    public static async Task<BusquedaDeEdicionesParaLaGestion?> Buscar(IEdicionesParaLaGestion catalogo, string texto, CancellationToken cancelacion)
+    {
+        try
+        {
+            var resultado = await catalogo.Buscar(texto, IEdicionesParaLaGestion.MaximoDeEdiciones, cancelacion).ConfigureAwait(false);
+            return resultado.EsExito ? resultado.Valor : null;
+        }
+        catch (Exception) when (!cancelacion.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
     public static async Task<Func<Guid, LibroEnPantalla>> Describir(IEdicionesParaLaGestion catalogo, IEnumerable<Guid> edicionIds, CancellationToken cancelacion)
     {
         var fichas = new Dictionary<Guid, FichaEnPantalla>();
