@@ -84,9 +84,20 @@ public sealed record ConsultarTrasladoEntrada(Guid TrasladoId);
 /// origen o el destino»: se rechaza con acceso denegado (AUD-08) si <see cref="CodigoDeFuente"/> nombra otra sucursal, si vienen origen o destino y ninguno es la suya, o si no tiene sucursal.
 /// </summary>
 public sealed record ListarTrasladosEntrada(
-    string? Estado, string? CodigoDeFuente, bool? Vinculado, int? DemoraMinimaEnHoras, int Pagina, int Tamano, string? CodigoDeOrigen = null, string? CodigoDeDestino = null, string? Orden = null)
+    string? Estado, string? CodigoDeFuente, bool? Vinculado, int? DemoraMinimaEnHoras, int Pagina, int Tamano, string? CodigoDeOrigen = null, string? CodigoDeDestino = null, string? Orden = null,
+    IReadOnlyList<Guid>? EdicionIds = null, string? Numero = null, IReadOnlyList<string>? SucursalesCoincidentes = null)
 {
     public const string MasAntiguosPrimero = "antiguos";
+
+    /// <summary>
+    /// Los criterios de una búsqueda (<c>web-busqueda-en-listas</c> BUS-02): hasta 50 ediciones, el comienzo del número visible (hasta 100 caracteres) y hasta 20 sucursales como origen o destino. Basta cumplir cualquiera de ellos y además
+    /// todos los filtros y el alcance de quien pregunta.
+    /// </summary>
+    public const int MaximoDeEdiciones = 50;
+
+    public const int MaximoDeSucursalesCoincidentes = 20;
+
+    public override string ToString() => nameof(ListarTrasladosEntrada);
 }
 
 /// <summary>Una página de traslados y el total que cumple los filtros.</summary>

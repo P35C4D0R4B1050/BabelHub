@@ -182,13 +182,18 @@ internal sealed class NpgsqlRepositorioDeTraslados(AccesoATraslados acceso) : IR
             async (conexion, transaccion, token) =>
             {
                 const string Condicion =
-                    """
+                    $"""
                     WHERE (@estado::text IS NULL OR estado = @estado)
                       AND (@fuente::uuid IS NULL OR origen_id = @fuente OR destino_id = @fuente)
                       AND (@vinculado::boolean IS NULL OR (pedido_id IS NOT NULL) = @vinculado)
                       AND (@antes::timestamptz IS NULL OR (estado = 'solicitado' AND solicitado_en <= @antes))
                       AND (@origen::uuid IS NULL OR origen_id = @origen)
                       AND (@destino::uuid IS NULL OR destino_id = @destino)
+                      AND (NOT @busca
+                           OR edicion_id = ANY (@ediciones)
+                           OR (@comienzo::text IS NOT NULL AND {NumeroVisible} ILIKE @comienzo)
+                           OR origen_id = ANY (@coincidentes)
+                           OR destino_id = ANY (@coincidentes))
                     """;
 
                 // Texto fijo del programa: nada de lo que llega de fuera entra en la sentencia.
@@ -202,6 +207,10 @@ internal sealed class NpgsqlRepositorioDeTraslados(AccesoATraslados acceso) : IR
                     comando.Parameters.Add(new NpgsqlParameter("antes", NpgsqlDbType.TimestampTz) { Value = filtro.SolicitadoAntesDe is { } a ? a.ToUniversalTime() : DBNull.Value });
                     comando.Parameters.Add(new NpgsqlParameter("origen", NpgsqlDbType.Uuid) { Value = filtro.OrigenId is { } o ? o : DBNull.Value });
                     comando.Parameters.Add(new NpgsqlParameter("destino", NpgsqlDbType.Uuid) { Value = filtro.DestinoId is { } d ? d : DBNull.Value });
+                    comando.Parameters.AddWithValue("busca", filtro.Busca);
+                    comando.Parameters.Add(new NpgsqlParameter("ediciones", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = filtro.EdicionIds?.ToArray() ?? [] });
+                    comando.Parameters.Add(new NpgsqlParameter("comienzo", NpgsqlDbType.Text) { Value = filtro.ComienzoDeNumero is { } n ? ComienzoLiteral(n) : DBNull.Value });
+                    comando.Parameters.Add(new NpgsqlParameter("coincidentes", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = filtro.FuentesCoincidentes?.ToArray() ?? [] });
                 }
 
                 await using var total = new NpgsqlCommand($"SELECT count(*) FROM traslados.traslados {Condicion}", conexion, transaccion);
@@ -223,6 +232,39 @@ internal sealed class NpgsqlRepositorioDeTraslados(AccesoATraslados acceso) : IR
             },
             cancelacion);
     }
+
+    public Task<IReadOnlyList<long>> NumerosQueEmpiezan(string comienzo, Guid? fuenteId, int maximo, CancellationToken cancelacion = default) =>
+        acceso.Ejecutar<IReadOnlyList<long>>(
+            async (conexion, transaccion, token) =>
+            {
+                await using var comando = new NpgsqlCommand(
+                    $"""
+                    SELECT numero FROM traslados.traslados
+                    WHERE (@fuente::uuid IS NULL OR origen_id = @fuente OR destino_id = @fuente) AND {NumeroVisible} ILIKE @comienzo
+                    ORDER BY numero DESC LIMIT @maximo
+                    """,
+                    conexion,
+                    transaccion);
+                comando.Parameters.Add(new NpgsqlParameter("fuente", NpgsqlDbType.Uuid) { Value = fuenteId is { } f ? f : DBNull.Value });
+                comando.Parameters.AddWithValue("comienzo", ComienzoLiteral(comienzo));
+                comando.Parameters.AddWithValue("maximo", maximo);
+                var numeros = new List<long>();
+                await using var lector = await comando.ExecuteReaderAsync(token).ConfigureAwait(false);
+                while (await lector.ReadAsync(token).ConfigureAwait(false))
+                {
+                    numeros.Add(lector.GetInt64(0));
+                }
+
+                return numeros;
+            },
+            cancelacion);
+
+    /// <summary>La forma visible de la columna <c>numero</c> («TR-0042»: al menos cuatro cifras, sin recortar las más largas), la de <c>NumeroVisibleDeTraslado</c>.</summary>
+    private const string NumeroVisible = "('TR-' || CASE WHEN numero < 1000 THEN lpad(numero::text, 4, '0') ELSE numero::text END)";
+
+    /// <summary>El patrón de «empieza por», con los comodines de lo escrito como texto.</summary>
+    private static string ComienzoLiteral(string comienzo) =>
+        comienzo.Replace(@"\", @"\\", StringComparison.Ordinal).Replace("%", @"\%", StringComparison.Ordinal).Replace("_", @"\_", StringComparison.Ordinal) + "%";
 
     public Task<IReadOnlyList<ConteoDeTraslados>> ContarSolicitados(DateTimeOffset desde, DateTimeOffset hasta, Guid? fuenteId, CancellationToken cancelacion = default) =>
         acceso.Ejecutar<IReadOnlyList<ConteoDeTraslados>>(

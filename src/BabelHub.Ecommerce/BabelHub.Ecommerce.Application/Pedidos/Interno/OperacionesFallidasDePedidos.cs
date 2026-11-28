@@ -7,8 +7,9 @@ namespace BabelHub.Ecommerce.Application.Pedidos.Interno;
 /// </summary>
 internal sealed class OperacionesFallidasDePedidos(AutorizadorDePedidos autorizador, ControlesDeGestionDePedidos controles, IRepositorioDePedidos pedidos)
 {
-    public async Task<Resultado<PaginaDeOperacionesFallidas>> Listar(int pagina, int tamano, CancellationToken cancelacion)
+    public async Task<Resultado<PaginaDeOperacionesFallidas>> Listar(FiltroDeOperacionesFallidas filtro, CancellationToken cancelacion)
     {
+        ArgumentNullException.ThrowIfNull(filtro);
         var quien = await autorizador.ExigirRol(OperacionDePedidos.Administracion, cancelacion).ConfigureAwait(false);
         if (!quien.EsExito)
         {
@@ -20,11 +21,23 @@ internal sealed class OperacionesFallidasDePedidos(AutorizadorDePedidos autoriza
             return Resultado<PaginaDeOperacionesFallidas>.Fallo(limite);
         }
 
-        var paginaPedida = Math.Clamp(pagina, 1, 10_000);
-        var tamanoPedido = Math.Clamp(tamano, 1, FiltroDePedidos.TamanoMaximo);
-        var guardadas = await pedidos.OperacionesFallidas(paginaPedida, tamanoPedido, cancelacion).ConfigureAwait(false);
+        var numero = TextoBuscado.Leer(filtro.Numero);
+        if (numero.DemasiadoLargo)
+        {
+            return Resultado<PaginaDeOperacionesFallidas>.Fallo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        if (filtro.Operacion is { } pedida && !Enum.IsDefined(pedida))
+        {
+            return Resultado<PaginaDeOperacionesFallidas>.Fallo(RechazosDeBusqueda.Campo("operacion", ConstructorDeValidacion.FormatoInvalido));
+        }
+
+        var paginaPedida = Math.Clamp(filtro.Pagina, 1, 10_000);
+        var tamanoPedido = Math.Clamp(filtro.Tamano, 1, FiltroDePedidos.TamanoMaximo);
+        var tipo = filtro.Operacion switch { TipoDeOperacionFallida.Anulacion => "anulacion", TipoDeOperacionFallida.Entrega => "entrega", _ => null };
+        var guardadas = await pedidos.OperacionesFallidas(paginaPedida, tamanoPedido, numero.Texto?.Valor, tipo, cancelacion).ConfigureAwait(false);
         return Resultado<PaginaDeOperacionesFallidas>.Exito(new PaginaDeOperacionesFallidas(
-            [.. guardadas.Operaciones.Select(o => new OperacionFallidaVisible(o.Id, o.PedidoId, o.Tipo, o.Motivo, o.PasosHechos, o.CreadaEn))],
+            [.. guardadas.Operaciones.Select(o => new OperacionFallidaVisible(o.Id, o.PedidoId, o.Tipo, o.Motivo, o.PasosHechos, o.CreadaEn, o.Numero))],
             paginaPedida,
             tamanoPedido,
             guardadas.Total));

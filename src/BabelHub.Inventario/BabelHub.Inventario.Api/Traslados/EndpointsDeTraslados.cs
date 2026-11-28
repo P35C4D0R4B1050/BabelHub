@@ -98,6 +98,9 @@ public static class EndpointsDeTraslados
 
     private const int TamanoPorDefecto = 20;
 
+    /// <summary>La ruta de las sugerencias, que tiene su propio cupo en vez del límite general (<c>LimitesDeSugerenciasHttp</c>).</summary>
+    public const string RutaDeSugerencias = RutasDeServicio.Inventario + "/traslados/sugerencias";
+
     public static IEndpointRouteBuilder MapearTraslados(this IEndpointRouteBuilder rutas)
     {
         ArgumentNullException.ThrowIfNull(rutas);
@@ -273,7 +276,27 @@ public static class EndpointsDeTraslados
             demora = horas;
         }
 
-        var resultado = await caso.Ejecutar(new ListarTrasladosEntrada(estado, fuente, vinculado, demora, pagina, tamano, origen, destino, orden), c.RequestAborted).ConfigureAwait(false);
+        if (!Texto(consulta["numero"], out var numero))
+        {
+            return await AutorizarAntes(caso, invalida, c, e, "numero", "formato-invalido").ConfigureAwait(false);
+        }
+
+        var ediciones = new List<Guid>();
+        foreach (var texto in consulta["edicionId"])
+        {
+            if (!Guid.TryParse(texto, out var id))
+            {
+                return await AutorizarAntes(caso, invalida, c, e, "edicionId", "formato-invalido").ConfigureAwait(false);
+            }
+
+            ediciones.Add(id);
+        }
+
+        var coincidentes = consulta["sucursalCoincidente"];
+        var entrada = new ListarTrasladosEntrada(
+            estado, fuente, vinculado, demora, pagina, tamano, origen, destino, orden,
+            ediciones.Count > 0 ? ediciones : null, numero, coincidentes.Count > 0 ? [.. coincidentes.Select(s => s ?? string.Empty)] : null);
+        var resultado = await caso.Ejecutar(entrada, c.RequestAborted).ConfigureAwait(false);
         return resultado.EsExito
             ? Results.Json(new PaginaDto<TrasladoDto>([.. resultado.Valor.Elementos.Select(ATraslado)], resultado.Valor.Pagina, resultado.Valor.Tamano, resultado.Valor.Total))
             : await ErroresDeTraslados.Falla(c, e, resultado.Error!).ConfigureAwait(false);

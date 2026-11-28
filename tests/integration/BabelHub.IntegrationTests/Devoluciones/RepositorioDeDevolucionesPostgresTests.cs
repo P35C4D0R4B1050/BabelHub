@@ -390,6 +390,35 @@ public sealed class RepositorioDeDevolucionesPostgresTests(PostgresDeDevolucione
     // ---------- Las consultas ----------
 
     [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-14")]
+    public async Task La_busqueda_encuentra_por_numero_corto_o_por_una_linea_propia_sin_salir_del_alcance()
+    {
+        var pedido = Guid.NewGuid();
+        var deLima = Impreso(pedido, creada: Ahora.AddDays(-1));
+        var deArequipa = Impreso(pedido, "arequipa", creada: Ahora);
+        await Agregar(deLima);
+        await Agregar(deArequipa);
+        var lineaDeArequipa = deArequipa.Lineas[0].LineaDePedidoId;
+        string Corto(Guid id) => id.ToString("N")[..8];
+
+        async Task<Guid[]> DeLima(BusquedaDeDevoluciones busqueda) => [.. (await En(token => bd.Devoluciones.ListarDeLaSucursal("lima-central", 1, 10, busqueda, token))).Devoluciones.Select(d => d.Id)];
+        async Task<Guid[]> Todas(BusquedaDeDevoluciones busqueda) =>
+            [.. (await En(token => bd.Devoluciones.ListarDeLaAdministracion(new FiltroDeLaAdministracion(null, false), 1, 10, busqueda, token))).Devoluciones.Select(d => d.Id)];
+
+        Assert.Equal(new[] { deLima.Id }, await DeLima(new BusquedaDeDevoluciones(true, Corto(deLima.Id), [])));
+        Assert.Equal(new[] { deLima.Id }, await DeLima(new BusquedaDeDevoluciones(true, Corto(pedido), [])));
+        Assert.Equal(new[] { deLima.Id }, await DeLima(new BusquedaDeDevoluciones(true, null, [deLima.Lineas[0].LineaDePedidoId])));
+        // La línea que solo está en la devolución de otra sucursal no se encuentra, aunque el pedido sea el mismo.
+        Assert.Empty(await DeLima(new BusquedaDeDevoluciones(true, null, [lineaDeArequipa])));
+        Assert.Equal(new[] { deArequipa.Id }, await Todas(new BusquedaDeDevoluciones(true, null, [lineaDeArequipa])));
+        Assert.Empty(await Todas(new BusquedaDeDevoluciones(true)));
+        Assert.Empty(await DeLima(new BusquedaDeDevoluciones(false, Tipo: TipoDeDevolucion.Digital)));
+        Assert.Equal(2, (await En(token => bd.Devoluciones.ListarDePedidos([pedido], 1, 10, new BusquedaDeDevoluciones(false, Tipo: TipoDeDevolucion.Impreso), token))).Total);
+        Assert.Empty((await En(token => bd.Devoluciones.ListarDePedidos([Guid.NewGuid()], 1, 10, new BusquedaDeDevoluciones(true, Corto(pedido)), token))).Devoluciones);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-DEV-12")]
     public async Task Los_listados_filtran_por_pedido_sucursal_y_tipo_y_paginan_de_la_mas_reciente_a_la_mas_antigua()
     {
@@ -403,12 +432,12 @@ public sealed class RepositorioDeDevolucionesPostgresTests(PostgresDeDevolucione
             await Agregar(d);
         }
 
-        var delPedido = await En(token => bd.Devoluciones.ListarDePedidos([pedido], 1, 1, token));
-        var segundaPagina = await En(token => bd.Devoluciones.ListarDePedidos([pedido], 2, 1, token));
-        var deLima = await En(token => bd.Devoluciones.ListarDeLaSucursal("lima-central", 1, 10, token));
-        var soloReportes = await En(token => bd.Devoluciones.ListarDeLaAdministracion(new FiltroDeLaAdministracion(null, true), 1, 10, token));
-        var digitales = await En(token => bd.Devoluciones.ListarDeLaAdministracion(new FiltroDeLaAdministracion(TipoDeDevolucion.Digital, false), 1, 10, token));
-        var todas = await En(token => bd.Devoluciones.ListarDeLaAdministracion(new FiltroDeLaAdministracion(null, false), 1, 10, token));
+        var delPedido = await En(token => bd.Devoluciones.ListarDePedidos([pedido], 1, 1, null, token));
+        var segundaPagina = await En(token => bd.Devoluciones.ListarDePedidos([pedido], 2, 1, null, token));
+        var deLima = await En(token => bd.Devoluciones.ListarDeLaSucursal("lima-central", 1, 10, null, token));
+        var soloReportes = await En(token => bd.Devoluciones.ListarDeLaAdministracion(new FiltroDeLaAdministracion(null, true), 1, 10, null, token));
+        var digitales = await En(token => bd.Devoluciones.ListarDeLaAdministracion(new FiltroDeLaAdministracion(TipoDeDevolucion.Digital, false), 1, 10, null, token));
+        var todas = await En(token => bd.Devoluciones.ListarDeLaAdministracion(new FiltroDeLaAdministracion(null, false), 1, 10, null, token));
 
         Assert.Equal(2, delPedido.Total);
         Assert.Equal(reciente.Id, Assert.Single(delPedido.Devoluciones).Id);

@@ -31,6 +31,10 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
     private const string LineasDeLaSucursal =
         "FROM pedidos.lineas_de_pedido l WHERE l.pedido_id = pedidos.pedidos.id AND NOT l.es_digital AND COALESCE(pedidos.pedidos.codigo_de_sucursal_de_recojo, l.codigo_de_fuente) = @sucursal";
 
+    /// <summary>La sucursal que atiende cada línea impresa del pedido de la consulta (<c>Pedido.SucursalDeLaLinea</c>), lista para compararla con una o varias.</summary>
+    private const string LineasConSucursal =
+        "FROM pedidos.lineas_de_pedido l WHERE l.pedido_id = pedidos.pedidos.id AND NOT l.es_digital AND COALESCE(pedidos.pedidos.codigo_de_sucursal_de_recojo, l.codigo_de_fuente)";
+
     /// <summary>
     /// La derivación de <c>DerivacionDelEstadoDelPedido</c> (PED-20, PED-30) en la consulta, sobre líneas impresas: anulado si todas lo están; entregado si las demás lo están; no recogido si alguna lo está y las demás están entregadas o no recogidas y, si no, la menos avanzada (entre iguales, la que no es un no recogido). Una prueba la compara con el Dominio.
     /// </summary>
@@ -79,6 +83,17 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
                     parametros.Add(new NpgsqlParameter("estado", CodigosDePedidos.De(estado)));
                 }
 
+                if (criterio.CodigoDeSucursalFiltrada is { } filtrada)
+                {
+                    filtros.Add($"EXISTS (SELECT 1 {LineasConSucursal} = @filtrada)");
+                    parametros.Add(new NpgsqlParameter("filtrada", filtrada));
+                }
+
+                if (criterio.Busqueda is { } busqueda)
+                {
+                    filtros.Add(CondicionDeBusqueda(busqueda, criterio.CodigoDeSucursalDelEncargado is not null, parametros));
+                }
+
                 var donde = filtros.Count == 0 ? "TRUE" : string.Join(" AND ", filtros);
                 int total;
                 await using (var contar = new NpgsqlCommand($"SELECT count(*) FROM pedidos.pedidos WHERE {donde}", conexion, transaccion))
@@ -96,6 +111,42 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
                 return new PaginaDeDominio(pedidos, total);
             },
             cancelacion);
+    }
+
+    /// <summary>
+    /// Basta cumplir una condición (<c>web-busqueda-en-listas</c> BUS-03, BUS-20): el número o el ISBN por su comienzo, el título por una parte (con <c>strpos</c>, así que todo carácter es literal) o una de las sucursales coincidentes. El
+    /// encargado compara el título y el ISBN solo con las líneas de su sucursal (BUS-14). El texto de la sentencia es fijo: lo escrito llega siempre como parámetro.
+    /// </summary>
+    private static string CondicionDeBusqueda(BusquedaDePedidos busqueda, bool soloLaSucursalDelEncargado, List<NpgsqlParameter> parametros)
+    {
+        var alguna = new List<string> { "starts_with(upper(numero), upper(@numero))" };
+        parametros.Add(new NpgsqlParameter("numero", busqueda.Numero));
+        var deLaLinea = new List<string>();
+        if (busqueda.Titulo is { } titulo)
+        {
+            deLaLinea.Add("strpos(pedidos.normalizar(l.titulo), pedidos.normalizar(@titulo)) > 0");
+            parametros.Add(new NpgsqlParameter("titulo", titulo));
+        }
+
+        if (busqueda.Isbn is { } isbn)
+        {
+            deLaLinea.Add("starts_with(upper(replace(replace(l.isbn, '-', ''), ' ', '')), @isbn)");
+            parametros.Add(new NpgsqlParameter("isbn", isbn));
+        }
+
+        if (deLaLinea.Count > 0)
+        {
+            var lineas = soloLaSucursalDelEncargado ? LineasDeLaSucursal : "FROM pedidos.lineas_de_pedido l WHERE l.pedido_id = pedidos.pedidos.id";
+            alguna.Add($"EXISTS (SELECT 1 {lineas} AND ({string.Join(" OR ", deLaLinea)}))");
+        }
+
+        if (busqueda.CodigosDeSucursales is { Count: > 0 } codigos)
+        {
+            alguna.Add($"EXISTS (SELECT 1 {LineasConSucursal} = ANY (@coincidentes))");
+            parametros.Add(new NpgsqlParameter("coincidentes", codigos.ToArray()));
+        }
+
+        return $"({string.Join(" OR ", alguna)})";
     }
 
     public Task<Pedido?> Obtener(Guid pedidoId, bool conBloqueo, CancellationToken cancelacion = default) =>
@@ -132,6 +183,32 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
                     transaccion);
                 comando.Parameters.AddWithValue("sucursal", codigoDeSucursal);
                 return Convert.ToInt32(await comando.ExecuteScalarAsync(token).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+            },
+            cancelacion);
+    }
+
+    public Task<IReadOnlyList<Guid>> LineasPorTitulo(string parte, CancellationToken cancelacion = default) =>
+        Identificadores("SELECT id FROM pedidos.lineas_de_pedido WHERE strpos(pedidos.normalizar(titulo), pedidos.normalizar(@texto)) > 0", parte, cancelacion);
+
+    public Task<IReadOnlyList<Guid>> PedidosPorNumero(string comienzo, CancellationToken cancelacion = default) =>
+        Identificadores("SELECT id FROM pedidos.pedidos WHERE starts_with(upper(numero), upper(@texto))", comienzo, cancelacion);
+
+    private Task<IReadOnlyList<Guid>> Identificadores(string sentencia, string texto, CancellationToken cancelacion)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(texto);
+        return acceso.Ejecutar<IReadOnlyList<Guid>>(
+            async (conexion, transaccion, token) =>
+            {
+                await using var comando = new NpgsqlCommand(sentencia, conexion, transaccion);
+                comando.Parameters.AddWithValue("texto", texto);
+                var encontrados = new List<Guid>();
+                await using var filas = await comando.ExecuteReaderAsync(token).ConfigureAwait(false);
+                while (await filas.ReadAsync(token).ConfigureAwait(false))
+                {
+                    encontrados.Add(filas.GetGuid(0));
+                }
+
+                return encontrados;
             },
             cancelacion);
     }
@@ -578,7 +655,7 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
             cancelacion);
     }
 
-    public Task<PaginaDeOperacionesFallidasGuardada> OperacionesFallidas(int pagina, int tamano, CancellationToken cancelacion = default) =>
+    public Task<PaginaDeOperacionesFallidasGuardada> OperacionesFallidas(int pagina, int tamano, string? numero = null, string? tipo = null, CancellationToken cancelacion = default) =>
         acceso.Ejecutar(
             async (conexion, transaccion, token) =>
             {
@@ -595,20 +672,34 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
                            array_remove(ARRAY[CASE WHEN EXISTS (SELECT 1 FROM pedidos.entrega_lineas l WHERE l.entrega_id = e.id AND l.cierre_confirmado_en IS NOT NULL) THEN 'cierre-confirmado' END], NULL)
                     FROM pedidos.entregas e WHERE e.estado = 'fallida'
                     """;
-                int total;
-                await using (var contar = new NpgsqlCommand($"SELECT count(*) FROM ({Union}) f", conexion, transaccion))
+                // El número es el del pedido o el corto (8 hexadecimales de su identificador) que la lista viene mostrando.
+                const string Desde =
+                    "pedidos.pedidos p ON p.id = f.pedido_id WHERE (@numero::text IS NULL OR starts_with(upper(p.numero), upper(@numero)) OR starts_with(left(replace(p.id::text, '-', ''), 8), lower(@numero))) "
+                    + "AND (@tipo::text IS NULL OR f.tipo = @tipo)";
+                void Filtros(NpgsqlCommand destino)
                 {
+                    destino.Parameters.Add(new NpgsqlParameter("numero", NpgsqlDbType.Text) { Value = (object?)numero ?? DBNull.Value });
+                    destino.Parameters.Add(new NpgsqlParameter("tipo", NpgsqlDbType.Text) { Value = (object?)tipo ?? DBNull.Value });
+                }
+
+                int total;
+                await using (var contar = new NpgsqlCommand($"SELECT count(*) FROM ({Union}) f JOIN {Desde}", conexion, transaccion))
+                {
+                    Filtros(contar);
                     total = Convert.ToInt32(await contar.ExecuteScalarAsync(token).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
                 }
 
                 var filas = new List<OperacionFallidaGuardada>();
-                await using var comando = new NpgsqlCommand($"SELECT id, pedido_id, tipo, motivo, creada_en, pasos FROM ({Union}) f ORDER BY creada_en DESC, id LIMIT @tamano OFFSET @desplazamiento", conexion, transaccion);
+                await using var comando = new NpgsqlCommand(
+                    $"SELECT f.id, f.pedido_id, f.tipo, f.motivo, f.creada_en, f.pasos, p.numero FROM ({Union}) f JOIN {Desde} ORDER BY f.creada_en DESC, f.id LIMIT @tamano OFFSET @desplazamiento", conexion, transaccion);
+                Filtros(comando);
                 comando.Parameters.AddWithValue("tamano", Math.Max(1, tamano));
                 comando.Parameters.AddWithValue("desplazamiento", Math.Max(0, (pagina - 1) * tamano));
                 await using var lector = await comando.ExecuteReaderAsync(token).ConfigureAwait(false);
                 while (await lector.ReadAsync(token).ConfigureAwait(false))
                 {
-                    filas.Add(new OperacionFallidaGuardada(lector.GetGuid(0), lector.GetGuid(1), lector.GetString(2), AccesoAlEsquemaDePedidos.LeerTexto(lector, 3), lector.GetFieldValue<string[]>(5), lector.GetFieldValue<DateTimeOffset>(4)));
+                    filas.Add(new OperacionFallidaGuardada(
+                        lector.GetGuid(0), lector.GetGuid(1), lector.GetString(2), AccesoAlEsquemaDePedidos.LeerTexto(lector, 3), lector.GetFieldValue<string[]>(5), lector.GetFieldValue<DateTimeOffset>(4), lector.GetString(6)));
                 }
 
                 return new PaginaDeOperacionesFallidasGuardada(filas, total);

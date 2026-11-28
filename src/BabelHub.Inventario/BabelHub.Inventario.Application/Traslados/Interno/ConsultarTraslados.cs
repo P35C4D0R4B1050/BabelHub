@@ -120,7 +120,11 @@ internal sealed class ListarTraslados(
             entrada.DemoraMinimaEnHoras is { } horas ? reloj.Ahora.AddHours(-horas) : null,
             origenId,
             destinoId,
-            entrada.Orden == ListarTrasladosEntrada.MasAntiguosPrimero);
+            entrada.Orden == ListarTrasladosEntrada.MasAntiguosPrimero,
+            entrada.EdicionIds is { Count: > 0 } ediciones ? ediciones : null,
+            entrada.Numero?.Trim(),
+            // Un código que no existe no coincide con ningún traslado: el criterio se conserva aunque quede sin sucursales.
+            entrada.SucursalesCoincidentes is { Count: > 0 } coincidentes ? [.. coincidentes.Select(IdDe).OfType<Guid>()] : null);
         var pagina = await traslados.Listar(filtro, entrada.Pagina, entrada.Tamano, cancelacion).ConfigureAwait(false);
 
         return Resultado<PaginaDeTraslados>.Exito(new PaginaDeTraslados([.. pagina.Elementos.Select(t => CodigosDeFuentes.Convertir(t, todas))], pagina.Total, entrada.Pagina, entrada.Tamano));

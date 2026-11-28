@@ -97,6 +97,12 @@ internal interface IRepositorioDeTraslados
     /// <summary>Una página de traslados que cumplen el filtro, del más reciente al más antiguo (fecha de solicitud e identificador descendentes, o ascendentes si el filtro pide los más antiguos primero), con el total.</summary>
     Task<PaginaDeTrasladosGuardados> Listar(FiltroDeTraslados filtro, int pagina, int tamano, CancellationToken cancelacion = default);
 
+    /// <summary>
+    /// Hasta <paramref name="maximo"/> números, los más nuevos primero, cuya forma visible («TR-0042») empieza por <paramref name="comienzo"/> tomado como texto literal y sin distinguir mayúsculas; con <paramref name="fuenteId"/>, solo los que la
+    /// tienen como origen o destino.
+    /// </summary>
+    Task<IReadOnlyList<long>> NumerosQueEmpiezan(string comienzo, Guid? fuenteId, int maximo, CancellationToken cancelacion = default);
+
     /// <summary>Los traslados vinculados a un pedido (cualquier estado), del más reciente al más antiguo.</summary>
     Task<IReadOnlyList<Traslado>> DelPedido(Guid pedidoId, CancellationToken cancelacion = default);
 
@@ -124,7 +130,12 @@ internal interface IRepositorioDeTraslados
 /// convertida en un instante por quien llama), por origen y por destino; todos se cumplen a la vez. <see cref="MasAntiguosPrimero"/> invierte el orden.
 /// </summary>
 internal sealed record FiltroDeTraslados(
-    EstadoDeTraslado? Estado, Guid? FuenteId, bool? Vinculado, DateTimeOffset? SolicitadoAntesDe, Guid? OrigenId = null, Guid? DestinoId = null, bool MasAntiguosPrimero = false);
+    EstadoDeTraslado? Estado, Guid? FuenteId, bool? Vinculado, DateTimeOffset? SolicitadoAntesDe, Guid? OrigenId = null, Guid? DestinoId = null, bool MasAntiguosPrimero = false,
+    IReadOnlyList<Guid>? EdicionIds = null, string? ComienzoDeNumero = null, IReadOnlyList<Guid>? FuentesCoincidentes = null)
+{
+    /// <summary>Con algún criterio de búsqueda solo valen los traslados que cumplen <b>alguno</b>: una de esas ediciones, ese comienzo de número o una de esas fuentes como origen o destino.</summary>
+    public bool Busca => EdicionIds is not null || ComienzoDeNumero is not null || FuentesCoincidentes is not null;
+}
 
 /// <summary>Una página de traslados leída del repositorio.</summary>
 internal sealed record PaginaDeTrasladosGuardados(IReadOnlyList<Traslado> Elementos, int Total);

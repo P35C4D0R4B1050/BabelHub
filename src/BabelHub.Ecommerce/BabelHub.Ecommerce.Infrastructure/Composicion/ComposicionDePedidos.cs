@@ -71,6 +71,7 @@ public static class ComposicionDePedidos
         servicios.TryAddScoped<IAdministracionDePedidos, AdministracionDePedidosDeLaAplicacion>();
         servicios.TryAddScoped<IPedidosParaEnvios, PedidosParaEnviosDeLaAplicacion>();
         servicios.TryAddScoped<IPedidosParaDevoluciones, PedidosParaDevolucionesDeLaAplicacion>();
+        servicios.TryAddScoped<IBusquedaEnPedidos, BusquedaEnPedidosDeLaAplicacion>();
         servicios.TryAddScoped<IContactoDeEntregaDelPedido, ContactoDeEntregaDelPedidoDeLaAplicacion>();
         servicios.TryAddScoped<IProgresoDeEnvios, AvanzarLineasPorEnvio>();
         servicios.TryAddSingleton<AcotadorDeAlertasDePedidos>();

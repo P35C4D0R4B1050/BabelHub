@@ -74,13 +74,31 @@ public sealed record ResumenDePedido(
     int CantidadDeLineas,
     IReadOnlyList<string>? CodigosDeSucursales = null);
 
-/// <summary>El filtro y la paginación de un listado: el tamaño tiene un tope de 50 (PED-14).</summary>
-public sealed record FiltroDePedidos(EstadoVisibleDelPedido? Estado = null, int Pagina = 1, int Tamano = 20)
+/// <summary>
+/// El filtro y la paginación de un listado: el tamaño tiene un tope de 50 (PED-14). <see cref="Texto"/> busca por el comienzo del número, una parte del título o el comienzo del ISBN y, en las listas a domicilio y de la administración, una
+/// parte del nombre de una sucursal; el encargado compara solo con las líneas de su sucursal (<c>web-busqueda-en-listas</c> BUS-02, BUS-14). <see cref="CodigoDeSucursal"/> filtra solo en esas dos listas: en las demás es un acceso denegado.
+/// </summary>
+public sealed record FiltroDePedidos(EstadoVisibleDelPedido? Estado = null, int Pagina = 1, int Tamano = 20, string? Texto = null, string? CodigoDeSucursal = null)
 {
     public const int TamanoMaximo = 50;
 
     /// <summary>La página más lejana que se atiende (20 por página: 10 000 filas): la acota la Aplicación y no solo la Api.</summary>
     public const int PaginaMaxima = 500;
+
+    public override string ToString() => $"{nameof(FiltroDePedidos)} {{ Estado = {Estado}, Pagina = {Pagina} }}";
+}
+
+/// <summary>Qué operación quedó fallida (PED-24).</summary>
+public enum TipoDeOperacionFallida
+{
+    Anulacion,
+    Entrega,
+}
+
+/// <summary>La búsqueda en las operaciones fallidas: el comienzo del número del pedido y la operación (<c>web-busqueda-en-listas</c> BUS-01).</summary>
+public sealed record FiltroDeOperacionesFallidas(string? Numero = null, TipoDeOperacionFallida? Operacion = null, int Pagina = 1, int Tamano = 20)
+{
+    public override string ToString() => $"{nameof(FiltroDeOperacionesFallidas)} {{ Operacion = {Operacion}, Pagina = {Pagina} }}";
 }
 
 public sealed record PaginaDePedidos(IReadOnlyList<ResumenDePedido> Pedidos, int Pagina, int Tamano, int Total);
@@ -148,7 +166,7 @@ public sealed record AnularPedidoEntrada(Guid PedidoId, string Motivo);
 public sealed record ResultadoDeAnulacion(Guid PedidoId, EstadoVisibleDelPedido Estado, decimal Reembolso, bool ReembolsoPendiente);
 
 /// <summary>Una operación fallida visible a la administración, sin datos personales: el pedido, el tipo, el motivo y los pasos hechos (PED-24).</summary>
-public sealed record OperacionFallidaVisible(Guid OperacionId, Guid PedidoId, string Tipo, string? Motivo, IReadOnlyList<string> PasosHechos, DateTimeOffset CreadaEn);
+public sealed record OperacionFallidaVisible(Guid OperacionId, Guid PedidoId, string Tipo, string? Motivo, IReadOnlyList<string> PasosHechos, DateTimeOffset CreadaEn, string? Numero = null);
 
 public sealed record PaginaDeOperacionesFallidas(IReadOnlyList<OperacionFallidaVisible> Operaciones, int Pagina, int Tamano, int Total);
 
@@ -205,6 +223,10 @@ public interface IAdministracionDePedidos
     Task<Resultado<ResultadoDeAnulacion>> ReintentarElReembolso(Guid pedidoId, CancellationToken cancelacion = default);
 
     Task<Resultado<PaginaDeOperacionesFallidas>> ListarOperacionesFallidas(int pagina, int tamano, CancellationToken cancelacion = default);
+
+    /// <summary>Las operaciones fallidas de un pedido buscado por el comienzo de su número y de una operación. Sin implementación, falla cerrado.</summary>
+    Task<Resultado<PaginaDeOperacionesFallidas>> BuscarOperacionesFallidas(FiltroDeOperacionesFallidas filtro, CancellationToken cancelacion = default) =>
+        Task.FromResult(Resultado<PaginaDeOperacionesFallidas>.Fallo(RechazosDeBusqueda.ServicioNoDisponible()));
 }
 
 public sealed record LineaParaElAsistente(string Titulo, EstadoVisibleDeLaLinea Estado);

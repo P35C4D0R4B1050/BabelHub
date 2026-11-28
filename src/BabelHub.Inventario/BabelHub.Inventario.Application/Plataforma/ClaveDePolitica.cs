@@ -43,9 +43,12 @@ public static class PoliticasDeLimite
 
     public static ClaveDePolitica SolicitudesPorHuellaDirecta { get; } = new("solicitudes-por-huella-directa");
 
+    /// <summary>Las sugerencias de búsqueda, con su cupo propio de 20 por minuto y usuario (BUS-22).</summary>
+    public static ClaveDePolitica SugerenciasPorUsuario { get; } = new("sugerencias-por-usuario");
+
     /// <summary>Los límites generales de uso (con respaldo local), aparte de las políticas críticas de <see cref="Todas"/>.</summary>
     public static IReadOnlyList<ClaveDePolitica> Generales { get; } =
-        [SolicitudesPorUsuario, SolicitudesPorHuellaDirecta];
+        [SolicitudesPorUsuario, SolicitudesPorHuellaDirecta, SugerenciasPorUsuario];
 
     public static IReadOnlyList<ClaveDePolitica> Todas { get; } = [AjustesDelPersonal, TrasladosDelPersonal, ReservasPorHoraPorCliente, ReservasPorHoraPorOrigen];
 }

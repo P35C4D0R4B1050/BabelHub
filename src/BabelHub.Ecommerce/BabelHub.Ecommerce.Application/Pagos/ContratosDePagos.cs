@@ -109,7 +109,13 @@ public sealed record RegistrarReembolsoEntrada(Guid PedidoId, OrigenDelReembolso
 
 public sealed record ReembolsoRegistrado(Guid ReembolsoId, decimal Monto, EstadoDelReembolso Estado, bool EraRepetido);
 
-public sealed record ReembolsoPendienteVista(Guid Id, OrigenDelReembolso Origen, decimal Monto, EstadoDelReembolso Estado, MotivoPendienteDelReembolso? Motivo, DateTimeOffset CreadoEn, int Intentos);
+public sealed record ReembolsoPendienteVista(
+    Guid Id, OrigenDelReembolso Origen, decimal Monto, EstadoDelReembolso Estado, MotivoPendienteDelReembolso? Motivo, DateTimeOffset CreadoEn, int Intentos, Guid? PedidoId = null);
+
+/// <summary>
+/// La búsqueda en los reembolsos pendientes (<c>web-busqueda-en-listas</c> spec §5): el estado (pendiente o solicitado) y, si se buscó un número, los pedidos que coinciden —una lista vacía no coincide con ninguno; nulo es sin búsqueda—.
+/// </summary>
+public sealed record FiltroDeReembolsos(EstadoDelReembolso? Estado = null, IReadOnlyCollection<Guid>? PedidoIds = null, int Pagina = 1, int Tamano = 20);
 
 public sealed record PaginaDeReembolsos(IReadOnlyList<ReembolsoPendienteVista> Reembolsos, int Pagina, int Tamano, int Total);
 
@@ -129,6 +135,10 @@ public interface IReembolsos
     Task<Resultado<ReembolsoPendienteVista?>> ConsultarPorOrigen(OrigenDelReembolso origen, string claveNatural, CancellationToken cancelacion = default);
 
     Task<Resultado<PaginaDeReembolsos>> ListarPendientes(int pagina, int tamano, CancellationToken cancelacion = default);
+
+    /// <summary>Los reembolsos pendientes que cumplen el filtro, con el pedido de cada uno; solo la administración central. Sin implementación, falla cerrado.</summary>
+    Task<Resultado<PaginaDeReembolsos>> BuscarPendientes(FiltroDeReembolsos filtro, CancellationToken cancelacion = default) =>
+        Task.FromResult(Resultado<PaginaDeReembolsos>.Fallo(RechazosDeBusqueda.ServicioNoDisponible()));
 
     Task<Resultado<EstadoDelReembolso>> Reintentar(Guid reembolsoId, CancellationToken cancelacion = default);
 }

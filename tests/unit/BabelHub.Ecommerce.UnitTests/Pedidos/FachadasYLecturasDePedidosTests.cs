@@ -159,7 +159,7 @@ public sealed class FachadasYLecturasDePedidosTests
         entorno.Repositorio.Anulaciones.Add(anulacion);
         entorno.Repositorio.Entregas.Add(entrega);
 
-        var pagina = await entorno.Fallidas.Listar(1, 20, default);
+        var pagina = await entorno.Fallidas.Listar(new FiltroDeOperacionesFallidas(), default);
 
         Assert.True(pagina.EsExito);
         Assert.Equal(2, pagina.Valor.Total);
@@ -171,7 +171,7 @@ public sealed class FachadasYLecturasDePedidosTests
         foreach (var actor in new[] { ActorDePrueba.DeEncargadoDe(ResolucionDeSucursalFalsa.Lima), ActorDePrueba.DePersonalDeLogistica(), ActorDePrueba.DeCliente(Cuenta) })
         {
             var otro = new Entorno(actor);
-            Assert.Equal("prohibido", (await otro.Fallidas.Listar(1, 20, default)).Error!.Clave);
+            Assert.Equal("prohibido", (await otro.Fallidas.Listar(new FiltroDeOperacionesFallidas(), default)).Error!.Clave);
         }
     }
 
@@ -181,7 +181,7 @@ public sealed class FachadasYLecturasDePedidosTests
     public async Task La_fachada_de_administracion_y_la_del_cliente_traducen_a_los_casos_de_uso_con_el_rol_de_cada_una()
     {
         var admin = new Entorno(ActorDePrueba.DeAdministradorCentral());
-        var consultasAdmin = new ConsultasDePedidos(admin.Autorizador, admin.Controles, admin.Repositorio, new ReembolsosFalsos(), admin.AuditoriaDeContacto);
+        var consultasAdmin = new ConsultasDePedidos(admin.Autorizador, admin.Controles, admin.Repositorio, new ReembolsosFalsos(), admin.AuditoriaDeContacto, new BabelHub.Ecommerce.UnitTests.Web.SucursalesDeLaGestionFalsas());
         var pedido = Domicilio();
         admin.Repositorio.Poner(pedido);
         var fachadaAdmin = new AdministracionDePedidosDeLaAplicacion(consultasAdmin, null!, null!, admin.Fallidas);
@@ -194,7 +194,7 @@ public sealed class FachadasYLecturasDePedidosTests
 
         var cliente = new Entorno(ActorDePrueba.DeCliente(Cuenta));
         cliente.Repositorio.Poner(pedido);
-        var consultasCliente = new ConsultasDePedidos(cliente.Autorizador, cliente.Controles, cliente.Repositorio, new ReembolsosFalsos(), cliente.AuditoriaDeContacto);
+        var consultasCliente = new ConsultasDePedidos(cliente.Autorizador, cliente.Controles, cliente.Repositorio, new ReembolsosFalsos(), cliente.AuditoriaDeContacto, new BabelHub.Ecommerce.UnitTests.Web.SucursalesDeLaGestionFalsas());
         var fachadaCliente = new PedidosDelClienteDeLaAplicacion(consultasCliente, null!);
 
         Assert.Equal(1, (await fachadaCliente.Listar(new FiltroDePedidos(null, 1, 10))).Valor.Total);

@@ -214,6 +214,49 @@ internal sealed class ValidadorDeListarTraslados : IValidador<ListarTrasladosEnt
             errores.Add(new ErrorDeCampo("orden", ConstructorDeValidacion.FormatoInvalido));
         }
 
+        if (entrada.EdicionIds is { } ediciones)
+        {
+            if (ediciones.Count > ListarTrasladosEntrada.MaximoDeEdiciones)
+            {
+                errores.Add(new ErrorDeCampo("edicionId", ConstructorDeValidacion.DemasiadoLargo));
+            }
+            else if (ediciones.Contains(Guid.Empty))
+            {
+                errores.Add(new ErrorDeCampo("edicionId", ConstructorDeValidacion.FormatoInvalido));
+            }
+        }
+
+        if (entrada.Numero is { } numero)
+        {
+            // Un número en blanco no es «sin criterio»: devolvería la lista entera como si fuera el resultado de la búsqueda.
+            if (numero.Trim().Length > NumeroVisibleDeTraslado.MaximoDeCaracteres)
+            {
+                errores.Add(new ErrorDeCampo("numero", ConstructorDeValidacion.DemasiadoLargo));
+            }
+            else if (string.IsNullOrWhiteSpace(numero) || numero.Trim().Any(c => char.IsControl(c) || char.IsSurrogate(c)))
+            {
+                errores.Add(new ErrorDeCampo("numero", ConstructorDeValidacion.FormatoInvalido));
+            }
+        }
+
+        if (entrada.SucursalesCoincidentes is { } sucursales)
+        {
+            if (sucursales.Count > ListarTrasladosEntrada.MaximoDeSucursalesCoincidentes)
+            {
+                errores.Add(new ErrorDeCampo("sucursalCoincidente", ConstructorDeValidacion.DemasiadoLargo));
+            }
+            else
+            {
+                var propios = new List<ErrorDeCampo>();
+                foreach (var codigo in sucursales)
+                {
+                    ReglasDeEntradaDeTraslados.Codigo(propios, "sucursalCoincidente", codigo);
+                }
+
+                errores.AddRange(propios.Take(1));
+            }
+        }
+
         if (entrada.DemoraMinimaEnHoras is < 1 or > DemoraMaximaEnHoras)
         {
             errores.Add(new ErrorDeCampo("demoraMinimaHoras", ConstructorDeValidacion.FueraDeRango));
@@ -230,6 +273,45 @@ internal sealed class ValidadorDeListarTraslados : IValidador<ListarTrasladosEnt
         }
 
         return ReglasDeEntradaDeTraslados.Resultado(errores);
+    }
+}
+
+/// <summary>
+/// El cupo propio de las sugerencias de número (<c>web-busqueda-en-listas</c> BUS-22): 20 por minuto y usuario, aparte de los límites generales. Con el almacén de contadores caído cuenta el límite local (SEG-26). La respuesta es la
+/// uniforme de límite excedido.
+/// </summary>
+internal sealed class LimiteDeSugerencias(IControlDeLimites control, IReloj reloj)
+{
+    public async Task<ErrorDeAplicacion?> Consumir(Guid usuarioId, CancellationToken cancelacion)
+    {
+        var resultado = await control.Reservar(PoliticasDeLimite.SugerenciasPorUsuario, usuarioId.ToString("D"), cancelacion: cancelacion).ConfigureAwait(false);
+        return resultado.Estado switch
+        {
+            EstadoDeLimite.Permitido => null,
+            EstadoDeLimite.Excedido => new ErrorDeAplicacion(
+                CategoriaDeError.Limite,
+                DetalleDeLimiteDeTraslados.ClaveDeLimiteExcedido,
+                DetalleDeLimiteDeTraslados.Codificar(new RechazoDePresupuestoDeTraslados(
+                    resultado.Motivo ?? PoliticasDeLimite.SugerenciasPorUsuario.Valor,
+                    Math.Max(1, resultado.EsperaEnSegundos ?? 1),
+                    resultado.DisponibleDesde ?? reloj.Ahora.AddSeconds(1)))),
+            _ => new ErrorDeAplicacion(CategoriaDeError.NoDisponible, ClavesDeTraslados.LimitesNoDisponibles),
+        };
+    }
+}
+
+internal sealed class ValidadorDeSugerirNumerosDeTraslado : IValidador<SugerirNumerosDeTrasladoEntrada>
+{
+    public ResultadoDeValidacion Validar(SugerirNumerosDeTrasladoEntrada entrada)
+    {
+        ArgumentNullException.ThrowIfNull(entrada);
+        var numero = entrada.Numero?.Trim();
+        var error = string.IsNullOrEmpty(numero) ? ConstructorDeValidacion.Obligatorio
+            : numero.Any(char.IsControl) || numero.Any(char.IsSurrogate) ? ConstructorDeValidacion.FormatoInvalido
+            : numero.Length < NumeroVisibleDeTraslado.MinimoParaSugerir ? ConstructorDeValidacion.DemasiadoCorto
+            : numero.Length > NumeroVisibleDeTraslado.MaximoDeCaracteres ? ConstructorDeValidacion.DemasiadoLargo
+            : null;
+        return ReglasDeEntradaDeTraslados.Resultado(error is null ? [] : [new ErrorDeCampo("numero", error)]);
     }
 }
 

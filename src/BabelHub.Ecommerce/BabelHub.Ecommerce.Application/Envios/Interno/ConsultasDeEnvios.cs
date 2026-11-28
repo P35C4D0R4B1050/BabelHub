@@ -6,7 +6,7 @@ using BabelHub.Ecommerce.Domain.Envios;
 namespace BabelHub.Ecommerce.Application.Envios.Interno;
 
 /// <summary>El listado de logística (T09; ENV-08): solo logística y la administración central, por fecha de creación descendente, con el tamaño de página topado en 50 y <b>sin ningún dato de contacto</b>.</summary>
-internal sealed class ListarEnvios(AutorizadorDeEnvios autorizador, LimitesDeEnvios limites, IRepositorioDeEnvios envios) : ICasoDeUso<ListarEnviosEntrada, PaginaDeEnvios>
+internal sealed class ListarEnvios(AutorizadorDeEnvios autorizador, LimitesDeEnvios limites, IRepositorioDeEnvios envios, IClienteDelInventario? inventario = null) : ICasoDeUso<ListarEnviosEntrada, PaginaDeEnvios>
 {
     public const int TamanoMaximo = 50;
 
@@ -31,12 +31,39 @@ internal sealed class ListarEnvios(AutorizadorDeEnvios autorizador, LimitesDeEnv
             return FallosDeEnvios.De<PaginaDeEnvios>(CategoriaDeError.Validacion, ClavesDeEnvios.ValidacionFallida);
         }
 
+        var texto = TextoBuscado.Leer(entrada.Texto);
+        if (texto.DemasiadoLargo)
+        {
+            return Resultado<PaginaDeEnvios>.Fallo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        var origen = string.IsNullOrWhiteSpace(entrada.CodigoDeSucursalDeOrigen) ? null : entrada.CodigoDeSucursalDeOrigen.Trim();
+        CriterioDeEnvios? criterio = null;
+        if (texto.Texto is not null || origen is not null)
+        {
+            // Buscar por sucursal necesita la lista pública: sin ella no se responde un resultado que parecería completo (BUS-17).
+            var red = inventario is null ? null : await inventario.ListarSucursales(cancelacion).ConfigureAwait(false);
+            if (red is not { Exitosa: true })
+            {
+                return Resultado<PaginaDeEnvios>.Fallo(RechazosDeBusqueda.ServicioNoDisponible());
+            }
+
+            if (origen is not null && red.Valor.All(s => s.Codigo != origen))
+            {
+                return Resultado<PaginaDeEnvios>.Fallo(RechazosDeBusqueda.Campo("sucursal", ConstructorDeValidacion.FormatoInvalido));
+            }
+
+            var buscado = texto.Texto;
+            criterio = new CriterioDeEnvios(
+                buscado is not null, buscado?.PrefijoDeNumeroCorto, buscado is null ? null : [.. red.Valor.Where(s => buscado.SeEncuentraEn(s.Nombre)).Select(s => s.Codigo)], origen);
+        }
+
         var pagina = Math.Clamp(entrada.Pagina, 1, PaginaMaxima);
         var tamano = Math.Clamp(entrada.Tamano, 1, TamanoMaximo);
         EstadoDeEnvio? estado = entrada.Estado is { } e ? (EstadoDeEnvio)(int)e : null;
         try
         {
-            var listado = await envios.Listar(estado, pagina, tamano, cancelacion).ConfigureAwait(false);
+            var listado = await envios.Listar(estado, pagina, tamano, criterio, cancelacion).ConfigureAwait(false);
             var filas = listado.Envios
                 .Select(x => new ResumenDeEnvio(x.Id, x.PedidoId, x.CodigoDeFuente, MapeoDeEnvios.Estado(x.Estado), x.NumeroDeGuia?.ToString(), x.Operador, x.Lineas.Count, x.CreadoEn, x.GuiaGeneradaEn, x.EnRepartoEn, x.EntregadoEn))
                 .ToList();

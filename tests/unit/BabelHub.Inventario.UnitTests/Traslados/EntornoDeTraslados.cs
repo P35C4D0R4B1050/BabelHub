@@ -119,6 +119,10 @@ internal sealed class RepositorioDeTrasladosEnMemoria : IRepositorioDeTraslados
             .Where(t => filtro.SolicitadoAntesDe is null || (t.Estado == EstadoDeTraslado.Solicitado && t.SolicitadoEn <= filtro.SolicitadoAntesDe))
             .Where(t => filtro.OrigenId is null || t.OrigenId == filtro.OrigenId)
             .Where(t => filtro.DestinoId is null || t.DestinoId == filtro.DestinoId)
+            .Where(t => !filtro.Busca
+                || (filtro.EdicionIds?.Contains(t.EdicionId) ?? false)
+                || (filtro.ComienzoDeNumero is { } comienzo && NumeroVisibleDeTraslado.De(t.Numero).StartsWith(comienzo, StringComparison.OrdinalIgnoreCase))
+                || (filtro.FuentesCoincidentes is { } fuentes && (fuentes.Contains(t.OrigenId) || fuentes.Contains(t.DestinoId))))
             .OrderByDescending(t => t.SolicitadoEn).ThenByDescending(t => t.Id)
             .ToList();
         if (filtro.MasAntiguosPrimero)
@@ -134,6 +138,14 @@ internal sealed class RepositorioDeTrasladosEnMemoria : IRepositorioDeTraslados
             .Where(t => t.SolicitadoEn >= desde && t.SolicitadoEn < hasta && (fuenteId is null || t.OrigenId == fuenteId || t.DestinoId == fuenteId))
             .GroupBy(t => (t.Estado, t.OrigenId, t.DestinoId))
             .Select(g => new ConteoDeTraslados(g.Key.Estado, g.Key.OrigenId, g.Key.DestinoId, g.Count()))]);
+
+    public Task<IReadOnlyList<long>> NumerosQueEmpiezan(string comienzo, Guid? fuenteId, int maximo, CancellationToken cancelacion = default)
+    {
+        Lecturas++;
+        return Task.FromResult<IReadOnlyList<long>>([.. _guardados.Values
+            .Where(t => (fuenteId is null || t.OrigenId == fuenteId || t.DestinoId == fuenteId) && NumeroVisibleDeTraslado.De(t.Numero).StartsWith(comienzo, StringComparison.OrdinalIgnoreCase))
+            .Select(t => t.Numero).OrderDescending().Take(maximo)]);
+    }
 
     public Task<IReadOnlyList<Traslado>> DelPedido(Guid pedidoId, CancellationToken cancelacion = default) =>
         Task.FromResult<IReadOnlyList<Traslado>>([.. _guardados.Values.Where(t => t.PedidoId == pedidoId).OrderByDescending(t => t.SolicitadoEn).ThenByDescending(t => t.Id).Select(Copiar)]);
@@ -324,6 +336,8 @@ internal sealed partial class EntornoDeTraslados
         new(Autorizador, new ValidadorDeSolicitarTraslado(), new PresupuestoDeTraslados(Limites, Base.Reloj), Directorio, Directorio, Existencias, Traslados, Buzon, Auditoria, Base.Reloj);
 
     public ConsultarOrigenesPosibles Origenes() => new(Autorizador, new ValidadorDeConsultarOrigenesPosibles(), Directorio, Directorio, Existencias);
+
+    public SugerirNumerosDeTraslado Sugerencias() => new(Autorizador, new LimiteDeSugerencias(Limites, Base.Reloj), new ValidadorDeSugerirNumerosDeTraslado(), Traslados);
 
     public Guid Impresa() => Base.Impresa();
 

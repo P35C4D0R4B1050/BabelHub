@@ -49,6 +49,18 @@ internal sealed class RepositorioDePedidosFalso : IRepositorioDePedidos
         return Task.FromResult(_pedidos.Values.Count(p => DeLaSucursal(p, codigoDeSucursal).Any(l => l.EstadoImpreso!.Value.EstaPorPreparar(l.RequiereTraslado))));
     }
 
+    public Task<IReadOnlyList<Guid>> LineasPorTitulo(string parte, CancellationToken cancelacion = default)
+    {
+        Llamadas.Add("lineas-por-titulo");
+        return Task.FromResult<IReadOnlyList<Guid>>([.. _pedidos.Values.SelectMany(p => p.Lineas).Where(l => BabelHub.Ecommerce.Application.Plataforma.TextoBuscado.Leer(parte).Texto!.SeEncuentraEn(l.Titulo)).Select(l => l.Id)]);
+    }
+
+    public Task<IReadOnlyList<Guid>> PedidosPorNumero(string comienzo, CancellationToken cancelacion = default)
+    {
+        Llamadas.Add("pedidos-por-numero");
+        return Task.FromResult<IReadOnlyList<Guid>>([.. _pedidos.Values.Where(p => p.Numero.Valor.StartsWith(comienzo, StringComparison.OrdinalIgnoreCase)).Select(p => p.Id)]);
+    }
+
     public Task<IReadOnlyDictionary<Guid, string>> NumerosDe(IReadOnlyCollection<Guid> pedidoIds, string? deRecojoEnLaSucursal, CancellationToken cancelacion = default)
     {
         Llamadas.Add("numeros");
@@ -105,9 +117,14 @@ internal sealed class RepositorioDePedidosFalso : IRepositorioDePedidos
         return Task.CompletedTask;
     }
 
+    public List<CriterioDeListado> Criterios { get; } = [];
+
+    public List<(string? Numero, string? Tipo)> BusquedasDeFallidas { get; } = [];
+
     public Task<PaginaDeDominio> Listar(CriterioDeListado criterio, CancellationToken cancelacion = default)
     {
         Llamadas.Add("listar");
+        Criterios.Add(criterio);
         var filtrados = _pedidos.Values
             .Where(p => criterio.CuentaId is null || p.CuentaId == criterio.CuentaId)
             .Where(p => criterio.CodigoDeSucursalDelEncargado is not { } sucursal || (p.Tipo == TipoDeEntregaDelPedido.Recojo && LineasDe(p, sucursal).Count > 0))
@@ -246,8 +263,9 @@ internal sealed class RepositorioDePedidosFalso : IRepositorioDePedidos
         return Task.CompletedTask;
     }
 
-    public Task<PaginaDeOperacionesFallidasGuardada> OperacionesFallidas(int pagina, int tamano, CancellationToken cancelacion = default)
+    public Task<PaginaDeOperacionesFallidasGuardada> OperacionesFallidas(int pagina, int tamano, string? numero = null, string? tipo = null, CancellationToken cancelacion = default)
     {
+        BusquedasDeFallidas.Add((numero, tipo));
         var todas = Anulaciones.Where(a => a.Estado == EstadoDeOperacion.Fallida)
             .Select(a => new OperacionFallidaGuardada(a.Id, a.PedidoId, "anulacion", MotivosDeAnulacion.Codigo(a.Motivo), [.. Enum.GetValues<PasoDeAnulacion>().Where(p => a.PasoConfirmadoEn(p) is not null).Select(p => p.ToString())], a.CreadaEn))
             .Concat(Entregas.Where(e => e.Estado == EstadoDeOperacion.Fallida).Select(e => new OperacionFallidaGuardada(e.Id, e.PedidoId, "entrega", null, e.Lineas.Any(l => l.CierreConfirmadoEn is not null) ? ["cierre-confirmado"] : [], e.CreadaEn)))

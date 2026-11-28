@@ -82,10 +82,20 @@ public sealed record PedirReembolsoDeDigitalEntrada(Guid PedidoId, Guid LineaId,
 public sealed record ReportarArchivoDefectuosoEntrada(Guid PedidoId, Guid LineaId, TextoLibre Motivo, TextoLibre Texto);
 
 /// <summary>El filtro de las listas: la página y el tamaño (tope de 50).</summary>
-public sealed record ListarDevolucionesEntrada(int Pagina = 1, int Tamano = 20);
+/// <summary>
+/// La página de una lista de devoluciones con su búsqueda y su filtro (<c>web-busqueda-en-listas</c> spec §5): <see cref="Texto"/> busca por el comienzo del número corto de la devolución o del pedido (los que muestra la lista) o por una parte del
+/// título de un libro de la devolución.
+/// </summary>
+public sealed record ListarDevolucionesEntrada(int Pagina = 1, int Tamano = 20, string? Texto = null, TipoDeLaDevolucion? Tipo = null)
+{
+    public override string ToString() => $"{nameof(ListarDevolucionesEntrada)} {{ Pagina = {Pagina}, Tipo = {Tipo} }}";
+}
 
 /// <summary>El filtro de la administración central: por tipo y por si es un reporte, además de la página.</summary>
-public sealed record ListarDevolucionesDeLaAdministracionEntrada(TipoDeLaDevolucion? Tipo = null, bool SoloReportes = false, int Pagina = 1, int Tamano = 20);
+public sealed record ListarDevolucionesDeLaAdministracionEntrada(TipoDeLaDevolucion? Tipo = null, bool SoloReportes = false, int Pagina = 1, int Tamano = 20, string? Texto = null)
+{
+    public override string ToString() => $"{nameof(ListarDevolucionesDeLaAdministracionEntrada)} {{ Tipo = {Tipo}, SoloReportes = {SoloReportes}, Pagina = {Pagina} }}";
+}
 
 /// <summary>
 /// Lo que el cliente hace con sus devoluciones (DEV-01, DEV-04, DEV-06, DEV-28): solicitar un impreso, pedir el reembolso de un digital, reportar un archivo, ver las suyas. Un pedido ajeno o inexistente responde igual

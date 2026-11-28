@@ -9,6 +9,12 @@ public static class DefinicionDePedidos
 {
     public const string Sql = """
         CREATE SCHEMA IF NOT EXISTS pedidos;
+        CREATE EXTENSION IF NOT EXISTS unaccent;
+
+        -- Texto sin tildes ni mayúsculas para la búsqueda en las listas (web-busqueda-en-listas BUS-03): cada esquema crea la suya sobre unaccent.
+        CREATE OR REPLACE FUNCTION pedidos.normalizar(texto text) RETURNS text
+            LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT
+            AS $$ SELECT lower(public.unaccent('public.unaccent', texto)) $$;
 
         CREATE TABLE IF NOT EXISTS pedidos.pedidos (
             id uuid PRIMARY KEY,
