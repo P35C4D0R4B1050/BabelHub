@@ -1,9 +1,11 @@
 ---
 id: web-muestrario-de-portada
 titulo: Muestrario automático de la portada
-estado: Approved
+estado: Planned
 aprobado_por: Claude (delegado por Diego Amiquero)
 aprobado_en: 2026-11-28
+plan_aprobado_por: Claude (delegado por Diego Amiquero)
+plan_aprobado_en: 2026-11-28
 servicio: E-commerce
 prefijo: MUE
 origen: [RF01, RF02, RF24, RNF13, RNF20, RNF23, RNF25, RNF26, RC01, NN01, NN13]
