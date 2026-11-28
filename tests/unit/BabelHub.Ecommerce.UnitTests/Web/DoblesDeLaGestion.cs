@@ -3,7 +3,6 @@ using BabelHub.Ecommerce.Application.Catalogo;
 using BabelHub.Ecommerce.Application.Pedidos;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
-using BabelHub.Ecommerce.Application.Web.Interno;
 
 namespace BabelHub.Ecommerce.UnitTests.Web;
 
@@ -201,11 +200,41 @@ internal sealed class PedidosDeLosPanelesFalsos : IPedidosParaPanelesDeSucursal
     }
 }
 
-/// <summary>La lista de sucursales de la web: sin <see cref="Sucursales"/>, la fuente no responde.</summary>
-internal sealed class SucursalesDeLaGestionFalsas : IListaDeSucursales
+/// <summary>Las sucursales públicas del Inventario: sin <see cref="Sucursales"/>, no responde. Las pantallas de gestión no usan nada más de este puerto (lo demás de la compra no se debe llamar).</summary>
+internal sealed class SucursalesDeLaGestionFalsas : IClienteDelInventario
 {
-    public List<SucursalDeLaLista>? Sucursales { get; set; } = [new("ayacucho", "Ayacucho"), new("cusco", "Cusco"), new("lima", "Lima")];
+    public List<SucursalPublica>? Sucursales { get; set; } = [new("ayacucho", "Ayacucho", "ayacucho"), new("cusco", "Cusco", "cusco"), new("lima", "Lima", "lima")];
 
-    public Task<ListaDeSucursales?> Obtener(CancellationToken cancelacion = default) =>
-        Task.FromResult(Sucursales is null ? null : new ListaDeSucursales(Sucursales, true));
+    public Task<ResultadoDelInventario<IReadOnlyList<SucursalPublica>>> ListarSucursales(CancellationToken cancelacion = default) =>
+        Task.FromResult(Sucursales is null
+            ? ResultadoDelInventario<IReadOnlyList<SucursalPublica>>.SinRespuesta
+            : ResultadoDelInventario<IReadOnlyList<SucursalPublica>>.ConValor(Sucursales));
+
+    public Task<ResultadoDelInventario> RegistrarEdicion(EdicionARegistrar edicion, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+    public Task<ResultadoDelInventario<DisponibilidadDeVariasEdiciones>> ConsultarDisponibilidad(IReadOnlyList<Guid> edicionIds, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+    public Task<ResultadoDelInventario<IngresoRegistrado>> RegistrarIngreso(IngresoARegistrar ingreso, string claveDeIdempotencia, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+    public Task<ResultadoDelInventario<IReadOnlyList<IngresoRegistrado>>> ListarIngresos(Guid edicionId, int limite, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+    public Task<ResultadoDelInventario<PendientesDeTitular>> ConsultarPendientes(Guid titularId, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+    public Task<ResultadoDelInventario> DarDeBajaAlTitular(Guid titularId, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+    public Task<ResultadoDelInventario<RespuestaDeConsultaPrevia>> ConsultarPrevia(ConsultaPrevia consulta, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+    public Task<ResultadoDelInventario<ReservaDelInventario>> Reservar(SolicitudDeReservaDeStock solicitud, string claveDeIdempotencia, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+    public Task<ResultadoDelInventario<ReservaDelInventario>> Liberar(Guid pedidoId, string motivo, IReadOnlyList<Guid>? lineaIds = null, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+    public Task<ResultadoDelInventario<ReservaDelInventario>> ConsultarReserva(Guid pedidoId, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+    public Task<ResultadoDelInventario<ExtensionDeLaReserva>> ExtenderReserva(Guid pedidoId, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+    public Task<ResultadoDelInventario<ReservaDelInventario>> ConfirmarReserva(Guid pedidoId, string claveDeIdempotencia, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+    public Task<ResultadoDelInventario<CierreDeLaReserva>> CerrarReserva(Guid pedidoId, string motivo, IReadOnlyList<Guid> lineaIds, Guid? envioId, string claveDeIdempotencia, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+    public Task<ResultadoDelInventario<ContactoDeSucursalDelInventario>> ConsultarContactoDeSucursal(string codigoDeSucursal, CancellationToken cancelacion = default) => throw new NotSupportedException();
 }

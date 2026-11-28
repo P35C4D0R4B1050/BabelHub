@@ -124,26 +124,16 @@ internal static class RespuestasDeLaGestion
         };
 }
 
-/// <summary>Los nombres de las sucursales para encabezados, filtros y selectores; sin la lista, <see langword="null"/>.</summary>
-internal static class NombresDeLaGestion
+/// <summary>
+/// Las sucursales de la red para encabezados, filtros y selectores, pedidas en cada pantalla (no la lista que la interfaz reutiliza unos minutos): una recién registrada se puede elegir de inmediato (PNL-22, RNF04).
+/// </summary>
+internal static class SucursalesDeLaRed
 {
-    public static async Task<Func<string, string?>> De(IListaDeSucursales sucursales, CancellationToken cancelacion)
-    {
-        var conocidas = await Lista(sucursales, cancelacion).ConfigureAwait(false);
-        return codigo => conocidas?.Sucursales.FirstOrDefault(s => string.Equals(s.Codigo, codigo, StringComparison.OrdinalIgnoreCase))?.Nombre;
-    }
+    public static Func<string, string?> Nombres(ResultadoDelInventario<IReadOnlyList<SucursalPublica>> lista) =>
+        codigo => lista.Exitosa ? lista.Valor.FirstOrDefault(s => string.Equals(s.Codigo, codigo, StringComparison.OrdinalIgnoreCase))?.Nombre : null;
 
-    public static async Task<ListaDeSucursales?> Lista(IListaDeSucursales sucursales, CancellationToken cancelacion)
-    {
-        try
-        {
-            return await sucursales.Obtener(cancelacion).ConfigureAwait(false);
-        }
-        catch (Exception) when (!cancelacion.IsCancellationRequested)
-        {
-            return null;
-        }
-    }
+    public static BloqueDePantalla<IReadOnlyList<OpcionDeSucursal>> Opciones(ResultadoDelInventario<IReadOnlyList<SucursalPublica>> lista) =>
+        RespuestasDeLaGestion.ABloque<IReadOnlyList<SucursalPublica>, IReadOnlyList<OpcionDeSucursal>>(lista, s => [.. s.Select(o => new OpcionDeSucursal(o.Codigo, o.Nombre))]);
 }
 
 /// <summary>Los títulos de las pantallas de gestión: del catálogo, en serie y por lotes; lo que no responde o no conoce queda sin ficha (PNL-07, PNL-23).</summary>

@@ -8,7 +8,7 @@ namespace BabelHub.Ecommerce.Application.Web.Interno;
 /// traslado mismo (un tercero, un origen forjado) lo rechaza y lo registra el Inventario.
 /// </summary>
 internal sealed class TrasladosDeLaGestion(
-    AutorizadorDeLaGestion autorizador, IClienteDeGestionDelInventario inventario, IEdicionesParaLaGestion catalogo, IListaDeSucursales sucursales) : ITrasladosEnPantalla
+    AutorizadorDeLaGestion autorizador, IClienteDeGestionDelInventario inventario, IEdicionesParaLaGestion catalogo, IClienteDelInventario sucursales) : ITrasladosEnPantalla
 {
     private const int TamanoDePagina = 20;
     private const int HorasDeDemora = 48;
@@ -33,8 +33,8 @@ internal sealed class TrasladosDeLaGestion(
             return Resultado<TrasladosDeSucursalEnPantalla>.Fallo(impedimento);
         }
 
-        var fila = await Filas(listas.Where(l => l.Exitosa).SelectMany(l => l.Valor.Elementos), acceso.Valor, cancelacion).ConfigureAwait(false);
-        var nombre = await NombresDeLaGestion.De(sucursales, cancelacion).ConfigureAwait(false);
+        var nombre = SucursalesDeLaRed.Nombres(await sucursales.ListarSucursales(cancelacion).ConfigureAwait(false));
+        var fila = await Filas(listas.Where(l => l.Exitosa).SelectMany(l => l.Valor.Elementos), acceso.Valor, nombre, cancelacion).ConfigureAwait(false);
         return Resultado<TrasladosDeSucursalEnPantalla>.Exito(new TrasladosDeSucursalEnPantalla(
             new SucursalEnPantalla(codigo, nombre(codigo)), Pagina(listas[0], fila), Pagina(listas[1], fila)));
     }
@@ -68,8 +68,9 @@ internal sealed class TrasladosDeLaGestion(
             return Resultado<TrasladosDeLaRedEnPantalla>.Fallo(impedimento);
         }
 
-        var fila = await Filas(lista.Exitosa ? lista.Valor.Elementos : [], acceso.Valor, cancelacion).ConfigureAwait(false);
-        return Resultado<TrasladosDeLaRedEnPantalla>.Exito(new TrasladosDeLaRedEnPantalla(await Opciones(cancelacion).ConfigureAwait(false), Pagina(lista, fila)));
+        var red = await sucursales.ListarSucursales(cancelacion).ConfigureAwait(false);
+        var fila = await Filas(lista.Exitosa ? lista.Valor.Elementos : [], acceso.Valor, SucursalesDeLaRed.Nombres(red), cancelacion).ConfigureAwait(false);
+        return Resultado<TrasladosDeLaRedEnPantalla>.Exito(new TrasladosDeLaRedEnPantalla(SucursalesDeLaRed.Opciones(red), Pagina(lista, fila)));
     }
 
     public async Task<Resultado<SolicitudDeTrasladoEnPantalla>> PrepararSolicitud(PreparacionDeSolicitud preparacion, CancellationToken cancelacion = default)
@@ -126,17 +127,9 @@ internal sealed class TrasladosDeLaGestion(
                 ?? (await LibrosDeLaGestion.Describir(catalogo, [delLibro], cancelacion).ConfigureAwait(false))(delLibro);
         }
 
-        SucursalEnPantalla? fijo = null;
-        BloqueDePantalla<IReadOnlyList<OpcionDeSucursal>>? elegibles = null;
-        if (propia is not null)
-        {
-            var nombre = await NombresDeLaGestion.De(sucursales, cancelacion).ConfigureAwait(false);
-            fijo = new SucursalEnPantalla(propia, nombre(propia));
-        }
-        else
-        {
-            elegibles = await Opciones(cancelacion).ConfigureAwait(false);
-        }
+        var red = await sucursales.ListarSucursales(cancelacion).ConfigureAwait(false);
+        var fijo = propia is null ? null : new SucursalEnPantalla(propia, SucursalesDeLaRed.Nombres(red)(propia));
+        var elegibles = propia is null ? SucursalesDeLaRed.Opciones(red) : null;
 
         return Resultado<SolicitudDeTrasladoEnPantalla>.Exito(new SolicitudDeTrasladoEnPantalla(fijo, elegibles, busqueda, coincidencias, libro, destino, origenes));
     }
@@ -248,7 +241,7 @@ internal sealed class TrasladosDeLaGestion(
 
         if (respuesta.Exitosa)
         {
-            var fila = await Filas([respuesta.Valor], acceso.Valor, cancelacion).ConfigureAwait(false);
+            var fila = await Filas([respuesta.Valor], acceso.Valor, await Nombres(cancelacion).ConfigureAwait(false), cancelacion).ConfigureAwait(false);
             return Terminada(EscrituraEnPantalla<FilaDeTraslado>.Aplicada(fila(respuesta.Valor)));
         }
 
@@ -268,7 +261,7 @@ internal sealed class TrasladosDeLaGestion(
         }
 
         var actual = await inventario.ConsultarTraslado(id, cancelacion).ConfigureAwait(false);
-        var comoEsta = await Filas(actual.Exitosa ? [actual.Valor] : [], acceso.Valor, cancelacion).ConfigureAwait(false);
+        var comoEsta = await Filas(actual.Exitosa ? [actual.Valor] : [], acceso.Valor, await Nombres(cancelacion).ConfigureAwait(false), cancelacion).ConfigureAwait(false);
         return Terminada(escritura, RespuestasDeLaGestion.ABloque(actual, comoEsta));
 
         static Resultado<ResultadoDeAccionDeTraslado> Terminada(EscrituraEnPantalla<FilaDeTraslado> escritura, BloqueDePantalla<FilaDeTraslado>? estado = null) =>
@@ -317,19 +310,16 @@ internal sealed class TrasladosDeLaGestion(
     private static BloqueDePantalla<PaginaEnPantalla<FilaDeTraslado>> Pagina(ResultadoDelInventario<PaginaDeGestion<TrasladoDeGestion>> lista, Func<TrasladoDeGestion, FilaDeTraslado> fila) =>
         RespuestasDeLaGestion.ABloque(lista, p => new PaginaEnPantalla<FilaDeTraslado>([.. p.Elementos.Select(fila)], p.Pagina, p.Tamano, p.Total));
 
-    private async Task<Func<TrasladoDeGestion, FilaDeTraslado>> Filas(IEnumerable<TrasladoDeGestion> traslados, SolicitanteDeLaGestion quien, CancellationToken cancelacion)
+    private async Task<Func<string, string?>> Nombres(CancellationToken cancelacion) => SucursalesDeLaRed.Nombres(await sucursales.ListarSucursales(cancelacion).ConfigureAwait(false));
+
+    private async Task<Func<TrasladoDeGestion, FilaDeTraslado>> Filas(
+        IEnumerable<TrasladoDeGestion> traslados, SolicitanteDeLaGestion quien, Func<string, string?> nombre, CancellationToken cancelacion)
     {
         var libro = await LibrosDeLaGestion.Describir(catalogo, traslados.Select(t => t.EdicionId), cancelacion).ConfigureAwait(false);
-        var nombre = await NombresDeLaGestion.De(sucursales, cancelacion).ConfigureAwait(false);
         return t => new FilaDeTraslado(
             t.TrasladoId, t.Numero, libro(t.EdicionId), t.Cantidad,
             new SucursalEnPantalla(t.CodigoDeOrigen, nombre(t.CodigoDeOrigen)), new SucursalEnPantalla(t.CodigoDeDestino, nombre(t.CodigoDeDestino)),
             t.Estado, t.SolicitadoEn, t.Motivo, t.MotivoDeCierre, t.Guia, t.PedidoId is not null, t.PedidoAnulado,
             t.PedidoId is null ? null : t.FechaEstimadaDeLlegada, Acciones(t, quien));
     }
-
-    private async Task<BloqueDePantalla<IReadOnlyList<OpcionDeSucursal>>> Opciones(CancellationToken cancelacion) =>
-        await NombresDeLaGestion.Lista(sucursales, cancelacion).ConfigureAwait(false) is { } conocidas
-            ? BloqueDePantalla<IReadOnlyList<OpcionDeSucursal>>.ConValor([.. conocidas.Sucursales.Select(s => new OpcionDeSucursal(s.Codigo, s.Nombre))])
-            : BloqueDePantalla<IReadOnlyList<OpcionDeSucursal>>.NoDisponible();
 }

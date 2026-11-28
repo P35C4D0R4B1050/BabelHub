@@ -11,7 +11,7 @@ namespace BabelHub.Ecommerce.Application.Web.Interno;
 /// formulario (plan §5).
 /// </summary>
 internal sealed partial class AjustesDeLaGestion(
-    AutorizadorDeLaGestion autorizador, IClienteDeGestionDelInventario inventario, IEdicionesParaLaGestion catalogo, IPedidosParaPanelesDeSucursal pedidos, IListaDeSucursales sucursales) : IAjustesEnPantalla
+    AutorizadorDeLaGestion autorizador, IClienteDeGestionDelInventario inventario, IEdicionesParaLaGestion catalogo, IPedidosParaPanelesDeSucursal pedidos, IClienteDelInventario sucursales) : IAjustesEnPantalla
 {
     private const int TamanoDePagina = 20;
 
@@ -40,7 +40,7 @@ internal sealed partial class AjustesDeLaGestion(
         }
 
         var libro = await LibrosDeLaGestion.Describir(catalogo, ajustes.Exitosa ? ajustes.Valor.Elementos.Select(a => a.EdicionId) : [], cancelacion).ConfigureAwait(false);
-        var nombre = await NombresDeLaGestion.De(sucursales, cancelacion).ConfigureAwait(false);
+        var nombre = SucursalesDeLaRed.Nombres(await sucursales.ListarSucursales(cancelacion).ConfigureAwait(false));
         var filas = RespuestasDeLaGestion.ABloque(ajustes, p => new PaginaEnPantalla<FilaDeAjuste>(
             [.. p.Elementos.Select(a => new FilaDeAjuste(
                 a.AjusteId, a.Instante, libro(a.EdicionId), a.Motivo, Responsable(a.UsuarioId, quien.UsuarioId), a.FisicoAnterior, a.FisicoPosterior,
@@ -70,7 +70,7 @@ internal sealed partial class AjustesDeLaGestion(
         }
 
         var libro = await LibrosDeLaGestion.Describir(catalogo, [edicionId], cancelacion).ConfigureAwait(false);
-        var nombre = await NombresDeLaGestion.De(sucursales, cancelacion).ConfigureAwait(false);
+        var nombre = SucursalesDeLaRed.Nombres(await sucursales.ListarSucursales(cancelacion).ConfigureAwait(false));
         var existencia = RespuestasDeLaGestion.ABloque(existencias, p => p.Elementos.Count == 0
             ? new ExistenciaEnPantalla(false, new TotalesDeStock(0, 0, 0))
             : new ExistenciaEnPantalla(true, new TotalesDeStock(p.Elementos[0].Fisico, p.Elementos[0].Reservado, p.Elementos[0].Vendible)));

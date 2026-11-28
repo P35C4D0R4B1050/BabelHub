@@ -19,6 +19,8 @@ public static class ComposicionDeLasPantallasDeGestion
         servicios.TryAddScoped<IInventarioEnPantalla, InventarioDeLaGestion>();
         servicios.TryAddScoped<IAjustesEnPantalla, AjustesDeLaGestion>();
         servicios.TryAddScoped<ITrasladosEnPantalla, TrasladosDeLaGestion>();
+        servicios.TryAddScoped<ISucursalesEnPantalla, SucursalesDeLaGestion>();
+        servicios.TryAddScoped<IRutasEnPantalla, RutasDeLaGestion>();
         return servicios;
     }
 }

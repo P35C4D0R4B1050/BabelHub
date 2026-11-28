@@ -7,7 +7,7 @@ namespace BabelHub.Ecommerce.Application.Web.Interno;
 /// <see cref="IInventarioEnPantalla"/> (<c>web-paneles-de-gestion</c> PNL-07, PNL-08): el Inventario no guarda títulos, así que la búsqueda se hace en el catálogo (hasta 50 coincidencias) y se piden las existencias de esas ediciones.
 /// </summary>
 internal sealed class InventarioDeLaGestion(
-    AutorizadorDeLaGestion autorizador, IClienteDeGestionDelInventario inventario, IEdicionesParaLaGestion catalogo, IListaDeSucursales sucursales) : IInventarioEnPantalla
+    AutorizadorDeLaGestion autorizador, IClienteDeGestionDelInventario inventario, IEdicionesParaLaGestion catalogo, IClienteDelInventario sucursales) : IInventarioEnPantalla
 {
     private const int TamanoDePagina = 20;
 
@@ -73,7 +73,7 @@ internal sealed class InventarioDeLaGestion(
     private async Task<Resultado<InventarioEnPantalla>> Pantalla(
         string codigo, EstadoDeLaBusqueda busqueda, BloqueDePantalla<PaginaEnPantalla<FilaDeInventario>> existencias, CancellationToken cancelacion)
     {
-        var nombre = await NombresDeLaGestion.De(sucursales, cancelacion).ConfigureAwait(false);
+        var nombre = SucursalesDeLaRed.Nombres(await sucursales.ListarSucursales(cancelacion).ConfigureAwait(false));
         return Resultado<InventarioEnPantalla>.Exito(new InventarioEnPantalla(new SucursalEnPantalla(codigo, nombre(codigo)), busqueda, existencias));
     }
 }
