@@ -32,6 +32,7 @@ public class ContratoPublicoDeCatalogoTests
         "IAdministracionDelCatalogo",
         "IArchivosDelCatalogo",
         "IIngresosDeMercaderia",
+        "IEdicionesParaLaGestion",
     ];
 
     private static Assembly Aplicacion => typeof(IConsultaDeCatalogo).Assembly;

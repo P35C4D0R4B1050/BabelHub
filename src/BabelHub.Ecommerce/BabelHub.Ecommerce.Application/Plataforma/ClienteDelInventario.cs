@@ -45,6 +45,12 @@ public record ResultadoDelInventario
     /// <summary>En un rechazo por límite (429): el motivo (la clave de la política), la espera sugerida y desde cuándo se puede reintentar (SEG-07).</summary>
     public RechazoPorLimiteDelInventario? Limite { get; init; }
 
+    /// <summary>En un rechazo por un dato inválido (<c>INV-VALIDACION-INVALIDA</c>): los campos y su clave simbólica, nunca el valor.</summary>
+    public IReadOnlyList<ErrorDeCampo>? CamposInvalidos { get; init; }
+
+    /// <summary>En un rechazo de un conteo menor que lo reservado (<c>INV-CONTEO-MENOR-QUE-RESERVAS</c>): los pedidos que reservan las unidades (PNL-28).</summary>
+    public RechazoDeConteoDelInventario? Conteo { get; init; }
+
     public static ResultadoDelInventario Correcta { get; } = new(EstadoDeLlamadaAlInventario.Exitosa, null, null);
 
     public static ResultadoDelInventario Rechazo(int estadoHttp, string? codigo) => new(EstadoDeLlamadaAlInventario.Rechazada, codigo, estadoHttp);
