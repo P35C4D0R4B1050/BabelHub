@@ -266,7 +266,7 @@ public static class AnfitrionDelInventario
         app.UsarCredencialDeUsuario();
         app.UsarContextoDeUsuarioDeServicio();
         app.UsarActorDeServicio();
-        app.UsarLimitesGenerales();
+        app.UsarLimitesGeneralesDelInventario();
         app.MapearSalud();
         app.MapearFuentes();
         app.MapearReservas();

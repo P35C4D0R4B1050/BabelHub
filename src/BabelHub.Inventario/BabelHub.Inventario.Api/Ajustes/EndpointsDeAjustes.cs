@@ -242,7 +242,19 @@ public static class EndpointsDeAjustes
             return await AutorizarAntes(caso, invalida, c, e, "motivo", "formato-invalido").ConfigureAwait(false);
         }
 
-        var resultado = await caso.Ejecutar(new ConsultarHistorialDeAjustesEntrada(codigos[0]!, pagina, tamano, motivos.Count == 1 ? motivos[0] : null), c.RequestAborted).ConfigureAwait(false);
+        var ediciones = new List<Guid>();
+        foreach (var texto in consulta["edicionId"])
+        {
+            if (!Guid.TryParse(texto, out var id))
+            {
+                return await AutorizarAntes(caso, invalida, c, e, "edicionId", "formato-invalido").ConfigureAwait(false);
+            }
+
+            ediciones.Add(id);
+        }
+
+        var resultado = await caso.Ejecutar(
+            new ConsultarHistorialDeAjustesEntrada(codigos[0]!, pagina, tamano, motivos.Count == 1 ? motivos[0] : null, ediciones.Count > 0 ? ediciones : null), c.RequestAborted).ConfigureAwait(false);
         return resultado.EsExito
             ? Results.Json(new PaginaDto<AjusteRegistradoDto>([.. resultado.Valor.Elementos.Select(AAjuste)], resultado.Valor.Pagina, resultado.Valor.Tamano, resultado.Valor.Total))
             : await ErroresDeAjustes.Falla(c, e, resultado.Error!).ConfigureAwait(false);
