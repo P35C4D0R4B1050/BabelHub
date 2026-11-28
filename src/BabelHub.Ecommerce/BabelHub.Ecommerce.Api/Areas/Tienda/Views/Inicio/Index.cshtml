@@ -1,10 +1,28 @@
 @model BabelHub.Ecommerce.Api.Areas.Tienda.Controllers.InicioVista
-<section class="bh-laberinto rounded-box bg-base-200 px-6 py-12 sm:py-16">
-    <h1 class="bh-display">Cada libro abre otra puerta</h1>
-    <p class="mt-6 max-w-xl text-lg">Vendemos libros impresos y libros digitales, con la disponibilidad real de cada sucursal. Sin stock inventado.</p>
-    <div class="mt-8 flex flex-wrap gap-3">
-        <a class="btn btn-primary" href="/catalogo"><bh-icono nombre="libro" />Explorar el catálogo</a>
-        <a class="btn btn-outline" href="/sorprendeme"><bh-icono nombre="sorpresa" />Sorpréndeme</a>
-        <a class="btn btn-ghost" href="/indice-infinito" rel="nofollow"><bh-icono nombre="libro" />El índice infinito</a>
+@* Portada v3 (prototype/ui-v3, tienda-inicio): héroe con la greca, «¿No sabes qué leer?» y la tarjeta del índice infinito. El libro destacado, el estante y el muestrario necesitan una consulta al catálogo que la portada no hace: los trae la spec del muestrario (DD-178). *@
+<section class="bh-con-greca pb-6 pt-4 sm:pt-8" aria-labelledby="titulo-inicio">
+    <partial name="_Greca" />
+    <h1 id="titulo-inicio" class="bh-display max-w-4xl">Cada libro abre <em>otra puerta</em></h1>
+    <p class="bh-suave mt-6 max-w-xl text-lg">Vendemos libros impresos y libros digitales, con la disponibilidad real de cada sucursal. Sin stock inventado.</p>
+    <div class="mt-7 flex flex-wrap items-center gap-3">
+        <a class="btn btn-primary btn-lg" href="/catalogo"><bh-icono nombre="libro" />Explorar el catálogo</a>
+        <a class="btn btn-outline btn-lg" href="/sorprendeme"><bh-icono nombre="sorpresa" />Sorpréndeme</a>
+        <a class="link font-medium" href="/indice-infinito" rel="nofollow">El índice infinito</a>
+    </div>
+</section>
+
+<section class="mt-10 grid gap-4 lg:grid-cols-2" aria-label="Para cuando no sabes qué leer">
+    <div class="bh-laberinto flex flex-col justify-between gap-5 rounded-[var(--radius-box)] border border-[var(--bh-linea)] bg-base-200 p-6 sm:p-8">
+        <div>
+            <h2 class="bh-subtitulo">¿No sabes qué leer?</h2>
+            <p class="bh-suave mt-2">Te llevamos a un libro disponible al azar, impreso en alguna sucursal o en digital.</p>
+        </div>
+        <div><a href="/sorprendeme" class="btn btn-primary"><bh-icono nombre="sorpresa" />Sorpréndeme</a></div>
+    </div>
+    <div class="bh-tarjeta-indice bh-con-greca p-6 pl-16 sm:p-8 sm:pl-20">
+        <partial name="_Greca" />
+        <p class="font-display text-4xl italic leading-none sm:text-5xl">El índice infinito</p>
+        <p class="mt-4 text-sm opacity-90">Inspirado en La biblioteca de Babel, de Borges: cada dirección genera siempre la misma página de texto al azar.</p>
+        <a href="/indice-infinito" rel="nofollow" class="btn btn-primary mt-5">Otra página al azar</a>
     </div>
 </section>

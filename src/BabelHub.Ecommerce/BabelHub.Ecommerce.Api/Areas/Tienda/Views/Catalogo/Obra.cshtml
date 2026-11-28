@@ -5,21 +5,24 @@
 @{
     var activa = Model.EdicionActiva == "digital" ? Model.Digital : Model.Impresa;
 }
-<nav aria-label="Ruta de navegación" class="mb-4 text-sm">
-    <a class="link" href="/catalogo">Catálogo</a> <span aria-hidden="true">/</span> <span>@Model.ObraTitulo</span>
+<nav aria-label="Ruta de navegación" class="mb-4 flex flex-wrap gap-1.5 text-sm">
+    <a class="link" href="/catalogo">Catálogo</a> <span aria-hidden="true">/</span> <span aria-current="page">@Model.ObraTitulo</span>
 </nav>
 
-<div class="grid gap-10 md:grid-cols-[19rem_1fr]">
-    <div class="mx-auto w-full max-w-xs md:mx-0">
-        <div class="bh-portada bg-base-300">
-            <img src="/portadas/@Model.PortadaHuella" alt="Portada de @Model.ObraTitulo" class="size-full object-cover" width="300" height="450" />
+@* v3 (tienda-ficha): el libro grande con el canto de las hojas, y la caja de compra. *@
+<div class="grid gap-8 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:gap-14">
+    <div class="mx-auto w-full max-w-[17rem] md:max-w-none">
+        <div class="bh-libro bh-libro-grande">
+            <div class="bh-portada">
+                <img src="/portadas/@Model.PortadaHuella" alt="Portada de @Model.ObraTitulo" width="300" height="450" fetchpriority="high" />
+            </div>
         </div>
     </div>
-    <div class="space-y-5">
+    <div class="min-w-0 space-y-6">
         <div>
             <p class="bh-texto-coral text-sm font-semibold uppercase tracking-wider">@Model.Categoria</p>
-            <h1 class="bh-titulo">@Model.ObraTitulo</h1>
-            <p class="text-lg opacity-80">@Model.Autor · @Model.Editorial</p>
+            <h1 class="bh-titulo mt-1">@Model.ObraTitulo</h1>
+            <p class="bh-suave mt-1 text-lg">@Model.Autor · @Model.Editorial</p>
         </div>
 
         @if (!string.IsNullOrWhiteSpace(Model.Descripcion))
@@ -33,13 +36,13 @@
 
         @if (Model.DisponibilidadDudosa)
         {
-            <div class="alert alert-warning" role="status">
-                <bh-icono nombre="aviso" />
+            <div class="alert alert-warning alert-soft items-start" role="status">
+                <bh-icono nombre="aviso" clase="size-5 mt-0.5" />
                 <span>La disponibilidad puede estar desactualizada porque no pudimos consultar el inventario en este momento.</span>
             </div>
         }
 
-        <nav aria-label="Edición" class="join w-full max-w-md">
+        <nav aria-label="Edición" class="join w-full max-w-sm">
             @if (Model.Impresa is not null)
             {
                 <a class="join-item btn flex-1 @(Model.EdicionActiva == "impresa" ? "btn-primary" : "btn-outline")" href="?edicion=impresa" aria-current="@(Model.EdicionActiva == "impresa" ? "page" : null)">Impreso</a>
@@ -52,24 +55,24 @@
 
         @if (activa is { EsDigital: false } impresa)
         {
-            <section aria-labelledby="h-impresa" class="space-y-4">
+            <section aria-labelledby="h-impresa" class="space-y-5">
                 <h2 id="h-impresa" class="sr-only">Edición impresa</h2>
-                <div class="flex flex-wrap items-baseline gap-4">
+                <div class="flex flex-wrap items-center gap-3">
                     <span class="font-display text-4xl">@impresa.PrecioTexto</span>
                     <vc:bh-disponibilidad modelo="@impresa.Disponibilidad" />
                 </div>
-                <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-                    <dt class="opacity-70">ISBN</dt><dd>@impresa.Isbn</dd>
-                    <dt class="opacity-70">Editorial</dt><dd>@Model.Editorial</dd>
+                <dl class="bh-datos text-sm">
+                    <dt>ISBN</dt><dd>@impresa.Isbn</dd>
+                    <dt>Editorial</dt><dd>@Model.Editorial</dd>
                 </dl>
                 @if (impresa.Aviso is not null)
                 {
-                    <div class="alert alert-warning" role="status"><bh-icono nombre="aviso" /><span>@impresa.Aviso</span></div>
+                    <div class="alert alert-warning alert-soft items-start" role="status"><bh-icono nombre="aviso" clase="size-5 mt-0.5" /><span>@impresa.Aviso</span></div>
                 }
                 else if (impresa.Disponibilidad.Estado == EstadoDeDisponibilidad.Agotado)
                 {
-                    <div class="alert alert-error" role="status">
-                        <bh-icono nombre="agotado" />
+                    <div class="alert alert-error alert-soft items-start" role="status">
+                        <bh-icono nombre="agotado" clase="size-5 mt-0.5" />
                         <span>Impreso agotado en todas las sucursales.@(Model.Digital?.Disponibilidad.Estado == EstadoDeDisponibilidad.DisponibleAlInstante ? " Puedes verlo en digital." : string.Empty)</span>
                     </div>
                 }
@@ -77,12 +80,12 @@
                 {
                     var elegida = Model.Opciones.FirstOrDefault(o => o.Elegida);
                     <bh-accion-de-cambio>
-                        <form method="post" action="/carrito/lineas" class="flex flex-wrap items-end gap-3">
+                        <form method="post" action="/carrito/lineas" class="bh-caja-suave space-y-4">
                             <partial name="_TokenAntifalsificacion" />
                             <input type="hidden" name="edicionId" value="@impresa.EdicionId.ToString("D")" />
-                            <label class="flex flex-col gap-1 text-sm">
-                                <span>Sucursal que atenderá tu pedido</span>
-                                <select name="sucursal" class="select w-full min-w-64" required data-bh-sucursal-de-ficha>
+                            <label class="flex flex-col gap-1.5">
+                                <span class="font-semibold">Sucursal que atenderá tu pedido</span>
+                                <select name="sucursal" class="select w-full" required data-bh-sucursal-de-ficha>
                                     @if (elegida is null)
                                     {
                                         <option value="" selected data-bh-maximo="@CarritoController.MaximoDeUnidades">Elige una sucursal</option>
@@ -93,14 +96,16 @@
                                     }
                                 </select>
                             </label>
-                            <label class="flex flex-col gap-1 text-sm">
-                                <span>Cantidad</span>
-                                <input class="input w-24" type="number" name="cantidad" value="1" min="1" max="@(elegida?.Maximo ?? CarritoController.MaximoDeUnidades)" inputmode="numeric" required />
-                            </label>
-                            <button type="submit" class="btn btn-primary"><bh-icono nombre="carrito" />Agregar impreso al carrito</button>
+                            <div class="flex flex-wrap items-end gap-3">
+                                <label class="flex flex-col gap-1.5">
+                                    <span class="font-semibold">Cantidad</span>
+                                    <input class="input w-28" type="number" name="cantidad" value="1" min="1" max="@(elegida?.Maximo ?? CarritoController.MaximoDeUnidades)" inputmode="numeric" required />
+                                </label>
+                                <button type="submit" class="btn btn-primary min-w-[14rem] flex-1"><bh-icono nombre="carrito" />Agregar impreso al carrito</button>
+                            </div>
+                            <p class="bh-suave text-sm">Cada sucursal atiende lo que pides de ella: hasta 20 unidades por línea del carrito.</p>
                         </form>
                     </bh-accion-de-cambio>
-                    <p class="text-xs opacity-80">Cada sucursal atiende lo que pides de ella: hasta 20 unidades por línea del carrito.</p>
                 }
                 else if (impresa.Disponibilidad.Estado == EstadoDeDisponibilidad.Agotado)
                 {
@@ -114,10 +119,11 @@
                 }
                 @if (Model.Opciones.Any(o => o.Vendible is not null))
                 {
-                    <details class="rounded-box border border-base-300" open>
-                        <summary class="flex cursor-pointer items-center gap-2 p-3 font-semibold"><bh-icono nombre="sucursal" clase="size-5" />Disponibilidad por sucursal</summary>
-                        <div class="overflow-x-auto px-3 pb-3" tabindex="0" role="region" aria-label="Stock por sucursal (se desplaza en horizontal)">
-                            <table class="table table-sm">
+                    <details class="bh-caja" open>
+                        <summary class="inline-flex cursor-pointer items-center gap-2 font-semibold"><bh-icono nombre="sucursal" clase="size-5" />Disponibilidad por sucursal</summary>
+                        <div class="mt-3">
+                          <div class="bh-tabla" tabindex="0" role="region" aria-label="Stock por sucursal (se desplaza en horizontal)">
+                            <table class="table table-sm sm:table-md">
                                 <caption class="sr-only">Stock vendible por sucursal</caption>
                                 <thead><tr><th scope="col">Sucursal</th><th scope="col" class="text-right">Vendible</th><th scope="col">Estado</th></tr></thead>
                                 <tbody>
@@ -126,12 +132,13 @@
                                         <tr>
                                             <th scope="row" class="font-normal">@fila.Nombre</th>
                                             <td class="text-right tabular-nums">@fila.Vendible</td>
-                                            <td><span class="bh-chip"><bh-icono nombre="@fila.Icono" clase="size-3.5" />@fila.Estado</span></td>
+                                            <td><span class="bh-chip bh-chip-@(fila.Icono switch { "exito" => "exito", "agotado" => "error", "aviso" => "aviso", _ => "info" })"><bh-icono nombre="@fila.Icono" />@fila.Estado</span></td>
                                         </tr>
                                     }
                                 </tbody>
                             </table>
-                            <p class="mt-1 text-xs opacity-70">Vendible = stock físico − unidades reservadas por pedidos en curso.</p>
+                          </div>
+                            <p class="bh-suave mt-2 text-sm">Vendible = stock físico − unidades reservadas por pedidos en curso.</p>
                         </div>
                     </details>
                 }
@@ -144,24 +151,24 @@
                 @if (digital.Aviso is null)
                 {
                     @* CAT-24: solo una edición que se ofrece a la venta muestra su precio; si no se ofrece (CAT-07), solo se explica el motivo. *@
-                    <div class="flex flex-wrap items-baseline gap-4">
+                    <div class="flex flex-wrap items-center gap-3">
                         <span class="font-display text-4xl">@digital.PrecioTexto</span>
                         <vc:bh-disponibilidad modelo="@digital.Disponibilidad" />
-                        <span class="text-xs opacity-80">Sin IGV: los libros digitales descargables están exonerados (precio referencial).</span>
                     </div>
+                    <p class="text-sm">Sin IGV: los libros digitales descargables están exonerados (precio referencial).</p>
                 }
-                <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-                    <dt class="opacity-70">ISBN</dt><dd>@digital.Isbn</dd>
-                    <dt class="opacity-70">Idioma</dt><dd>Español</dd>
+                <dl class="bh-datos text-sm">
+                    <dt>ISBN</dt><dd>@digital.Isbn</dd>
+                    <dt>Idioma</dt><dd>Español</dd>
                 </dl>
                 @if (digital.Aviso is not null)
                 {
-                    <div class="alert alert-info" role="status"><bh-icono nombre="candado" /><span>@digital.Aviso@(Model.Impresa is not null ? " Puedes verlo en impreso." : string.Empty)</span></div>
+                    <div class="alert alert-info alert-soft items-start" role="status"><bh-icono nombre="candado" clase="size-5 mt-0.5" /><span>@digital.Aviso@(Model.Impresa is not null ? " Puedes verlo en impreso." : string.Empty)</span></div>
                 }
                 else
                 {
-                    <ul class="space-y-1.5 border-l-2 border-primary pl-3 text-sm">
-                        <li class="flex gap-2"><bh-icono nombre="exito" clase="mt-0.5 size-4" />Disponible al instante en tu biblioteca</li>
+                    <ul class="space-y-1 text-sm">
+                        <li class="flex gap-2"><bh-icono nombre="rayo" clase="mt-0.5 size-4" />Disponible al instante en tu biblioteca</li>
                         <li class="flex gap-2"><bh-icono nombre="candado" clase="mt-0.5 size-4" />Para uso personal: no se puede copiar ni redistribuir</li>
                     </ul>
                 }

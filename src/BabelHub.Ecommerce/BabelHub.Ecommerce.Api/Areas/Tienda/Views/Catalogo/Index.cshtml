@@ -3,11 +3,11 @@
     var f = Model.Filtros;
 }
 <h1 class="bh-titulo">Catálogo</h1>
-<p class="mt-2 max-w-2xl opacity-80">Solo mostramos lo que realmente hay: stock por sucursal en los impresos y disponibilidad inmediata en los digitales.</p>
+<p class="bh-suave mt-2 max-w-2xl">Solo mostramos lo que realmente hay: stock por sucursal en los impresos y disponibilidad inmediata en los digitales.</p>
 
 <div class="mt-8 grid gap-8 lg:grid-cols-[16rem_1fr]">
     <aside aria-label="Filtros del catálogo">
-        <form method="get" action="/catalogo" class="space-y-5 rounded-box border border-base-300 bg-base-100 p-4"
+        <form method="get" action="/catalogo" class="bh-caja space-y-5"
               hx-get="/catalogo" hx-target="#resultados" hx-push-url="true" hx-indicator="#cargando">
             <div>
                 <label class="font-semibold" for="f-q">Buscar por título</label>
