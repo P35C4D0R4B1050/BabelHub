@@ -41,7 +41,7 @@ public sealed class FuenteDeSucursalesDelInventario(BabelHub.Ecommerce.Applicati
 /// La lista de sucursales con su <b>última lista conocida</b> (D16): si la fuente falla se devuelve la última que respondió, marcada como no
 /// actualizada, para que el valor guardado de la persona se siga validando; sin ninguna lista conocida no hay nada que validar.
 /// </summary>
-public sealed class ListaDeSucursalesConUltimaConocida(IFuenteDeSucursales fuente, TimeProvider? reloj = null) : IListaDeSucursales
+public sealed class ListaDeSucursalesConUltimaConocida(IFuenteDeSucursales fuente, TimeProvider? reloj = null, TimeSpan? esperaMaxima = null) : IListaDeSucursales
 {
     /// <summary>La lista de la fuente se reutiliza este tiempo: la interfaz la pide en cada página y la fuente es una llamada REST.</summary>
     public static readonly TimeSpan Vigencia = TimeSpan.FromMinutes(5);
@@ -49,15 +49,30 @@ public sealed class ListaDeSucursalesConUltimaConocida(IFuenteDeSucursales fuent
     /// <summary>Tras un fallo de la fuente no se vuelve a llamar antes de este plazo, para que una caída del Inventario no demore cada página.</summary>
     public static readonly TimeSpan EsperaTrasUnFallo = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// Lo más que una página espera a la fuente (WEB-21): con el Inventario lento se pinta con la última lista conocida y la consulta sigue en segundo plano, para las siguientes. Una consulta que ya lleva más
+    /// que esto no retiene a nadie.
+    /// </summary>
+    public static readonly TimeSpan EsperaMaxima = TimeSpan.FromSeconds(1);
+
+    /// <summary>El tope de una consulta en segundo plano, además de los plazos del cliente del Inventario.</summary>
+    public static readonly TimeSpan PlazoDeLaConsulta = TimeSpan.FromSeconds(15);
+
     private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
+    private readonly TimeSpan _esperaMaxima = esperaMaxima ?? EsperaMaxima;
     private readonly Lock _candado = new();
     private IReadOnlyList<SucursalDeLaLista>? _ultima;
     private DateTimeOffset _consultadaEn;
     private DateTimeOffset _noReintentarAntesDe;
+    private Task<bool>? _enCurso;
+    private DateTimeOffset _iniciadaEn;
 
     public async Task<ListaDeSucursales?> Obtener(CancellationToken cancelacion = default)
     {
         var ahora = _reloj.GetUtcNow();
+        TaskCompletionSource<bool>? propia = null;
+        Task<bool> consulta;
+        TimeSpan restante;
         lock (_candado)
         {
             if (_ultima is not null && ahora - _consultadaEn < Vigencia)
@@ -65,35 +80,83 @@ public sealed class ListaDeSucursalesConUltimaConocida(IFuenteDeSucursales fuent
                 return new ListaDeSucursales(_ultima, true);
             }
 
-            if (ahora < _noReintentarAntesDe)
+            if (_enCurso is null)
             {
-                return _ultima is null ? null : new ListaDeSucursales(_ultima, false);
+                if (ahora < _noReintentarAntesDe)
+                {
+                    return _ultima is null ? null : new ListaDeSucursales(_ultima, false);
+                }
+
+                propia = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _enCurso = propia.Task;
+                _iniciadaEn = ahora;
+            }
+
+            consulta = _enCurso;
+            restante = _esperaMaxima - (ahora - _iniciadaEn);
+        }
+
+        if (propia is not null)
+        {
+            // Fuera del candado; su resultado llega por la tarea compartida, que no depende de esta solicitud.
+            _ = Consultar(propia, ahora);
+        }
+
+        if (!consulta.IsCompleted && restante > TimeSpan.Zero)
+        {
+            try
+            {
+                await consulta.WaitAsync(restante, cancelacion).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                // Se usa la última lista conocida; la consulta sigue.
             }
         }
 
+        var actualizada = consulta.IsCompletedSuccessfully && await consulta.ConfigureAwait(false);
+        lock (_candado)
+        {
+            return _ultima is null ? null : new ListaDeSucursales(_ultima, actualizada);
+        }
+    }
+
+    /// <summary>Nunca falla: una fuente caída, lenta o sin sucursales deja la última lista y aplaza el siguiente intento.</summary>
+    private async Task Consultar(TaskCompletionSource<bool> fin, DateTimeOffset desde)
+    {
+        var exito = false;
         try
         {
-            var actual = await fuente.Listar(cancelacion).ConfigureAwait(false);
+            using var plazo = new CancellationTokenSource(PlazoDeLaConsulta);
+            var actual = await fuente.Listar(plazo.Token).WaitAsync(plazo.Token).ConfigureAwait(false);
             if (actual.Count > 0)
             {
                 lock (_candado)
                 {
                     _ultima = actual;
-                    _consultadaEn = ahora;
+                    _consultadaEn = desde;
                 }
 
-                return new ListaDeSucursales(actual, true);
+                exito = true;
             }
         }
-        catch (Exception) when (!cancelacion.IsCancellationRequested)
+        catch (Exception)
         {
             // Se usa la última lista conocida.
         }
-
-        lock (_candado)
+        finally
         {
-            _noReintentarAntesDe = ahora + EsperaTrasUnFallo;
-            return _ultima is null ? null : new ListaDeSucursales(_ultima, false);
+            lock (_candado)
+            {
+                if (!exito)
+                {
+                    _noReintentarAntesDe = desde + EsperaTrasUnFallo;
+                }
+
+                _enCurso = null;
+            }
+
+            fin.SetResult(exito);
         }
     }
 }
