@@ -28,11 +28,14 @@ public sealed record AjusteRegistradoDto(
     [property: JsonPropertyName("nota")] string? Nota,
     [property: JsonPropertyName("referencia")] string? Referencia);
 
-/// <summary>Cuerpo del <c>422</c> <c>INV-CONTEO-MENOR-QUE-RESERVAS</c>: los pedidos que reservan las unidades (AJU-06).</summary>
+/// <summary>Cuerpo del <c>422</c> <c>INV-CONTEO-MENOR-QUE-RESERVAS</c>: los pedidos que reservan las unidades (AJU-06) y cuántos son en total, que pueden ser más que los de la lista (PNL-28).</summary>
 public sealed record ProblemaDeConteoDto : ProblemaDto
 {
     [JsonPropertyName("pedidosQueReservan")]
     public IReadOnlyList<Guid> PedidosQueReservan { get; init; } = [];
+
+    [JsonPropertyName("totalDePedidos")]
+    public int? TotalDePedidos { get; init; }
 }
 
 /// <summary>
@@ -89,7 +92,9 @@ public sealed record SolicitarTrasladoDto(
     [property: JsonPropertyName("codigoDeDestino")] string CodigoDeDestino,
     [property: JsonPropertyName("motivo")] string Motivo);
 
-/// <summary>Un traslado con su estado, su vínculo con un pedido, su guía y su fecha estimada (TRA-01 a TRA-21).</summary>
+/// <summary>
+/// Un traslado con su estado, su vínculo con un pedido (el que trae <c>pedidoId</c>), su guía y su fecha estimada (TRA-01 a TRA-21). <c>numero</c> es el correlativo que ven las pantallas («TR-0042», PNL-30); ausente si quien responde no lo informa.
+/// </summary>
 public sealed record TrasladoDto(
     [property: JsonPropertyName("trasladoId")] Guid TrasladoId,
     [property: JsonPropertyName("edicionId")] Guid EdicionId,
@@ -103,7 +108,19 @@ public sealed record TrasladoDto(
     [property: JsonPropertyName("pedidoAnulado")] bool PedidoAnulado,
     [property: JsonPropertyName("guia")] string? Guia,
     [property: JsonPropertyName("solicitadoEn")] DateTimeOffset SolicitadoEn,
-    [property: JsonPropertyName("fechaEstimadaDeLlegada")] DateOnly? FechaEstimadaDeLlegada);
+    [property: JsonPropertyName("fechaEstimadaDeLlegada")] DateOnly? FechaEstimadaDeLlegada,
+    [property: JsonPropertyName("numero"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? Numero = null);
+
+/// <summary>
+/// Una fuente que puede ser el origen de un traslado de una edición (TRA-02): solo su código y su nombre, <b>sin cantidades</b> (quien solicita no averigua cuánto tiene cada sucursal).
+/// </summary>
+public sealed record OrigenPosibleDto(
+    [property: JsonPropertyName("codigo")] string Codigo,
+    [property: JsonPropertyName("nombre")] string Nombre);
+
+/// <summary>Los orígenes posibles de una solicitud de traslado, los de ruta más corta primero (PNL-17).</summary>
+public sealed record OrigenesPosiblesDto(
+    [property: JsonPropertyName("origenes")] IReadOnlyList<OrigenPosibleDto> Origenes);
 
 /// <summary>El motivo de rechazar o cancelar un traslado (TRA-05, TRA-18).</summary>
 public sealed record MotivoDeTrasladoDto(
@@ -134,6 +151,14 @@ public static class MotivosDeAjuste
     public static readonly IReadOnlyList<string> Todos = [Merma, Danio, CorreccionDeConteo, IngresoDeMercaderia, Devolucion];
 
     public static readonly IReadOnlyList<string> Manuales = [Merma, Danio, CorreccionDeConteo];
+}
+
+/// <summary>
+/// El orden del listado de traslados (parámetro <c>orden</c>): sin él, del más reciente al más antiguo; con <c>antiguos</c>, del más antiguo al más reciente (las alertas del resumen de una sucursal, PNL-06).
+/// </summary>
+public static class OrdenesDeTraslados
+{
+    public const string Antiguos = "antiguos";
 }
 
 /// <summary>Ciclo de vida de un traslado (TRA-03): solo estas transiciones.</summary>

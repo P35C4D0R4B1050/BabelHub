@@ -34,6 +34,7 @@ public class ContratoPublicoDePedidosTests
         "IContactoDeEntregaDelPedido",
         "IPedidosParaEnvios",
         "IPedidosParaDevoluciones",
+        "IPedidosParaPanelesDeSucursal",
         "DetalleDelPedidoDelCliente",
         "DetalleDelPedidoDePersonal",
         "DetalleDelPedidoDeSucursal",

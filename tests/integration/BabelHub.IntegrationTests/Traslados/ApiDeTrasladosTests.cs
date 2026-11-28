@@ -348,6 +348,7 @@ public sealed class ApiDeTrasladosTests(PostgresDeReservasFixture bd) : IClassFi
 
         Assert.All(deEco0, nombre => Assert.Contains(nombre, MatrizDeTraslados.Operaciones));
         Assert.All(MatrizDeTraslados.Declaraciones(), d => Assert.Equal(BabelHub.Inventario.Application.Plataforma.AlcanceDeServicio.OperacionDeUsuario, d.Alcance));
-        Assert.Equal(2, MatrizDeTraslados.Operaciones.Except(deEco0).Count());
+        // Solo la consulta de los traslados de un pedido sigue fuera del catálogo (los orígenes posibles entraron con los paneles de gestión).
+        Assert.Equal([MatrizDeTraslados.OperacionDeTrasladosDeUnPedido], MatrizDeTraslados.Operaciones.Except(deEco0));
     }
 }

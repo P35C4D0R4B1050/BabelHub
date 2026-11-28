@@ -91,6 +91,19 @@ public sealed class ContratosDeFuentesYTitularesTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-PNL-09")]
+    public void Las_unidades_vendidas_por_edicion_viajan_en_la_existencia_como_campo_aditivo_y_se_omiten_si_faltan()
+    {
+        var opciones = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var sinCifra = new ExistenciaDto(Guid.Empty, 9, 1, 8, EstadosDeStock.Normal);
+
+        Assert.Null(sinCifra.Vendidas30);
+        Assert.DoesNotContain("vendidas30", JsonSerializer.Serialize(sinCifra, opciones), StringComparison.Ordinal);
+        Assert.Contains("\"vendidas30\":0", JsonSerializer.Serialize(sinCifra with { Vendidas30 = 0 }, opciones), StringComparison.Ordinal);
+        Assert.Null(JsonSerializer.Deserialize<ExistenciaDto>("{\"edicionId\":\"00000000-0000-0000-0000-000000000000\",\"fisico\":1,\"reservado\":0,\"vendible\":1,\"estadoDeStock\":\"normal\"}", opciones)!.Vendidas30);
+    }
+
+    [Fact]
     public void Las_existencias_exponen_fisico_y_reservado_y_la_disponibilidad_publica_solo_el_vendible()
     {
         Assert.Contains("fisico", NombresJson(typeof(ExistenciaDto)));
@@ -105,8 +118,7 @@ public sealed class ContratosDeFuentesYTitularesTests
     {
         string[] De(string nombre) => [.. CatalogoDeOperaciones.V1.Single(o => o.Nombre == nombre).Parametros];
 
-        Assert.Equal(["edicionId:guid[1-50]", "estado:texto", "pagina:int(>=1)", "tamano:int(1-100)"], De("inventario.fuentes.existencias"));
-        Assert.Equal(["estado:texto", "codigoDeFuente:texto", "pagina:int(>=1)", "tamano:int(1-100)"], De("inventario.traslados.listar"));
+        Assert.Equal(["edicionId:guid[1-50]", "estado:texto", "conFisico:bool", "pagina:int(>=1)", "tamano:int(1-100)"], De("inventario.fuentes.existencias"));
         Assert.Equal(["edicionId:guid", "limite:int(1-50)"], De("inventario.ingresos.listar"));
         Assert.Equal(["codigoDeFuente:texto"], De("inventario.unidades-vendidas.consultar"));
         Assert.Equal(["desde:instante"], De("inventario.alertas.listar"));

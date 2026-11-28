@@ -15,7 +15,7 @@ spec: web-paneles-de-gestion
 
 ## Inventario (carril I)
 
-- [ ] T01 [Aplicación] Contrato aditivo en `BabelHub.Shared` y `docs/03` (campos con valor por omisión, todos los parámetros de la tabla de `plan.md` §4 y altas de `ajustes.historial` y `traslados.origenes-posibles` en el catálogo v1) (cubre: PNL-09, PNL-12, PNL-17, PNL-19, PNL-28)
+- [x] T01 [Aplicación] Contrato aditivo en `BabelHub.Shared` y `docs/03` (campos con valor por omisión, todos los parámetros de la tabla de `plan.md` §4 y altas de `ajustes.historial` y `traslados.origenes-posibles` en el catálogo v1) (cubre: PNL-09, PNL-12, PNL-17, PNL-19, PNL-28)
 - [ ] T02 [Dominio] Calculadora de unidades vendidas por fuente y edición usada por la cifra de sucursal y la de edición, con anulados, devueltos y reparto (cubre: AC-PNL-09, PNL-09)
 - [ ] T03 [Aplicación] Totales de la propia sucursal para el encargado, sin contacto, y rechazo con evento de las ajenas (cubre: AC-PNL-05, PNL-05)
 - [ ] T04 [Aplicación] Existencias con unidades vendidas por edición y filtro «con físico» (cubre: AC-PNL-06, AC-PNL-07, PNL-06, PNL-07)
@@ -26,7 +26,7 @@ spec: web-paneles-de-gestion
 
 ## E-commerce (carril E)
 
-- [ ] T09 [Aplicación] Publicar los contratos nuevos (interfaces y modelos de `Plataforma`, `Catalogo`, `Pedidos` y `Web`) con dobles que fallan cerrado, y declararlos en `docs/03` §1.1 (cubre: PNL-04, PNL-23)
+- [x] T09 [Aplicación] Publicar los contratos nuevos (interfaces y modelos de `Plataforma`, `Catalogo`, `Pedidos` y `Web`) con dobles que fallan cerrado, y declararlos en `docs/03` §1.1 (cubre: PNL-04, PNL-23)
 - [ ] T10 [Dominio] Plantillas de borrador de `plan.md` §6 con sus campos, sin contacto (cubre: AC-PNL-26, PNL-26)
 - [ ] T11 [Aplicación] `IEdicionesParaLaGestion`: rol comprobado en la Aplicación del Catálogo con prueba unitaria, y su consulta (buscar con dadas de baja, tope de 50 y describir) con integración (cubre: AC-PNL-08, PNL-08, PNL-17)
 - [ ] T12 [Aplicación] `IPedidosParaPanelesDeSucursal`: pedidos de recojo por preparar y números visibles sin eventos, con su consulta e integración (cubre: AC-PNL-04, AC-PNL-28, PNL-04, PNL-28)

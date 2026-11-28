@@ -65,8 +65,8 @@ public static class ErroresDeTraslados
 }
 
 /// <summary>
-/// La matriz operación → alcance de la credencial de las operaciones de <c>Traslados</c> (una operación declara un solo alcance, rechazo por defecto): todas son <c>operacion-de-usuario</c>, con el token del usuario (rol y sucursal). Dos
-/// operaciones <b>no tienen entrada en ECO-0</b> y se declaran aquí como supuesto de contrato hasta que ECO-0 las defina: los orígenes posibles de una edición y los traslados de un pedido.
+/// La matriz operación → alcance de la credencial de las operaciones de <c>Traslados</c> (una operación declara un solo alcance, rechazo por defecto): todas son <c>operacion-de-usuario</c>, con el token del usuario (rol y sucursal). Una
+/// operación <b>no tiene entrada en el catálogo v1</b> y se declara aquí como supuesto de contrato: los traslados de un pedido.
 /// </summary>
 public static class MatrizDeTraslados
 {

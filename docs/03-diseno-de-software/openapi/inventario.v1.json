@@ -707,6 +707,14 @@
             }
           },
           {
+            "name": "conFisico",
+            "in": "query",
+            "description": "bool",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "pagina",
             "in": "query",
             "description": "int(>=1)",
@@ -2301,15 +2309,60 @@
       },
       "get": {
         "tags": [
-          "plataforma"
+          "ajustes"
         ],
-        "summary": "inventario.ajustes.historial: historial de ajustes de inventario (operación de usuario, alcance operacion-de-usuario).",
+        "summary": "inventario.ajustes.historial",
+        "description": "Alcance de la credencial: `operacion-de-usuario`. Lleva el token del usuario. Es una lectura: el cliente puede reintentarla.",
+        "operationId": "inventario.ajustes.historial",
+        "parameters": [
+          {
+            "name": "codigoDeFuente",
+            "in": "query",
+            "description": "texto",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "motivo",
+            "in": "query",
+            "description": "texto",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "description": "int(>=1)",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "tamano",
+            "in": "query",
+            "description": "int(1-100)",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "inventario.ajustes.historial: historial de ajustes de inventario (operación de usuario, alcance operacion-de-usuario)."
+            "description": "Resultado normal de la operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDtoDeAjusteRegistradoDto"
+                }
+              }
+            }
           },
-          "401": {
-            "description": "Error (`application/problem+json`).",
+          "400": {
+            "description": "Error. Códigos estables posibles: `INV-VALIDACION-INVALIDA`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2318,8 +2371,28 @@
               }
             }
           },
-          "429": {
-            "description": "Error (`application/problem+json`).",
+          "401": {
+            "description": "Error. Códigos estables posibles: `INV-NO-AUTENTICADO`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error. Códigos estables posibles: `INV-PROHIBIDO`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error. Códigos estables posibles: `INV-NO-ENCONTRADO`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2329,7 +2402,7 @@
             }
           },
           "503": {
-            "description": "Error (`application/problem+json`).",
+            "description": "Error. Códigos estables posibles: `INV-SERVICIO-NO-DISPONIBLE`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2345,7 +2418,8 @@
             "tokenDeUsuario": [ ]
           }
         ],
-        "x-alcance": "TokenDeUsuario"
+        "x-operacion": "inventario.ajustes.historial",
+        "x-alcance": "operacion-de-usuario"
       }
     },
     "/api/inventario/v1/ingresos-de-mercaderia": {
@@ -2832,6 +2906,47 @@
             }
           },
           {
+            "name": "codigoDeOrigen",
+            "in": "query",
+            "description": "texto",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "codigoDeDestino",
+            "in": "query",
+            "description": "texto",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "vinculado",
+            "in": "query",
+            "description": "bool",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "demoraMinimaHoras",
+            "in": "query",
+            "description": "int(1-8760)",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "orden",
+            "in": "query",
+            "description": "texto",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "pagina",
             "in": "query",
             "description": "int(>=1)",
@@ -2915,9 +3030,11 @@
     "/api/inventario/v1/ediciones/{edicionId}/origenes-posibles": {
       "get": {
         "tags": [
-          "plataforma"
+          "ediciones"
         ],
-        "summary": "inventario.traslados.origenes-posibles: fuentes desde las que se puede trasladar una edición (operación de usuario, alcance operacion-de-usuario).",
+        "summary": "inventario.traslados.origenes-posibles",
+        "description": "Alcance de la credencial: `operacion-de-usuario`. Lleva el token del usuario. Es una lectura: el cliente puede reintentarla.",
+        "operationId": "inventario.traslados.origenes-posibles",
         "parameters": [
           {
             "name": "edicionId",
@@ -2927,14 +3044,29 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "codigoDeDestino",
+            "in": "query",
+            "description": "texto",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "inventario.traslados.origenes-posibles: fuentes desde las que se puede trasladar una edición (operación de usuario, alcance operacion-de-usuario)."
+            "description": "Resultado normal de la operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrigenesPosiblesDto"
+                }
+              }
+            }
           },
-          "401": {
-            "description": "Error (`application/problem+json`).",
+          "400": {
+            "description": "Error. Códigos estables posibles: `INV-VALIDACION-INVALIDA`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2943,8 +3075,38 @@
               }
             }
           },
-          "429": {
-            "description": "Error (`application/problem+json`).",
+          "401": {
+            "description": "Error. Códigos estables posibles: `INV-NO-AUTENTICADO`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error. Códigos estables posibles: `INV-PROHIBIDO`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error. Códigos estables posibles: `INV-NO-ENCONTRADO`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error. Códigos estables posibles: `INV-EDICION-NO-IMPRESA`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2954,7 +3116,7 @@
             }
           },
           "503": {
-            "description": "Error (`application/problem+json`).",
+            "description": "Error. Códigos estables posibles: `INV-SERVICIO-NO-DISPONIBLE`.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2970,7 +3132,8 @@
             "tokenDeUsuario": [ ]
           }
         ],
-        "x-alcance": "TokenDeUsuario"
+        "x-operacion": "inventario.traslados.origenes-posibles",
+        "x-alcance": "operacion-de-usuario"
       }
     },
     "/api/inventario/v1/traslados/{trasladoId}/aprobar": {
@@ -5153,6 +5316,25 @@
                       "type": "string",
                       "format": "date",
                       "nullable": true
+                    },
+                    "numero": {
+                      "pattern": "^-?(?:0|[1-9]\\d*)$",
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "enum": [
+                            null
+                          ],
+                          "nullable": true
+                        }
+                      ],
+                      "format": "int64",
+                      "nullable": true
                     }
                   }
                 }
@@ -5449,6 +5631,32 @@
           }
         }
       },
+      "OrigenesPosiblesDto": {
+        "required": [
+          "origenes"
+        ],
+        "type": "object",
+        "properties": {
+          "origenes": {
+            "type": "array",
+            "items": {
+              "required": [
+                "codigo",
+                "nombre"
+              ],
+              "type": "object",
+              "properties": {
+                "codigo": {
+                  "type": "string"
+                },
+                "nombre": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
       "PaginaDeAlertasDto": {
         "required": [
           "alertas",
@@ -5679,6 +5887,128 @@
           }
         }
       },
+      "PaginaDtoDeAjusteRegistradoDto": {
+        "required": [
+          "elementos",
+          "pagina",
+          "tamano",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "elementos": {
+            "type": "array",
+            "items": {
+              "required": [
+                "ajusteId",
+                "codigoDeFuente",
+                "edicionId",
+                "motivo",
+                "usuarioId",
+                "instante",
+                "fisicoAnterior",
+                "fisicoPosterior",
+                "nota",
+                "referencia"
+              ],
+              "type": "object",
+              "properties": {
+                "ajusteId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "codigoDeFuente": {
+                  "type": "string"
+                },
+                "edicionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "motivo": {
+                  "type": "string"
+                },
+                "usuarioId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                },
+                "instante": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "fisicoAnterior": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "format": "int32"
+                },
+                "fisicoPosterior": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "format": "int32"
+                },
+                "nota": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "referencia": {
+                  "type": "string",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "pagina": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "tamano": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "PaginaDtoDeExistenciaDto": {
         "required": [
           "elementos",
@@ -5742,6 +6072,25 @@
                 },
                 "estadoDeStock": {
                   "type": "string"
+                },
+                "vendidas30": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ],
+                      "nullable": true
+                    }
+                  ],
+                  "format": "int32",
+                  "nullable": true
                 }
               }
             }
@@ -5869,6 +6218,25 @@
                 "fechaEstimadaDeLlegada": {
                   "type": "string",
                   "format": "date",
+                  "nullable": true
+                },
+                "numero": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "enum": [
+                        null
+                      ],
+                      "nullable": true
+                    }
+                  ],
+                  "format": "int64",
                   "nullable": true
                 }
               }
@@ -6591,6 +6959,25 @@
           "fechaEstimadaDeLlegada": {
             "type": "string",
             "format": "date",
+            "nullable": true
+          },
+          "numero": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              }
+            ],
+            "format": "int64",
             "nullable": true
           }
         }

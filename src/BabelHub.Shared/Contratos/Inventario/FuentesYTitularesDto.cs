@@ -51,13 +51,17 @@ public sealed record EditarFuenteDto(
 public sealed record DesignarRecepcionDto(
     [property: JsonPropertyName("codigo")] string Codigo);
 
-/// <summary>Físico, reservado y vendible de una edición en una fuente, con su estado de stock (FUE-09, FUE-18).</summary>
+/// <summary>
+/// Físico, reservado y vendible de una edición en una fuente, con su estado de stock (FUE-09, FUE-18). <c>vendidas30</c> son las unidades vendidas de esa edición en esa fuente en la misma ventana que la cifra de la sucursal (PNL-09): ausente
+/// si quien responde no las informa, nunca cero por omisión.
+/// </summary>
 public sealed record ExistenciaDto(
     [property: JsonPropertyName("edicionId")] Guid EdicionId,
     [property: JsonPropertyName("fisico")] int Fisico,
     [property: JsonPropertyName("reservado")] int Reservado,
     [property: JsonPropertyName("vendible")] int Vendible,
-    [property: JsonPropertyName("estadoDeStock")] string EstadoDeStock);
+    [property: JsonPropertyName("estadoDeStock")] string EstadoDeStock,
+    [property: JsonPropertyName("vendidas30"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Vendidas30 = null);
 
 /// <summary>Plazo del traslado de una fuente a otra, en días; <c>null</c> si la ruta no está definida (FUE-13).</summary>
 public sealed record RutaDto(
