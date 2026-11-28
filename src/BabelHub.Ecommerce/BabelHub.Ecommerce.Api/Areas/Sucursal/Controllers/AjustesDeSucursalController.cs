@@ -14,6 +14,9 @@ public sealed class AjustesDeSucursalController(IAjustesEnPantalla ajustes, Cont
     // Sin restricciones en la ruta: es la plantilla literal con la que se conserva lo escrito (plan §6).
     private const string Plantilla = "/sucursal/{codigo}/ajustes/nuevo";
 
+    [HttpGet("/sucursal/" + RestriccionDeCodigo + "/ajustes")]
+    public Task<IActionResult> Index(string codigo, CancellationToken cancelacion) => Historial(codigo, Raiz(codigo), cancelacion);
+
     [HttpGet(Plantilla)]
     public Task<IActionResult> Nuevo(string codigo, CancellationToken cancelacion) => Formulario(codigo, Raiz(codigo), Plantilla, cancelacion);
 

@@ -58,8 +58,29 @@ public sealed class AjusteVista : ModeloBaseDePagina
     public string Valor(string campo) => Valores.TryGetValue(campo, out var valor) ? valor : string.Empty;
 }
 
+public sealed class HistorialDeAjustesVista : ModeloBaseDePagina
+{
+    public required HistorialDeAjustesEnPantalla Datos { get; init; }
+
+    public required string Raiz { get; init; }
+
+    public string? Filtro { get; init; }
+
+    /// <summary>El responsable sin nombre ni correo: el mismo identificador de cuenta que muestra la auditoría (PNL-13).</summary>
+    public static string Responsable(ResponsableEnPantalla responsable)
+    {
+        ArgumentNullException.ThrowIfNull(responsable);
+        return responsable switch
+        {
+            { Tipo: TipoDeResponsable.QuienMira } => "tú",
+            { Tipo: TipoDeResponsable.OtraCuenta, CuentaId: { } id } => "Usuario " + id.ToString("N")[..8],
+            _ => "usuario anonimizado",
+        };
+    }
+}
+
 /// <summary>
-/// El formulario de un ajuste (PNL-10, PNL-11, PNL-18, PNL-24, PNL-28), el mismo para el encargado y la administración central. <b>No decide nada</b>: quién puede, qué se aplica y cuándo cambia la clave lo resuelve la Aplicación; un envío que la web
+/// El historial (PNL-12, PNL-13) y el formulario de un ajuste (PNL-10, PNL-11, PNL-18, PNL-24, PNL-28), el mismo para el encargado y la administración central. <b>No decide nada</b>: quién puede, qué se aplica y cuándo cambia la clave lo resuelve la Aplicación; un envío que la web
 /// no puede leer conserva la clave (plan §5).
 /// </summary>
 public abstract class ControladorDeAjustes(IAjustesEnPantalla ajustes, ContextoDePagina pagina, OpcionesDeErrores errores) : ControladorDeGestion(pagina, errores)
@@ -70,7 +91,34 @@ public abstract class ControladorDeAjustes(IAjustesEnPantalla ajustes, ContextoD
 
     private const string Titulo = "Ajustar inventario";
 
-    protected IAjustesEnPantalla Ajustes => ajustes;
+    protected async Task<IActionResult> Historial(string codigo, string raiz, CancellationToken cancelacion)
+    {
+        var ruta = raiz + "/ajustes";
+        if (!LaConsultaSoloTrae("motivo", "pagina"))
+        {
+            return await DatoInvalido("consulta", ruta, cancelacion);
+        }
+
+        var filtro = Request.Query["motivo"].ToString();
+        if (!EtiquetasDeGestion.Leer(EtiquetasDeGestion.Ajustes, filtro, out var motivo))
+        {
+            return await DatoInvalido("motivo", ruta, cancelacion);
+        }
+
+        if (NumeroDePagina(Request.Query["pagina"]) is not { } numero)
+        {
+            return await DatoInvalido("pagina", ruta, cancelacion);
+        }
+
+        var resultado = await ajustes.ConsultarHistorial(new ConsultaDeAjustesEnPantalla(codigo, motivo, numero), cancelacion);
+        if (!resultado.EsExito)
+        {
+            return await Falla(resultado.Error!, ruta, cancelacion);
+        }
+
+        var vista = new HistorialDeAjustesVista { Datos = resultado.Valor, Raiz = raiz, Filtro = motivo is null ? null : filtro };
+        return await Pantalla("~/Views/Gestion/HistorialDeAjustes.cshtml", vista, "Ajustes", cancelacion);
+    }
 
     protected async Task<IActionResult> Formulario(string codigo, string raiz, string plantillaDelBorrador, CancellationToken cancelacion)
     {
