@@ -114,11 +114,11 @@ curl -s -X POST http://localhost:8080/desarrollo/sesion -H "X-Sembrador-De-Desar
 ```bash
 E2E_PROYECTO=<proyecto> E2E_ENV_FILE=<archivo> E2E_PUERTO_S3=9490 bash tests/e2e/entorno/sembrar-portada.sh --reemplazar-catalogo   # 200 obras y sus portadas en un S3 local
 PUERTO=<puerto del Inventario> DEMORA_MS=5000 node tests/e2e/entorno/inventario-lento.mjs &
-PUERTO=8091 DESTINO=<puerto HTTP de la tienda> node tests/e2e/entorno/borde-con-compresion.mjs &                                      # la tienda debe permitir el host localhost:8091
+E2E_PROYECTO=<proyecto> bash tests/e2e/entorno/arrancar-borde.sh 8091 <puerto HTTP de la tienda>                                   # el Nginx real delante; la tienda permite el host «localhost»
 cd tests/e2e && E2E_BASE_URL=http://localhost:8091 E2E_FORWARDED_PROTO=https E2E_PORTADA=1 E2E_PORTADA_INVENTARIO_LENTO=1 \
   npx playwright test catalogo/portada --project=escritorio --project=telefono --workers=1
 ```
 
 - El archivo de entorno del proyecto propio apunta `BABELHUB__Almacen__Catalogo__Endpoint` al S3 local (`http://localhost:9490/`, región `us-east-1`).
-- La medición va con compresión en el borde, como el diseño; sin ella (CSS de 198 kB) el LCP de laboratorio sale en unos 2,9 s.
+- La medición va detrás del borde real (infra/nginx/nginx.conf), que comprime los archivos fijos; sin compresión (CSS de 198 kB) el LCP de laboratorio sale en unos 2,9 s.
 - Para WebKit se usa el host por HTTPS (sus cookies seguras no viajan por HTTP); la medición de rendimiento es solo de Chromium.

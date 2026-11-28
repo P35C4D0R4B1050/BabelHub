@@ -5,7 +5,7 @@ import { PRESUPUESTO, instrumentar, medir, simular4gYProcesadorLento, type Vital
 // La portada con el muestrario (`web-muestrario-de-portada` T05; AC-MUE-11 y AC-MUE-12). Necesita un entorno propio sembrado con `entorno/sembrar-portada.sh` (200 obras ficticias con su portada).
 //   E2E_PORTADA=1                  el catálogo del entorno es el de `sembrar-portada.sh`
 //   E2E_PORTADA_INVENTARIO_LENTO=1 el Inventario del entorno es `entorno/inventario-lento.mjs` (la medición de AC-MUE-12)
-// La medición corre sola y con un trabajador, con el host por HTTP detrás de `entorno/borde-con-compresion.mjs` (el diseño comprime en el borde):
+// La medición corre sola y con un trabajador, con el host por HTTP detrás del borde real (`entorno/arrancar-borde.sh`, infra/nginx/nginx.conf, que comprime los archivos fijos):
 //   E2E_BASE_URL=http://localhost:8091 E2E_FORWARDED_PROTO=https npx playwright test catalogo/portada --project=escritorio --project=telefono --workers=1
 // Con el Inventario lento cada pantalla del catálogo tarda varios segundos: se les da margen.
 test.describe.configure({ timeout: 90_000 });
@@ -14,7 +14,7 @@ test.skip(process.env.E2E_PORTADA !== '1', 'Falta E2E_PORTADA=1 (entorno/sembrar
 // Cada prueba llega desde su propio origen (el borde real pone X-Origen-Cliente): los límites de un visitante (SEG-18) cuentan por origen.
 const origenNuevo = () => `203.0.113.${1 + Math.floor(Math.random() * 253)}`;
 // El host local por HTTP necesita además la cabecera del borde (E2E_FORWARDED_PROTO=https) para sus cookies seguras.
-const cabeceras = (origen = origenNuevo()): Record<string, string> => ({ 'X-Origen-Cliente': origen, ...(process.env.E2E_FORWARDED_PROTO ? { 'X-Forwarded-Proto': process.env.E2E_FORWARDED_PROTO } : {}) });
+const cabeceras = (origen = origenNuevo()): Record<string, string> => ({ 'X-Origen-Cliente': origen, 'CF-Connecting-IP': origen, ...(process.env.E2E_FORWARDED_PROTO ? { 'X-Forwarded-Proto': process.env.E2E_FORWARDED_PROTO } : {}) });
 test.beforeEach(async ({ context }) => context.setExtraHTTPHeaders(cabeceras()));
 
 async function sinDesplazamientoHorizontal(page: Page) {
@@ -168,8 +168,15 @@ test.describe('Portada con el muestrario', () => {
 
     const pantalla = await page.goto('/');
     expect(pantalla?.status()).toBe(429);
-    await expect(page.locator('body')).toContainText(/\d/);
-    console.log(`[portada] límite en la solicitud ${rechazada}, espera ${espera} s; pantalla: ${(await page.locator('body').innerText()).slice(0, 300)}`);
+    // La pantalla en español con el motivo, la espera y el reintento (WEB-24), no el problema en JSON.
+    await expect(page.getByRole('heading', { level: 1, name: 'Espera un momento' })).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText(/Vuelve a intentarlo en \d+ segundos?/);
+    await expect(page.getByRole('link', { name: 'Reintentar' })).toBeVisible();
+    await test.info().attach('portada-limite', { body: await page.screenshot(), contentType: 'image/png' });
+    if (process.env.E2E_CAPTURAS) {
+      await page.screenshot({ path: `${process.env.E2E_CAPTURAS}/limite.png` });
+    }
+    console.log(`[portada] límite en la solicitud ${rechazada}, espera ${espera} s`);
 
     await page.waitForTimeout((espera + 1) * 1000);
     expect((await page.goto('/'))?.status()).toBe(200);
