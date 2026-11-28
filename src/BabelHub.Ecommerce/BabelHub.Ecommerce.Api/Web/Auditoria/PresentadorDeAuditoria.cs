@@ -116,6 +116,8 @@ public static class PresentadorDeAuditoria
         ["carrito-checkouts-con-el-pago-pendiente-demasiado"] = "Hay checkouts con el pago pendiente por demasiado tiempo",
         ["carrito-clave-de-reserva-en-conflicto"] = "La clave de reserva de un checkout chocó con otra reserva distinta",
         ["carrito-liberacion-de-un-pedido-confirmado"] = "Carrito intentó liberar la reserva de un pedido ya confirmado",
+        ["portada-sin-catalogo"] = "La portada no pudo leer el catálogo a tiempo y se mostró sin libros",
+        ["portada-sin-disponibilidad"] = "La portada no confirmó a tiempo la disponibilidad de alguna impresa",
         ["anonimizacion-de-hojas-sin-correr"] = "La anonimización de hojas de reclamación no corrió en 24 horas",
         ["vinculacion-inicial-de-hojas-sin-completar"] = "La vinculación inicial de las hojas de reclamación con las cuentas no se completó en 7 días",
         ["compra-aprobada-sin-pedido-a-los-30-dias"] = "Una compra aprobada sigue sin pedido a los 30 días",

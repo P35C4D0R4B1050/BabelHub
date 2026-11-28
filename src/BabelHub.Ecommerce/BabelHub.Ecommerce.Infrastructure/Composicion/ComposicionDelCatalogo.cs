@@ -51,6 +51,7 @@ public static class ComposicionDelCatalogo
         servicios.TryAddSingleton<IEmisorDeClavesDeIngreso>(new EmisorDeClavesDeIngresoHmac(opciones.ClaveDeIngresos, opciones.ClaveDeIngresosAnterior));
         servicios.TryAddSingleton<IAzarDelCatalogo, AzarDelCatalogo>();
         servicios.TryAddSingleton<LimitadorDeSubidas>();
+        servicios.TryAddSingleton<IRegistroDeFallasDeLaPortada, RegistroDeFallasDeLaPortada>();
 
         // ---------- Infraestructura (por solicitud: usa la transacción en curso) ----------
         servicios.TryAddScoped<AccesoAlEsquemaDelCatalogo>();
