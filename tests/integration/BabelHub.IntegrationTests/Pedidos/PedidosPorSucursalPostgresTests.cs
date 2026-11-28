@@ -57,6 +57,60 @@ public sealed class PedidosPorSucursalPostgresTests(PostgresDePedidosFixture bd)
     private static Guid[] Ids(params Pedido[] pedidos) => [.. pedidos.Select(p => p.Id).Order()];
 
     [Fact]
+    [Trait("Criterio", "AC-PNL-04")]
+    [Trait("Criterio", "AC-PNL-28")]
+    public async Task Los_paneles_cuentan_los_recojos_por_preparar_y_numeran_solo_lo_visible_de_la_sucursal()
+    {
+        // Un pedido de recojo con una línea de Ayacucho en cada estado de la spec (más el de otra sucursal y uno a domicilio).
+        Pedido ConEstado(bool traslado, Action<Pedido, Guid>? avanzar = null)
+        {
+            var pedido = Crear(TipoDeEntregaDelPedido.Recojo, "ayacucho", Impresa("ayacucho", traslado: traslado));
+            avanzar?.Invoke(pedido, pedido.Lineas[0].Id);
+            return pedido;
+        }
+
+        void Preparar(Pedido p, Guid linea) => p.PrepararLineas([linea], Ahora);
+        void Listar(Pedido p, Guid linea)
+        {
+            Preparar(p, linea);
+            p.MarcarListas([linea], Ahora);
+        }
+
+        var confirmado = ConEstado(false);
+        var conTraslado = ConEstado(true);
+        var enTransito = ConEstado(true, (p, l) => p.RegistrarTraslado(l, EstadoDeLineaImpresa.EnTransito, null, Ahora));
+        var recibido = ConEstado(true, (p, l) =>
+        {
+            p.RegistrarTraslado(l, EstadoDeLineaImpresa.EnTransito, null, Ahora);
+            p.RegistrarTraslado(l, EstadoDeLineaImpresa.Recibido, null, Ahora);
+        });
+        var enPreparacion = ConEstado(false, Preparar);
+        var listo = ConEstado(false, Listar);
+        var entregado = ConEstado(false, (p, l) =>
+        {
+            Listar(p, l);
+            p.EntregarLineas([l], Ahora);
+        });
+        var deCusco = Crear(TipoDeEntregaDelPedido.Recojo, null, Impresa("cusco"));
+        var aDomicilio = Crear(TipoDeEntregaDelPedido.Domicilio, null, Impresa("ayacucho"));
+        Pedido[] todos = [confirmado, conTraslado, enTransito, recibido, enPreparacion, listo, entregado, deCusco, aDomicilio];
+        await Guardar(todos);
+
+        var porPreparar = await bd.Pedidos.ContarDeRecojoPorPreparar("ayacucho");
+        var segunElDominio = todos.Count(p => p.Tipo == TipoDeEntregaDelPedido.Recojo
+            && p.Lineas.Any(l => p.SucursalDeLaLinea(l) == "ayacucho" && l.EstadoImpreso!.Value.EstaPorPreparar(l.RequiereTraslado)));
+        var ids = todos.Select(p => p.Id).Append(Guid.NewGuid()).ToList();
+        var delEncargado = await bd.Pedidos.NumerosDe(ids, "ayacucho");
+        var deLaAdministracion = await bd.Pedidos.NumerosDe(ids, null);
+
+        Assert.Equal(3, porPreparar);
+        Assert.Equal(segunElDominio, porPreparar);
+        Assert.Equal(1, await bd.Pedidos.ContarDeRecojoPorPreparar("cusco"));
+        Assert.Equal(Ids(confirmado, conTraslado, enTransito, recibido, enPreparacion, listo, entregado), delEncargado.Keys.Order());
+        Assert.Equal(todos.ToDictionary(p => p.Id, p => p.Numero.Valor), deLaAdministracion.ToDictionary(p => p.Key, p => p.Value));
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-PED-39")]
     public async Task El_esquema_anterior_se_actualiza_dos_veces_y_conserva_la_sucursal_comun_de_sus_pedidos()
     {

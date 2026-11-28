@@ -12,14 +12,17 @@ public class ReglasDelCatalogoTests
 {
     private static readonly Assembly Aplicacion = typeof(IConsultaDeCatalogo).Assembly;
 
-    [Fact]
-    public void La_constante_de_rol_de_la_administracion_del_catalogo_es_la_de_Shared()
+    [Theory]
+    [InlineData("AdministradorCentral", RolesDeUsuario.AdministradorCentral)]
+    [InlineData("EncargadoDeSucursal", RolesDeUsuario.EncargadoDeSucursal)]
+    [InlineData("PersonalDeLogistica", RolesDeUsuario.PersonalDeLogistica)]
+    public void Las_constantes_de_rol_del_catalogo_son_las_de_Shared(string nombre, string esperado)
     {
         var roles = Aplicacion.GetType("BabelHub.Ecommerce.Application.Catalogo.Interno.RolesDelCatalogo", throwOnError: true)!;
-        var campo = roles.GetField("AdministradorCentral", BindingFlags.Public | BindingFlags.Static)!;
+        var campo = roles.GetField(nombre, BindingFlags.Public | BindingFlags.Static)!;
 
         Assert.True(campo.IsLiteral, "El rol debe ser una constante.");
-        Assert.Equal(RolesDeUsuario.AdministradorCentral, (string?)campo.GetRawConstantValue());
+        Assert.Equal(esperado, (string?)campo.GetRawConstantValue());
     }
 
     /// <summary>Los campos que un cliente nunca ve: titular, territorios, vigencia, claves y huellas del almacén, versión, motivo de retiro, licencia, ISBN tal como se ingresó y datos de quién subió.</summary>

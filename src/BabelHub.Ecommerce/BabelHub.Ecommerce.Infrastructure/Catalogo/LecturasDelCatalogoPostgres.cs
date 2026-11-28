@@ -11,7 +11,7 @@ namespace BabelHub.Ecommerce.Infrastructure.Catalogo;
 /// y <c>\</c>, <c>LIKE … ESCAPE '\'</c>; la Aplicación pasa el texto tal como llega) y todo valor como parámetro. Orden fijo por título e identificador, para una paginación estable. Una obra cumple si <b>alguna edición no dada de baja</b>
 /// cumple a la vez formato y precio. Cada lectura abre su propia transacción corta si no hay una en curso.
 /// </summary>
-public sealed class LecturasDelCatalogoPostgres(AccesoAlEsquemaDelCatalogo acceso) : ILecturasDelCatalogo
+public sealed class LecturasDelCatalogoPostgres(AccesoAlEsquemaDelCatalogo acceso) : ILecturasDelCatalogo, ILecturasDeLaPortada
 {
     private const string Orden = "ORDER BY o.titulo, o.id";
 
@@ -83,6 +83,42 @@ public sealed class LecturasDelCatalogoPostgres(AccesoAlEsquemaDelCatalogo acces
             cancelacion);
     }
 
+    public Task<IReadOnlyList<EdicionConObra>> BuscarImpresas(string texto, string? digitosDeIsbn, int maximo, CancellationToken cancelacion = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(texto);
+        return acceso.Ejecutar(
+            async (conexion, transaccion, token) =>
+            {
+                // Sin filtro de estado: las pantallas de gestión muestran también las dadas de baja que aún tienen stock. Los comodines del texto se escapan; todo valor va como parámetro.
+                var ids = await Identificadores(
+                    conexion,
+                    transaccion,
+                    """
+                    SELECT e.id FROM catalogo.ediciones e JOIN catalogo.obras o ON o.id = e.obra_id
+                    WHERE e.tipo = 'impresa'
+                      AND (catalogo.normalizar(o.titulo) LIKE catalogo.normalizar(@patron) ESCAPE '\'
+                           OR catalogo.normalizar(o.autor) LIKE catalogo.normalizar(@patron) ESCAPE '\'
+                           OR (@isbn::text IS NOT NULL AND e.isbn13 LIKE @isbn))
+                    ORDER BY o.titulo, o.id, e.id LIMIT @maximo
+                    """,
+                    [
+                        new NpgsqlParameter("patron", Patron(texto)),
+                        new NpgsqlParameter("isbn", NpgsqlTypes.NpgsqlDbType.Text) { Value = digitosDeIsbn is null ? DBNull.Value : Patron(digitosDeIsbn) },
+                        new NpgsqlParameter("maximo", maximo),
+                    ],
+                    token).ConfigureAwait(false);
+                if (ids.Count == 0)
+                {
+                    return (IReadOnlyList<EdicionConObra>)[];
+                }
+
+                var obraIds = await Identificadores(conexion, transaccion, "SELECT DISTINCT e.obra_id FROM catalogo.ediciones e WHERE e.id = ANY(@ids)", [new NpgsqlParameter("ids", ids.ToArray())], token).ConfigureAwait(false);
+                var obras = await Cargar(conexion, transaccion, obraIds, token).ConfigureAwait(false);
+                return [.. ids.Select(id => obras.FirstOrDefault(o => o.BuscarEdicion(id) is not null) is { } obra ? new EdicionConObra(obra, obra.BuscarEdicion(id)!) : null).OfType<EdicionConObra>()];
+            },
+            cancelacion);
+    }
+
     public Task<IReadOnlyList<Obra>> ObrasAlAzar(int cantidad, IReadOnlyCollection<Guid> excluidas, CancellationToken cancelacion = default) =>
         acceso.Ejecutar(
             async (conexion, transaccion, token) =>
@@ -94,6 +130,48 @@ public sealed class LecturasDelCatalogoPostgres(AccesoAlEsquemaDelCatalogo acces
                     [new NpgsqlParameter("excluidas", excluidas.ToArray()), new NpgsqlParameter("cantidad", cantidad)],
                     token).ConfigureAwait(false);
                 return (IReadOnlyList<Obra>)await Cargar(conexion, transaccion, ids, token).ConfigureAwait(false);
+            },
+            cancelacion);
+
+    /// <summary>
+    /// «Ofrecible» (<c>web-muestrario-de-portada</c>) en la propia consulta, con las mismas reglas que el Dominio: obra activa con alguna edición activa que sea impresa o tenga una licencia que hoy rige e incluye Perú.
+    /// </summary>
+    private const string Ofrecible =
+        "o.estado = 'activa' AND EXISTS (SELECT 1 FROM catalogo.ediciones e WHERE e.obra_id = o.id AND e.estado = 'activa' AND (e.tipo = 'impresa' OR EXISTS (SELECT 1 FROM catalogo.licencias l "
+        + "WHERE l.edicion_id = e.id AND 'PE' = ANY(l.territorios) AND (l.tipo = 'dominio_publico' OR l.vigente_hasta >= @hoy))))";
+
+    public Task<IReadOnlyList<Obra>> ObrasOfreciblesMasRecientes(DateOnly hoyEnLima, int cantidad, CancellationToken cancelacion = default) =>
+        acceso.Ejecutar(
+            async (conexion, transaccion, token) =>
+            {
+                var ids = await Identificadores(
+                    conexion,
+                    transaccion,
+                    $"SELECT o.id FROM catalogo.obras o WHERE {Ofrecible} ORDER BY o.creada_en DESC, catalogo.normalizar(o.titulo), o.id LIMIT @cantidad",
+                    [new NpgsqlParameter("hoy", hoyEnLima), new NpgsqlParameter("cantidad", cantidad)],
+                    token).ConfigureAwait(false);
+                return (IReadOnlyList<Obra>)await Cargar(conexion, transaccion, ids, token).ConfigureAwait(false);
+            },
+            cancelacion);
+
+    public Task<IReadOnlyList<CategoriaOfrecible>> CategoriasConObrasOfrecibles(DateOnly hoyEnLima, CancellationToken cancelacion = default) =>
+        acceso.Ejecutar(
+            async (conexion, transaccion, token) =>
+            {
+                // La misma normalización que el filtro por categoría del catálogo; el nombre que se muestra es el de la obra más reciente del grupo.
+                await using var comando = new NpgsqlCommand(
+                    $"SELECT (array_agg(o.categoria ORDER BY o.creada_en DESC, o.titulo, o.id))[1], count(*) FROM catalogo.obras o WHERE {Ofrecible} GROUP BY catalogo.normalizar(o.categoria)",
+                    conexion,
+                    transaccion);
+                comando.Parameters.AddWithValue("hoy", hoyEnLima);
+                var categorias = new List<CategoriaOfrecible>();
+                await using var filas = await comando.ExecuteReaderAsync(token).ConfigureAwait(false);
+                while (await filas.ReadAsync(token).ConfigureAwait(false))
+                {
+                    categorias.Add(new CategoriaOfrecible(filas.GetString(0), (int)Math.Min(int.MaxValue, filas.GetInt64(1))));
+                }
+
+                return (IReadOnlyList<CategoriaOfrecible>)categorias;
             },
             cancelacion);
 

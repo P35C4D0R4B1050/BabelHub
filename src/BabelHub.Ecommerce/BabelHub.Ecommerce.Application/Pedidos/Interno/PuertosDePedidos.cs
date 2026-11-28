@@ -47,6 +47,12 @@ public interface IRepositorioDePedidos
 
     Task<bool> Existe(Guid pedidoId, CancellationToken cancelacion = default);
 
+    /// <summary>Los pedidos de recojo con al menos una línea impresa de la sucursal por preparar (PNL-04: la regla es <c>EstaPorPreparar</c> del Dominio).</summary>
+    Task<int> ContarDeRecojoPorPreparar(string codigoDeSucursal, CancellationToken cancelacion = default);
+
+    /// <summary>El número de los pedidos de esa lista que existen; con <paramref name="deRecojoEnLaSucursal"/>, solo los de recojo con alguna línea impresa de esa sucursal (lo que ve su encargado, PED-08). Nunca carga contacto ni cuenta.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> NumerosDe(IReadOnlyCollection<Guid> pedidoIds, string? deRecojoEnLaSucursal, CancellationToken cancelacion = default);
+
     /// <summary>Inserta el pedido con sus líneas; <see langword="false"/> si ya existía por <c>id</c> o por <c>numero</c>.</summary>
     Task<bool> Agregar(Pedido pedido, CancellationToken cancelacion = default);
 

@@ -27,13 +27,13 @@ spec: web-paneles-de-gestion
 ## E-commerce (carril E)
 
 - [x] T09 [Aplicación] Publicar los contratos nuevos (interfaces y modelos de `Plataforma`, `Catalogo`, `Pedidos` y `Web`) con dobles que fallan cerrado, y declararlos en `docs/03` §1.1 (cubre: PNL-04, PNL-23)
-- [ ] T10 [Dominio] Plantillas de borrador de `plan.md` §6 con sus campos, sin contacto (cubre: AC-PNL-26, PNL-26)
-- [ ] T11 [Aplicación] `IEdicionesParaLaGestion`: rol comprobado en la Aplicación del Catálogo con prueba unitaria, y su consulta (buscar con dadas de baja, tope de 50 y describir) con integración (cubre: AC-PNL-08, PNL-08, PNL-17)
-- [ ] T12 [Aplicación] `IPedidosParaPanelesDeSucursal`: pedidos de recojo por preparar y números visibles sin eventos, con su consulta e integración (cubre: AC-PNL-04, AC-PNL-28, PNL-04, PNL-28)
-- [ ] T13 [Infraestructura] `HttpClienteDeGestionDelInventario` con token del usuario, plazo, cortacircuitos, sin reintentar escrituras sin clave y rechazo, límite y respuesta perdida distinguidos (cubre: AC-PNL-23, AC-PNL-24, PNL-23, PNL-24)
-- [ ] T14 [Aplicación] Composición del resumen, alertas con su tope y su orden, e inventario con búsqueda por lotes y falla por bloque (cubre: AC-PNL-04, AC-PNL-06, AC-PNL-08, AC-PNL-23, PNL-04, PNL-06, PNL-27, PNL-07)
-- [ ] T15 [Aplicación] Composición de ajustes y traslados: alcance antes de llamar, tabla de permisos, acciones ofrecidas, responsable sin nombre, destino forjado y un solo evento (cubre: AC-PNL-03, AC-PNL-13, AC-PNL-15, AC-PNL-23, PNL-03, PNL-13, PNL-15)
-- [ ] T16 [Aplicación] Composición de sucursales (encargado, «sin encargado» o «no disponible», total de la red y presupuesto de llamadas) y rutas (cubre: AC-PNL-20, AC-PNL-23, PNL-20)
+- [x] T10 [Dominio] Plantillas de borrador de `plan.md` §6 con sus campos, sin contacto (cubre: AC-PNL-26, PNL-26)
+- [x] T11 [Aplicación] `IEdicionesParaLaGestion`: rol comprobado en la Aplicación del Catálogo con prueba unitaria, y su consulta (buscar con dadas de baja, tope de 50 y describir) con integración (cubre: AC-PNL-08, PNL-08, PNL-17)
+- [x] T12 [Aplicación] `IPedidosParaPanelesDeSucursal`: pedidos de recojo por preparar y números visibles sin eventos, con su consulta e integración (cubre: AC-PNL-04, AC-PNL-28, PNL-04, PNL-28)
+- [x] T13 [Infraestructura] `HttpClienteDeGestionDelInventario` con token del usuario, plazo, cortacircuitos, sin reintentar escrituras sin clave y rechazo, límite y respuesta perdida distinguidos (cubre: AC-PNL-23, AC-PNL-24, PNL-23, PNL-24)
+- [x] T14 [Aplicación] Composición del resumen, alertas con su tope y su orden, e inventario con búsqueda por lotes y falla por bloque (cubre: AC-PNL-04, AC-PNL-06, AC-PNL-08, AC-PNL-23, PNL-04, PNL-06, PNL-27, PNL-07)
+- [x] T15 [Aplicación] Composición de ajustes y traslados: alcance antes de llamar, tabla de permisos, acciones ofrecidas, responsable sin nombre, destino forjado y un solo evento (cubre: AC-PNL-03, AC-PNL-13, AC-PNL-15, AC-PNL-23, PNL-03, PNL-13, PNL-15)
+- [x] T16 [Aplicación] Composición de sucursales (encargado, «sin encargado» o «no disponible», total de la red y presupuesto de llamadas) y rutas (cubre: AC-PNL-20, AC-PNL-23, PNL-20)
 
 ## Pantallas (carril P)
 

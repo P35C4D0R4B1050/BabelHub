@@ -45,7 +45,8 @@ public sealed class ContextoDePagina(IHttpContextAccessor acceso, IPreferenciaDe
     /// </summary>
     public const string ClaveTextosPendientes = "bh.textos-pendientes";
 
-    public async Task<T> Completar<T>(T modelo, string titulo, AreaDeLaPagina area = AreaDeLaPagina.Tienda, CancellationToken cancelacion = default)
+    /// <param name="conSucursales">Falso en la pantalla que no ofrece sucursales y no debe esperar al Inventario para pintarse (la portada, MUE-14).</param>
+    public async Task<T> Completar<T>(T modelo, string titulo, AreaDeLaPagina area = AreaDeLaPagina.Tienda, CancellationToken cancelacion = default, bool conSucursales = true)
         where T : ModeloBaseDePagina
     {
         ArgumentNullException.ThrowIfNull(modelo);
@@ -62,7 +63,7 @@ public sealed class ContextoDePagina(IHttpContextAccessor acceso, IPreferenciaDe
         modelo.TextosPendientes = acceso.HttpContext?.Items[ClaveTextosPendientes] is true;
         // La cabecera ofrece «Mi cuenta» y «Cerrar sesión» en toda página de quien tiene sesión, no solo en las que lo piden a mano (hallazgo del E2E de la sesión).
         modelo.HaySesion |= actor is not null;
-        if (area == AreaDeLaPagina.Tienda)
+        if (area == AreaDeLaPagina.Tienda && conSucursales)
         {
             // La lista de sucursales (la última conocida) para las pantallas que la ofrecen. La preferida ya no se lee aquí: solo preselecciona en la ficha (WEB-16).
             var elegibles = await sucursales.Resolver(null, cancelacion).ConfigureAwait(false);

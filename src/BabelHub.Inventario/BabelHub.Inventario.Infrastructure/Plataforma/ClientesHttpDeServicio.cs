@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using BabelHub.Inventario.Application.Plataforma;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,6 +36,13 @@ public static class OpcionesDeLaSolicitudDeServicio
     public static HttpRequestMessage ComoIdempotente(this HttpRequestMessage solicitud)
     {
         solicitud.Options.Set(Idempotente, true);
+        return solicitud;
+    }
+
+    /// <summary>Marca una escritura que nunca se reintenta, aunque su método sea de los que el protocolo da por repetibles (un PUT sin clave del que no se sabe si se aplicó).</summary>
+    public static HttpRequestMessage SinReintentos(this HttpRequestMessage solicitud)
+    {
+        solicitud.Options.Set(Idempotente, false);
         return solicitud;
     }
 
@@ -214,14 +222,22 @@ public static class ClientesHttpDeServicio
         return cliente;
     }
 
-    /// <summary>Reintenta solo lo idempotente: los métodos que el protocolo define así o una solicitud marcada con clave de idempotencia.</summary>
+    /// <summary>Reintenta solo lo idempotente: lo que la solicitud declare de sí misma (con clave de idempotencia, sí; <see cref="OpcionesDeLaSolicitudDeServicio.SinReintentos"/>, no) y, si no declara nada, los métodos que el protocolo define así.</summary>
     internal static bool EsIdempotente(HttpRequestMessage solicitud) =>
-        solicitud.Method == HttpMethod.Get
-        || solicitud.Method == HttpMethod.Head
-        || solicitud.Method == HttpMethod.Options
-        || solicitud.Method == HttpMethod.Put
-        || solicitud.Method == HttpMethod.Delete
-        || (solicitud.Options.TryGetValue(OpcionesDeLaSolicitudDeServicio.Idempotente, out var idempotente) && idempotente);
+        solicitud.Options.TryGetValue(OpcionesDeLaSolicitudDeServicio.Idempotente, out var idempotente)
+            ? idempotente
+            : solicitud.Method == HttpMethod.Get
+                || solicitud.Method == HttpMethod.Head
+                || solicitud.Method == HttpMethod.Options
+                || solicitud.Method == HttpMethod.Put
+                || solicitud.Method == HttpMethod.Delete;
+
+    /// <summary>
+    /// Lo que se reintenta y cuenta para abrir el cortacircuitos: las fallas pasajeras <b>salvo el 429</b>. Un límite de uso es la respuesta a quien pidió, con su espera (SEG-07): repetirlo la haría vencer el plazo y llegaría como «no disponible», y cortar por él
+    /// dejaría sin el servicio a todos los demás.
+    /// </summary>
+    private static bool EsFallaPasajera(Outcome<HttpResponseMessage> resultado) =>
+        resultado.Result?.StatusCode != HttpStatusCode.TooManyRequests && HttpClientResiliencePredicates.IsTransient(resultado);
 
     private static void Configurar(ResiliencePipelineBuilder<HttpResponseMessage> constructor, OpcionesDelClienteDeServicio opciones)
     {
@@ -238,7 +254,7 @@ public static class ClientesHttpDeServicio
                 ShouldHandle = argumentos =>
                 {
                     var solicitud = argumentos.Context.GetRequestMessage();
-                    return ValueTask.FromResult(solicitud is not null && EsIdempotente(solicitud) && HttpClientResiliencePredicates.IsTransient(argumentos.Outcome));
+                    return ValueTask.FromResult(solicitud is not null && EsIdempotente(solicitud) && EsFallaPasajera(argumentos.Outcome));
                 },
             });
         }
@@ -249,6 +265,7 @@ public static class ClientesHttpDeServicio
             FailureRatio = opciones.ProporcionDeFallosParaCortar,
             SamplingDuration = opciones.VentanaDeMedicion,
             BreakDuration = opciones.DuracionDelCorte,
+            ShouldHandle = argumentos => ValueTask.FromResult(EsFallaPasajera(argumentos.Outcome)),
         });
 
         // Con reintentos, el plazo total se reparte entre los intentos; sin reintentos, el único intento tiene todo el plazo (la consulta de auditoría acepta 9 segundos y corta a los 10, AUD-18).

@@ -183,6 +183,12 @@ public static class MotivosDeAlerta
 
     /// <summary>Carrito intentó liberar la reserva de un pedido que ya estaba confirmado (T26c).</summary>
     public const string CarritoLiberacionDeUnPedidoConfirmado = "carrito-liberacion-de-un-pedido-confirmado";
+
+    /// <summary>La portada no pudo leer el catálogo a tiempo (web-muestrario-de-portada, MUE-17).</summary>
+    public const string PortadaSinCatalogo = "portada-sin-catalogo";
+
+    /// <summary>La portada no confirmó a tiempo la disponibilidad de alguna impresa (MUE-10, MUE-17).</summary>
+    public const string PortadaSinDisponibilidad = "portada-sin-disponibilidad";
 }
 
 /// <summary>El catálogo cerrado de motivos de alerta de los dos servicios (D06). Otros módulos publican por <see cref="IAlertas"/> con estos códigos.</summary>
@@ -260,6 +266,8 @@ public static class CatalogoDeAlertasDeAuditoria
         new(MotivosDeAlerta.CarritoCheckoutsConElPagoPendienteDemasiado, ClaseDeAlerta.Tecnica),
         new(MotivosDeAlerta.CarritoClaveDeReservaEnConflicto, ClaseDeAlerta.Tecnica),
         new(MotivosDeAlerta.CarritoLiberacionDeUnPedidoConfirmado, ClaseDeAlerta.Tecnica),
+        new(MotivosDeAlerta.PortadaSinCatalogo, ClaseDeAlerta.Tecnica),
+        new(MotivosDeAlerta.PortadaSinDisponibilidad, ClaseDeAlerta.Tecnica),
     ]);
 }
 

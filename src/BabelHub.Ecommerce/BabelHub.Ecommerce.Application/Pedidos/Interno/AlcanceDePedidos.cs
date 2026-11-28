@@ -62,6 +62,9 @@ internal enum OperacionDePedidos
 
     /// <summary>Todos los pedidos, anular, reintentar el reembolso y las operaciones fallidas: la administración central.</summary>
     Administracion,
+
+    /// <summary>Las cifras y los números de pedido de las pantallas de gestión de una sucursal (PNL-04, PNL-28): su encargado o la administración central.</summary>
+    PanelesDeSucursal,
 }
 
 internal sealed record SolicitanteDePedidos(string Rol, Guid UsuarioId, Guid? SucursalId)
@@ -227,6 +230,7 @@ internal sealed class AutorizadorDePedidos(IActorActual actores, IDenegacionDeAc
         OperacionDePedidos.GestionDeRecojo => rol == RolesDePedidos.EncargadoDeSucursal,
         OperacionDePedidos.GestionDeDespacho => rol is RolesDePedidos.PersonalDeLogistica or RolesDePedidos.AdministradorCentral,
         OperacionDePedidos.Administracion => rol == RolesDePedidos.AdministradorCentral,
+        OperacionDePedidos.PanelesDeSucursal => rol is RolesDePedidos.EncargadoDeSucursal or RolesDePedidos.AdministradorCentral,
         _ => false,
     };
 

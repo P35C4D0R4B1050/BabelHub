@@ -74,6 +74,10 @@ public static class EstadoDeLineaImpresaExtensiones
         EstadoDeLineaImpresa.Confirmado or EstadoDeLineaImpresa.EnTransito or EstadoDeLineaImpresa.Recibido or EstadoDeLineaImpresa.EnPreparacion
         or EstadoDeLineaImpresa.ListoParaRecojo or EstadoDeLineaImpresa.NoRecogido;
 
+    /// <summary>Una línea de recojo que la sucursal puede preparar ya o está preparando: confirmada sin traslado pendiente, recibida en la sucursal tras su traslado o en preparación (<c>web-paneles-de-gestion</c> PNL-04; PED-02, PED-19).</summary>
+    public static bool EstaPorPreparar(this EstadoDeLineaImpresa estado, bool requiereTraslado) =>
+        estado is EstadoDeLineaImpresa.Recibido or EstadoDeLineaImpresa.EnPreparacion || (estado == EstadoDeLineaImpresa.Confirmado && !requiereTraslado);
+
     /// <summary>La línea ya salió hacia el cliente (despachada o entregada): no se anula (PED-27).</summary>
     public static bool Salio(this EstadoDeLineaImpresa estado) => estado is EstadoDeLineaImpresa.Despachado or EstadoDeLineaImpresa.Entregado;
 

@@ -40,6 +40,12 @@ public interface ILecturasDelCatalogo
     /// <summary>Las ediciones por identificador, también las dadas de baja y las de una obra dada de baja (CAT-13, CAT-18); las inexistentes se omiten.</summary>
     Task<IReadOnlyList<EdicionConObra>> EdicionesPorId(IReadOnlyCollection<Guid> edicionIds, CancellationToken cancelacion = default);
 
+    /// <summary>
+    /// Hasta <paramref name="maximo"/> ediciones <b>impresas</b> cuyo título o autor contiene <paramref name="texto"/> (sin tildes ni mayúsculas) o cuyo ISBN-13 contiene <paramref name="digitosDeIsbn"/>, <b>también las dadas de baja</b> y las
+    /// de una obra dada de baja, por título (las pantallas de gestión, PNL-08).
+    /// </summary>
+    Task<IReadOnlyList<EdicionConObra>> BuscarImpresas(string texto, string? digitosDeIsbn, int maximo, CancellationToken cancelacion = default);
+
     /// <summary>Hasta <paramref name="cantidad"/> obras activas en orden aleatorio, sin las excluidas (el muestreo de «Sorpréndeme», sin conteo exacto).</summary>
     Task<IReadOnlyList<Obra>> ObrasAlAzar(int cantidad, IReadOnlyCollection<Guid> excluidas, CancellationToken cancelacion = default);
 }

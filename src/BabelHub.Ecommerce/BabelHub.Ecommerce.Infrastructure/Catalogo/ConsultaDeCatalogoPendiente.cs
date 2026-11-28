@@ -39,6 +39,12 @@ public sealed class RetiroDeEdicionDeCarritosNulo : IRetiroDeEdicionDeCarritos
     }
 }
 
+/// <summary>La portada sin el módulo Catálogo compuesto: «no disponible», sin libros simulados.</summary>
+public sealed class MuestrarioDeLaPortadaPendiente : IMuestrarioDeLaPortada
+{
+    public Task<MuestrarioDeLaPortada> Obtener(CancellationToken cancelacion = default) => Task.FromResult(MuestrarioDeLaPortada.SinLibros(EstadoDelMuestrario.NoDisponible));
+}
+
 public static class CatalogoPendienteExtensiones
 {
     /// <summary>Registra la implementación provisional hasta que ECO-2 registre la real (con <c>Replace</c> o antes de esta llamada: <c>TryAdd</c> respeta lo ya registrado).</summary>
@@ -46,6 +52,7 @@ public static class CatalogoPendienteExtensiones
     {
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.TryAddScoped<IConsultaDeCatalogo, ConsultaDeCatalogoPendiente>();
+        servicios.TryAddScoped<IMuestrarioDeLaPortada, MuestrarioDeLaPortadaPendiente>();
         return servicios;
     }
 

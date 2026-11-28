@@ -497,6 +497,19 @@ internal sealed class LecturasDelCatalogoEnMemoria(RepositorioDeObrasEnMemoria o
             edicionIds.Distinct().Select(id => obras.Todas.FirstOrDefault(o => o.BuscarEdicion(id) is not null)).OfType<Obra>().DistinctBy(o => o.Id).Select(RepositorioDeObrasEnMemoria.Clonar)
                 .SelectMany(o => o.Ediciones.Where(e => edicionIds.Contains(e.Id)).Select(e => new EdicionConObra(o, e))).ToList());
 
+    public Task<IReadOnlyList<EdicionConObra>> BuscarImpresas(string texto, string? digitosDeIsbn, int maximo, CancellationToken cancelacion = default) =>
+        Task.FromResult<IReadOnlyList<EdicionConObra>>(
+            obras.Todas
+                .OrderBy(o => o.Titulo, StringComparer.Ordinal)
+                .ThenBy(o => o.Id)
+                .Select(RepositorioDeObrasEnMemoria.Clonar)
+                .SelectMany(o => o.Ediciones.Where(e => !e.EsDigital).Select(e => new EdicionConObra(o, e)))
+                .Where(c => Normalizar(c.Obra.Titulo).Contains(Normalizar(texto), StringComparison.Ordinal)
+                    || Normalizar(c.Obra.Autor).Contains(Normalizar(texto), StringComparison.Ordinal)
+                    || (digitosDeIsbn is not null && c.Edicion.Isbn.Isbn13.Contains(digitosDeIsbn, StringComparison.Ordinal)))
+                .Take(maximo)
+                .ToList());
+
     public Task<IReadOnlyList<Obra>> ObrasAlAzar(int cantidad, IReadOnlyCollection<Guid> excluidas, CancellationToken cancelacion = default) =>
         Task.FromResult<IReadOnlyList<Obra>>(Activas().Where(o => !excluidas.Contains(o.Id)).Take(cantidad).Select(RepositorioDeObrasEnMemoria.Clonar).ToList());
 

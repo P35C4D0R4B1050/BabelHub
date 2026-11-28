@@ -19,19 +19,43 @@ public static class PoliticaDeBorradores
 
 /// <summary>
 /// La lista cerrada de plantillas de ruta cuyo contenido puede conservarse al vencer la sesión (D06): una plantilla, nunca la dirección completa ni
-/// una consulta. Una pantalla nueva solo entra aquí por decisión explícita; ingreso, recuperación, verificación y administración no.
+/// una consulta. Una pantalla nueva solo entra aquí por decisión explícita; ingreso, recuperación y verificación no.
+/// <para>
+/// Las de gestión (<c>web-paneles-de-gestion</c> §6 del plan) son las rutas de <b>envío</b> de sus formularios y además fijan <b>qué campos</b> se conservan: lo que no esté en su lista no se guarda, y el contacto de notificación de una
+/// sucursal no está en ninguna (PNL-26). <c>recurso</c> identifica a qué sucursal o traslado se refiere lo escrito.
+/// </para>
 /// </summary>
 public static class PlantillasDeBorrador
 {
-    private static readonly HashSet<string> Conservables = new(StringComparer.Ordinal)
+    private static readonly string[] CamposDeAjuste = ["recurso", "edicion", "motivo", "cantidad", "conteo", "nota", "envio"];
+
+    private static readonly string[] CamposDeSolicitudDeTraslado = ["recurso", "edicion", "origen", "destino", "cantidad", "motivo"];
+
+    /// <summary>Plantilla y campos admitidos; <see langword="null"/> es que la pantalla decide sus campos (con las prohibiciones de siempre).</summary>
+    private static readonly Dictionary<string, string[]?> Conservables = new(StringComparer.Ordinal)
     {
-        "/reclamaciones/nueva",
-        "/cuenta/datos",
-        "/checkout/datos",
-        "/checkout/entrega",
+        ["/reclamaciones/nueva"] = null,
+        ["/cuenta/datos"] = null,
+        ["/checkout/datos"] = null,
+        ["/checkout/entrega"] = null,
+        ["/sucursal/{codigo}/ajustes/nuevo"] = CamposDeAjuste,
+        ["/administracion/sucursales/{codigo}/ajustes/nuevo"] = CamposDeAjuste,
+        ["/sucursal/{codigo}/traslados/nuevo"] = CamposDeSolicitudDeTraslado,
+        ["/administracion/traslados/nuevo"] = CamposDeSolicitudDeTraslado,
+        ["/sucursal/{codigo}/traslados/{id}/{accion}"] = ["recurso", "accion", "motivo"],
+        ["/logistica/traslados/{id}/guia"] = ["recurso", "guia"],
+        ["/administracion/traslados/{id}/{accion}"] = ["recurso", "accion", "motivo", "guia"],
+        ["/administracion/sucursales/nueva"] = ["identificador", "nombre", "region"],
+        ["/administracion/sucursales/editar"] = ["recurso", "nombre", "region"],
+        ["/administracion/sucursales/recepcion"] = ["recurso"],
+        ["/administracion/rutas"] = ["origen", "destino", "dias"],
     };
 
-    public static bool EsConservable(string? plantilla) => plantilla is not null && Conservables.Contains(plantilla);
+    public static bool EsConservable(string? plantilla) => plantilla is not null && Conservables.ContainsKey(plantilla);
+
+    /// <summary>Si ese campo se puede conservar en esa plantilla.</summary>
+    public static bool AdmiteCampo(string plantilla, string campo) =>
+        Conservables.TryGetValue(plantilla, out var campos) && (campos is null || campos.Contains(campo, StringComparer.Ordinal));
 }
 
 public enum ResultadoDeEntrega
@@ -112,6 +136,11 @@ public sealed partial class BorradorDePantalla
             if (FragmentosProhibidos.Any(f => nombre.Contains(f, StringComparison.OrdinalIgnoreCase)))
             {
                 throw new ArgumentException("Un campo de contraseña, código o token no se conserva nunca.", nameof(campos));
+            }
+
+            if (!PlantillasDeBorrador.AdmiteCampo(plantilla, nombre))
+            {
+                throw new ArgumentException("La plantilla no conserva ese campo.", nameof(campos));
             }
 
             bytes += Encoding.UTF8.GetByteCount(nombre) + Encoding.UTF8.GetByteCount(valor ?? string.Empty);
