@@ -2,6 +2,7 @@
 // Todo se escribe como HTML estático: cada pantalla funciona sin JavaScript.
 
 import { sucursales } from './datos.mjs';
+import { LOGO } from './logo-trazos.mjs';
 
 // ---------- Iconos: Heroicons v2, contorno (MIT, Tailwind Labs), los mismos trazos que la aplicación y v2 ----------
 export const ICONOS = {
@@ -46,14 +47,18 @@ export const ICONOS = {
 export const ic = (nombre, clase = 'size-5') =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="${clase}"><path d="${ICONOS[nombre]}"/></svg>`;
 
-// ---------- Marca: libro de perfil con un laberinto cuadrado en la tapa (dibujo propio) ----------
-export const MARCA_TRAZOS = `<path d="M19.6 11.6 48 7c2.4-.4 4 .5 4.7 2.4l1 2.6-34.1 2.6Z"/><path d="M17.8 13v49l-3.6-.5c-2.7-.4-4.6-2.6-4.6-5.3V19.4c0-2.9 2-5.3 4.9-5.8Z"/><path d="M22 62.5V17h30v41H29V24h16v27H36V31h5" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linejoin="miter"/>`;
-export const marcaSvg = (clase = '') =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true" focusable="false"${clase ? ` class="${clase}"` : ''}>${MARCA_TRAZOS}</svg>`;
+// ---------- Marca: vectorizada de la imagen autorizada (referencias/25-logotipo.webp) con fuente/vectorizar-logo.mjs ----------
+// Cada página trae una vez los trazos como <symbol> y los usa con <use>: el color es el del texto (currentColor).
+export const LOGO_CAJA = `0 0 ${LOGO.logo.ancho} ${LOGO.logo.alto}`;
+export const SIMBOLO_CAJA = `0 0 ${LOGO.simbolo.lado} ${LOGO.simbolo.lado}`;
+export const spriteMarca = () => `<svg xmlns="http://www.w3.org/2000/svg" class="bh-sprite" aria-hidden="true" focusable="false"><symbol id="bh-logo" viewBox="${LOGO_CAJA}"><path fill-rule="evenodd" d="${LOGO.logo.d}"/></symbol><symbol id="bh-simbolo" viewBox="${SIMBOLO_CAJA}"><path fill-rule="evenodd" d="${LOGO.simbolo.d}"/></symbol></svg>`;
+export const marcaSvg = (clase = 'size-9') =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SIMBOLO_CAJA}" fill="currentColor" aria-hidden="true" focusable="false" class="bh-simbolo ${clase}"><use href="#bh-simbolo"/></svg>`;
+export const logoSvg = (extra = 'aria-hidden="true"') =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${LOGO_CAJA}" fill="currentColor" class="bh-logo" ${extra} focusable="false"><use href="#bh-logo"/></svg>`;
 
 export const marca = (href = '../pantallas/tienda-inicio.html') =>
-  `<a href="${href}" class="bh-marca" aria-label="BabelHub, inicio">${marcaSvg()}<span class="bh-marca-nombre" aria-hidden="true">BabelHub</span></a>`;
-
+  `<a href="${href}" class="bh-marca" aria-label="BabelHub, inicio">${logoSvg()}</a>`;
 // Greca escalonada: línea vertical que baja, se escalona y se enrolla en un gancho cuadrado (motivo andino)
 export const greca = (clase = 'bh-greca') =>
   `<svg class="${clase}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 2000" preserveAspectRatio="xMinYMin slice" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="square" aria-hidden="true" focusable="false"><path pathLength="1" d="M22 0V150H46V196H8V300H54V378H24V330H38V356"/><path pathLength="1" d="M8 300V2000"/></svg>`;
@@ -96,7 +101,7 @@ export const paginacion = (n = 1, m = 3, aria = 'Paginación', numero = true) =>
 
 // Portada con imagen o reemplazo
 export const portada = (l, { clase = '', reemplazo = false, raiz = '..' } = {}) => reemplazo
-  ? `<div class="bh-portada bh-portada-reemplazo ${clase}" role="img" aria-label="Portada de ${esc(l.titulo)}"><span class="bh-portada-titulo">${esc(l.titulo)}</span>${marcaSvg()}</div>`
+  ? `<div class="bh-portada bh-portada-reemplazo ${clase}" role="img" aria-label="Portada de ${esc(l.titulo)}"><span class="bh-portada-titulo">${esc(l.titulo)}</span>${marcaSvg('')}</div>`
   : `<div class="bh-portada ${clase}"><img src="${raiz}/img/portadas/${l.id}.svg" alt="Portada de ${esc(l.titulo)}" width="300" height="450" loading="lazy" decoding="async"></div>`;
 
 // Campo de contraseña: el mismo marcado que _CampoDeContrasena.cshtml; js/contrasenas.js (el de la aplicación) agrega el resto
@@ -208,7 +213,7 @@ const avisosSimulados = () => `<aside class="bh-aviso-simulado bg-warning text-w
 const pie = (tienda) => `<footer class="bh-pie bh-laberinto bg-neutral text-neutral-content">
   <div class="max-w-7xl mx-auto px-4 py-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
     <div class="space-y-3">
-      <span class="bh-marca text-neutral-content">${marcaSvg()}<span class="bh-marca-nombre">BabelHub</span></span>
+      <p class="bh-marca">${logoSvg('role="img" aria-label="BabelHub"')}</p>
       <p class="max-w-sm opacity-90">Vendemos libros impresos y libros digitales, con el stock real de cada sucursal.</p>
     </div>
     <div class="space-y-1.5 text-sm">
@@ -270,6 +275,7 @@ export function pagina({ id, titulo, area = 'tienda', sesion = 'cliente', rol = 
 </head>
 <body class="min-h-screen flex flex-col" data-pantalla="${id}">
 <a class="bh-saltar" href="#contenido">Saltar al contenido</a>
+${spriteMarca()}
 ${cab}
 ${sinMain ? `<main id="contenido" tabindex="-1" class="flex-1">${contenido}</main>` : contenido}
 ${avisosSimulados()}

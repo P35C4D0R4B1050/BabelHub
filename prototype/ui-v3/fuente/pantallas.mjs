@@ -4,7 +4,7 @@ import * as comprar from './tienda-comprar.mjs';
 import * as despues from './tienda-despues.mjs';
 import * as comunes from './comunes.mjs';
 import * as gestion from './gestion.mjs';
-import { ic, chip, alerta, estado, errorEstado, noDisponible, cargando, tabla, marca, marcaSvg, greca, portada, campoContrasena, qrSvg, paginacion, soles } from './base.mjs';
+import { ic, chip, alerta, estado, errorEstado, noDisponible, cargando, tabla, marca, marcaSvg, spriteMarca, greca, portada, campoContrasena, qrSvg, paginacion, soles } from './base.mjs';
 import { libro } from './datos.mjs';
 
 const modulos = [];
@@ -107,6 +107,7 @@ const doc = (titulo, cuerpo, raiz = '.') => `<!doctype html>
 </head>
 <body class="min-h-screen">
 <a class="bh-saltar" href="#contenido">Saltar al contenido</a>
+${spriteMarca()}
 ${cuerpo}
 </body>
 </html>
@@ -136,7 +137,7 @@ export function componentes() {
 <main id="contenido" tabindex="-1" class="max-w-6xl mx-auto px-4 py-10">
   <h1 class="bh-titulo">Componentes</h1>
   <p class="bh-suave mt-2 max-w-2xl">Cada componente en sus estados. Cambia el tema con el selector de la cabecera para verlos en claro y en oscuro. Nombres de clase iguales a los de la aplicación; los nuevos llevan el prefijo <code>bh-</code>.</p>
-  ${sec('Marca', `<div class="flex flex-wrap items-center gap-8">${marca('index.html').replace('../', '')}<span class="text-primary">${marcaSvg('size-16')}</span><img src="img/favicon.svg" alt="Icono del sitio" class="size-10"><span class="text-sm bh-suave">Versiones con nombre para documentos y redes: <a class="link" href="img/logo-claro.svg">logo-claro.svg</a> y <a class="link" href="img/logo-oscuro.svg">logo-oscuro.svg</a>.</span></div>`)}
+  ${sec('Marca', `<div class="flex flex-wrap items-center gap-8">${marca('index.html').replace('../', '')}<span class="bh-texto-coral">${marcaSvg('size-16')}</span><img src="img/favicon.svg" alt="Icono del sitio" class="size-10"><span class="text-sm bh-suave">Vectorizado de la imagen autorizada. Archivos sueltos: <a class="link" href="img/logo-claro.svg">logo-claro.svg</a>, <a class="link" href="img/logo-oscuro.svg">logo-oscuro.svg</a>, <a class="link" href="img/logo.svg">logo.svg</a> y <a class="link" href="img/simbolo.svg">simbolo.svg</a> (color del texto).</span></div>`)}
   ${sec('Tipografía', `<p class="bh-display">Cada libro abre <em>otra puerta</em></p><p class="bh-titulo mt-4">Título de pantalla (bh-titulo)</p><p class="bh-subtitulo mt-2">Subtítulo de sección (bh-subtitulo)</p><p class="mt-2">Texto de interfaz en Inter. <span class="bh-texto-coral font-semibold">Acento coral (bh-texto-coral)</span>.</p>`)}
   ${sec('Botones', `<div class="flex flex-wrap gap-3 items-center"><button class="btn btn-primary">Primario</button><button class="btn btn-outline">Contorno</button><button class="btn btn-ghost">Fantasma</button><button class="btn btn-error">Error</button><button class="btn btn-primary btn-sm">Pequeño</button><button class="btn btn-primary" disabled>Deshabilitado</button><button class="btn btn-outline" data-muestra-foco>Con foco (Tab)</button></div>`)}
   ${sec('Campos', `<div class="grid sm:grid-cols-2 gap-5 max-w-3xl"><label class="flex flex-col gap-1"><span class="font-medium">Correo electrónico</span><input class="input w-full" type="email" value="lectora@ejemplo.test"></label><label class="flex flex-col gap-1"><span class="font-medium">Sucursal</span><select class="select w-full"><option>Ayacucho — 7 disponibles</option><option disabled>Piura — sin stock</option></select></label><label class="flex flex-col gap-1"><span class="font-medium">Con error</span><input class="input input-error w-full" aria-invalid="true" aria-describedby="err-demo" value="98765"><span id="err-demo" class="text-sm text-error">Escribe un celular de 9 dígitos que empiece con 9.</span></label><label class="flex flex-col gap-1"><span class="font-medium">Deshabilitado</span><input class="input w-full" disabled value="No editable"></label><label class="flex items-center gap-2"><input type="checkbox" class="checkbox" checked>Casilla</label><label class="flex items-center gap-2"><input type="radio" name="r" class="radio" checked>Opción</label></div>
