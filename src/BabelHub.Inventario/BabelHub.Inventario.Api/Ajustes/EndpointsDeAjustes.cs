@@ -85,7 +85,7 @@ public static class ErroresDeAjustes
 
     private static ProblemaDeConteoDto ConteoMenorQueReservas(ProblemaDto problema, ErrorDeAplicacion error)
     {
-        DetalleDeConteoMenorQueReservas.TryLeer(error.Errores, out var pedidos, out _);
+        var conTotal = DetalleDeConteoMenorQueReservas.TryLeer(error.Errores, out var pedidos, out var total);
         return new ProblemaDeConteoDto
         {
             Type = problema.Type,
@@ -96,6 +96,7 @@ public static class ErroresDeAjustes
             TraceId = problema.TraceId,
             Errores = [],
             PedidosQueReservan = pedidos,
+            TotalDePedidos = conTotal ? total : null,
         };
     }
 }
@@ -234,7 +235,13 @@ public static class EndpointsDeAjustes
             return await AutorizarAntes(caso, invalida, c, e, "tamano", "no-es-numero").ConfigureAwait(false);
         }
 
-        var resultado = await caso.Ejecutar(new ConsultarHistorialDeAjustesEntrada(codigos[0]!, pagina, tamano), c.RequestAborted).ConfigureAwait(false);
+        var motivos = consulta["motivo"];
+        if (motivos.Count > 1)
+        {
+            return await AutorizarAntes(caso, invalida, c, e, "motivo", "formato-invalido").ConfigureAwait(false);
+        }
+
+        var resultado = await caso.Ejecutar(new ConsultarHistorialDeAjustesEntrada(codigos[0]!, pagina, tamano, motivos.Count == 1 ? motivos[0] : null), c.RequestAborted).ConfigureAwait(false);
         return resultado.EsExito
             ? Results.Json(new PaginaDto<AjusteRegistradoDto>([.. resultado.Valor.Elementos.Select(AAjuste)], resultado.Valor.Pagina, resultado.Valor.Tamano, resultado.Valor.Total))
             : await ErroresDeAjustes.Falla(c, e, resultado.Error!).ConfigureAwait(false);

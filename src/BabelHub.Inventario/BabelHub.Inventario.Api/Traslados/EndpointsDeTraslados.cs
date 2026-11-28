@@ -213,6 +213,21 @@ public static class EndpointsDeTraslados
             return await AutorizarAntes(caso, invalida, c, e, "codigoDeFuente", "formato-invalido").ConfigureAwait(false);
         }
 
+        if (!Texto(consulta["codigoDeOrigen"], out var origen))
+        {
+            return await AutorizarAntes(caso, invalida, c, e, "codigoDeOrigen", "formato-invalido").ConfigureAwait(false);
+        }
+
+        if (!Texto(consulta["codigoDeDestino"], out var destino))
+        {
+            return await AutorizarAntes(caso, invalida, c, e, "codigoDeDestino", "formato-invalido").ConfigureAwait(false);
+        }
+
+        if (!Texto(consulta["orden"], out var orden))
+        {
+            return await AutorizarAntes(caso, invalida, c, e, "orden", "formato-invalido").ConfigureAwait(false);
+        }
+
         if (!Entero(consulta["pagina"], 1, out var pagina))
         {
             return await AutorizarAntes(caso, invalida, c, e, "pagina", "no-es-numero").ConfigureAwait(false);
@@ -246,7 +261,7 @@ public static class EndpointsDeTraslados
             demora = horas;
         }
 
-        var resultado = await caso.Ejecutar(new ListarTrasladosEntrada(estado, fuente, vinculado, demora, pagina, tamano), c.RequestAborted).ConfigureAwait(false);
+        var resultado = await caso.Ejecutar(new ListarTrasladosEntrada(estado, fuente, vinculado, demora, pagina, tamano, origen, destino, orden), c.RequestAborted).ConfigureAwait(false);
         return resultado.EsExito
             ? Results.Json(new PaginaDto<TrasladoDto>([.. resultado.Valor.Elementos.Select(ATraslado)], resultado.Valor.Pagina, resultado.Valor.Tamano, resultado.Valor.Total))
             : await ErroresDeTraslados.Falla(c, e, resultado.Error!).ConfigureAwait(false);
@@ -287,5 +302,5 @@ public static class EndpointsDeTraslados
     }
 
     private static TrasladoDto ATraslado(TrasladoRegistrado t) =>
-        new(t.TrasladoId, t.EdicionId, t.Cantidad, t.CodigoDeOrigen, t.CodigoDeDestino, t.Estado, t.Motivo, t.MotivoDeCierre, t.PedidoId, t.PedidoAnulado, t.Guia, t.SolicitadoEn, t.FechaEstimadaDeLlegada);
+        new(t.TrasladoId, t.EdicionId, t.Cantidad, t.CodigoDeOrigen, t.CodigoDeDestino, t.Estado, t.Motivo, t.MotivoDeCierre, t.PedidoId, t.PedidoAnulado, t.Guia, t.SolicitadoEn, t.FechaEstimadaDeLlegada, t.Numero);
 }
