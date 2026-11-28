@@ -167,6 +167,21 @@ internal sealed class ValidadorDeListarTraslados : IValidador<ListarTrasladosEnt
             ReglasDeEntradaDeTraslados.Codigo(errores, "codigoDeFuente", entrada.CodigoDeFuente);
         }
 
+        if (entrada.CodigoDeOrigen is not null)
+        {
+            ReglasDeEntradaDeTraslados.Codigo(errores, "codigoDeOrigen", entrada.CodigoDeOrigen);
+        }
+
+        if (entrada.CodigoDeDestino is not null)
+        {
+            ReglasDeEntradaDeTraslados.Codigo(errores, "codigoDeDestino", entrada.CodigoDeDestino);
+        }
+
+        if (entrada.Orden is not null && entrada.Orden != ListarTrasladosEntrada.MasAntiguosPrimero)
+        {
+            errores.Add(new ErrorDeCampo("orden", ConstructorDeValidacion.FormatoInvalido));
+        }
+
         if (entrada.DemoraMinimaEnHoras is < 1 or > DemoraMaximaEnHoras)
         {
             errores.Add(new ErrorDeCampo("demoraMinimaHoras", ConstructorDeValidacion.FueraDeRango));

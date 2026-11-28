@@ -266,6 +266,151 @@ public sealed class ConsultarTrasladosTests
         Assert.All([cero.Error!, enorme.Error!], e => Assert.Equal("demoraMinimaHoras", e.Errores.Single().Campo));
     }
 
+    // ---------- Paneles de gestión: origen, destino, orden y número (PNL-14, PNL-19, PNL-30) ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-14")]
+    public async Task ElEncargadoSeparaEntrantesYSalientesDeSuSucursal_FiltraPorEstado_YNuncaVeUnoEntreTerceros()
+    {
+        var (entorno, edicion) = Preparar();
+        var entrante = entorno.Reposicion(edicion, entorno.Cusco, entorno.Ayacucho, 1);
+        var sinRuta = Traslado.VincularAUnPedido(Guid.NewGuid(), edicion, entorno.Lima, entorno.Ayacucho, 1, Guid.NewGuid(), EstimacionDeLlegada.Calcular(new DateOnly(2026, 11, 14), null), null, EntornoDeTraslados.Ahora);
+        entorno.Traslados.Sembrar(sinRuta);
+        var saliente = entorno.Reposicion(edicion, entorno.Ayacucho, entorno.Lima, 1, EstadoDeTraslado.Aprobado);
+        entorno.Reposicion(edicion, entorno.Lima, entorno.Cusco, 1);
+        entorno.ComoEncargadoDe(entorno.Ayacucho);
+
+        var entrantes = (await entorno.Lista().Ejecutar(Lista() with { CodigoDeDestino = "ayacucho" })).Valor;
+        var salientes = (await entorno.Lista().Ejecutar(Lista() with { CodigoDeOrigen = "ayacucho" })).Valor;
+        var salientesAprobados = (await entorno.Lista().Ejecutar(Lista(estado: "aprobado") with { CodigoDeOrigen = "ayacucho" })).Valor;
+        var entrantesAprobados = (await entorno.Lista().Ejecutar(Lista(estado: "aprobado") with { CodigoDeDestino = "ayacucho" })).Valor;
+
+        Assert.Equal([sinRuta.Id, entrante.Id], entrantes.Elementos.Select(e => e.TrasladoId));
+        Assert.Equal([saliente.Id], salientes.Elementos.Select(e => e.TrasladoId));
+        Assert.Equal([saliente.Id], salientesAprobados.Elementos.Select(e => e.TrasladoId));
+        Assert.Empty(entrantesAprobados.Elementos);
+        Assert.All(entrantes.Elementos.Concat(salientes.Elementos), e => Assert.True(e.Numero > 0));
+        var vinculado = entrantes.Elementos[0];
+        Assert.Equal((true, (DateOnly?)null, true), (vinculado.EsVinculado, vinculado.FechaEstimadaDeLlegada, vinculado.EstimadaPorConfirmar));
+        Assert.Empty(entorno.Base.Denegaciones.Eventos);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PNL-14")]
+    [InlineData("lima", "cusco")]
+    [InlineData("lima", null)]
+    [InlineData(null, "cusco")]
+    [InlineData("inexistente", null)]
+    [InlineData(null, "lima")]
+    public async Task ElEncargadoQuePideOrigenYDestinoSinQueNingunoSeaElSuyo_RecibeUnUnicoAccesoDenegadoSinLeer(string? origen, string? destino)
+    {
+        var (entorno, edicion) = Preparar();
+        entorno.Reposicion(edicion, entorno.Lima, entorno.Cusco, 1);
+        entorno.ComoEncargadoDe(entorno.Ayacucho);
+
+        var resultado = await entorno.Lista().Ejecutar(Lista() with { CodigoDeOrigen = origen, CodigoDeDestino = destino });
+
+        Assert.Equal((CategoriaDeError.Prohibido, AutorizadorDeTraslados.ClaveProhibido), (resultado.Error!.Categoria, resultado.Error.Clave));
+        Assert.Equal(["fuera-de-sucursal"], entorno.Base.MotivosDeDenegacion.ToArray());
+        Assert.Equal(0, entorno.Traslados.Lecturas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-14")]
+    public async Task ElResultadoDelEncargadoSiempreSeIntersecaConSuSucursal()
+    {
+        var (entorno, edicion) = Preparar();
+        var deCusco = entorno.Reposicion(edicion, entorno.Cusco, entorno.Ayacucho, 1);
+        entorno.Reposicion(edicion, entorno.Lima, entorno.Ayacucho, 1);
+        entorno.Reposicion(edicion, entorno.Cusco, entorno.Lima, 1);
+        entorno.ComoEncargadoDe(entorno.Ayacucho);
+
+        // Uno de los dos extremos es el suyo: el otro solo acota, no amplía.
+        var cruce = (await entorno.Lista().Ejecutar(Lista() with { CodigoDeOrigen = "cusco", CodigoDeDestino = "ayacucho" })).Valor;
+        var haciaNinguna = (await entorno.Lista().Ejecutar(Lista() with { CodigoDeOrigen = "ayacucho", CodigoDeDestino = "inexistente" })).Valor;
+
+        Assert.Equal([deCusco.Id], cruce.Elementos.Select(e => e.TrasladoId));
+        Assert.Equal(0, haciaNinguna.Total);
+        Assert.Empty(entorno.Base.Denegaciones.Eventos);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-14")]
+    public async Task UnEncargadoSinSucursalNoVeLaRed()
+    {
+        var (entorno, edicion) = Preparar();
+        entorno.Reposicion(edicion, entorno.Lima, entorno.Cusco, 1);
+        entorno.Como(RolesDeUsuario.EncargadoDeSucursal);
+
+        var resultado = await entorno.Lista().Ejecutar(Lista());
+
+        Assert.Equal(CategoriaDeError.Prohibido, resultado.Error!.Categoria);
+        Assert.Single(entorno.Base.Denegaciones.Eventos);
+        Assert.Equal(0, entorno.Traslados.Lecturas);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PNL-19")]
+    [InlineData(RolesDeUsuario.PersonalDeLogistica)]
+    [InlineData(RolesDeUsuario.AdministradorCentral)]
+    public async Task LaRedSeFiltraPorEstadoOrigenDestinoYDemorados_DeVeinteEnVeinte(string rol)
+    {
+        var (entorno, edicion) = Preparar();
+        var demorado = Traslado.VincularAUnPedido(Guid.NewGuid(), edicion, entorno.Cusco, entorno.Ayacucho, 1, Guid.NewGuid(), EstimacionDeLlegada.Calcular(new DateOnly(2026, 11, 14), 2), null, EntornoDeTraslados.Ahora.AddHours(-50));
+        entorno.Traslados.Sembrar(demorado);
+        for (var i = 0; i < 22; i++)
+        {
+            entorno.Reposicion(edicion, entorno.Lima, entorno.Ayacucho, 1);
+        }
+
+        entorno.Reposicion(edicion, entorno.Cusco, entorno.Lima, 1);
+        entorno.Como(rol);
+
+        var segunda = (await entorno.Lista().Ejecutar(Lista(estado: "solicitado", pagina: 2) with { CodigoDeDestino = "ayacucho" })).Valor;
+        var deCuscoALima = (await entorno.Lista().Ejecutar(Lista() with { CodigoDeOrigen = "cusco", CodigoDeDestino = "lima" })).Valor;
+        var demorados = (await entorno.Lista().Ejecutar(Lista(estado: "solicitado", vinculado: true, demora: 48))).Valor;
+        var inexistente = (await entorno.Lista().Ejecutar(Lista() with { CodigoDeOrigen = "inexistente" })).Valor;
+
+        Assert.Equal((23, 3), (segunda.Total, segunda.Elementos.Count));
+        Assert.Equal(1, deCuscoALima.Total);
+        Assert.Equal([demorado.Id], demorados.Elementos.Select(e => e.TrasladoId));
+        Assert.Equal(0, inexistente.Total);
+        Assert.Empty(entorno.Base.Denegaciones.Eventos);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-19")]
+    public async Task ConElOrdenDeMasAntiguosLaListaVaAlReves()
+    {
+        var (entorno, edicion) = Preparar();
+        var ids = new List<Guid>();
+        for (var i = 0; i < 3; i++)
+        {
+            var t = Traslado.SolicitarReposicion(Guid.NewGuid(), edicion, entorno.Cusco, entorno.Ayacucho, 1, null, Guid.NewGuid(), EntornoDeTraslados.Ahora.AddHours(-i));
+            entorno.Traslados.Sembrar(t);
+            ids.Add(t.Id);
+        }
+
+        var antiguos = (await entorno.Lista().Ejecutar(Lista(tamano: 2) with { Orden = BabelHub.Shared.Contratos.Inventario.OrdenesDeTraslados.Antiguos })).Valor;
+
+        Assert.Equal([ids[2], ids[1]], antiguos.Elementos.Select(e => e.TrasladoId));
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PNL-19")]
+    [InlineData("CUSCO", null, null, "codigoDeOrigen")]
+    [InlineData(null, "x y", null, "codigoDeDestino")]
+    [InlineData(null, null, "recientes", "orden")]
+    public async Task LosFiltrosNuevosSeValidanAntesDeLeer(string? origen, string? destino, string? orden, string campo)
+    {
+        var (entorno, _) = Preparar();
+
+        var resultado = await entorno.Lista().Ejecutar(Lista() with { CodigoDeOrigen = origen, CodigoDeDestino = destino, Orden = orden });
+
+        Assert.Equal((CategoriaDeError.Validacion, campo), (resultado.Error!.Categoria, resultado.Error.Errores.Single().Campo));
+        Assert.Equal(0, entorno.Traslados.Lecturas);
+    }
+
     // ---------- Los de un pedido ----------
 
     [Fact]

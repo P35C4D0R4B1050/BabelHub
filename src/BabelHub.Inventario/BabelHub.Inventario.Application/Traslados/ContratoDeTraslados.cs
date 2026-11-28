@@ -79,10 +79,15 @@ public sealed record OrigenesPosibles(IReadOnlyList<OrigenPosible> Origenes);
 public sealed record ConsultarTrasladoEntrada(Guid TrasladoId);
 
 /// <summary>
-/// Pide la lista de traslados (del más reciente al más antiguo), con página de 1 a 100: por <see cref="Estado"/> (<c>solicitado</c>…), por fuente (origen o destino), solo vinculados a un pedido o no, y los solicitados desde hace al menos
-/// <see cref="DemoraMinimaEnHoras"/> horas (TRA-22). El encargado solo ve los de su sucursal como origen o destino: sin <see cref="CodigoDeFuente"/> se filtra a la suya y con el de otra sucursal se rechaza con acceso denegado (AUD-08).
+/// Pide la lista de traslados (del más reciente al más antiguo, o al revés con <see cref="Orden"/> <see cref="MasAntiguosPrimero"/>), con página de 1 a 100: por <see cref="Estado"/> (<c>solicitado</c>…), por fuente (origen o destino), por
+/// origen, por destino, solo vinculados a un pedido o no, y los solicitados desde hace al menos <see cref="DemoraMinimaEnHoras"/> horas (TRA-22, PNL-14, PNL-19). El resultado del encargado <b>siempre</b> se interseca con «mi sucursal es el
+/// origen o el destino»: se rechaza con acceso denegado (AUD-08) si <see cref="CodigoDeFuente"/> nombra otra sucursal, si vienen origen o destino y ninguno es la suya, o si no tiene sucursal.
 /// </summary>
-public sealed record ListarTrasladosEntrada(string? Estado, string? CodigoDeFuente, bool? Vinculado, int? DemoraMinimaEnHoras, int Pagina, int Tamano);
+public sealed record ListarTrasladosEntrada(
+    string? Estado, string? CodigoDeFuente, bool? Vinculado, int? DemoraMinimaEnHoras, int Pagina, int Tamano, string? CodigoDeOrigen = null, string? CodigoDeDestino = null, string? Orden = null)
+{
+    public const string MasAntiguosPrimero = "antiguos";
+}
 
 /// <summary>Una página de traslados y el total que cumple los filtros.</summary>
 public sealed record PaginaDeTraslados(IReadOnlyList<TrasladoRegistrado> Elementos, int Total, int Pagina, int Tamano);
