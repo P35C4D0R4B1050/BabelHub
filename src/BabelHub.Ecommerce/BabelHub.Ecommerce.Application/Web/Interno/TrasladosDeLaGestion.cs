@@ -23,11 +23,46 @@ internal sealed class TrasladosDeLaGestion(
         }
 
         var codigo = consulta.CodigoDeSucursal;
-        var entrantes = inventario.ListarTraslados(
-            new FiltroDeTrasladosDeGestion(consulta.Estado, CodigoDeDestino: codigo, Pagina: Math.Max(consulta.PaginaDeEntrantes, 1), Tamano: TamanoDePagina), cancelacion);
-        var salientes = inventario.ListarTraslados(
-            new FiltroDeTrasladosDeGestion(consulta.Estado, CodigoDeOrigen: codigo, Pagina: Math.Max(consulta.PaginaDeSalientes, 1), Tamano: TamanoDePagina), cancelacion);
-        var listas = await Task.WhenAll(entrantes, salientes).ConfigureAwait(false);
+        if (consulta.Sentido is { } sentido && !Enum.IsDefined(sentido))
+        {
+            return Resultado<TrasladosDeSucursalEnPantalla>.Fallo(RechazosDeBusqueda.Campo("sentido", ConstructorDeValidacion.FormatoInvalido));
+        }
+
+        var lectura = TextoBuscado.Leer(consulta.Texto);
+        if (lectura.DemasiadoLargo)
+        {
+            return Resultado<TrasladosDeSucursalEnPantalla>.Fallo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        var criterios = lectura.Texto is { } texto ? await Resolver(texto, cancelacion).ConfigureAwait(false) : null;
+
+        // La lista que no se pide, o la búsqueda que nada puede cumplir, no se pregunta al Inventario.
+        Task<ResultadoDelInventario<PaginaDeGestion<TrasladoDeGestion>>> Lista(SentidoDeTraslado cual, int pagina)
+        {
+            if (consulta.Sentido is { } pedido && pedido != cual)
+            {
+                return Task.FromResult(Vacia());
+            }
+
+            if (criterios is { NadaQuePedir: true })
+            {
+                return Task.FromResult(criterios.Busqueda == EstadoDeLaBusqueda.NoDisponible ? ResultadoDelInventario<PaginaDeGestion<TrasladoDeGestion>>.SinRespuesta : Vacia());
+            }
+
+            return inventario.ListarTraslados(
+                new FiltroDeTrasladosDeGestion(
+                    consulta.Estado,
+                    CodigoDeOrigen: cual == SentidoDeTraslado.Saliente ? codigo : null,
+                    CodigoDeDestino: cual == SentidoDeTraslado.Entrante ? codigo : null,
+                    Pagina: Math.Max(pagina, 1),
+                    Tamano: TamanoDePagina,
+                    EdicionIds: criterios?.EdicionIds,
+                    Numero: criterios?.Numero,
+                    SucursalesCoincidentes: criterios?.Sucursales is { Count: > 0 } coincidentes ? coincidentes : null),
+                cancelacion);
+        }
+
+        var listas = await Task.WhenAll(Lista(SentidoDeTraslado.Entrante, consulta.PaginaDeEntrantes), Lista(SentidoDeTraslado.Saliente, consulta.PaginaDeSalientes)).ConfigureAwait(false);
         if (listas.Select(RespuestasDeLaGestion.ImpideLaPantalla).FirstOrDefault(e => e is not null) is { } impedimento)
         {
             return Resultado<TrasladosDeSucursalEnPantalla>.Fallo(impedimento);
@@ -36,7 +71,17 @@ internal sealed class TrasladosDeLaGestion(
         var nombre = SucursalesDeLaRed.Nombres(await sucursales.ListarSucursales(cancelacion).ConfigureAwait(false));
         var fila = await Filas(listas.Where(l => l.Exitosa).SelectMany(l => l.Valor.Elementos), acceso.Valor, nombre, cancelacion).ConfigureAwait(false);
         return Resultado<TrasladosDeSucursalEnPantalla>.Exito(new TrasladosDeSucursalEnPantalla(
-            new SucursalEnPantalla(codigo, nombre(codigo)), Pagina(listas[0], fila), Pagina(listas[1], fila)));
+            new SucursalEnPantalla(codigo, nombre(codigo)), Pagina(listas[0], fila), Pagina(listas[1], fila), criterios?.Busqueda ?? EstadoDeLaBusqueda.SinTexto));
+    }
+
+    private static ResultadoDelInventario<PaginaDeGestion<TrasladoDeGestion>> Vacia() =>
+        ResultadoDelInventario<PaginaDeGestion<TrasladoDeGestion>>.ConValor(new PaginaDeGestion<TrasladoDeGestion>([], 1, TamanoDePagina, 0));
+
+    /// <summary>Lo escrito resuelto a ediciones, número y sucursales (BUS-03, BUS-16, BUS-17).</summary>
+    private async Task<CriteriosDelInventario> Resolver(TextoBuscado texto, CancellationToken cancelacion)
+    {
+        var red = await sucursales.ListarSucursales(cancelacion).ConfigureAwait(false);
+        return await BusquedaDeLaGestion.Resolver(texto, CamposDeEdicion.Titulo | CamposDeEdicion.Isbn, catalogo, cancelacion, porNumero: true, red: red).ConfigureAwait(false);
     }
 
     public async Task<Resultado<TrasladosDeLaRedEnPantalla>> ConsultarDeLaRed(ConsultaDeTrasladosDeLaRed consulta, CancellationToken cancelacion = default)
@@ -48,6 +93,13 @@ internal sealed class TrasladosDeLaGestion(
             return Resultado<TrasladosDeLaRedEnPantalla>.Fallo(acceso.Error!);
         }
 
+        var lectura = TextoBuscado.Leer(consulta.Texto);
+        if (lectura.DemasiadoLargo)
+        {
+            return Resultado<TrasladosDeLaRedEnPantalla>.Fallo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        var criterios = lectura.Texto is { } texto ? await Resolver(texto, cancelacion).ConfigureAwait(false) : null;
         var origen = string.IsNullOrWhiteSpace(consulta.Origen) ? null : consulta.Origen;
         var destino = string.IsNullOrWhiteSpace(consulta.Destino) ? null : consulta.Destino;
         var pagina = Math.Max(consulta.Pagina, 1);
@@ -60,9 +112,14 @@ internal sealed class TrasladosDeLaGestion(
             ? new FiltroDeTrasladosDeGestion(
                 EstadoDeTrasladoDeGestion.Solicitado, CodigoDeOrigen: origen, CodigoDeDestino: destino, Vinculado: true, DemoraMinimaEnHoras: HorasDeDemora, Pagina: pagina, Tamano: TamanoDePagina)
             : new FiltroDeTrasladosDeGestion(consulta.Estado, CodigoDeOrigen: origen, CodigoDeDestino: destino, Pagina: pagina, Tamano: TamanoDePagina);
-        var lista = imposible
-            ? ResultadoDelInventario<PaginaDeGestion<TrasladoDeGestion>>.ConValor(new PaginaDeGestion<TrasladoDeGestion>([], 1, TamanoDePagina, 0))
-            : await inventario.ListarTraslados(filtro, cancelacion).ConfigureAwait(false);
+        if (criterios is not null)
+        {
+            filtro = filtro with { EdicionIds = criterios.EdicionIds, Numero = criterios.Numero, SucursalesCoincidentes = criterios.Sucursales is { Count: > 0 } coincidentes ? coincidentes : null };
+        }
+
+        var lista = criterios is { Busqueda: EstadoDeLaBusqueda.NoDisponible }
+            ? ResultadoDelInventario<PaginaDeGestion<TrasladoDeGestion>>.SinRespuesta
+            : imposible || criterios is { NadaQuePedir: true } ? Vacia() : await inventario.ListarTraslados(filtro, cancelacion).ConfigureAwait(false);
         if (RespuestasDeLaGestion.ImpideLaPantalla(lista) is { } impedimento)
         {
             return Resultado<TrasladosDeLaRedEnPantalla>.Fallo(impedimento);
@@ -70,7 +127,7 @@ internal sealed class TrasladosDeLaGestion(
 
         var red = await sucursales.ListarSucursales(cancelacion).ConfigureAwait(false);
         var fila = await Filas(lista.Exitosa ? lista.Valor.Elementos : [], acceso.Valor, SucursalesDeLaRed.Nombres(red), cancelacion).ConfigureAwait(false);
-        return Resultado<TrasladosDeLaRedEnPantalla>.Exito(new TrasladosDeLaRedEnPantalla(SucursalesDeLaRed.Opciones(red), Pagina(lista, fila)));
+        return Resultado<TrasladosDeLaRedEnPantalla>.Exito(new TrasladosDeLaRedEnPantalla(SucursalesDeLaRed.Opciones(red), Pagina(lista, fila), criterios?.Busqueda ?? EstadoDeLaBusqueda.SinTexto));
     }
 
     public async Task<Resultado<SolicitudDeTrasladoEnPantalla>> PrepararSolicitud(PreparacionDeSolicitud preparacion, CancellationToken cancelacion = default)

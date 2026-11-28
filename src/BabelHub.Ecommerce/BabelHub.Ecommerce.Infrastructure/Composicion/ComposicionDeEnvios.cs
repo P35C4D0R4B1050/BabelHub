@@ -38,6 +38,7 @@ public static class ComposicionDeEnvios
         servicios.TryAddScoped<PasarAEnReparto>();
         servicios.TryAddScoped<MarcarEntregado>();
         servicios.TryAddScoped<ListarEnvios>();
+        servicios.TryAddEnumerable(ServiceDescriptor.Scoped<IProveedorDeSugerencias, ProveedorDeSugerenciasDeLaListaDeEnvios>());
         servicios.TryAddScoped<ObtenerEnvio>();
         servicios.TryAddScoped<ObtenerEnviosDeUnPedido>();
         servicios.TryAddScoped<InformarProgresoAPedidos>();

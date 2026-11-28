@@ -61,6 +61,13 @@ public static class RechazosDeBusqueda
     public static ErrorDeAplicacion Campo(string campo, string clave) => new(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campo, clave)]);
 
     public static ErrorDeAplicacion ServicioNoDisponible() => new(CategoriaDeError.NoDisponible, "servicio-no-disponible");
+
+    /// <summary>La clave del error de límite cuyo detalle trae la espera en segundos.</summary>
+    public const string CampoDeEspera = "esperaEnSegundos";
+
+    /// <summary>Un límite excedido con su espera (SEG-07).</summary>
+    public static ErrorDeAplicacion LimiteExcedido(int esperaEnSegundos) =>
+        new(CategoriaDeError.Limite, "limite-excedido", [new ErrorDeCampo(CampoDeEspera, esperaEnSegundos.ToString(System.Globalization.CultureInfo.InvariantCulture))]);
 }
 
 /// <summary>El número corto con el que las listas muestran un envío o una devolución, definido una sola vez.</summary>

@@ -50,6 +50,7 @@ public static class ComposicionDeDevoluciones
         servicios.TryAddScoped<RedactarDevolucionesVencidas>();
         servicios.TryAddScoped<RevisarDepuracionDeDevoluciones>();
         servicios.TryAddScoped<ConsultasDeDevoluciones>();
+        servicios.TryAddEnumerable(ServiceDescriptor.Scoped<IProveedorDeSugerencias, ProveedorDeSugerenciasDeDevoluciones>());
 
         // ---------- Contratos públicos ----------
         servicios.TryAddScoped<IDevolucionesDelCliente, DevolucionesDelClienteDeLaAplicacion>();

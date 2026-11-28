@@ -50,6 +50,12 @@ public interface ISucursalesEnPantalla
 {
     Task<Resultado<ListadoDeSucursales>> Consultar(CancellationToken cancelacion = default);
 
+    /// <summary>
+    /// Las sucursales cuyo nombre contiene el texto (<c>web-busqueda-en-listas</c> spec §5); los totales siguen siendo los de la red. Sin implementación, falla cerrado.
+    /// </summary>
+    Task<Resultado<ListadoDeSucursales>> Buscar(string? texto, CancellationToken cancelacion = default) =>
+        Task.FromResult(Resultado<ListadoDeSucursales>.Fallo(RechazosDeBusqueda.ServicioNoDisponible()));
+
     Task<Resultado<BloqueDePantalla<SucursalParaEditar>>> ConsultarParaEditar(string codigoDeSucursal, CancellationToken cancelacion = default);
 
     Task<Resultado<BloqueDePantalla<RecepcionEnPantalla>>> ConsultarRecepcion(CancellationToken cancelacion = default);
@@ -66,6 +72,12 @@ public sealed record FilaDeRuta(SucursalEnPantalla Origen, SucursalEnPantalla De
 /// <summary>Las rutas definidas y las sucursales para elegir origen y destino.</summary>
 public sealed record ListadoDeRutas(BloqueDePantalla<IReadOnlyList<FilaDeRuta>> Rutas, BloqueDePantalla<IReadOnlyList<OpcionDeSucursal>> Sucursales);
 
+/// <summary>La búsqueda en las rutas (<c>web-busqueda-en-listas</c> spec §5): una parte del nombre del origen o del destino y los códigos de cada extremo.</summary>
+public sealed record ConsultaDeRutas(string? Texto = null, string? Origen = null, string? Destino = null)
+{
+    public override string ToString() => nameof(ConsultaDeRutas);
+}
+
 public sealed record DefinirRutaEnPantallaEntrada(string? Origen, string? Destino, int? Dias);
 
 public sealed record RutaDefinida(string Origen, string Destino, int Dias);
@@ -73,6 +85,10 @@ public sealed record RutaDefinida(string Origen, string Destino, int Dias);
 public interface IRutasEnPantalla
 {
     Task<Resultado<ListadoDeRutas>> Consultar(CancellationToken cancelacion = default);
+
+    /// <summary>Las rutas que cumplen el texto y los filtros. Sin implementación, falla cerrado.</summary>
+    Task<Resultado<ListadoDeRutas>> Buscar(ConsultaDeRutas consulta, CancellationToken cancelacion = default) =>
+        Task.FromResult(Resultado<ListadoDeRutas>.Fallo(RechazosDeBusqueda.ServicioNoDisponible()));
 
     Task<Resultado<EscrituraEnPantalla<RutaDefinida>>> Definir(DefinirRutaEnPantallaEntrada entrada, CancellationToken cancelacion = default);
 }

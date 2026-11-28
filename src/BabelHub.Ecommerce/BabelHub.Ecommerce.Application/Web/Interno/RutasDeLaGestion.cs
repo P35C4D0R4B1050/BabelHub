@@ -30,6 +30,55 @@ internal sealed class RutasDeLaGestion(AutorizadorDeLaGestion autorizador, IClie
         return Resultado<ListadoDeRutas>.Exito(new ListadoDeRutas(filas, SucursalesDeLaRed.Opciones(red)));
     }
 
+    public async Task<Resultado<ListadoDeRutas>> Buscar(ConsultaDeRutas consulta, CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(consulta);
+        var todas = await Consultar(cancelacion).ConfigureAwait(false);
+        if (!todas.EsExito)
+        {
+            return todas;
+        }
+
+        var lectura = TextoBuscado.Leer(consulta.Texto);
+        if (lectura.DemasiadoLargo)
+        {
+            return Resultado<ListadoDeRutas>.Fallo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        var origen = string.IsNullOrWhiteSpace(consulta.Origen) ? null : consulta.Origen;
+        var destino = string.IsNullOrWhiteSpace(consulta.Destino) ? null : consulta.Destino;
+        var listado = todas.Valor;
+        if (lectura.Texto is null && origen is null && destino is null)
+        {
+            return todas;
+        }
+
+        // Buscar por nombre o filtrar por una sucursal necesita la lista pública: sin ella no se responde un resultado que parecería completo (BUS-17).
+        if (!listado.Sucursales.Disponible)
+        {
+            return Resultado<ListadoDeRutas>.Fallo(RechazosDeBusqueda.ServicioNoDisponible());
+        }
+
+        foreach (var (campo, codigo) in new[] { ("origen", origen), ("destino", destino) })
+        {
+            if (codigo is not null && listado.Sucursales.Valor.All(s => s.Codigo != codigo))
+            {
+                return Resultado<ListadoDeRutas>.Fallo(RechazosDeBusqueda.Campo(campo, ConstructorDeValidacion.FormatoInvalido));
+            }
+        }
+
+        if (!listado.Rutas.Disponible)
+        {
+            return todas;
+        }
+
+        IReadOnlyList<FilaDeRuta> filas = [.. listado.Rutas.Valor.Where(r =>
+            (origen is null || r.Origen.Codigo == origen)
+            && (destino is null || r.Destino.Codigo == destino)
+            && (lectura.Texto is not { } texto || texto.SeEncuentraEn(r.Origen.Nombre) || texto.SeEncuentraEn(r.Destino.Nombre)))];
+        return Resultado<ListadoDeRutas>.Exito(listado with { Rutas = BloqueDePantalla<IReadOnlyList<FilaDeRuta>>.ConValor(filas) });
+    }
+
     public async Task<Resultado<EscrituraEnPantalla<RutaDefinida>>> Definir(DefinirRutaEnPantallaEntrada entrada, CancellationToken cancelacion = default)
     {
         ArgumentNullException.ThrowIfNull(entrada);

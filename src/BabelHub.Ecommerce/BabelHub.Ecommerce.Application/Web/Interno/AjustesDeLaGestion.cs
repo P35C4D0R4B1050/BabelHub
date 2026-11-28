@@ -33,7 +33,30 @@ internal sealed partial class AjustesDeLaGestion(
 
         var quien = acceso.Valor;
         var codigo = consulta.CodigoDeSucursal;
-        var ajustes = await inventario.ListarAjustes(codigo, consulta.MotivoDelAjuste, Math.Max(consulta.Pagina, 1), TamanoDePagina, cancelacion).ConfigureAwait(false);
+        var lectura = TextoBuscado.Leer(consulta.Texto);
+        if (lectura.DemasiadoLargo)
+        {
+            return Resultado<HistorialDeAjustesEnPantalla>.Fallo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        var pagina = Math.Max(consulta.Pagina, 1);
+        var criterios = lectura.Texto is { } texto
+            ? await BusquedaDeLaGestion.Resolver(texto, CamposDeEdicion.Titulo | CamposDeEdicion.Isbn, catalogo, cancelacion).ConfigureAwait(false)
+            : null;
+        var busqueda = criterios?.Busqueda ?? EstadoDeLaBusqueda.SinTexto;
+        if (criterios is { NadaQuePedir: true })
+        {
+            // Sin catálogo no hay búsqueda; sin coincidencias no se pregunta al Inventario.
+            var bloque = busqueda == EstadoDeLaBusqueda.NoDisponible
+                ? BloqueDePantalla<PaginaEnPantalla<FilaDeAjuste>>.NoDisponible()
+                : BloqueDePantalla<PaginaEnPantalla<FilaDeAjuste>>.ConValor(new PaginaEnPantalla<FilaDeAjuste>([], 1, TamanoDePagina, 0));
+            var nombres = SucursalesDeLaRed.Nombres(await sucursales.ListarSucursales(cancelacion).ConfigureAwait(false));
+            return Resultado<HistorialDeAjustesEnPantalla>.Exito(new HistorialDeAjustesEnPantalla(new SucursalEnPantalla(codigo, nombres(codigo)), quien.EsAdministracion, bloque, busqueda));
+        }
+
+        var ajustes = criterios?.EdicionIds is { } ediciones
+            ? await inventario.ListarAjustesDeEdiciones(codigo, ediciones, consulta.MotivoDelAjuste, pagina, TamanoDePagina, cancelacion).ConfigureAwait(false)
+            : await inventario.ListarAjustes(codigo, consulta.MotivoDelAjuste, pagina, TamanoDePagina, cancelacion).ConfigureAwait(false);
         if (RespuestasDeLaGestion.ImpideLaPantalla(ajustes) is { } impedimento)
         {
             return Resultado<HistorialDeAjustesEnPantalla>.Fallo(impedimento);
@@ -47,7 +70,7 @@ internal sealed partial class AjustesDeLaGestion(
                 // La nota es solo para la administración central, aunque el Inventario la entregara (PNL-12).
                 quien.EsAdministracion ? a.Nota : null))],
             p.Pagina, p.Tamano, p.Total));
-        return Resultado<HistorialDeAjustesEnPantalla>.Exito(new HistorialDeAjustesEnPantalla(new SucursalEnPantalla(codigo, nombre(codigo)), quien.EsAdministracion, filas));
+        return Resultado<HistorialDeAjustesEnPantalla>.Exito(new HistorialDeAjustesEnPantalla(new SucursalEnPantalla(codigo, nombre(codigo)), quien.EsAdministracion, filas, busqueda));
     }
 
     public async Task<Resultado<FormularioDeAjusteEnPantalla>> PrepararFormulario(string codigoDeSucursal, Guid edicionId, CancellationToken cancelacion = default)
