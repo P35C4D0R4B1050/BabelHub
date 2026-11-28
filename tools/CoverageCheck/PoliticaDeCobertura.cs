@@ -99,7 +99,7 @@ public sealed class PoliticaDeCobertura
     public static string ModuloDeLaCarpeta(string carpeta) => carpeta switch
     {
         "" or "Composicion" or "Migracion" => "Plataforma",
-        "Areas" or "Controllers" or "Views" => "Web",
+        "Areas" or "Controllers" or "Gestion" or "Views" => "Web",
         _ => carpeta,
     };
 }
