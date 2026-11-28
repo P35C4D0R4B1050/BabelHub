@@ -505,6 +505,8 @@ public static class AnfitrionDelEcommerce
         servicios.AgregarDoblesProvisionalesDelCarrito(guardarProduccion);
         servicios.AgregarDoblesProvisionalesDePagos(guardarProduccion);
         servicios.AgregarDoblesProvisionalesDePedidos(guardarProduccion);
+        // Las pantallas de gestión (web-paneles-de-gestion): el respaldo que falla cerrado solo completa lo que ningún módulo registró y en producción nunca se compone (falta una implementación real: el arranque falla).
+        servicios.AgregarContratosPendientesDeLosPaneles(guardarProduccion);
 #if DEBUG
         // Solo en una compilación Debug y en Development (nunca en la imagen de producción, que se publica en Release): el sembrador de sesiones de los recorridos E2E.
         servicios.AgregarSembradorDeSesiones(builder.Environment.IsDevelopment());
