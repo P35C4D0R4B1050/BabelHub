@@ -1,6 +1,6 @@
 @using BabelHub.Ecommerce.Api.Web.Formato
 @model BabelHub.Ecommerce.Api.Areas.Admin.Controllers.CostosDeEnvioVista
-<h1 class="font-display text-4xl leading-tight sm:text-5xl">Costo de envío por sucursal</h1>
+<h1 class="bh-titulo">Costo de envío por sucursal</h1>
 <p class="mt-2 max-w-2xl opacity-80">Una compra a domicilio suma el costo de cada sucursal que atiende sus libros. El recojo es gratis. Sin un costo propio rige el predeterminado, @FormatoPeruano.Soles(Model.Costos.Predeterminado). Los pagos ya iniciados conservan su total.</p>
 
 @if (Model.Guardada is { } guardada)

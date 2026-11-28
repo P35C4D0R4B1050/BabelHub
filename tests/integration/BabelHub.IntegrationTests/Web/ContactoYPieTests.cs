@@ -167,7 +167,7 @@ public sealed partial class ContactoYPieTests
         var (respuesta, html) = await Pedir(a, "/legal/cambios-y-devoluciones");
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
-        Assert.Contains("<h1 id=\"titulo-legal\" class=\"font-display text-4xl\">Cambios y devoluciones</h1>", html, StringComparison.Ordinal);
+        Assert.Contains("<h1 id=\"titulo-legal\" class=\"bh-titulo\">Cambios y devoluciones</h1>", html, StringComparison.Ordinal);
         Assert.Matches(@"Versión\s*<strong>[^<]+</strong>", html);
         Assert.Matches(@"Vigente desde\s*<time datetime=""\d{4}-\d{2}-\d{2}"">", html);
     }

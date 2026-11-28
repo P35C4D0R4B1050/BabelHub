@@ -168,7 +168,7 @@ public static class PantallasDelCarrito
         }
 
         // En la gestión (costos de envío, reembolsos, reclamaciones) el fallo no habla de la compra ni del carrito: es el texto genérico de la pantalla (hallazgo del 2026-11-28).
-        if (area != AreaDeLaPagina.Tienda)
+        if (area != AreaDeLaPagina.Tienda && problema.Code is not ("ECO-REC-ESTADO-INVALIDO" or "ECO-CONFLICTO"))
         {
             return TraductorDeErrores.Traducir(problema, rutaDeReintento: rutaDeReintento, parteAfectada: "No podemos mostrar esta pantalla ahora. Inténtalo de nuevo en unos minutos.");
         }

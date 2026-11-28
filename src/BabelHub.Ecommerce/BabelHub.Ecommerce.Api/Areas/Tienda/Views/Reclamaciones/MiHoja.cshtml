@@ -4,7 +4,7 @@
 @{
     var hoja = Model.Hoja;
 }
-<h1 class="font-display text-4xl leading-tight sm:text-5xl">Hoja @hoja.Numero</h1>
+<h1 class="bh-titulo">Hoja @hoja.Numero</h1>
 <dl class="my-6 grid grid-cols-1 gap-2 sm:grid-cols-[12rem_1fr]">
     <dt class="font-semibold">Registrada</dt><dd>@FormatoPeruano.FechaYHora(hoja.FechaDeRegistro)</dd>
     <dt class="font-semibold">Tipo</dt><dd>@TextosDeReclamaciones.Tipo(hoja.Tipo)</dd>

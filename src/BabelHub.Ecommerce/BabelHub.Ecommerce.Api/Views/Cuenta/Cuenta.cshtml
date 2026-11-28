@@ -10,7 +10,7 @@
     string? Actual(PantallaDeLaCuenta p) => Model.Pantalla == p ? "page" : null;
 }
 <section class="mx-auto max-w-3xl" aria-labelledby="titulo-de-la-cuenta">
-    <h1 id="titulo-de-la-cuenta" class="font-display text-4xl leading-tight">Mi cuenta</h1>
+    <h1 id="titulo-de-la-cuenta" class="bh-titulo">Mi cuenta</h1>
 
     <nav class="tabs tabs-border mt-4 flex-wrap" aria-label="Secciones de tu cuenta">
         <a class="@Activa(PantallaDeLaCuenta.Resumen)" href="/cuenta" aria-current="@Actual(PantallaDeLaCuenta.Resumen)">Resumen</a>

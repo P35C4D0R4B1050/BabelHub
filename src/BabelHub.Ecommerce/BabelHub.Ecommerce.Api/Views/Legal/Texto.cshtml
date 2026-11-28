@@ -5,7 +5,7 @@
     var texto = Model.Texto;
 }
 <article class="mx-auto max-w-3xl" aria-labelledby="titulo-legal">
-    <h1 id="titulo-legal" class="font-display text-4xl">@texto.Titulo</h1>
+    <h1 id="titulo-legal" class="bh-titulo">@texto.Titulo</h1>
     <p class="mt-2 text-sm">
         Versión <strong>@texto.Version</strong> · Vigente desde <time datetime="@texto.VigenteDesde.ToString("yyyy-MM-dd")">@FormatoPeruano.Fecha(texto.VigenteDesde)</time>
     </p>

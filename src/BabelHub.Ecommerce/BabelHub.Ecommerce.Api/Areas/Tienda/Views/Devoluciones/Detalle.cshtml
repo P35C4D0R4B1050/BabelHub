@@ -4,7 +4,7 @@
 }
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-        <h1 class="bh-display">Devolución <span class="font-mono">@d.IdCorto</span></h1>
+        <h1 class="bh-titulo">Devolución <span class="font-mono">@d.IdCorto</span></h1>
         <p class="mt-2 opacity-80">@d.Tipo@(d.EsReporte ? " · reporte de archivo defectuoso" : string.Empty) · Pedido <span class="font-mono">@d.PedidoCorto</span> · @d.CreadaTexto (hora de Lima)@(d.Sucursal is not null ? " · Sucursal receptora: " + d.Sucursal : string.Empty)</p>
     </div>
     <a class="btn btn-sm btn-ghost" href="@Model.RutaDeLaLista">Volver a la lista</a>

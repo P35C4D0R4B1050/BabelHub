@@ -1,5 +1,5 @@
 // BabelHub: JavaScript propio mínimo (docs/06 §3). Sin dependencias, sin eval y sin scripts en línea (CSP, WEB-18).
-// Solo mejora lo que ya funciona sin JavaScript: los formularios de tema y de cantidad del carrito se envían igual con el botón de <noscript>.
+// Solo mejora lo que ya funciona sin JavaScript: el selector de tema envía su formulario y la cantidad del carrito, con el botón de <noscript>.
 (function () {
   'use strict';
 
@@ -86,20 +86,30 @@
     reloj = window.setInterval(pintar, 1000);
   });
 
-  // Tema (WEB-09): se aplica al instante y se recuerda; sin elección manda la preferencia del dispositivo.
-  var selectorDeTema = document.querySelector('[data-bh-tema]');
-  if (selectorDeTema) {
-    selectorDeTema.addEventListener('change', function () {
-      var valor = selectorDeTema.value;
+  // Tema (WEB-09): tres botones (dispositivo, claro, oscuro) que sin JavaScript envían su formulario; aquí se aplica al instante, se recuerda y se marca el elegido en todos los selectores de la página. Sin elección manda la preferencia del dispositivo.
+  Array.prototype.forEach.call(document.querySelectorAll('form[data-bh-tema]'), function (formulario) {
+    formulario.addEventListener('click', function (evento) {
+      var boton = evento.target instanceof Element ? evento.target.closest('button[name="tema"]') : null;
+      if (!boton) {
+        return;
+      }
+
+      evento.preventDefault();
+      var valor = boton.value;
       if (TEMAS[valor] === true) {
         document.documentElement.setAttribute('data-theme', valor);
         guardarCookie('bh-tema', valor);
       } else {
+        valor = '';
         document.documentElement.removeAttribute('data-theme');
         borrarCookie('bh-tema');
       }
+
+      Array.prototype.forEach.call(document.querySelectorAll('form[data-bh-tema] button[name="tema"]'), function (otro) {
+        otro.setAttribute('aria-pressed', otro.value === valor ? 'true' : 'false');
+      });
     });
-  }
+  });
 
   // Sucursal de la ficha (CAR-42): al elegirla, el máximo de la cantidad es lo que se puede pedir en ella (el servidor lo vuelve a comprobar).
   Array.prototype.forEach.call(document.querySelectorAll('[data-bh-sucursal-de-ficha]'), function (selector) {

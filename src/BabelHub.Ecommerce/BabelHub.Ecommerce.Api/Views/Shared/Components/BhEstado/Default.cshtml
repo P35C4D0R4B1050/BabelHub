@@ -1,6 +1,7 @@
 @using BabelHub.Ecommerce.Api.Web.Estados
 @model EstadoVista
 @* El único componente de los estados estándar de una pantalla (WEB-06, D15). Los textos salen del modelo y Razor los codifica. *@
+@* v3: el vacío y el sin permiso llevan el laberinto y el subtítulo serif; el error y el no disponible son avisos suaves (texto con el color de la base, el color del aviso en el borde y el icono). bh-estado-aviso marca el aviso sin el centrado de bh-estado. *@
 @switch (Model.Estado)
 {
     case EstadoDePantalla.Cargando:
@@ -16,12 +17,12 @@
         break;
 
     case EstadoDePantalla.Vacio:
-        <section class="bh-estado flex flex-col items-center gap-3 py-12 text-center">
-            <bh-icono nombre="bandeja" clase="size-12 opacity-70" />
-            <h2 class="font-display text-2xl">@Model.Titulo</h2>
+        <section class="bh-estado bh-laberinto">
+            <bh-icono nombre="bandeja" />
+            <h2 class="bh-subtitulo">@Model.Titulo</h2>
             @if (Model.Mensaje is not null)
             {
-                <p class="max-w-md">@Model.Mensaje</p>
+                <p class="max-w-md bh-suave">@Model.Mensaje</p>
             }
             @if (Model.TextoDeAccion is not null && Model.RutaDeAccion is not null)
             {
@@ -31,10 +32,10 @@
         break;
 
     case EstadoDePantalla.SinPermiso:
-        <section class="bh-estado flex flex-col items-center gap-3 py-12 text-center">
-            <bh-icono nombre="candado" clase="size-12 opacity-70" />
-            <h2 class="font-display text-2xl">@Model.Titulo</h2>
-            <p class="max-w-md">@Model.Mensaje</p>
+        <section class="bh-estado bh-laberinto">
+            <bh-icono nombre="candado" />
+            <h2 class="bh-subtitulo">@Model.Titulo</h2>
+            <p class="max-w-md bh-suave">@Model.Mensaje</p>
             @if (Model.Salidas.Count > 0)
             {
                 <ul class="flex flex-wrap justify-center gap-2">
@@ -48,8 +49,8 @@
         break;
 
     case EstadoDePantalla.Exito:
-        <div class="bh-estado alert alert-success" role="status">
-            <bh-icono nombre="exito" />
+        <div class="bh-estado-aviso alert alert-success alert-soft items-start" role="status">
+            <bh-icono nombre="exito" clase="size-5 mt-0.5" />
             <div>
                 <p class="font-semibold">@Model.Titulo</p>
                 @if (Model.Mensaje is not null)
@@ -62,9 +63,9 @@
 
     default:
         var esNoDisponible = Model.Estado == EstadoDePantalla.ServicioNoDisponible;
-        <div class="bh-estado alert alert-vertical sm:alert-horizontal @(esNoDisponible ? "alert-warning" : "alert-error")" role="alert" tabindex="-1" data-bh-foco-inicial>
-            <bh-icono nombre="@(esNoDisponible ? "aviso" : "error")" />
-            <div>
+        <div class="bh-estado-aviso alert alert-soft my-4 items-start @(esNoDisponible ? "alert-warning" : "alert-error")" role="alert" tabindex="-1" data-bh-foco-inicial>
+            <bh-icono nombre="@(esNoDisponible ? "aviso" : "error")" clase="size-5 mt-0.5" />
+            <div class="space-y-2">
                 <h2 class="font-semibold">@Model.Titulo</h2>
                 @if (Model.Mensaje is not null)
                 {
@@ -87,7 +88,7 @@
             </div>
             @if (Model.RutaDeReintento is not null)
             {
-                <a class="btn btn-sm" href="@Model.RutaDeReintento" hx-get="@(Model.DestinoHtmx is null ? null : Model.RutaDeReintento)" hx-target="@Model.DestinoHtmx"><bh-icono nombre="reintentar" clase="size-4" />@TextosDeInterfaz.Reintentar</a>
+                <a class="btn btn-sm shrink-0" href="@Model.RutaDeReintento" hx-get="@(Model.DestinoHtmx is null ? null : Model.RutaDeReintento)" hx-target="@Model.DestinoHtmx"><bh-icono nombre="reintentar" clase="size-4" />@TextosDeInterfaz.Reintentar</a>
             }
         </div>
         break;
