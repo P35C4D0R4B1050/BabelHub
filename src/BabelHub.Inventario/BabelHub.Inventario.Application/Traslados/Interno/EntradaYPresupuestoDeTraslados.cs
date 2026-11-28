@@ -233,6 +233,45 @@ internal sealed class ValidadorDeListarTraslados : IValidador<ListarTrasladosEnt
     }
 }
 
+/// <summary>
+/// El cupo propio de las sugerencias de número (<c>web-busqueda-en-listas</c> BUS-22): 20 por minuto y usuario, aparte de los límites generales. Con el almacén de contadores caído cuenta el límite local (SEG-26). La respuesta es la
+/// uniforme de límite excedido.
+/// </summary>
+internal sealed class LimiteDeSugerencias(IControlDeLimites control, IReloj reloj)
+{
+    public async Task<ErrorDeAplicacion?> Consumir(Guid usuarioId, CancellationToken cancelacion)
+    {
+        var resultado = await control.Reservar(PoliticasDeLimite.SugerenciasPorUsuario, usuarioId.ToString("D"), cancelacion: cancelacion).ConfigureAwait(false);
+        return resultado.Estado switch
+        {
+            EstadoDeLimite.Permitido => null,
+            EstadoDeLimite.Excedido => new ErrorDeAplicacion(
+                CategoriaDeError.Limite,
+                DetalleDeLimiteDeTraslados.ClaveDeLimiteExcedido,
+                DetalleDeLimiteDeTraslados.Codificar(new RechazoDePresupuestoDeTraslados(
+                    resultado.Motivo ?? PoliticasDeLimite.SugerenciasPorUsuario.Valor,
+                    Math.Max(1, resultado.EsperaEnSegundos ?? 1),
+                    resultado.DisponibleDesde ?? reloj.Ahora.AddSeconds(1)))),
+            _ => new ErrorDeAplicacion(CategoriaDeError.NoDisponible, ClavesDeTraslados.LimitesNoDisponibles),
+        };
+    }
+}
+
+internal sealed class ValidadorDeSugerirNumerosDeTraslado : IValidador<SugerirNumerosDeTrasladoEntrada>
+{
+    public ResultadoDeValidacion Validar(SugerirNumerosDeTrasladoEntrada entrada)
+    {
+        ArgumentNullException.ThrowIfNull(entrada);
+        var numero = entrada.Numero?.Trim();
+        var error = string.IsNullOrEmpty(numero) ? ConstructorDeValidacion.Obligatorio
+            : numero.Any(char.IsControl) || numero.Any(char.IsSurrogate) ? ConstructorDeValidacion.FormatoInvalido
+            : numero.Length < NumeroVisibleDeTraslado.MinimoParaSugerir ? ConstructorDeValidacion.DemasiadoCorto
+            : numero.Length > NumeroVisibleDeTraslado.MaximoDeCaracteres ? ConstructorDeValidacion.DemasiadoLargo
+            : null;
+        return ReglasDeEntradaDeTraslados.Resultado(error is null ? [] : [new ErrorDeCampo("numero", error)]);
+    }
+}
+
 internal sealed class ValidadorDeConsultarTrasladosDeUnPedido : IValidador<ConsultarTrasladosDeUnPedidoEntrada>
 {
     public ResultadoDeValidacion Validar(ConsultarTrasladosDeUnPedidoEntrada entrada)

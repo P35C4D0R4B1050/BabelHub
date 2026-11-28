@@ -13,7 +13,7 @@ spec: web-busqueda-en-listas
 ## Inventario (carril I)
 
 - [x] T01 [Aplicación] Contrato en `Shared` y `docs/03`: `edicionId`, `numero`, `sucursalCoincidente` y la operación de sugerencia de números (cubre: BUS-16, BUS-21)
-- [ ] T02 [Aplicación] Sugerencia de números con alcance, mínimo en servidor, límite propio y prueba de que no resta cupo general (cubre: AC-BUS-21, AC-BUS-22, BUS-21, BUS-22)
+- [x] T02 [Aplicación] Sugerencia de números con alcance, mínimo en servidor, límite propio y prueba de que no resta cupo general (cubre: AC-BUS-21, AC-BUS-22, BUS-21, BUS-22)
 - [ ] T03 [Infraestructura] Traslados y ajustes filtrados por ediciones, número y sucursales, con alcance e integración (cubre: AC-BUS-14, AC-BUS-16, AC-BUS-24)
 - [ ] T04 [Api] Parámetros y operación en la Api, registro sin consulta e integración (cubre: AC-BUS-23, BUS-23)
 

@@ -97,6 +97,12 @@ internal interface IRepositorioDeTraslados
     /// <summary>Una página de traslados que cumplen el filtro, del más reciente al más antiguo (fecha de solicitud e identificador descendentes, o ascendentes si el filtro pide los más antiguos primero), con el total.</summary>
     Task<PaginaDeTrasladosGuardados> Listar(FiltroDeTraslados filtro, int pagina, int tamano, CancellationToken cancelacion = default);
 
+    /// <summary>
+    /// Hasta <paramref name="maximo"/> números, los más nuevos primero, cuya forma visible («TR-0042») empieza por <paramref name="comienzo"/> tomado como texto literal y sin distinguir mayúsculas; con <paramref name="fuenteId"/>, solo los que la
+    /// tienen como origen o destino.
+    /// </summary>
+    Task<IReadOnlyList<long>> NumerosQueEmpiezan(string comienzo, Guid? fuenteId, int maximo, CancellationToken cancelacion = default);
+
     /// <summary>Los traslados vinculados a un pedido (cualquier estado), del más reciente al más antiguo.</summary>
     Task<IReadOnlyList<Traslado>> DelPedido(Guid pedidoId, CancellationToken cancelacion = default);
 
