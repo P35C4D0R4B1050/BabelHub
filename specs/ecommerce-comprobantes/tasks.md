@@ -12,7 +12,7 @@ spec: ecommerce-comprobantes
 
 ## Antes de los carriles
 
-- [ ] T01 [Dominio] Datos del adquirente y emisor con sus reglas, importe en letras e IGV en cero (cubre: AC-CPB-02, AC-CPB-08, AC-CPB-25, CPB-02, CPB-08, CPB-25)
+- [x] T01 [Dominio] Datos del adquirente y emisor con sus reglas, importe en letras e IGV en cero (cubre: AC-CPB-02, AC-CPB-08, AC-CPB-25, CPB-02, CPB-08, CPB-25)
 - [ ] T02 [Aplicación] Todos los contratos entre módulos de `plan.md` §4, con dobles que fallan cerrado, y sus dependencias en `docs/03` §1.1 (cubre: CPB-01, CPB-12, CPB-31)
 
 ## Documentos (carril E1)
