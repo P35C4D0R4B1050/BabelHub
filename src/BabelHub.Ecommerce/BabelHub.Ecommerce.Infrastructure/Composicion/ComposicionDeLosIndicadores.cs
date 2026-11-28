@@ -2,6 +2,8 @@ using BabelHub.Ecommerce.Application.Pagos;
 using BabelHub.Ecommerce.Application.Pedidos;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
+using BabelHub.Ecommerce.Application.Web.Interno;
+using BabelHub.Ecommerce.Infrastructure.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -14,6 +16,21 @@ namespace BabelHub.Ecommerce.Infrastructure.Composicion;
 public static class ComposicionDeLosIndicadores
 {
     private static readonly Type[] Contratos = [typeof(ICifrasDeCobros), typeof(ICifrasDeReembolsos), typeof(ICifrasDeVentas), typeof(IIndicadores)];
+
+    /// <summary>
+    /// La composición real de los indicadores (T11, T12), que el anfitrión llama <b>antes</b> de <see cref="AgregarContratosPendientesDeLosIndicadores"/> y con las cifras de Pagos y Pedidos, el catálogo, los dos clientes del Inventario, el
+    /// actor y las denegaciones ya registrados.
+    /// </summary>
+    public static IServiceCollection AgregarIndicadoresDeLaWeb(this IServiceCollection servicios)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.TryAddScoped<AutorizadorDeLaGestion>();
+        servicios.TryAddSingleton(new OpcionesDeIndicadores());
+        servicios.TryAddSingleton<IAlcanceDeCalculo, AlcanceDeCalculoPorGrupo>();
+        servicios.TryAddScoped<IndicadoresDeLaWeb>();
+        servicios.TryAddScoped<IIndicadores>(sp => sp.GetRequiredService<IndicadoresDeLaWeb>());
+        return servicios;
+    }
 
     public static IServiceCollection AgregarContratosPendientesDeLosIndicadores(this IServiceCollection servicios, bool esProduccion)
     {
