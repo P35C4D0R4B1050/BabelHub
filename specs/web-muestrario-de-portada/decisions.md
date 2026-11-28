@@ -1,0 +1,11 @@
+---
+spec: web-muestrario-de-portada
+---
+
+# Decisiones locales — Muestrario de la portada
+
+| ID | Decisión | Motivo | Alternativa descartada | Enlace |
+| :--- | :--- | :--- | :--- | :--- |
+| D01 | El Catálogo arma el muestrario completo detrás de un contrato propio. | Las reglas de «ofrecible» y de reparto son del Catálogo y se prueban sin interfaz. | Varias búsquedas desde el controlador (repite reglas y llama más veces al Inventario). | Regla 4, AD02 |
+| D02 | Plazos de 1 s para el catálogo y 800 ms para la disponibilidad, menores que los 3 s de la búsqueda. | Dejar margen a la meta de carga de 2,5 s (WEB-21). | Reutilizar el plazo de la búsqueda. | MUE-14, SEG-14 |
+| D03 | La selección no se guarda en memoria; la disponibilidad usa la memoria vigente. | Una baja se refleja en la carga siguiente sin invalidaciones. | Memoria de la portada completa. | MUE-11, CAT-12 |

@@ -395,6 +395,7 @@ Este apartado **precisa** lo indicado en [organización interna, sección 3 (res
 | `web-busqueda-en-listas` | E-commerce e Inventario | Criterios de búsqueda en cada caso de uso de lista y un componente común en la interfaz. |
 | `ecommerce-indicadores` | E-commerce, con lecturas del Inventario | Aplicación (agregados y descarga), Infraestructura (consultas), Presentación. |
 | `web-muestrario-de-portada` | E-commerce, módulo Catálogo | Dominio (reparto de la portada), Aplicación, Infraestructura y la vista de inicio. |
+| `ecommerce-comprobantes` | E-commerce | Carrito (datos), Pagos (intención), Pedidos (emisión, numeración y verificación) e interfaz web. |
 
 La versión 0.1.4 agrega `web-paneles-de-gestion` (pantallas de sucursal, logística y administración sobre el Inventario), `web-busqueda-en-listas`, `web-muestrario-de-portada` y `ecommerce-indicadores` (RF21, adelantado el 2026-11-28, DD-179). El índice vigente está en [`specs/README.md`](../../specs/README.md); una spec es opcional (`web-indice-infinito`). Las specs transversales no tienen servicio propio porque la arquitectura se limita a dos servicios (AD02): definen un contrato que cada servicio implementa.
 

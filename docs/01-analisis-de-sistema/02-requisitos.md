@@ -22,6 +22,7 @@ Prioridad: **Alta**, **Media**, **Baja**.
 | **RF10** | El sistema debe permitir registrar, actualizar y dar de baja libros en el catálogo. Cada edición (impresa o digital) tiene su propio ISBN, que debe ser único. Un libro digital incluye además formato, archivo, titular de derechos, territorios autorizados y vigencia de la licencia. Al dar de alta una edición impresa se puede indicar un stock inicial, que se registra como su primer ingreso de mercadería; un título sin stock en toda la red se muestra como agotado y no se da de baja. | Alta | NN08, NN14 |
 | **RF11** | El sistema debe generar guías de envío y consultar el seguimiento con el servicio de envío en los despachos a domicilio. Cada sucursal que atiende un pedido a domicilio cobra su costo de envío, incluida la primera: fijo por sucursal, S/ 30,00 por defecto y configurable por la administración central con registro en auditoría (venta por sucursal, 2026-11-27). | Media | NN11 |
 | **RF29** | El sistema debe ofrecer funciones de descubrimiento separadas de la compra: elegir un libro disponible al azar y explorar páginas generadas, aclarando que no son libros reales. | Baja | NN17 |
+| **RF30** | El sistema debe emitir por cada pedido pagado una boleta o factura de demostración, sin valor tributario, guardada junto al pedido, imprimible y con un código QR que lleve a su verificación. La boleta pide DNI o carné de extranjería; la factura, RUC, razón social y dirección fiscal. No se envía a la autoridad tributaria. *(Versión 0.1.4, decisiones de la persona responsable del 2026-11-28, DD-182 a DD-185 y DD-188.)* | Media | NN03, NN15 |
 
 ### 1.2 Sistema de Inventario Multi-Sucursal
 
@@ -140,7 +141,7 @@ Las metas numéricas son **propuestas iniciales** para una red de 5 a 10 sucursa
 | :--- | :--- | :--- |
 | NN01 | RF01, RF02, RF13 | RNF01, RNF02 |
 | NN02 | RF03, RF04, RF05, RF14, RF28 | RNF01, RNF02, RNF07 |
-| NN03 | RF06, RF07 | RNF03 |
+| NN03 | RF06, RF07, RF30 | RNF03 |
 | NN04 | RF08 | RNF03 |
 | NN05 | RF09 | — |
 | NN06 | RF12, RF13, RF14, RF17 | RNF01, RNF08 |

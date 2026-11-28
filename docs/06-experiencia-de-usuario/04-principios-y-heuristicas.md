@@ -33,8 +33,8 @@ El ciclo se repite por iteración: no se espera al final del proyecto para evalu
 | **Control y libertad del usuario** | Cancelar el checkout libera la reserva; quitar líneas; volver sin perder el carrito. | Recorridos de cancelación. |
 | **Consistencia y estándares** | Mismos componentes del sistema de diseño; íconos con texto. | Revisión visual contra el prototipo. |
 | **Prevención de errores** | Máximos de cantidad por stock; confirmación antes de acciones irreversibles (cancelar cuenta, anular pedido). | Pruebas de formularios. |
-| **Reconocer antes que recordar** | Sugerencias del buscador, filtros visibles, recientes. | Revisión del buscador. |
-| **Flexibilidad y eficiencia** | Atajos de teclado en las áreas de trabajo (búsqueda de inventario), filtros guardados. | Recorridos de Sucursal. |
+| **Reconocer antes que recordar** | Sugerencias del buscador y filtros tras el botón de embudo, que indica cuántos hay aplicados. | Revisión del buscador. |
+| **Flexibilidad y eficiencia** | Atajos de teclado en las áreas de trabajo (búsqueda de inventario) y filtros que se conservan en la dirección. | Recorridos de Sucursal. |
 | **Diseño estético y minimalista** | Portadas protagonistas; una acción principal por pantalla. | Revisión visual. |
 | **Ayudar a reconocer y recuperarse de errores** | Mensajes con causa y acción (véase [contenido y mensajes](08-contenido-y-mensajes.md)). | Lista de mensajes. |
 | **Ayuda y documentación** | Ayuda breve contextual y enlace constante al Libro de Reclamaciones y a ayuda en la cuenta. | Revisión del pie y de la cuenta. |

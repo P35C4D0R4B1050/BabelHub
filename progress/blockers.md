@@ -20,7 +20,7 @@ Se actualiza con la skill `progress-log`. Cada ítem tiene dueño y condición d
 | ID | Tema | Cierre |
 | :--- | :--- | :--- |
 | C01 | Validación de AD08 (reserva con expiración) | Validada con el docente. |
-| C02 | Comprobantes electrónicos | Descartados por ser un proyecto académico. |
+| C02 | Comprobantes electrónicos | La emisión real sigue descartada por ser un proyecto académico. Desde el 2026-11-28 la 0.1.4 genera boletas y facturas de demostración sin valor tributario (DD-182, RF30, spec `ecommerce-comprobantes`). |
 | C03 | Libro de Reclamaciones | Confirmado (RF25). |
 | C04 | Aprobación de specs | Las 19 specs fueron aprobadas (`Approved`) por el responsable el 2026-10-16. Quedan pendientes los planes y las tareas de cada una. |
 | C05 | Pasarela de pago | Culqi confirmada el 2026-11-06 (AD17). Queda B05 para las llaves de pruebas. |
