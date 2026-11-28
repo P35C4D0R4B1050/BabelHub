@@ -214,6 +214,49 @@ internal sealed class ValidadorDeListarTraslados : IValidador<ListarTrasladosEnt
             errores.Add(new ErrorDeCampo("orden", ConstructorDeValidacion.FormatoInvalido));
         }
 
+        if (entrada.EdicionIds is { } ediciones)
+        {
+            if (ediciones.Count > ListarTrasladosEntrada.MaximoDeEdiciones)
+            {
+                errores.Add(new ErrorDeCampo("edicionId", ConstructorDeValidacion.DemasiadoLargo));
+            }
+            else if (ediciones.Contains(Guid.Empty))
+            {
+                errores.Add(new ErrorDeCampo("edicionId", ConstructorDeValidacion.FormatoInvalido));
+            }
+        }
+
+        if (entrada.Numero is { } numero)
+        {
+            // Un número en blanco no es «sin criterio»: devolvería la lista entera como si fuera el resultado de la búsqueda.
+            if (numero.Trim().Length > NumeroVisibleDeTraslado.MaximoDeCaracteres)
+            {
+                errores.Add(new ErrorDeCampo("numero", ConstructorDeValidacion.DemasiadoLargo));
+            }
+            else if (string.IsNullOrWhiteSpace(numero) || numero.Trim().Any(c => char.IsControl(c) || char.IsSurrogate(c)))
+            {
+                errores.Add(new ErrorDeCampo("numero", ConstructorDeValidacion.FormatoInvalido));
+            }
+        }
+
+        if (entrada.SucursalesCoincidentes is { } sucursales)
+        {
+            if (sucursales.Count > ListarTrasladosEntrada.MaximoDeSucursalesCoincidentes)
+            {
+                errores.Add(new ErrorDeCampo("sucursalCoincidente", ConstructorDeValidacion.DemasiadoLargo));
+            }
+            else
+            {
+                var propios = new List<ErrorDeCampo>();
+                foreach (var codigo in sucursales)
+                {
+                    ReglasDeEntradaDeTraslados.Codigo(propios, "sucursalCoincidente", codigo);
+                }
+
+                errores.AddRange(propios.Take(1));
+            }
+        }
+
         if (entrada.DemoraMinimaEnHoras is < 1 or > DemoraMaximaEnHoras)
         {
             errores.Add(new ErrorDeCampo("demoraMinimaHoras", ConstructorDeValidacion.FueraDeRango));

@@ -93,7 +93,7 @@ internal interface IRepositorioDeAjustes
     Task<Ajuste?> PorDevolucionYEdicion(Guid devolucionId, Guid edicionId, CancellationToken cancelacion = default);
 
     /// <summary>El historial de una fuente: fecha descendente e identificador (AJU-17), con página de 1 a 100 y, si se indica, solo los de un motivo (PNL-12).</summary>
-    Task<PaginaDeAjustesGuardados> Historial(Guid fuenteId, MotivoDeAjuste? motivo, int pagina, int tamano, CancellationToken cancelacion = default);
+    Task<PaginaDeAjustesGuardados> Historial(Guid fuenteId, MotivoDeAjuste? motivo, int pagina, int tamano, IReadOnlyCollection<Guid>? edicionIds = null, CancellationToken cancelacion = default);
 
     /// <summary>
     /// Las unidades reingresadas por devolución de esos pedidos, por pedido y edición, sumadas en <b>todas</b> las sucursales: las ventas de una sucursal restan lo devuelto en cualquiera (FUE-21). Lee con el

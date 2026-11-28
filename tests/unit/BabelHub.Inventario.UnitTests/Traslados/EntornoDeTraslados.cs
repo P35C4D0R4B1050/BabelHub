@@ -119,6 +119,10 @@ internal sealed class RepositorioDeTrasladosEnMemoria : IRepositorioDeTraslados
             .Where(t => filtro.SolicitadoAntesDe is null || (t.Estado == EstadoDeTraslado.Solicitado && t.SolicitadoEn <= filtro.SolicitadoAntesDe))
             .Where(t => filtro.OrigenId is null || t.OrigenId == filtro.OrigenId)
             .Where(t => filtro.DestinoId is null || t.DestinoId == filtro.DestinoId)
+            .Where(t => !filtro.Busca
+                || (filtro.EdicionIds?.Contains(t.EdicionId) ?? false)
+                || (filtro.ComienzoDeNumero is { } comienzo && NumeroVisibleDeTraslado.De(t.Numero).StartsWith(comienzo, StringComparison.OrdinalIgnoreCase))
+                || (filtro.FuentesCoincidentes is { } fuentes && (fuentes.Contains(t.OrigenId) || fuentes.Contains(t.DestinoId))))
             .OrderByDescending(t => t.SolicitadoEn).ThenByDescending(t => t.Id)
             .ToList();
         if (filtro.MasAntiguosPrimero)

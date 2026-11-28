@@ -34,10 +34,11 @@ public sealed record OpcionesDeMotorPostgres
 {
     /// <summary>
     /// Políticas cuyo conteo va en una transacción propia, confirmada al instante: el presupuesto del personal (SEG-30), donde el
-    /// intento cuenta aunque la operación falle. Las demás (reservas, SEL-14 y SEL-19) cuentan en la transacción del llamador.
+    /// intento cuenta aunque la operación falle, y las sugerencias de búsqueda (BUS-22), que se piden dentro de una consulta de solo
+    /// lectura. Las demás (reservas, SEL-14 y SEL-19) cuentan en la transacción del llamador.
     /// </summary>
     public IReadOnlySet<string> PoliticasEnTransaccionIndependiente { get; init; } =
-        new HashSet<string>(StringComparer.Ordinal) { "ajustes-del-personal", "traslados-del-personal" };
+        new HashSet<string>(StringComparer.Ordinal) { "ajustes-del-personal", "traslados-del-personal", "sugerencias-por-usuario" };
 
     /// <summary>Los eventos más viejos que esto se purgan (SEG-25, las huellas y eventos no se guardan más de 24 horas).</summary>
     public TimeSpan Retencion { get; init; } = TimeSpan.FromHours(24);

@@ -121,31 +121,35 @@ internal sealed class NpgsqlRepositorioDeAjustes(AccesoAAjustes acceso) : IRepos
             },
             cancelacion);
 
-    public Task<PaginaDeAjustesGuardados> Historial(Guid fuenteId, MotivoDeAjuste? motivo, int pagina, int tamano, CancellationToken cancelacion = default) =>
+    public Task<PaginaDeAjustesGuardados> Historial(Guid fuenteId, MotivoDeAjuste? motivo, int pagina, int tamano, IReadOnlyCollection<Guid>? edicionIds = null, CancellationToken cancelacion = default) =>
         acceso.ConAlcanceDelActor(
             async (conexion, transaccion, token) =>
             {
-                // El filtro es texto fijo y el motivo, un parámetro: nada de lo que llega de fuera entra en la sentencia.
-                var filtro = motivo is null ? "WHERE fuente_id = @f" : "WHERE fuente_id = @f AND motivo = @motivo";
-                await using var total = new NpgsqlCommand($"SELECT count(*) FROM ajustes.ajustes {filtro}", conexion, transaccion);
-                total.Parameters.AddWithValue("f", fuenteId);
-                if (motivo is { } contado)
+                // El filtro es texto fijo y sus valores, parámetros: nada de lo que llega de fuera entra en la sentencia.
+                var filtro = "WHERE fuente_id = @f" + (motivo is null ? string.Empty : " AND motivo = @motivo") + (edicionIds is null ? string.Empty : " AND edicion_id = ANY (@ediciones)");
+                void Valores(NpgsqlCommand destino)
                 {
-                    total.Parameters.AddWithValue("motivo", contado.Identificador());
+                    destino.Parameters.AddWithValue("f", fuenteId);
+                    if (motivo is { } elegido)
+                    {
+                        destino.Parameters.AddWithValue("motivo", elegido.Identificador());
+                    }
+
+                    if (edicionIds is not null)
+                    {
+                        destino.Parameters.AddWithValue("ediciones", edicionIds.ToArray());
+                    }
                 }
 
+                await using var total = new NpgsqlCommand($"SELECT count(*) FROM ajustes.ajustes {filtro}", conexion, transaccion);
+                Valores(total);
                 var cuenta = (long)(await total.ExecuteScalarAsync(token).ConfigureAwait(false))!;
 
                 await using var comando = new NpgsqlCommand(
                     $"SELECT {Columnas} FROM ajustes.ajustes {filtro} ORDER BY fecha DESC, id DESC LIMIT @limite OFFSET @desde",
                     conexion,
                     transaccion);
-                comando.Parameters.AddWithValue("f", fuenteId);
-                if (motivo is { } pedido)
-                {
-                    comando.Parameters.AddWithValue("motivo", pedido.Identificador());
-                }
-
+                Valores(comando);
                 comando.Parameters.AddWithValue("limite", tamano);
                 comando.Parameters.AddWithValue("desde", (long)(pagina - 1) * tamano);
                 var elementos = new List<Ajuste>();
