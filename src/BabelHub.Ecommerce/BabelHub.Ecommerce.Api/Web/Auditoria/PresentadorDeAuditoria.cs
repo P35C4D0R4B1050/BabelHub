@@ -164,13 +164,13 @@ public static class PresentadorDeAuditoria
     /// El estado estándar de un fallo de la Aplicación: prohibido o no autenticado es «sin permiso» (un encargado que abre la pantalla de la administración central ve esa, AC-WEB-25), servicio no disponible es «no disponible»
     /// con su reintento y todo lo demás (un filtro o un cursor inválido) es el error genérico, que nunca lleva el motivo técnico.
     /// </summary>
-    public static EstadoVista EstadoDelFallo(ErrorDeAplicacion error, string rutaDeReintento)
+    public static EstadoVista EstadoDelFallo(ErrorDeAplicacion error, string rutaDeReintento, string queNoSeMuestra = "la auditoría")
     {
         ArgumentNullException.ThrowIfNull(error);
         return error.Categoria switch
         {
             CategoriaDeError.Prohibido or CategoriaDeError.NoAutenticado => EstadoVista.SinPermiso([]),
-            CategoriaDeError.NoDisponible => EstadoVista.ServicioNoDisponible("No podemos mostrar la auditoría ahora.", rutaDeReintento),
+            CategoriaDeError.NoDisponible => EstadoVista.ServicioNoDisponible($"No podemos mostrar {queNoSeMuestra} ahora.", rutaDeReintento),
             _ => EstadoVista.ErrorGenerico(rutaDeReintento),
         };
     }

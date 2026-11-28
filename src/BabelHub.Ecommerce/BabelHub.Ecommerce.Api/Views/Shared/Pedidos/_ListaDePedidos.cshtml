@@ -2,8 +2,8 @@
 @* La lista de pedidos de las cuatro pantallas (cliente, sucursal, logística y administración): filtro por estado, tabla con estado en texto e icono, páginas y los estados estándar. Nunca lleva contacto, cuenta ni usuario (PED-40). *@
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-        <h1 class="bh-display">@Model.Encabezado</h1>
-        <p class="mt-2 max-w-2xl opacity-80">@Model.Descripcion</p>
+        <h1 class="bh-titulo">@Model.Encabezado</h1>
+        <p class="mt-2 max-w-2xl bh-suave">@Model.Descripcion</p>
     </div>
 </div>
 
@@ -22,8 +22,8 @@
     }
     else
     {
-        <p class="mb-2 text-sm opacity-80">@Model.Total @(Model.Total == 1 ? "pedido" : "pedidos")</p>
-        <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" tabindex="0" role="region" aria-label="Pedidos (se desplaza horizontalmente)">
+        <p class="mb-2 text-sm bh-suave">@Model.Total @(Model.Total == 1 ? "pedido" : "pedidos")</p>
+        <div class="bh-tabla" tabindex="0" role="region" aria-label="Pedidos (se desplaza horizontalmente)">
             <table class="table">
                 <caption class="sr-only">Pedidos con su fecha, su estado, su tipo de entrega y su total</caption>
                 <thead>
@@ -53,7 +53,7 @@
                             </td>
                             <td class="align-top text-right text-sm tabular-nums">@pedido.TotalTexto</td>
                             <td class="whitespace-nowrap text-right align-top">
-                                <a class="btn btn-sm btn-primary" href="@pedido.RutaDelDetalle" aria-label="Ver el pedido @pedido.Numero">Ver detalle</a>
+                                <a class="btn btn-sm btn-primary" href="@pedido.RutaDelDetalle" aria-label="Ver el pedido @pedido.Numero">Ver el pedido</a>
                             </td>
                         </tr>
                     }

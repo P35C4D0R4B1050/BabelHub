@@ -102,7 +102,7 @@ public sealed class CostosDeEnvioController(IAdministracionDeEnvios envios, Cont
     {
         if (PantallasDelCarrito.PrefiereHtml(Request))
         {
-            return await PantallasDelCarrito.Escribir(this, pantalla, errores, error, Ruta, cancelacion);
+            return await PantallasDelCarrito.Escribir(this, pantalla, errores, error, Ruta, cancelacion, area: AreaDeLaPagina.Admin);
         }
 
         await ProblemasDelCarrito.Escribir(HttpContext, errores, error);

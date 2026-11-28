@@ -14,8 +14,6 @@ internal sealed class ResolverMenu(IAreasDeInterfaz areas) : IMenuDeNavegacion
 
     private static readonly RolWeb[] Compradores = [RolWeb.Visitante, RolWeb.Cliente];
 
-    private static readonly RolWeb[] ElPersonalDeSucursal = [RolWeb.Encargado, RolWeb.Logistica];
-
     private static readonly (AreaWeb Area, string Texto, string Ruta, string Icono, RolWeb[] Roles)[] Opciones =
     [
         // Tienda: el catálogo es de todos; el carrito, de quien compra; los pedidos y la biblioteca, solo de un cliente con sesión.
@@ -24,23 +22,23 @@ internal sealed class ResolverMenu(IAreasDeInterfaz areas) : IMenuDeNavegacion
         (AreaWeb.Tienda, "Mis pedidos", "/cuenta/pedidos", "bandeja", ConCuenta),
         (AreaWeb.Tienda, "Mi biblioteca", "/biblioteca", "libro", ConCuenta),
 
-        // Sucursal: el encargado ve lo de su sucursal (sin contacto de clientes); logística ve los envíos y los pedidos a domicilio.
+        // Sucursal: el encargado ve lo de su sucursal (sin contacto de clientes); logística ve los envíos y los pedidos a domicilio. El encargado no ve envíos: la Aplicación se los niega (AC-ENV-08).
         (AreaWeb.Sucursal, "Pedidos de recojo", $"/sucursal/{Codigo}/pedidos", "bandeja", [RolWeb.Encargado]),
-        (AreaWeb.Sucursal, "Devoluciones", $"/sucursal/{Codigo}/devoluciones", "bandeja", [RolWeb.Encargado]),
-        (AreaWeb.Sucursal, "Envíos", "/logistica/envios", "camion", ElPersonalDeSucursal),
+        (AreaWeb.Sucursal, "Devoluciones", $"/sucursal/{Codigo}/devoluciones", "devolver", [RolWeb.Encargado]),
+        (AreaWeb.Sucursal, "Envíos", "/logistica/envios", "camion", [RolWeb.Logistica]),
         (AreaWeb.Sucursal, "Pedidos a domicilio", "/logistica/pedidos", "bandeja", [RolWeb.Logistica]),
 
         // Administración: solo la administración central.
         (AreaWeb.Administracion, "Catálogo nacional", "/administracion/obras", "libro", [RolWeb.AdministradorCentral]),
         (AreaWeb.Administracion, "Pedidos", "/administracion/pedidos", "bandeja", [RolWeb.AdministradorCentral]),
-        (AreaWeb.Administracion, "Devoluciones", "/administracion/devoluciones", "bandeja", [RolWeb.AdministradorCentral]),
+        (AreaWeb.Administracion, "Devoluciones", "/administracion/devoluciones", "devolver", [RolWeb.AdministradorCentral]),
         (AreaWeb.Administracion, "Reembolsos", "/administracion/reembolsos", "bandeja", [RolWeb.AdministradorCentral]),
         (AreaWeb.Administracion, "Costos de envío", "/administracion/costos-de-envio", "camion", [RolWeb.AdministradorCentral]),
         (AreaWeb.Administracion, "Ayudas de la biblioteca", "/administracion/biblioteca/ayudas", "bandeja", [RolWeb.AdministradorCentral]),
-        (AreaWeb.Administracion, "Hojas de reclamación", "/administracion/reclamaciones", "bandeja", [RolWeb.AdministradorCentral]),
+        (AreaWeb.Administracion, "Hojas de reclamación", "/administracion/reclamaciones", "documento", [RolWeb.AdministradorCentral]),
         (AreaWeb.Administracion, "Usuarios y roles", "/administracion/usuarios", "usuario", [RolWeb.AdministradorCentral]),
         (AreaWeb.Administracion, "Solicitudes de datos", "/administracion/solicitudes", "usuario", [RolWeb.AdministradorCentral]),
-        (AreaWeb.Administracion, "Auditoría", "/administracion/auditoria", "bandeja", [RolWeb.AdministradorCentral]),
+        (AreaWeb.Administracion, "Auditoría", "/administracion/auditoria", "escudo", [RolWeb.AdministradorCentral]),
         (AreaWeb.Administracion, "Alertas de seguridad", "/administracion/alertas", "aviso", [RolWeb.AdministradorCentral]),
     ];
 

@@ -49,6 +49,7 @@ Cómo se protegen las interfaces entre servicios, la que expone la Web y las que
 | Asistente | 10 consultas por minuto | Aplicación | ASI-09 |
 | Códigos de un solo uso | 3 solicitudes por hora por correo y por origen; 5 intentos por código | Aplicación | SEG-19, IDE-19 |
 | Segundo factor | 5 códigos incorrectos en 15 minutos por cuenta y origen, y 10 por hora por cuenta desde cualquier origen, bloquean 15 minutos | Aplicación | SEG-20, SEG-29 |
+| Sugerencias del buscador | 20 peticiones por minuto por usuario u origen; no cuentan para los límites generales | Aplicación | BUS-22, DD-195 |
 | Libro de Reclamaciones | 3 hojas por hora por origen | Aplicación | REC-11 |
 | Envíos | 60 consultas y 30 operaciones por usuario y minuto; 30 solicitudes de guía por minuto al operador en total (compartido) | Aplicación | SEG-05, SEG-07 |
 | Libro de Reclamaciones | 3 hojas por hora por origen (la clave del formulario es la idempotencia: repetirla no cuenta); 60 consultas de hojas por usuario y minuto | Aplicación | REC-11, REC-14 |

@@ -161,10 +161,12 @@ public sealed class PantallasDelCheckoutTests
         var (conImpresos, _) = await Pedir(mixto);
         var (soloDigital, _) = await Pedir(digital);
 
-        Assert.Equal(5, Regex.Matches(conImpresos, "class=\"step ").Count);
+        // v3: los pasos son la lista bh-pasos (el número lo dibuja la hoja de estilos).
+        static int Pasos(string html) => Regex.Matches(Regex.Match(html, "<ol class=\"bh-pasos[^>]*>(?<l>.*?)</ol>", RegexOptions.Singleline).Groups["l"].Value, "<li[ >]").Count;
+        Assert.Equal(5, Pasos(conImpresos));
         Assert.Matches("aria-current=\"step\">Entrega", conImpresos);
         Assert.Contains("Revisar (listo)", conImpresos, StringComparison.Ordinal);
-        Assert.Equal(4, Regex.Matches(soloDigital, "class=\"step ").Count);
+        Assert.Equal(4, Pasos(soloDigital));
         Assert.DoesNotContain(">Entrega", soloDigital, StringComparison.Ordinal);
         Assert.Matches("aria-current=\"step\">Tus datos", soloDigital);
     }

@@ -101,11 +101,14 @@ public sealed partial class LayoutTests
         await using var anfitrion = await AnfitrionWeb.Iniciar();
 
         var (_, html) = await Pedir(anfitrion, "/");
+        var (_, oscuro) = await Pedir(anfitrion, "/", "bh-tema=babelhub-dark");
 
+        // v3 (propuesta 1, DD-177): tres botones con nombre accesible dentro de un formulario con etiqueta, los mismos valores; el elegido se marca con aria-pressed.
         Assert.Contains("action=\"/preferencias/tema\"", html, StringComparison.Ordinal);
-        Assert.Contains("value=\"babelhub-dark\"", html, StringComparison.Ordinal);
-        Assert.Contains("value=\"babelhub\"", html, StringComparison.Ordinal);
-        Assert.Matches("<label[^>]*for=\"bh-tema\"", html);
+        Assert.Contains("aria-label=\"Tema\"", html, StringComparison.Ordinal);
+        Assert.Matches("<button type=\"submit\" name=\"tema\" value=\"\" aria-label=\"Dispositivo\"[^>]*aria-pressed=\"true\"", html);
+        Assert.Matches("<button type=\"submit\" name=\"tema\" value=\"babelhub\" aria-label=\"Claro\"[^>]*aria-pressed=\"false\"", html);
+        Assert.Matches("<button type=\"submit\" name=\"tema\" value=\"babelhub-dark\" aria-label=\"Oscuro\"[^>]*aria-pressed=\"true\"", oscuro);
     }
 
     [Fact]

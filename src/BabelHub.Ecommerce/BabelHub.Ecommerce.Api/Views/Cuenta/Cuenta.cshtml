@@ -6,31 +6,33 @@
     var c = Model.Cuenta;
     var acciones = Model.ConAcciones;
     var personal = Model.EsDelPersonal;
-    string Activa(PantallaDeLaCuenta p) => Model.Pantalla == p ? "tab tab-active" : "tab";
     string? Actual(PantallaDeLaCuenta p) => Model.Pantalla == p ? "page" : null;
 }
-<section class="mx-auto max-w-3xl" aria-labelledby="titulo-de-la-cuenta">
-    <h1 id="titulo-de-la-cuenta" class="font-display text-4xl leading-tight">Mi cuenta</h1>
+@* v3 (propuesta 5): las secciones en una columna lateral en escritorio y en una fila desplazable en el teléfono. *@
+<section aria-labelledby="titulo-de-la-cuenta">
+    <h1 id="titulo-de-la-cuenta" class="bh-titulo">Mi cuenta</h1>
 
-    <nav class="tabs tabs-border mt-4 flex-wrap" aria-label="Secciones de tu cuenta">
-        <a class="@Activa(PantallaDeLaCuenta.Resumen)" href="/cuenta" aria-current="@Actual(PantallaDeLaCuenta.Resumen)">Resumen</a>
-        <a class="@Activa(PantallaDeLaCuenta.Datos)" href="/cuenta/datos" aria-current="@Actual(PantallaDeLaCuenta.Datos)">Mis datos</a>
+    <div class="mt-6 grid gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
+    <nav class="bh-lateral -mx-1 flex gap-1 overflow-x-auto px-1 pb-2 lg:flex-col lg:pb-0" aria-label="Secciones de tu cuenta">
+        <a class="whitespace-nowrap" href="/cuenta" aria-current="@Actual(PantallaDeLaCuenta.Resumen)">Resumen</a>
+        <a class="whitespace-nowrap" href="/cuenta/datos" aria-current="@Actual(PantallaDeLaCuenta.Datos)">Mis datos</a>
         @if (!personal)
         {
-        <a class="@Activa(PantallaDeLaCuenta.SegundoFactor)" href="/cuenta/segundo-factor" aria-current="@Actual(PantallaDeLaCuenta.SegundoFactor)">Segundo factor</a>
+        <a class="whitespace-nowrap" href="/cuenta/segundo-factor" aria-current="@Actual(PantallaDeLaCuenta.SegundoFactor)">Segundo factor</a>
         }
-        <a class="@Activa(PantallaDeLaCuenta.Correo)" href="/cuenta/correo" aria-current="@Actual(PantallaDeLaCuenta.Correo)">Correo</a>
-        <a class="@Activa(PantallaDeLaCuenta.Avisos)" href="/cuenta/avisos" aria-current="@Actual(PantallaDeLaCuenta.Avisos)">Avisos</a>
+        <a class="whitespace-nowrap" href="/cuenta/correo" aria-current="@Actual(PantallaDeLaCuenta.Correo)">Correo</a>
+        <a class="whitespace-nowrap" href="/cuenta/avisos" aria-current="@Actual(PantallaDeLaCuenta.Avisos)">Avisos</a>
         @if (!personal)
         {
-        <a class="@Activa(PantallaDeLaCuenta.Solicitudes)" href="/cuenta/solicitudes" aria-current="@Actual(PantallaDeLaCuenta.Solicitudes)">Mis datos personales</a>
-        <a class="@Activa(PantallaDeLaCuenta.Cancelacion)" href="/cuenta/cancelacion" aria-current="@Actual(PantallaDeLaCuenta.Cancelacion)">Cancelar mi cuenta</a>
+        <a class="whitespace-nowrap" href="/cuenta/solicitudes" aria-current="@Actual(PantallaDeLaCuenta.Solicitudes)">Mis datos personales</a>
+        <a class="whitespace-nowrap" href="/cuenta/cancelacion" aria-current="@Actual(PantallaDeLaCuenta.Cancelacion)">Cancelar mi cuenta</a>
         }
     </nav>
+    <div class="min-w-0 max-w-3xl">
 
     @if (Model.TextosPendientes)
     {
-        <div class="alert alert-warning mt-4" role="status">
+        <div class="alert alert-warning alert-soft mt-4" role="status">
             <bh-icono nombre="aviso" />
             <span>Tienes textos legales por aceptar. Mientras tanto puedes ver tu cuenta, pero no cambiar nada. <a class="link" href="/textos/aceptar">Aceptar los textos</a>.</span>
         </div>
@@ -53,18 +55,18 @@
         switch (Model.Pantalla)
         {
             case PantallaDeLaCuenta.Resumen:
-                <dl class="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-[12rem_1fr]">
-                    <dt class="font-semibold">Nombre</dt><dd>@c!.Nombre</dd>
-                    <dt class="font-semibold">Correo</dt><dd>@c.Correo @(c.CorreoVerificado ? "(verificado)" : "(sin verificar)")</dd>
+                <div class="bh-caja"><dl class="bh-datos">
+                    <dt>Nombre</dt><dd>@c!.Nombre</dd>
+                    <dt>Correo</dt><dd>@c.Correo @(c.CorreoVerificado ? "(verificado)" : "(sin verificar)")</dd>
                     @if (!personal)
                     {
-                    <dt class="font-semibold">Segundo factor</dt><dd>@(c.SegundoFactorActivo ? "Activado" : "No activado")</dd>
-                    <dt class="font-semibold">WhatsApp</dt><dd>@(c.ConsentimientoDeWhatsApp ? "Recibes avisos de tus pedidos" : "Sin avisos por WhatsApp")</dd>
+                    <dt>Segundo factor</dt><dd>@(c.SegundoFactorActivo ? "Activado" : "No activado")</dd>
+                    <dt>WhatsApp</dt><dd>@(c.ConsentimientoDeWhatsApp ? "Recibes avisos de tus pedidos" : "Sin avisos por WhatsApp")</dd>
                     }
-                </dl>
+                </dl></div>
                 @if (Model.Cancelacion is { Estado: not EstadoDeLaCancelacion.SinSolicitud and not EstadoDeLaCancelacion.Descartada } cancelacion)
                 {
-                    <div class="alert alert-warning mt-6" role="status"><bh-icono nombre="aviso" /><span>Tienes una cancelación de cuenta en curso. <a class="link" href="/cuenta/cancelacion">Ver qué falta</a>.</span></div>
+                    <div class="alert alert-warning alert-soft mt-6" role="status"><bh-icono nombre="aviso" /><span>Tienes una cancelación de cuenta en curso. <a class="link" href="/cuenta/cancelacion">Ver qué falta</a>.</span></div>
                 }
                 @if (Model.Avisos.Count(a => !a.Visto) is > 0 and var pendientes)
                 {
@@ -72,24 +74,24 @@
                 }
                 @if (!personal)
                 {
-                    <ul class="mt-6 flex flex-col gap-2" aria-label="Tus trámites">
+                    <ul class="bh-caja-suave mt-6 space-y-1.5" aria-label="Tus trámites">
                         @if (!Model.TextosPendientes)
                         {
-                            <li><a class="link" href="/cuenta/devoluciones">Mis devoluciones</a></li>
+                            <li class="flex items-center gap-2"><bh-icono nombre="devolver" clase="size-4" /><a class="link" href="/cuenta/devoluciones">Mis devoluciones</a></li>
                         }
-                        <li><a class="link" href="/reclamaciones/mis-hojas">Mis hojas de reclamación</a></li>
+                        <li class="flex items-center gap-2"><bh-icono nombre="libro" clase="size-4" /><a class="link" href="/reclamaciones/mis-hojas">Mis hojas de reclamación</a></li>
                     </ul>
                 }
                 <form method="post" action="/sesion/cerrar-todas" class="mt-8">
                     <partial name="_TokenAntifalsificacion" />
-                    <button type="submit" class="btn btn-ghost">Cerrar todas mis sesiones</button>
+                    <button type="submit" class="btn btn-outline"><bh-icono nombre="salir" clase="size-4" />Cerrar todas mis sesiones</button>
                 </form>
                 break;
 
             case PantallaDeLaCuenta.Datos:
                 <form method="post" action="/cuenta/datos" class="mt-6 flex max-w-md flex-col gap-4">
                     <partial name="_TokenAntifalsificacion" />
-                    <label class="form-control"><span class="label-text">Nombre completo</span><input type="text" name="nombre" value="@(Model.Borrador.GetValueOrDefault("nombre") ?? c!.Nombre)" class="input input-bordered w-full" required maxlength="120" autocomplete="name" /></label>
+                    <label class="flex flex-col gap-1"><span class="font-medium">Nombre completo</span><input type="text" name="nombre" value="@(Model.Borrador.GetValueOrDefault("nombre") ?? c!.Nombre)" class="input w-full" required maxlength="120" autocomplete="name" /></label>
                     @if (Model.Borrador.Count > 0)
                     {
                         <p class="text-sm" role="status">Recuperamos lo que estabas escribiendo cuando venció tu sesión (nunca contraseñas ni códigos).</p>
@@ -101,17 +103,17 @@
                 </form>
                 @if (!personal)
                 {
-                <h2 class="mt-10 font-display text-2xl">Avisos por WhatsApp</h2>
+                <h2 class="mt-10 bh-subtitulo">Avisos por WhatsApp</h2>
                 <form method="post" action="/cuenta/whatsapp" class="mt-3 flex max-w-md flex-col gap-4">
                     <partial name="_TokenAntifalsificacion" />
-                    <label class="form-control"><span class="label-text">Número de WhatsApp (opcional)</span><input type="tel" name="numero" value="@c!.NumeroDeWhatsApp" class="input input-bordered w-full" maxlength="20" autocomplete="tel" inputmode="tel" /></label>
+                    <label class="flex flex-col gap-1"><span class="font-medium">Número de WhatsApp (opcional)</span><input type="tel" name="numero" value="@c!.NumeroDeWhatsApp" class="input w-full" maxlength="20" autocomplete="tel" inputmode="tel" /></label>
                     <label class="flex cursor-pointer items-start gap-3"><input type="checkbox" name="consiente" value="si" class="checkbox checkbox-primary mt-0.5" checked="@c.ConsentimientoDeWhatsApp" /><span class="text-sm">Acepto recibir avisos de mis pedidos por WhatsApp y el tratamiento de mis datos para ello (Ley N.° 29733). Puedo cambiarlo cuando quiera.</span></label>
                     @if (acciones)
                     {
                         <button type="submit" class="btn btn-primary">Guardar</button>
                     }
                 </form>
-                <h2 class="mt-10 font-display text-2xl">Cambiar mi contraseña</h2>
+                <h2 class="mt-10 bh-subtitulo">Cambiar mi contraseña</h2>
                 <form method="post" action="/cuenta/contrasena" class="mt-3 flex max-w-md flex-col gap-4">
                     <partial name="_TokenAntifalsificacion" />
                     <partial name="_CampoDeContrasena" model='CampoDeContrasena.Actual("actual")' />
@@ -129,19 +131,24 @@
                 <p class="mt-6">El segundo factor pide, además de tu contraseña, un código de tu aplicación de autenticación. Está <strong>@(c!.SegundoFactorActivo ? "activado" : "desactivado")</strong>@(c.SegundoFactorActivo ? $" y te quedan {c.CodigosDeRespaldoRestantes} códigos de respaldo" : string.Empty).</p>
                 @if (Model.SecretoBase32 is not null)
                 {
-                    <div class="my-4 rounded-box border border-base-300 p-4">
+                    @if (Model.Qr is not null)
+                    {
+                        <p class="mt-4 text-sm">Escanea el código QR con tu aplicación de autenticación o escribe la clave.</p>
+                    }
+                    <div class="bh-caja my-4 @(Model.Qr is null ? null : "bh-qr-bloque")">
                         @if (Model.Qr is { } qr)
                         {
-                            <p class="mb-3 text-sm">Escanea el código QR con tu aplicación de autenticación o escribe la clave.</p>
-                            <div class="mb-4 flex justify-center"><partial name="_CodigoQr" model="qr" /></div>
+                            <figure><partial name="_CodigoQr" model="qr" /><figcaption class="bh-suave text-center text-sm">Escanéalo con tu aplicación</figcaption></figure>
                         }
-                        <p class="text-sm font-semibold">Clave para tu aplicación (se muestra solo ahora)</p>
-                        <p class="mt-1 break-all font-mono text-lg">@Model.SecretoBase32</p>
-                        <p class="mt-2 text-sm"><a class="link" href="@Model.UriDelSecreto">Abrir en mi aplicación de autenticación</a></p>
+                        <div class="min-w-0 space-y-2">
+                            <p class="text-sm font-semibold">Clave para tu aplicación (se muestra solo ahora)</p>
+                            <p class="bh-caja-suave break-all font-mono tracking-wider">@Model.SecretoBase32</p>
+                            <p class="text-sm"><a class="link" href="@Model.UriDelSecreto">Abrir en mi aplicación de autenticación</a></p>
+                        </div>
                     </div>
                     <form method="post" action="/cuenta/segundo-factor/confirmar" class="flex max-w-md flex-col gap-4">
                         <partial name="_TokenAntifalsificacion" />
-                        <label class="form-control"><span class="label-text">Código de 6 dígitos</span><input type="text" name="codigo" class="input input-bordered w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" /></label>
+                        <label class="flex flex-col gap-1"><span class="font-medium">Código de 6 dígitos</span><input type="text" name="codigo" class="input w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" /></label>
                         <button type="submit" class="btn btn-primary">Activar</button>
                     </form>
                 }
@@ -158,20 +165,20 @@
                     <form method="post" action="/cuenta/segundo-factor/regenerar" class="mt-4 flex max-w-md flex-col gap-4">
                         <partial name="_TokenAntifalsificacion" />
                         <partial name="_CampoDeContrasena" model='CampoDeContrasena.Actual("actual")' />
-                        <label class="form-control"><span class="label-text">Código de tu aplicación</span><input type="text" name="codigo" class="input input-bordered w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" /></label>
+                        <label class="flex flex-col gap-1"><span class="font-medium">Código de tu aplicación</span><input type="text" name="codigo" class="input w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" /></label>
                         <button type="submit" class="btn btn-outline">Generar códigos de respaldo nuevos</button>
                     </form>
                     <form method="post" action="/cuenta/segundo-factor/desactivar" class="mt-8 flex max-w-md flex-col gap-4">
                         <partial name="_TokenAntifalsificacion" />
                         <partial name="_CampoDeContrasena" model='CampoDeContrasena.Actual("actual")' />
-                        <label class="form-control"><span class="label-text">Código de tu aplicación</span><input type="text" name="codigo" class="input input-bordered w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" /></label>
+                        <label class="flex flex-col gap-1"><span class="font-medium">Código de tu aplicación</span><input type="text" name="codigo" class="input w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" /></label>
                         <button type="submit" class="btn btn-error btn-outline">Desactivar el segundo factor</button>
                     </form>
                 }
                 break;
 
             case PantallaDeLaCuenta.CodigosDeRespaldo:
-                <div class="alert alert-warning my-6" role="alert"><bh-icono nombre="aviso" /><span>Estos códigos se muestran <strong>solo esta vez</strong>. Cada uno sirve una sola vez. Guárdalos en un lugar seguro.</span></div>
+                <div class="alert alert-warning alert-soft my-6" role="alert"><bh-icono nombre="aviso" /><span>Estos códigos se muestran <strong>solo esta vez</strong>. Cada uno sirve una sola vez. Guárdalos en un lugar seguro.</span></div>
                 <ol class="grid grid-cols-2 gap-2 font-mono text-lg">
                     @foreach (var codigo in Model.Codigos)
                     {
@@ -187,20 +194,20 @@
                 {
                     <form method="post" action="/cuenta/correo/solicitar" class="mt-4 flex max-w-md flex-col gap-4">
                         <partial name="_TokenAntifalsificacion" />
-                        <label class="form-control"><span class="label-text">Correo nuevo</span><input type="email" name="correoNuevo" class="input input-bordered w-full" required maxlength="254" autocomplete="email" /></label>
+                        <label class="flex flex-col gap-1"><span class="font-medium">Correo nuevo</span><input type="email" name="correoNuevo" class="input w-full" required maxlength="254" autocomplete="email" /></label>
                         <partial name="_CampoDeContrasena" model='CampoDeContrasena.Actual("actual")' />
                         @if (c!.SegundoFactorActivo)
                         {
-                            <label class="form-control"><span class="label-text">Código de tu aplicación de autenticación o de respaldo</span><input type="text" name="codigo" class="input input-bordered w-full" required maxlength="64" autocomplete="one-time-code" /></label>
+                            <label class="flex flex-col gap-1"><span class="font-medium">Código de tu aplicación de autenticación o de respaldo</span><input type="text" name="codigo" class="input w-full" required maxlength="64" autocomplete="one-time-code" /></label>
                         }
                         <button type="submit" class="btn btn-primary">Pedir el cambio</button>
                     </form>
                     <form method="post" action="/cuenta/correo/verificar" class="mt-8 flex max-w-md flex-col gap-4">
                         <partial name="_TokenAntifalsificacion" />
-                        <label class="form-control"><span class="label-text">Código enviado al correo nuevo</span><input type="text" name="codigo" class="input input-bordered w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" /></label>
+                        <label class="flex flex-col gap-1"><span class="font-medium">Código enviado al correo nuevo</span><input type="text" name="codigo" class="input w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" /></label>
                         <button type="submit" class="btn btn-outline">Verificar el correo nuevo</button>
                     </form>
-                    <h2 class="mt-10 font-display text-2xl">Un cambio pendiente de confirmar</h2>
+                    <h2 class="mt-10 bh-subtitulo">Un cambio pendiente de confirmar</h2>
                     <p class="mt-2 text-sm">Si pediste un cambio desde otro dispositivo, tienes 24 horas para confirmarlo o rechazarlo desde este con tu contraseña actual.</p>
                     <form method="post" class="mt-3 flex max-w-md flex-col gap-4" asp-antiforgery="false">
                         <partial name="_TokenAntifalsificacion" />
@@ -244,8 +251,8 @@
                 {
                     <form method="post" action="/cuenta/solicitudes" class="mt-4 flex max-w-md flex-col gap-4">
                         <partial name="_TokenAntifalsificacion" />
-                        <label class="form-control"><span class="label-text">Tipo de solicitud</span>
-                            <select name="tipo" class="select select-bordered w-full" required>
+                        <label class="flex flex-col gap-1"><span class="font-medium">Tipo de solicitud</span>
+                            <select name="tipo" class="select w-full" required>
                                 <option value="Acceso">Acceso a mis datos</option>
                                 <option value="Rectificacion">Rectificación</option>
                                 <option value="Cancelacion">Cancelación de mis datos</option>
@@ -261,7 +268,7 @@
                 }
                 else
                 {
-                    <div class="mt-6 overflow-x-auto" tabindex="0" role="region" aria-label="Tus solicitudes sobre datos personales (se desplaza en horizontal)">
+                    <div class="mt-6 bh-tabla" tabindex="0" role="region" aria-label="Tus solicitudes sobre datos personales (se desplaza en horizontal)">
                         <table class="table">
                             <caption class="sr-only">Tus solicitudes sobre datos personales</caption>
                             <thead><tr><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Recibida</th><th scope="col">Fecha límite</th><th scope="col">Respuesta</th></tr></thead>
@@ -269,8 +276,8 @@
                                 @foreach (var s in Model.Solicitudes)
                                 {
                                     <tr>
-                                        <td>@s.Solicitud.Tipo</td>
-                                        <td>@s.Solicitud.Estado @(s.Solicitud.Vencida ? "(fuera de plazo)" : string.Empty)</td>
+                                        <td>@BabelHub.Ecommerce.Api.Web.Formato.TextosDeSolicitudes.Tipo(s.Solicitud.Tipo)</td>
+                                        <td>@BabelHub.Ecommerce.Api.Web.Formato.TextosDeSolicitudes.Estado(s.Solicitud.Estado) @(s.Solicitud.Vencida ? "(fuera de plazo)" : string.Empty)</td>
                                         <td>@FormatoPeruano.Fecha(s.Solicitud.Recibida)</td>
                                         <td>@FormatoPeruano.Fecha(s.Solicitud.FechaLimite)</td>
                                         <td>@(s.Respuesta ?? s.Motivo ?? "—")</td>
@@ -288,7 +295,7 @@
                 @switch (estado?.Estado)
                 {
                     case EstadoDeLaCancelacion.Diferida:
-                        <div class="alert alert-info my-4" role="status"><bh-icono nombre="info" /><span>Tu cancelación está diferida: faltan cerrar <strong>@estado.PendientesAbiertos</strong> pendiente(s).@(estado.SeDescartaEl is { } descarte ? $" Si no se cierran, se descartará el {FormatoPeruano.Fecha(DateOnly.FromDateTime(descarte.UtcDateTime))}." : string.Empty)</span></div>
+                        <div class="alert alert-info alert-soft my-4" role="status"><bh-icono nombre="info" /><span>Tu cancelación está diferida: faltan cerrar <strong>@estado.PendientesAbiertos</strong> pendiente(s).@(estado.SeDescartaEl is { } descarte ? $" Si no se cierran, se descartará el {FormatoPeruano.Fecha(DateOnly.FromDateTime(descarte.UtcDateTime))}." : string.Empty)</span></div>
                         @if (estado.Desglose is { } faltan)
                         {
                             <ul class="list-disc ms-6 my-2" data-pendientes-de-la-cancelacion>
@@ -304,7 +311,7 @@
                         }
                         break;
                     case EstadoDeLaCancelacion.EsperandoReconfirmacion:
-                        <div class="alert alert-warning my-4" role="status"><bh-icono nombre="aviso" /><span>Ya se cerraron tus pendientes. Reconfirma la cancelación@(estado.ReconfirmarHasta is { } hasta ? $" antes del {FormatoPeruano.FechaYHora(hasta)}" : string.Empty) con tu contraseña@(c!.SegundoFactorActivo ? " y tu segundo factor" : string.Empty).</span></div>
+                        <div class="alert alert-warning alert-soft my-4" role="status"><bh-icono nombre="aviso" /><span>Ya se cerraron tus pendientes. Reconfirma la cancelación@(estado.ReconfirmarHasta is { } hasta ? $" antes del {FormatoPeruano.FechaYHora(hasta)}" : string.Empty) con tu contraseña@(c!.SegundoFactorActivo ? " y tu segundo factor" : string.Empty).</span></div>
                         @if (acciones)
                         {
                             <form method="post" action="/cuenta/cancelacion/reconfirmar" class="mt-2 flex max-w-md flex-col gap-4">
@@ -312,7 +319,7 @@
                                 <partial name="_CampoDeContrasena" model='CampoDeContrasena.Actual("contrasena")' />
                                 @if (c.SegundoFactorActivo)
                                 {
-                                    <label class="form-control"><span class="label-text">Código de tu aplicación</span><input type="text" name="codigo" class="input input-bordered w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" /></label>
+                                    <label class="flex flex-col gap-1"><span class="font-medium">Código de tu aplicación</span><input type="text" name="codigo" class="input w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" /></label>
                                 }
                                 <button type="submit" class="btn btn-error">Reconfirmar la cancelación</button>
                             </form>
@@ -320,7 +327,7 @@
                         }
                         break;
                     case EstadoDeLaCancelacion.Descartada:
-                        <div class="alert alert-info my-4" role="status"><bh-icono nombre="info" /><span>Tu solicitud de cancelación se descartó porque pasaron 30 días. Puedes volver a comprar y, si quieres, pedirla de nuevo.</span></div>
+                        <div class="alert alert-info alert-soft my-4" role="status"><bh-icono nombre="info" /><span>Tu solicitud de cancelación se descartó porque pasaron 30 días. Puedes volver a comprar y, si quieres, pedirla de nuevo.</span></div>
                         break;
                 }
                 @if (acciones && estado?.Estado is null or EstadoDeLaCancelacion.SinSolicitud or EstadoDeLaCancelacion.Descartada)
@@ -330,7 +337,7 @@
                         <partial name="_CampoDeContrasena" model='CampoDeContrasena.Actual("contrasena")' />
                         @if (c!.SegundoFactorActivo)
                         {
-                            <label class="form-control"><span class="label-text">Código de tu aplicación</span><input type="text" name="codigo" class="input input-bordered w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" /></label>
+                            <label class="flex flex-col gap-1"><span class="font-medium">Código de tu aplicación</span><input type="text" name="codigo" class="input w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" /></label>
                         }
                         <button type="submit" class="btn btn-error btn-outline">Pedir la cancelación de mi cuenta</button>
                     </form>
@@ -338,4 +345,6 @@
                 break;
         }
     }
+    </div>
+    </div>
 </section>

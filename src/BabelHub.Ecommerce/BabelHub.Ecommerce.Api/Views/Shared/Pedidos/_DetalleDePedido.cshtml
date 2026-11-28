@@ -5,19 +5,19 @@
 <div class="mt-3 flex flex-wrap items-end justify-between gap-4">
     <div>
         <p class="text-sm opacity-70">Pedido del @Model.FechaTexto</p>
-        <h1 class="font-display text-3xl font-semibold tracking-wide sm:text-4xl">@Model.Numero</h1>
+        <h1 class="bh-titulo tracking-wide">@Model.Numero</h1>
     </div>
     <span class="bh-chip"><bh-icono nombre="@Model.EstadoIcono" clase="size-3.5" />@Model.EstadoTexto</span>
 </div>
 
 @if (Model.Aviso is not null)
 {
-    <div class="alert alert-success mt-4" role="status"><bh-icono nombre="exito" /><span>@Model.Aviso</span></div>
+    <div class="alert alert-success alert-soft mt-4" role="status"><bh-icono nombre="exito" /><span>@Model.Aviso</span></div>
 }
 
 @if (Model.ReembolsoPendienteTexto is not null)
 {
-    <div class="alert alert-warning mt-4" role="status">
+    <div class="alert alert-warning alert-soft mt-4" role="status">
         <bh-icono nombre="aviso" />
         <span>@Model.ReembolsoPendienteTexto</span>
         @if (Model.RutaDeReintentarElReembolso is not null)
@@ -43,7 +43,7 @@
             {
                 <partial name="_TokenAntifalsificacion" />
             }
-            <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" tabindex="0" role="region" aria-label="Libros del pedido (se desplaza horizontalmente)">
+            <div class="bh-tabla" tabindex="0" role="region" aria-label="Libros del pedido (se desplaza horizontalmente)">
                 <table class="table">
                     <caption class="sr-only">Líneas del pedido con su cantidad, su importe y su estado</caption>
                     <thead>
@@ -128,7 +128,7 @@
     </section>
 
     <aside class="space-y-4" aria-label="Resumen del pedido">
-        <div class="rounded-box border border-base-300 bg-base-100 p-4 text-sm">
+        <div class="bh-caja text-sm">
             <h2 class="font-semibold">Resumen</h2>
             <dl class="mt-2 space-y-1">
                 <div class="flex justify-between gap-2"><dt>Entrega</dt><dd>@Model.TipoTexto</dd></div>
@@ -146,7 +146,7 @@
 
         @if (Model.Contacto is not null)
         {
-            <div class="rounded-box border border-base-300 bg-base-100 p-4 text-sm">
+            <div class="bh-caja text-sm">
                 <h2 class="font-semibold">Entrega a domicilio</h2>
                 <p class="mt-2">@Model.Contacto.Nombre</p>
                 <p>@Model.Contacto.Telefono</p>
@@ -159,7 +159,7 @@
         }
         else if (Model.ContactoOculto)
         {
-            <div class="alert alert-warning text-sm" role="status"><bh-icono nombre="candado" /><span>No pudimos mostrar los datos de contacto ahora. El resto del pedido sí se muestra; vuelve a intentarlo en unos minutos.</span></div>
+            <div class="alert alert-warning alert-soft text-sm" role="status"><bh-icono nombre="candado" /><span>No pudimos mostrar los datos de contacto ahora. El resto del pedido sí se muestra; vuelve a intentarlo en unos minutos.</span></div>
         }
         else if (Model.ContactoAnonimizado)
         {
@@ -169,7 +169,7 @@
         @if (Model.RutaDeCancelar is not null)
         {
             <bh-accion-de-cambio>
-                <details class="rounded-box border border-base-300 bg-base-100 p-4 text-sm">
+                <details class="bh-caja text-sm">
                     <summary class="cursor-pointer font-semibold">Cancelar el pedido</summary>
                     <p class="mt-2">Se cancela todo el pedido y se te reembolsa el total. Esta acción no se puede deshacer.</p>
                     <form method="post" action="@Model.RutaDeCancelar" class="mt-3">
@@ -192,20 +192,20 @@
         @if (Model.RutaDeAnular is not null)
         {
             <bh-accion-de-cambio>
-                <details class="rounded-box border border-base-300 bg-base-100 p-4 text-sm">
+                <details class="bh-caja text-sm">
                     <summary class="cursor-pointer font-semibold">Anular el pedido</summary>
                     <form method="post" action="@Model.RutaDeAnular" class="mt-3 space-y-3">
                         <partial name="_TokenAntifalsificacion" />
-                        <label class="form-control w-full">
-                            <span class="label-text">Motivo</span>
-                            <select class="select select-bordered select-sm w-full" name="motivo" required>
+                        <label class="flex flex-col gap-1 w-full">
+                            <span class="font-medium">Motivo</span>
+                            <select class="select select-sm w-full" name="motivo" required>
                                 @foreach (var motivo in Model.MotivosDeAnulacion)
                                 {
                                     <option value="@motivo.Clave">@motivo.Texto</option>
                                 }
                             </select>
                         </label>
-                        <p class="text-xs opacity-80">Se liberan las reservas, se revoca el acceso a los libros digitales y se reembolsa lo que corresponda.</p>
+                        <p class="text-xs bh-suave">Se liberan las reservas, se revoca el acceso a los libros digitales y se reembolsa lo que corresponda.</p>
                         <button type="submit" class="btn btn-sm btn-error">Anular el pedido</button>
                     </form>
                 </details>

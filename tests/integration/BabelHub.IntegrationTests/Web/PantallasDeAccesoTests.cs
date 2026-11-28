@@ -237,7 +237,7 @@ public sealed class PantallasDeAccesoTests : IAsyncLifetime
 
         using var respuesta = await _host.Enviar("/ingreso", Datos, cookies: $"{BabelHub.Ecommerce.Api.Carrito.CookieDelCarrito.Nombre}={new string('c', 43)}");
 
-        Assert.Equal("/logistica/envios", respuesta.Headers.Location?.OriginalString);
+        Assert.Equal("/sucursal", respuesta.Headers.Location?.OriginalString);
         Assert.Empty(_host.LlamadasDeCarrito);
     }
 

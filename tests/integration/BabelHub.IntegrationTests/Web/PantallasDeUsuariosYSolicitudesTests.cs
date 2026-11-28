@@ -37,7 +37,7 @@ public sealed class PantallasDeUsuariosYSolicitudesTests : IAsyncLifetime
         dU.Con(nameof(IAdministracionDeUsuarios.RestablecerLaContrasena), _ => { _llamadas.Add("contrasena"); return Task.FromResult(De(new ContrasenaTemporalEntregada(Administrado(), new ValorSecreto("Otra-Temporal-9"), new DateTimeOffset(2026, 11, 20, 15, 0, 0, TimeSpan.Zero)))); });
         dU.Con(nameof(IAdministracionDeUsuarios.RestablecerElSegundoFactor), _ => { _llamadas.Add("segundo-factor"); return Task.FromResult(De(new RespuestaUniforme())); });
         var solicitudes = DobleDeMetodos.Crear<ISolicitudesDeDatos>(out var dS);
-        var s = new SolicitudSobreDatos(Solicitud, TipoDeSolicitudDeDatos.Acceso, "en atención", new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 16), true);
+        var s = new SolicitudSobreDatos(Solicitud, TipoDeSolicitudDeDatos.Rectificacion, "en-atencion", new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 16), true);
         dS.Con(nameof(ISolicitudesDeDatos.Listar), _ => Task.FromResult(_falla is null ? Resultado<IReadOnlyList<SolicitudSobreDatos>>.Exito([s]) : Resultado<IReadOnlyList<SolicitudSobreDatos>>.Fallo(_falla)));
         dS.Con(nameof(ISolicitudesDeDatos.Consultar), _ => Task.FromResult(De(new DetalleDeSolicitud(s, Usuario, "<script>alert('x')</script> Te enviamos tus datos.", null))));
         dS.Con(nameof(ISolicitudesDeDatos.Responder), a => { _llamadas.Add("responder"); _argumentos["resolucion"] = a[2]; _argumentos["motivo"] = a[4]; return Task.FromResult(De(s)); });
@@ -185,6 +185,9 @@ public sealed class PantallasDeUsuariosYSolicitudesTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.Contains("16/11/2026", html, StringComparison.Ordinal);
         Assert.Contains("VENCIDA sin atender", html, StringComparison.Ordinal);
+        Assert.Contains("<td>Rectificación</td>", html, StringComparison.Ordinal);
+        Assert.Contains("En atención", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("en-atencion", html, StringComparison.Ordinal);
         Assert.Contains($"/administracion/solicitudes/{Solicitud:D}", html, StringComparison.Ordinal);
     }
 

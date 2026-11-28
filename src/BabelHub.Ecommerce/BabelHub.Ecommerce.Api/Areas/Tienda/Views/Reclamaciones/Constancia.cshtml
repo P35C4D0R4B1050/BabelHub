@@ -5,7 +5,7 @@
     var c = Model.Constancia;
 }
 <article class="max-w-2xl" aria-labelledby="titulo-de-la-constancia">
-    <h1 id="titulo-de-la-constancia" class="font-display text-4xl leading-tight sm:text-5xl">Hoja de reclamación @c.Numero</h1>
+    <h1 id="titulo-de-la-constancia" class="bh-titulo">Hoja de reclamación @c.Numero</h1>
     <p class="my-4">Registrada el @FormatoPeruano.FechaYHora(c.FechaDeRegistro). Responderemos a más tardar el <strong>@FormatoPeruano.Fecha(c.FechaLimiteDeRespuesta)</strong> (@c.PlazoDeRespuestaEnDias días calendario).</p>
     <dl class="grid grid-cols-1 gap-2 sm:grid-cols-[12rem_1fr]">
         <dt class="font-semibold">Tipo</dt><dd>@TextosDeReclamaciones.Tipo(c.Tipo)</dd>

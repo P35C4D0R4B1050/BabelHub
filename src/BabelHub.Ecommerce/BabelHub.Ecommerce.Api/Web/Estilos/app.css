@@ -55,6 +55,12 @@
   --bh-nivel-fuerte: #2E6B14;
   --bh-qr-fondo: #FFFFFF;
   --bh-qr-tinta: #000000;
+  /* (v3) greca escalonada, sombras de objeto y canto de las hojas */
+  --bh-greca: #C4553F;
+  --bh-tinta-sombra: #0B1230;
+  --bh-luz: #FFFFFF;
+  --bh-hojas: #F3EAD7;
+  --bh-hojas-linea: #D8C7A6;
 }
 
 /* Tema oscuro: «Archivo nocturno». Es el del dispositivo cuando la persona prefiere oscuro y no eligió. */
@@ -99,6 +105,11 @@
   --bh-nivel-fuerte: #7FDB5A;
   --bh-qr-fondo: #FFFFFF;
   --bh-qr-tinta: #000000;
+  --bh-greca: #A78BFA;
+  --bh-tinta-sombra: #02050F;
+  --bh-luz: #FFFFFF;
+  --bh-hojas: #E9DDC4;
+  --bh-hojas-linea: #B9A784;
 }
 
 /* Tipografía autoalojada (sin servidores externos): DM Serif Display para títulos e Inter para la interfaz. */
@@ -126,6 +137,7 @@
   src: url("/lib/fuentes/dm-serif-display-latin-400-italic.woff2") format("woff2");
 }
 
+/* Desde aquí, la identidad visual v3 (prototype/ui-v3/css/entrada.css, aprobada el 2026-11-28; DD-177): marca, greca, libros como objeto, cabecera, barra lateral de la gestión y componentes bh-*. */
 @theme {
   --font-sans: "Inter", system-ui, sans-serif;
   --font-display: "DM Serif Display", Georgia, serif;
@@ -133,7 +145,7 @@
 
 :root {
   --bh-linea: color-mix(in oklab, var(--color-base-content) 18%, transparent);
-  --bh-sombra: color-mix(in oklab, var(--color-base-content) 22%, transparent);
+  --bh-sombra: color-mix(in oklab, var(--bh-tinta-sombra) 22%, transparent);
 }
 
 html {
@@ -144,25 +156,38 @@ body {
   font-family: var(--font-sans);
   background-color: var(--color-base-100);
   color: var(--color-base-content);
+  overflow-x: clip;
 }
 
-/* Las cabeceras de las tablas de daisyUI usan el texto al 60 %: sobre el fondo crema quedan en 4,02:1 y no llegan a AA (4,5:1; hallazgo de ui-review de Mis pedidos). Se usa el color de texto pleno: el peso y el tamaño ya las distinguen. */
+/* Correcciones de contraste de daisyUI que ya tiene la aplicación (se conservan) */
 .table :where(thead, tfoot) {
   color: var(--color-base-content);
 }
 
-/* Las pestañas inactivas (3,03:1 al 50 %) y las etiquetas (4,02:1 al 60 %) de daisyUI no llegan a AA (4,5:1; hallazgo de ui-review de WEB-2 y del Libro de Reclamaciones). Las pestañas inactivas usan el texto casi pleno (la activa se distingue por su borde y por aria-current, no solo por el color) y las etiquetas, el texto pleno. */
 .tab:not(.tab-active) {
   color: color-mix(in oklab, var(--color-base-content) 88%, transparent);
 }
 
 .label {
   color: var(--color-base-content);
-  /* daisyUI no parte las líneas de una etiqueta (nowrap): un texto largo desbordaba la pantalla de 375 px. */
   white-space: normal;
 }
 
-/* Foco visible en todos los controles (WEB-10) */
+/* (v3) Avisos suaves: daisyUI pinta el texto con el color del aviso (el amarillo queda en 1,56:1 sobre crema).
+   El texto va con el color de la base, el color del aviso queda en el borde izquierdo y en el icono. */
+.alert-soft {
+  color: var(--color-base-content);
+  border-left: 4px solid var(--alert-color, var(--bh-linea));
+}
+
+.alert-soft > svg {
+  color: var(--alert-color);
+}
+
+.alert-warning.alert-soft > svg {
+  color: var(--bh-nivel-aceptable);
+}
+
 :focus-visible {
   outline: 3px solid var(--bh-foco);
   outline-offset: 2px;
@@ -173,17 +198,245 @@ body {
   color: var(--bh-coral-texto);
 }
 
-/* Titular editorial: serif itálica en mayúsculas */
-.bh-display {
-  font-family: var(--font-display);
-  font-style: italic;
-  text-transform: uppercase;
-  line-height: 0.92;
-  letter-spacing: -0.01em;
-  font-size: clamp(2.4rem, 8.5vw, 6.5rem);
+.bh-suave {
+  color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
 }
 
-/* Cuadrícula de líneas finas: cada tarjeta es una celda */
+/* ---------- Marca ---------- */
+.bh-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Logotipo vectorizado de la imagen autorizada (símbolo y nombre en un solo trazo, color del texto) */
+.bh-logo {
+  display: block;
+  height: 2.5rem;
+  width: auto;
+  aspect-ratio: 1734.6 / 472;
+  flex: none;
+}
+
+.bh-pie .bh-logo {
+  height: 3rem;
+}
+
+@media (max-width: 380px) {
+  .bh-logo {
+    height: 2.1rem;
+  }
+}
+
+.bh-simbolo {
+  display: block;
+  flex: none;
+}
+
+.bh-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* ---------- Títulos ---------- */
+.bh-display {
+  font-family: var(--font-display);
+  line-height: 0.98;
+  letter-spacing: -0.015em;
+  font-size: clamp(2.2rem, 8.6vw, 5.6rem);
+  -webkit-text-stroke: 0.02em currentColor;
+}
+
+.bh-display em {
+  font-style: italic;
+  -webkit-text-stroke: 0;
+}
+
+/* Título de pantalla: proporcionado (la gestión tenía títulos gigantes) */
+.bh-titulo {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 5vw, 2.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.bh-subtitulo {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 3.2vw, 1.85rem);
+  line-height: 1.1;
+}
+
+/* Encabezado de sección con regla: «Últimos libros ———» */
+.bh-regla {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.bh-regla::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+}
+
+/* ---------- Greca escalonada (motivo de la portada y del índice infinito) ---------- */
+.bh-greca {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 3.25rem;
+  color: var(--bh-greca);
+  pointer-events: none;
+}
+
+.bh-con-greca {
+  position: relative;
+  padding-left: 3.5rem;
+}
+
+@media (width < 40rem) {
+  .bh-greca {
+    width: 1.6rem;
+  }
+
+  .bh-con-greca {
+    padding-left: 2rem;
+  }
+}
+
+/* ---------- Libros como objeto ---------- */
+.bh-portada {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border-radius: 2px 4px 4px 2px;
+  background: var(--color-base-300);
+  box-shadow:
+    0 1px 1px color-mix(in oklab, var(--bh-tinta-sombra) 25%, transparent),
+    0 6px 12px -2px color-mix(in oklab, var(--bh-tinta-sombra) 28%, transparent),
+    0 18px 28px -12px color-mix(in oklab, var(--bh-tinta-sombra) 40%, transparent);
+}
+
+.bh-portada > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Lomo y brillo: la portada deja de ser un rectángulo plano */
+.bh-portada::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg,
+      color-mix(in oklab, var(--bh-tinta-sombra) 42%, transparent) 0%,
+      color-mix(in oklab, var(--bh-luz) 22%, transparent) 3.2%,
+      color-mix(in oklab, var(--bh-tinta-sombra) 18%, transparent) 5.5%,
+      transparent 9%,
+      transparent 86%,
+      color-mix(in oklab, var(--bh-luz) 8%, transparent) 100%),
+    linear-gradient(180deg, color-mix(in oklab, var(--bh-luz) 10%, transparent), transparent 30%);
+}
+
+/* Reemplazo cuando no hay imagen de portada */
+.bh-portada-reemplazo {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12% 10% 10% 16%;
+  background: var(--color-secondary);
+  color: var(--color-secondary-content);
+}
+
+.bh-portada-reemplazo .bh-portada-titulo {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 2.4vw, 1.35rem);
+  line-height: 1.05;
+}
+
+.bh-portada-reemplazo svg {
+  width: 45%;
+  align-self: flex-end;
+  color: var(--color-primary);
+}
+
+/* Libro grande: hojas visibles en el canto y sombra proyectada */
+.bh-libro {
+  position: relative;
+  display: block;
+}
+
+.bh-libro-grande {
+  position: relative;
+  margin-right: 0.9rem;
+}
+
+.bh-libro-grande::before {
+  content: "";
+  position: absolute;
+  top: 1.2%;
+  bottom: 0.6%;
+  right: -0.85rem;
+  width: 0.95rem;
+  border-radius: 0 3px 3px 0;
+  background: repeating-linear-gradient(180deg, var(--bh-hojas) 0 2px, var(--bh-hojas-linea) 2px 3px);
+  box-shadow: 6px 10px 22px color-mix(in oklab, var(--bh-tinta-sombra) 35%, transparent);
+  transform: skewY(-3deg);
+  transform-origin: left;
+}
+
+.bh-libro-grande .bh-portada {
+  box-shadow:
+    0 2px 2px color-mix(in oklab, var(--bh-tinta-sombra) 25%, transparent),
+    0 22px 38px -10px color-mix(in oklab, var(--bh-tinta-sombra) 55%, transparent),
+    -18px 30px 50px -24px color-mix(in oklab, var(--bh-tinta-sombra) 45%, transparent);
+}
+
+/* Estante: libros de pie sobre una tabla */
+.bh-estante {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(0.75rem, 2.5vw, 1.75rem);
+  padding: 0 0.5rem 0.9rem;
+  position: relative;
+}
+
+.bh-estante::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0.75rem;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--color-base-300), color-mix(in oklab, var(--color-base-300) 70%, var(--bh-tinta-sombra)));
+  box-shadow: 0 10px 18px -8px color-mix(in oklab, var(--bh-tinta-sombra) 45%, transparent);
+}
+
+.bh-estante > a {
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+
+@media (width < 40rem) {
+  .bh-estante {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1.75rem;
+  }
+}
+
+/* ---------- Cuadrícula de líneas finas (catálogo y destacados, como en v2) ---------- */
 .bh-grid {
   display: grid;
   border-top: 1px solid var(--bh-linea);
@@ -196,10 +449,15 @@ body {
   border-bottom: 1px solid var(--bh-linea);
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.85rem;
+  gap: 0.45rem;
+  padding: 0.9rem 0.9rem 1rem;
   background: var(--color-base-100);
   color: var(--color-base-content);
+  min-width: 0;
+}
+
+.bh-celda .bh-portada {
+  margin-bottom: 0.35rem;
 }
 
 .bh-celda:hover,
@@ -208,12 +466,25 @@ body {
   color: var(--color-secondary-content);
 }
 
-/* Etiqueta de estado: texto + icono, legible sobre cualquier fondo (WEB-13) */
+.bh-celda:hover .bh-chip,
+.bh-celda:focus-within .bh-chip {
+  border-color: color-mix(in oklab, var(--color-secondary-content) 40%, transparent);
+}
+
+/* El enlace de la celda la cubre entera */
+.bh-celda-enlace::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+/* ---------- Etiquetas de estado: texto + icono, nunca solo color ---------- */
 .bh-chip {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.1rem 0.5rem;
+  padding: 0.12rem 0.55rem;
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
@@ -221,9 +492,21 @@ body {
   border: 1px solid var(--bh-linea);
   background: var(--color-base-100);
   color: var(--color-base-content);
+  white-space: nowrap;
 }
 
-/* Motivo de laberinto, apenas perceptible y solo en áreas amplias (nunca detrás de párrafos ni de tarjetas) */
+.bh-chip svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+}
+
+.bh-chip-exito svg { color: var(--color-success); }
+.bh-chip-info svg { color: var(--color-info); }
+.bh-chip-aviso svg { color: var(--bh-nivel-aceptable); }
+.bh-chip-error svg { color: var(--color-error); }
+
+/* ---------- Motivo de laberinto (fondos amplios) ---------- */
 .bh-laberinto {
   position: relative;
   isolation: isolate;
@@ -240,30 +523,229 @@ body {
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M0 20H90V70H40V120H140M20 0V50M110 0V45M70 140V95M140 70H115V20'/%3E%3Ccircle cx='90' cy='20' r='4'/%3E%3Ccircle cx='40' cy='70' r='4'/%3E%3Ccircle cx='115' cy='70' r='4'/%3E%3C/svg%3E");
 }
 
-/* Portadas: proporción 2:3 uniforme */
-.bh-portada {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 2 / 3;
-  border-radius: 3px;
-  box-shadow: 0 6px 18px var(--bh-sombra);
+/* ---------- Cabecera de la tienda ---------- */
+.bh-cabecera {
+  border-bottom: 1px solid color-mix(in oklab, var(--color-base-content) 35%, transparent);
 }
 
-/* Descripción de la obra (CAT-24, CAT-25): texto plano, con los saltos de línea del original y sin desbordar */
-.bh-descripcion {
-  white-space: pre-line;
+.bh-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-field);
+  font-weight: 500;
+  min-height: 2.5rem;
+}
+
+.bh-nav a:hover {
+  background: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+}
+
+.bh-nav a[aria-current="page"] {
+  box-shadow: inset 0 -2px 0 var(--bh-coral-texto);
+}
+
+/* Selector de tema segmentado (sol, luna, dispositivo): botones de un formulario, sin JavaScript también envían */
+.bh-tema {
+  display: inline-flex;
+  padding: 0.2rem;
+  gap: 0.1rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-base-content);
+  background: var(--color-base-100);
+}
+
+.bh-tema button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  color: var(--color-base-content);
+  cursor: pointer;
+}
+
+.bh-tema button[aria-pressed="true"] {
+  background: var(--color-base-content);
+  color: var(--color-base-100);
+}
+
+.bh-tema svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Menú móvil: <details> nativo */
+.bh-menu-movil > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.bh-menu-movil > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bh-menu-movil[open] > div {
+  position: absolute;
+  right: 0.75rem;
+  left: 0.75rem;
+  top: 100%;
+  z-index: 40;
+  margin-top: 0.25rem;
+  padding: 0.5rem;
+  border-radius: var(--radius-box);
+  border: 1px solid var(--bh-linea);
+  background: var(--color-base-100);
+  box-shadow: 0 14px 30px -10px var(--bh-sombra);
+}
+
+/* ---------- Gestión: barra lateral en escritorio (el menú ya no se parte en dos filas) ---------- */
+.bh-gestion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (width >= 64rem) {
+  .bh-gestion {
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+  }
+}
+
+.bh-lateral a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-field);
+  font-size: 0.925rem;
+  min-height: 2.5rem;
+}
+
+.bh-lateral a:hover {
+  background: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+}
+
+.bh-lateral a[aria-current="page"] {
+  background: var(--color-secondary);
+  color: var(--color-secondary-content);
+  font-weight: 600;
+}
+
+.bh-lateral svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+
+.bh-insignia {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+/* ---------- Tablas que se desplazan en horizontal ---------- */
+.bh-tabla {
+  overflow-x: auto;
+  border: 1px solid var(--bh-linea);
+  border-radius: var(--radius-box);
+  background: var(--color-base-100);
+}
+
+.bh-tabla .table th,
+.bh-tabla .table td {
+  vertical-align: top;
+}
+
+.bh-tabla .table thead th {
+  font-size: 0.8rem;
+  background: var(--color-base-200);
+}
+
+/* ---------- Paneles y tarjetas ---------- */
+.bh-caja {
+  border: 1px solid var(--bh-linea);
+  border-radius: var(--radius-box);
+  background: var(--color-base-100);
+  padding: 1.1rem;
+}
+
+.bh-caja-suave {
+  border: 1px solid var(--bh-linea);
+  border-radius: var(--radius-box);
+  background: var(--color-base-200);
+  padding: 1.1rem;
+}
+
+/* Datos en pares: término y valor */
+.bh-datos {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35rem 1rem;
+}
+
+.bh-datos dt {
+  color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+}
+
+.bh-datos dd {
   overflow-wrap: anywhere;
-  max-width: 65ch;
 }
 
-/* Esqueleto de carga con la forma del contenido (sin saltos de diseño) */
+/* ---------- Estados estándar ---------- */
+.bh-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+}
+
+.bh-estado > svg {
+  width: 3rem;
+  height: 3rem;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+
 .bh-esqueleto {
   background-color: var(--color-base-300);
   border-radius: var(--radius-box);
   min-height: 1rem;
 }
 
-/* Enlace para saltar al contenido: oculto hasta recibir el foco (WEB-10) */
+/* Aviso de modo simulado (pagos y envíos) */
+.bh-aviso-simulado {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 1rem;
+  font-weight: 600;
+  font-size: 0.925rem;
+  text-align: center;
+}
+
+.bh-aviso-simulado svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+
+/* ---------- Varios ---------- */
+.bh-descripcion {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  max-width: 65ch;
+}
+
 .bh-saltar {
   position: absolute;
   left: 0.5rem;
@@ -279,7 +761,78 @@ body {
   top: 0.5rem;
 }
 
-/* Ayudas de contraseña y código QR (web-acceso). El nivel se entiende sin color: por su texto y por cuántos tramos están llenos. */
+.bh-partir {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+/* Lista de pasos del checkout */
+.bh-pasos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  counter-reset: paso;
+  font-size: 0.875rem;
+}
+
+.bh-pasos li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  counter-increment: paso;
+}
+
+.bh-pasos li::before {
+  content: counter(paso);
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  border: 1.5px solid var(--color-base-content);
+}
+
+/* Razor no omite un atributo data-* nulo: el paso hecho se marca con clase. */
+.bh-pasos li.bh-paso-hecho::before {
+  content: "✓";
+  background: var(--color-base-content);
+  color: var(--color-base-100);
+}
+
+.bh-pasos li[aria-current="step"] {
+  font-weight: 700;
+}
+
+.bh-pasos li[aria-current="step"]::before {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-content);
+}
+
+/* Página generada del índice infinito */
+.bh-pagina-generada {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+
+/* Tarjeta morada del índice infinito (como la referencia 24) */
+.bh-tarjeta-indice {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-neutral);
+  color: var(--color-neutral-content);
+  border-radius: var(--radius-box);
+}
+
+.bh-tarjeta-indice .bh-greca {
+  color: var(--color-accent);
+}
+
+/* ---------- Contraseña y QR (web-acceso) ---------- */
 .bh-medidor[hidden],
 .bh-coincidencia[hidden] {
   display: none;
@@ -331,25 +884,37 @@ body {
 }
 
 .bh-coincidencia svg {
-  width: 1.25rem;
-  height: 1.25rem;
-  flex: none;
+  width: 1rem;
+  height: 1rem;
 }
 
-.bh-coincidencia[data-coincide="si"] svg {
-  color: var(--bh-nivel-fuerte);
-}
-
-.bh-coincidencia[data-coincide="no"] svg {
-  color: var(--bh-nivel-debil);
-}
-
-/* El código QR: oscuro sobre claro en los dos temas (un lector de cámara lo necesita), con su margen dentro del dibujo; 12 rem salvo que la pantalla sea más angosta. */
+/* El código QR (v3, segunda vuelta): compacto, 11 rem (176 px), oscuro sobre claro en los dos temas, con su margen de 4 módulos dentro del dibujo, el mínimo de lectura; en una caja con la clave, alineados. */
 .bh-qr {
   display: block;
-  width: min(100%, 12rem);
+  width: 11rem;
+  max-width: 100%;
   height: auto;
   aspect-ratio: 1;
+  background: var(--bh-qr-fondo);
+  border-radius: 0.375rem;
+}
+
+.bh-qr-bloque {
+  display: grid;
+  gap: 1.25rem 1.75rem;
+  align-items: center;
+}
+
+@media (min-width: 40rem) {
+  .bh-qr-bloque {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+}
+
+.bh-qr-bloque figure {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
 }
 
 .bh-qr-fondo {
@@ -360,22 +925,41 @@ body {
   fill: var(--bh-qr-tinta);
 }
 
-/* Movimiento: solo si la persona no pidió reducirlo (WEB-12) */
 @media (prefers-reduced-motion: no-preference) {
-  .bh-medidor-barra > span {
-    transition: background-color 0.2s ease, border-color 0.2s ease;
-  }
-
   .bh-celda {
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  .bh-celda .bh-portada {
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  .bh-portada {
+    transition: transform 0.3s cubic-bezier(.2, .7, .3, 1), box-shadow 0.3s ease;
   }
 
-  .bh-celda:hover .bh-portada {
-    transform: translateY(-4px) scale(1.01);
+  .bh-celda:hover .bh-portada,
+  .bh-estante > a:hover .bh-portada,
+  .bh-estante > a:focus-visible .bh-portada {
+    transform: translateY(-6px) perspective(800px) rotateY(-6deg);
+  }
+
+  .bh-libro-grande {
+    animation: bh-entra-libro 0.7s cubic-bezier(.2, .7, .3, 1) both;
+  }
+
+  .bh-libro-grande:hover .bh-portada {
+    transform: translateY(-4px) rotate(-0.6deg);
+  }
+
+  .bh-estante > a {
+    animation: bh-aparece 0.45s ease both;
+  }
+
+  .bh-estante > a:nth-child(2) { animation-delay: 60ms; }
+  .bh-estante > a:nth-child(3) { animation-delay: 120ms; }
+  .bh-estante > a:nth-child(4) { animation-delay: 180ms; }
+
+  .bh-greca path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: bh-traza 1.6s 0.15s ease-out forwards;
   }
 
   .bh-sube {
@@ -384,6 +968,7 @@ body {
 
   .bh-sube:hover {
     transform: translateY(-3px);
+    box-shadow: 0 12px 24px -10px var(--bh-sombra);
   }
 
   .btn {
@@ -402,27 +987,43 @@ body {
     animation: bh-pulso 1.4s ease-in-out infinite;
   }
 
-  @keyframes bh-aparece {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
+  .bh-medidor-barra > span {
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
 
-    to {
-      opacity: 1;
-      transform: none;
-    }
+  .bh-bump {
+    animation: bh-bump 0.45s ease;
+  }
+
+  .bh-sale {
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  @keyframes bh-aparece {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes bh-entra-libro {
+    from { opacity: 0; transform: translateY(14px) rotate(1.5deg); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes bh-traza {
+    to { stroke-dashoffset: 0; }
   }
 
   @keyframes bh-pulso {
-    0%,
-    100% {
-      opacity: 1;
-    }
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
 
-    50% {
-      opacity: 0.55;
-    }
+  @keyframes bh-bump {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.45); }
+    70% { transform: scale(0.9); }
+    100% { transform: scale(1); }
   }
 }
 
@@ -433,6 +1034,15 @@ body {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .bh-no-imprimir,
+  .bh-cabecera,
+  .bh-pie,
+  .bh-aviso-simulado {
+    display: none !important;
   }
 }
 

@@ -5,13 +5,13 @@
     var texto = Model.Texto;
 }
 <article class="mx-auto max-w-3xl" aria-labelledby="titulo-legal">
-    <h1 id="titulo-legal" class="font-display text-4xl">@texto.Titulo</h1>
+    <h1 id="titulo-legal" class="bh-titulo">@texto.Titulo</h1>
     <p class="mt-2 text-sm">
         Versión <strong>@texto.Version</strong> · Vigente desde <time datetime="@texto.VigenteDesde.ToString("yyyy-MM-dd")">@FormatoPeruano.Fecha(texto.VigenteDesde)</time>
     </p>
     @if (texto.Provisional)
     {
-        <div class="alert alert-warning mt-4" role="note">
+        <div class="alert alert-warning alert-soft mt-4" role="note">
             <bh-icono nombre="aviso" />
             <span><strong>Texto provisional.</strong> Es un texto de trabajo, pendiente de la revisión legal definitiva; no es la versión final.</span>
         </div>
