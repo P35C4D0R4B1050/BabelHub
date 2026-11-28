@@ -15,6 +15,15 @@ public static class EtiquetasDeGestion
         new(EstadoDeStockDeGestion.Normal, "normal", "Con stock", "exito", "bh-chip-exito"),
     ];
 
+    public static readonly IReadOnlyList<Etiqueta<MotivoDeAjusteDeGestion>> Ajustes =
+    [
+        new(MotivoDeAjusteDeGestion.Merma, "merma", "Merma", "aviso"),
+        new(MotivoDeAjusteDeGestion.Danio, "danio", "Producto dañado", "error"),
+        new(MotivoDeAjusteDeGestion.CorreccionDeConteo, "correccion-de-conteo", "Corrección de conteo", "documento"),
+        new(MotivoDeAjusteDeGestion.IngresoDeMercaderia, "ingreso-de-mercaderia", "Ingreso de mercadería", "bandeja"),
+        new(MotivoDeAjusteDeGestion.Devolucion, "devolucion", "Devolución de cliente", "devolver"),
+    ];
+
     /// <summary>El valor de la clave de una dirección; <see langword="false"/> si la clave no existe. Sin clave no hay filtro.</summary>
     public static bool Leer<T>(IReadOnlyList<Etiqueta<T>> lista, string? clave, out T? valor)
         where T : struct

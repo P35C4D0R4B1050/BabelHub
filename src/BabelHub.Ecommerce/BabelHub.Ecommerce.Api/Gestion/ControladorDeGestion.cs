@@ -4,6 +4,7 @@ using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BabelHub.Ecommerce.Api.Gestion;
@@ -36,6 +37,94 @@ public abstract class ControladorDeGestion(ContextoDePagina pagina, OpcionesDeEr
         Response.Headers.CacheControl = "no-store";
         Response.StatusCode = estado;
         return View(vista, completo);
+    }
+
+    /// <summary>
+    /// Los campos de un formulario con esquema estricto: sin consulta, solo los campos admitidos (además del token antifalsificación) y ninguno repetido. <see langword="null"/> si no cumple. Los nombres se comparan sin distinguir mayúsculas.
+    /// </summary>
+    protected async Task<IReadOnlyDictionary<string, string>?> LeerFormulario(CancellationToken cancelacion, params string[] admitidos)
+    {
+        if (Request.Query.Count > 0 || !Request.HasFormContentType)
+        {
+            return null;
+        }
+
+        var formulario = await Request.ReadFormAsync(cancelacion);
+        if (formulario.Files.Count > 0)
+        {
+            return null;
+        }
+
+        var campos = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (nombre, valores) in formulario)
+        {
+            if (string.Equals(nombre, ProteccionContraFalsificacion.NombreDelCampo, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (!admitidos.Contains(nombre, StringComparer.OrdinalIgnoreCase) || valores.Count != 1)
+            {
+                return null;
+            }
+
+            campos[nombre] = valores[0] ?? string.Empty;
+        }
+
+        return campos;
+    }
+
+    /// <summary>
+    /// Lo que la persona tenía escrito cuando venció su sesión (WEB-25), una sola vez y solo si se refiere al <paramref name="recurso"/> que se muestra (plan §6); si no, se descarta. Recuperarlo es un favor: si falla, el formulario sale vacío.
+    /// </summary>
+    protected async Task<IReadOnlyDictionary<string, string>> RecuperarBorrador(string plantilla, string? recurso, CancellationToken cancelacion)
+    {
+        var vacio = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (HttpContext.RequestServices.GetService<IBorradoresDePantalla>() is not { } borradores || HttpContext.ActorDeLaSolicitud() is not { } actor)
+        {
+            return vacio;
+        }
+
+        try
+        {
+            if (await borradores.Recuperar(actor.UsuarioId, plantilla, cancelacion) is not { Count: > 0 } guardado)
+            {
+                return vacio;
+            }
+
+            var campos = new Dictionary<string, string>(guardado, StringComparer.OrdinalIgnoreCase);
+            return recurso is null || (campos.TryGetValue("recurso", out var suyo) && string.Equals(suyo, recurso, StringComparison.Ordinal)) ? campos : vacio;
+        }
+        catch (Exception) when (!cancelacion.IsCancellationRequested)
+        {
+            return vacio;
+        }
+    }
+
+    /// <summary>El código HTTP con el que se repinta una escritura rechazada; nunca <c>403</c>.</summary>
+    protected int EstadoDeRechazo(RechazoEnPantalla? rechazo)
+    {
+        if (rechazo is null)
+        {
+            return StatusCodes.Status200OK;
+        }
+
+        switch (rechazo.Causa)
+        {
+            case MotivoDeRechazoEnPantalla.DatoInvalido:
+                return StatusCodes.Status400BadRequest;
+            case MotivoDeRechazoEnPantalla.LimiteExcedido:
+                if (rechazo.EsperaEnSegundos is { } espera)
+                {
+                    Response.Headers.RetryAfter = espera.ToString(CultureInfo.InvariantCulture);
+                }
+
+                return StatusCodes.Status429TooManyRequests;
+            case MotivoDeRechazoEnPantalla.ServicioNoDisponible:
+                return StatusCodes.Status503ServiceUnavailable;
+            default:
+                return StatusCodes.Status409Conflict;
+        }
     }
 
     protected Task<IActionResult> DatoInvalido(string campo, string rutaDeReintento, CancellationToken cancelacion) =>

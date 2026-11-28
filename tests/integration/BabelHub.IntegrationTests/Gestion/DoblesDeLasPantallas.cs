@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace BabelHub.IntegrationTests.Gestion;
 
 /// <summary>Los contratos de las pantallas de gestión en memoria: cada prueba fija lo que responden y revisa lo que recibieron. La composición real se prueba en su carril.</summary>
-internal sealed class PantallasFalsas : IResumenDeSucursal, IInventarioEnPantalla
+internal sealed partial class PantallasFalsas : IResumenDeSucursal, IInventarioEnPantalla, IAjustesEnPantalla
 {
     public List<string> Llamadas { get; } = [];
 
@@ -32,10 +32,40 @@ internal sealed class PantallasFalsas : IResumenDeSucursal, IInventarioEnPantall
         return Task.FromResult(Inventario(consulta));
     }
 
+    public Func<string, Guid, Resultado<FormularioDeAjusteEnPantalla>> Formulario { get; set; } = (_, _) => Pendiente<FormularioDeAjusteEnPantalla>();
+
+    public Func<RegistrarAjusteEnPantallaEntrada, Resultado<ResultadoDeAjusteEnPantalla>> Registro { get; set; } = _ => Pendiente<ResultadoDeAjusteEnPantalla>();
+
+    public Func<ConsultaDeAjustesEnPantalla, Resultado<HistorialDeAjustesEnPantalla>> Historial { get; set; } = _ => Pendiente<HistorialDeAjustesEnPantalla>();
+
+    public ConsultaDeAjustesEnPantalla? UltimaConsultaDeAjustes { get; private set; }
+
+    Task<Resultado<HistorialDeAjustesEnPantalla>> IAjustesEnPantalla.ConsultarHistorial(ConsultaDeAjustesEnPantalla consulta, CancellationToken cancelacion)
+    {
+        Llamadas.Add($"historial:{consulta.CodigoDeSucursal}");
+        UltimaConsultaDeAjustes = consulta;
+        return Task.FromResult(Historial(consulta));
+    }
+
+    Task<Resultado<FormularioDeAjusteEnPantalla>> IAjustesEnPantalla.PrepararFormulario(string codigoDeSucursal, Guid edicionId, CancellationToken cancelacion)
+    {
+        Llamadas.Add($"formulario:{codigoDeSucursal}");
+        return Task.FromResult(Formulario(codigoDeSucursal, edicionId));
+    }
+
+    Task<Resultado<ResultadoDeAjusteEnPantalla>> IAjustesEnPantalla.Registrar(RegistrarAjusteEnPantallaEntrada entrada, CancellationToken cancelacion)
+    {
+        Llamadas.Add($"registrar:{entrada.CodigoDeSucursal}");
+        return Task.FromResult(Registro(entrada));
+    }
+
+    private static Resultado<T> Pendiente<T>() => Resultado<T>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "sin-preparar"));
+
     public void Registrar(IServiceCollection servicios)
     {
         servicios.AddSingleton<IResumenDeSucursal>(this);
         servicios.AddSingleton<IInventarioEnPantalla>(this);
+        servicios.AddSingleton<IAjustesEnPantalla>(this);
     }
 }
 
