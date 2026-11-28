@@ -1,7 +1,9 @@
 ---
 id: web-busqueda-en-listas
 titulo: Búsqueda con autocompletado y filtros en las tablas y listas
-estado: Draft
+estado: Approved
+aprobado_por: Claude (delegado por Diego Amiquero)
+aprobado_en: 2026-11-28
 servicio: Transversal
 prefijo: BUS
 origen: [RF19, RNF05, RNF08, RNF13, RNF15, RNF17, RNF23, RNF25, RC01, NN03, NN06, NN08]
@@ -42,7 +44,7 @@ Que cualquier persona encuentre en una lista lo que busca sin recorrer páginas,
 | BUS-21 | Ubicuo | El sistema deberá sugerir un número de pedido, traslado o devolución solo si quien escribe puede verlo en esa lista, con el mismo alcance por rol, dueño y sucursal. | RNF05, RNF23 |
 | BUS-09 | No deseado | Si el navegador no ejecuta los guiones de la página, entonces el sistema deberá permitir buscar, filtrar, quitar filtros y paginar enviando el formulario, sin mostrar controles que no funcionen. | RNF13 |
 | BUS-10 | No deseado | Si las sugerencias fallan o se rechazan por el límite de BUS-22, entonces el sistema deberá dejar de pedirlas hasta que pase la espera, sin mostrar un error, conservando lo escrito y con la búsqueda disponible. | RNF13, RNF17 |
-| BUS-22 | Estado | Mientras una misma persona o, sin sesión, un mismo origen supera 20 peticiones de sugerencias en una ventana deslizante de un minuto, el sistema deberá rechazar las siguientes peticiones de sugerencias, con la respuesta y el registro de límite excedido (SEG-07, SEG-08), sin bloquear sus demás solicitudes, sujetas a sus límites generales. | RNF17, AC04 |
+| BUS-22 | Estado | Mientras una misma persona o, sin sesión, un mismo origen supera 20 peticiones de sugerencias en una ventana deslizante de un minuto, el sistema deberá rechazar las siguientes peticiones de sugerencias, con la respuesta y el registro de límite excedido (SEG-07, SEG-08), contando esas peticiones solo para este límite y no para los generales, como excepción a SEG-05 y SEG-18. | RNF17, AC04 |
 | BUS-11 | Ubicuo | El sistema deberá buscar solo por los datos que la tabla de la sección 5 asigna a cada lista, y por nombre o correo únicamente en Usuarios y para la administración central. | RNF23 |
 | BUS-12 | Evento | Cuando la administración central busca en Usuarios, el sistema deberá encontrar las cuentas del personal por una parte de su nombre o de su correo y las cuentas de cliente solo por su correo exacto, sin que ningún filtro, búsqueda vacía o paginación liste ni cuente clientes. | RF19, RNF23 |
 | BUS-13 | Ubicuo | El sistema deberá llevar un nombre o correo buscado en Usuarios solo dentro del propio formulario al paginar o filtrar, sin guardarlo en el servidor, tampoco al vencer la sesión como excepción a WEB-25, sin ponerlo en la dirección, los marcadores de página, los registros o las sugerencias del navegador y sin poner ningún correo en la dirección al paginar esa lista. | RNF23, RNF15 |
@@ -73,7 +75,7 @@ Que cualquier persona encuentre en una lista lo que busca sin recorrer páginas,
 | AC-BUS-21 | BUS-21 | **Dado** pedidos, traslados y devoluciones de dos clientes y dos sucursales, **cuando** cada rol escribe el comienzo de números propios y ajenos, **entonces** solo se le sugieren los que ya ve en esa lista, y las listas que no buscan por número no sugieren ninguno. |
 | AC-BUS-09 | BUS-09 | **Dado** el navegador sin guiones, **cuando** se busca, filtra, quita filtros y pagina en cada lista, **entonces** funciona y no hay controles de sugerencias. |
 | AC-BUS-10 | BUS-10 | **Dado** las sugerencias que fallan o se rechazan por límite, **cuando** se sigue escribiendo, **entonces** no aparece un error ni se piden hasta pasada la espera, lo escrito se conserva y enviar la búsqueda funciona; y con la sesión vencida la petición se rechaza según AUD-05, no renueva la sesión, no se repite y la siguiente acción sigue WEB-25. |
-| AC-BUS-22 | BUS-22 | **Dado** un visitante y un cliente que hacen 20 peticiones de sugerencias en un minuto, **cuando** hacen la 21 y luego navegan y buscan, **entonces** la 21 se rechaza y las demás solicitudes se atienden según sus límites generales. |
+| AC-BUS-22 | BUS-22 | **Dado** un visitante y un cliente que hacen 20 peticiones de sugerencias en un minuto, **cuando** hacen la 21 y luego navegan y buscan hasta su límite general, **entonces** la 21 se rechaza y las demás solicitudes se atienden sin que las 20 sugerencias les resten cupo. |
 | AC-BUS-11 | BUS-11 | **Dado** un cliente con nombre y correo sembrados que tiene pedidos, devoluciones, hojas y solicitudes, **cuando** la administración busca su nombre y su correo en cada lista distinta de Usuarios, **entonces** no encuentra nada por ellos; y logística y un encargado no pueden abrir Usuarios. |
 | AC-BUS-12 | BUS-12 | **Dado** una persona del personal «Ana Quispe» y un cliente «Ana Rojas», **cuando** la administración busca «quis», «Ana», «Rojas», una parte del correo del cliente y su correo exacto, y filtra por rol, estado y sucursal sin texto y paginando, **entonces** el personal aparece por su nombre o parte de su correo, el cliente solo con su correo exacto y ningún filtro ni página lista o cuenta clientes. |
 | AC-BUS-13 | BUS-13 | **Dado** una búsqueda por nombre y otra por correo con más de una página, **cuando** se pagina y filtra, vence la sesión, se abre de nuevo la pantalla por su dirección y se revisan direcciones, datos guardados, registros y campo, **entonces** al paginar y filtrar se conserva, al abrir de nuevo o tras la sesión vencida no hay texto ni resultado filtrado por él, no está en ninguno de esos lugares y ninguna dirección de esa lista lleva un correo; reenviar el formulario por decisión de la persona cuenta como una búsqueda nueva. |
@@ -125,7 +127,7 @@ Cada lista muestra, además, lo que ya mostraba. «Número» es el que la propia
 
 - La auditoría conserva sus filtros (WEB-30) y adopta solo el diseño común del embudo, sin búsqueda nueva ni sugerencias.
 - Tienen sugerencias las listas que buscan por título, autor, ISBN, sucursal o número de pedido, traslado o devolución. Elegir una equivale a escribir su texto y enviar la búsqueda.
-- Las búsquedas y las sugerencias cuentan además para los límites generales (SEG-05, SEG-18); el límite de BUS-22 es menor que ellos para dejar margen a la navegación.
+- Las búsquedas enviadas cuentan para los límites generales (SEG-05, SEG-18); las sugerencias, solo para el de BUS-22 (DD-195).
 - La búsqueda no cambia datos, salvo lo que BUS-25 exige al consultar, ni agrega acciones auditables.
 - Los mínimos y máximos de las sugerencias (BUS-07) y del texto (BUS-15) se comprueban en el servidor también ante una petición directa.
 
@@ -140,4 +142,4 @@ Cada lista muestra, además, lo que ya mostraba. «Número» es el que la propia
 - [x] ¿Por qué datos se busca? Resuelto el 2026-11-28 por la persona responsable (DD-180): número, título, ISBN, sucursal y estado; nombre o correo solo en Usuarios y solo la administración central.
 - [x] ¿Autocompletado y filtros en qué listas y con qué forma? Resuelto el 2026-11-28 por la persona responsable (DD-177 y su pedido): en todas las tablas, con los filtros en un botón de embudo con lista y sin depender de guiones.
 - [x] ¿Qué sugiere el autocompletado? Resuelto el 2026-11-28 por la persona responsable (DD-187): desde 3 caracteres, hasta 8, títulos, autores, ISBN, sucursales y números de pedido, traslado o devolución que esa persona ya puede ver; nunca personas.
-- [ ] Persona responsable: ¿tope de 20 peticiones de sugerencias por minuto, para que escribir no agote el cupo de navegación? (recomendado: sí).
+- [x] ¿Qué tope tienen las sugerencias? Resuelto el 2026-11-28 por la persona responsable (DD-195): 20 peticiones por minuto por persona u origen, aparte del cupo de navegación.
