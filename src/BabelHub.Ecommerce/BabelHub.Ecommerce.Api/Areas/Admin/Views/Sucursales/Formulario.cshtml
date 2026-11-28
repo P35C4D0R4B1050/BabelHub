@@ -1,0 +1,59 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@model BabelHub.Ecommerce.Api.Areas.Admin.Controllers.SucursalVista
+@{
+    const string lista = "/administracion/sucursales";
+    const string parte = "Datos de la sucursal";
+    var actual = Model.Edicion is { Disponible: true } e ? e.Valor : null;
+    var accion = Model.EsAlta ? lista + "/nueva" : lista + "/editar";
+
+    // Lo escrito (o recuperado) manda sobre lo guardado.
+    string Valor(string campo, string? guardado) => Model.Valores.TryGetValue(campo, out var escrito) ? escrito : guardado ?? string.Empty;
+}
+<nav class="mb-3 text-sm"><a class="link" href="@lista">Volver a las sucursales</a></nav>
+<h1 class="bh-titulo">@(Model.EsAlta ? "Nueva sucursal" : "Editar sucursal")</h1>
+
+<div class="mt-6 max-w-xl space-y-4">
+    <partial name="~/Views/Gestion/_AvisoDeEscritura.cshtml" model="new AvisoDeEscritura(Model.Rechazo, Model.SinConfirmar, lista)" />
+
+    @if (Model.Edicion is { Disponible: false } caida)
+    {
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(caida, parte, lista)" />
+    }
+    else
+    {
+        <form method="post" action="@accion" class="bh-caja space-y-4">
+            <partial name="_TokenAntifalsificacion" />
+            @if (Model.EsAlta)
+            {
+                <label class="flex flex-col gap-1">
+                    <span class="font-medium">Código</span>
+                    <input type="text" name="identificador" class="input w-full" required maxlength="20" autocomplete="off" value="@Valor("identificador", null)" aria-describedby="ayuda-del-identificador" />
+                    <span id="ayuda-del-identificador" class="text-sm bh-suave">Único, de 2 a 20 letras minúsculas, números o guiones, por ejemplo «piura». No se puede cambiar después.</span>
+                </label>
+            }
+            else
+            {
+                <input type="hidden" name="recurso" value="@actual!.Codigo" />
+                <p>Código: <span class="font-mono">@actual.Codigo</span></p>
+            }
+            <label class="flex flex-col gap-1">
+                <span class="font-medium">Nombre</span>
+                <input type="text" name="nombre" class="input w-full" required maxlength="100" value="@Valor("nombre", actual?.Nombre)" />
+            </label>
+            <label class="flex flex-col gap-1">
+                <span class="font-medium">Región</span>
+                <input type="text" name="region" class="input w-full" required maxlength="40" value="@Valor("region", actual?.Region)" aria-describedby="ayuda-de-la-region" />
+                <span id="ayuda-de-la-region" class="text-sm bh-suave">El departamento en minúsculas, sin tildes y con guion entre palabras, por ejemplo «cusco» o «la-libertad».</span>
+            </label>
+            <label class="flex flex-col gap-1">
+                <span class="font-medium">Contacto de notificación (opcional)</span>
+                <input type="tel" name="contacto" class="input w-full" maxlength="20" value="@Valor("contacto", actual?.ContactoDeNotificacion)" autocomplete="off" />
+                <span class="text-sm bh-suave">El número de la sucursal para sus avisos, con dígitos y los signos habituales. Solo lo ve la administración central.</span>
+            </label>
+            <div class="flex flex-wrap gap-2">
+                <bh-accion-de-cambio><button type="submit" class="btn btn-primary">@(Model.EsAlta ? "Registrar sucursal" : "Guardar cambios")</button></bh-accion-de-cambio>
+                <a class="btn btn-ghost" href="@lista">Cancelar</a>
+            </div>
+        </form>
+    }
+</div>

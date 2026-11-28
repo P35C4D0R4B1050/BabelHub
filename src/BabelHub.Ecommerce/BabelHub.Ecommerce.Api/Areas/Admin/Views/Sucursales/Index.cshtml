@@ -1,0 +1,87 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@using BabelHub.Ecommerce.Api.Web.Estados
+@using BabelHub.Ecommerce.Application.Web
+@model BabelHub.Ecommerce.Api.Areas.Admin.Controllers.SucursalesVista
+@{
+    var datos = Model.Datos;
+    const string ruta = "/administracion/sucursales";
+    const string parte = "Sucursales";
+
+    string Cifra<T>(BloqueDePantalla<T> bloque, Func<T, int> valor) => TextosDeGestion.Cifra(bloque, valor);
+
+    (string Rotulo, string Valor)[] Cifras(BloqueDePantalla<TotalesDeStock> totales, BloqueDePantalla<int> vendidas) =>
+    [
+        ("Físico", Cifra(totales, t => t.Fisico)),
+        ("Reservado", Cifra(totales, t => t.Reservado)),
+        ("Vendible", Cifra(totales, t => t.Vendible)),
+        ("Vendidas en 30 días", Cifra(vendidas, v => v)),
+    ];
+}
+<div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="max-w-3xl">
+        <h1 class="bh-titulo">Sucursales</h1>
+        <p class="mt-2 bh-suave">Cada sucursal es una fuente de stock.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a class="btn btn-outline" href="@ruta/recepcion">Fuente de recepción</a>
+        <a class="btn btn-primary" href="@ruta/nueva"><bh-icono nombre="sucursal" clase="size-4" />Nueva sucursal</a>
+    </div>
+</div>
+
+@if (Model.Aviso is not null)
+{
+    <div class="alert alert-success alert-soft mt-4" role="status"><bh-icono nombre="exito" /><span>@Model.Aviso</span></div>
+}
+
+<section class="mt-6" aria-labelledby="total">
+    <h2 id="total" class="bh-subtitulo mb-3">Total de la red</h2>
+    <dl class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        @foreach (var cifra in Cifras(datos.Total.Totales, datos.Total.UnidadesVendidas30))
+        {
+            <div class="bh-caja">
+                <dt class="text-sm bh-suave">@cifra.Rotulo</dt>
+                <dd class="mt-1 text-2xl font-bold break-words">@cifra.Valor</dd>
+            </div>
+        }
+    </dl>
+</section>
+
+<section class="mt-8" aria-labelledby="lista">
+    <h2 id="lista" class="bh-subtitulo mb-3">Sucursales de la red</h2>
+    @if (!datos.Sucursales.Disponible)
+    {
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Sucursales, parte, ruta)" />
+    }
+    else if (datos.Sucursales.Valor.Count == 0)
+    {
+        <vc:bh-estado modelo="@EstadoVista.Vacio("No hay sucursales", "Registra la primera sucursal.", "Nueva sucursal", ruta + "/nueva")" />
+    }
+    else
+    {
+        <ul class="grid gap-3 lg:grid-cols-2">
+            @foreach (var sucursal in datos.Sucursales.Valor)
+            {
+                <li class="bh-caja space-y-3">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <h3 class="font-semibold break-words">@sucursal.Nombre <span class="font-mono text-xs bh-suave">@sucursal.Codigo</span></h3>
+                        @if (sucursal.EsFuenteDeRecepcion)
+                        {
+                            <span class="bh-chip bh-chip-info"><bh-icono nombre="bandeja" clase="size-3.5" />Fuente de recepción</span>
+                        }
+                    </div>
+                    <p class="text-sm break-words">Región: @sucursal.Region · Encargado: @(sucursal.Encargado.Disponible ? sucursal.Encargado.Valor.NombreDelEncargado ?? "sin encargado" : TextosDeGestion.NoDisponible)</p>
+                    <dl class="grid grid-cols-2 gap-2 text-sm">
+                        @foreach (var cifra in Cifras(sucursal.Totales, sucursal.UnidadesVendidas30))
+                        {
+                            <div><dt class="bh-suave">@cifra.Rotulo</dt><dd class="font-semibold">@cifra.Valor</dd></div>
+                        }
+                    </dl>
+                    <p class="flex flex-wrap gap-2">
+                        <a class="btn btn-sm" href="@ruta/@Uri.EscapeDataString(sucursal.Codigo)/inventario" aria-label="Inventario de @sucursal.Nombre">Inventario</a>
+                        <a class="btn btn-sm btn-ghost" href="@ruta/editar?sucursal=@Uri.EscapeDataString(sucursal.Codigo)" aria-label="Editar @sucursal.Nombre">Editar</a>
+                    </p>
+                </li>
+            }
+        </ul>
+    }
+</section>

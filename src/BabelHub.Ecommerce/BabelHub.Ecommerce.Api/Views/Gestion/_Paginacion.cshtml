@@ -1,0 +1,23 @@
+@model BabelHub.Ecommerce.Api.Gestion.PaginacionDeGestion
+@if (Model.TotalDePaginas > 1)
+{
+    <nav class="mt-4 flex items-center justify-between gap-3" aria-label="@Model.Etiqueta">
+        @if (Model.Pagina > 1)
+        {
+            <a class="btn btn-sm" rel="prev" href="@Model.RutaDe(Math.Min(Model.Pagina - 1, Model.TotalDePaginas))">Anterior</a>
+        }
+        else
+        {
+            <span></span>
+        }
+        <span class="text-sm">Página @Model.Pagina de @Model.TotalDePaginas</span>
+        @if (Model.Pagina < Model.TotalDePaginas)
+        {
+            <a class="btn btn-sm" rel="next" href="@Model.RutaDe(Model.Pagina + 1)">Siguiente</a>
+        }
+        else
+        {
+            <span></span>
+        }
+    </nav>
+}

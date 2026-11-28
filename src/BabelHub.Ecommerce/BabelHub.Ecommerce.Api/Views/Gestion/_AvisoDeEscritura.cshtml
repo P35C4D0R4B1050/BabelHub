@@ -1,0 +1,44 @@
+@using BabelHub.Ecommerce.Application.Web
+@model BabelHub.Ecommerce.Api.Gestion.AvisoDeEscritura
+@if (Model.SinConfirmar)
+{
+    <div class="alert alert-warning alert-soft items-start" role="alert">
+        <bh-icono nombre="aviso" />
+        <div>
+            <h2 class="font-semibold">No pudimos confirmar el cambio</h2>
+            <p>No sabemos si se aplicó. <a class="link" href="@Model.DondeComprobar">Compruébalo aquí</a> antes de repetirlo.</p>
+        </div>
+    </div>
+}
+@if (Model.Rechazo is { } rechazo)
+{
+    <div class="alert alert-error alert-soft items-start" role="alert">
+        <bh-icono nombre="error" />
+        <div>
+            <h2 class="font-semibold">No se guardó</h2>
+            <p>
+                @switch (rechazo.Causa)
+                {
+                    case MotivoDeRechazoEnPantalla.SucursalDuplicada:
+                        <text>Ya existe una sucursal con ese código.</text>
+                        break;
+                    case MotivoDeRechazoEnPantalla.RutaInvalida:
+                        <text>La ruta necesita dos sucursales distintas y un plazo de al menos 1 día.</text>
+                        break;
+                    case MotivoDeRechazoEnPantalla.DatoInvalido:
+                        <text>Revisa los datos: completa los campos con el formato indicado.</text>
+                        break;
+                    case MotivoDeRechazoEnPantalla.LimiteExcedido:
+                        <text>Llegaste a un límite de uso.@(rechazo.EsperaEnSegundos is { } s ? $" Vuelve a intentarlo en {s} segundos." : " Vuelve a intentarlo más tarde.")</text>
+                        break;
+                    case MotivoDeRechazoEnPantalla.NoEncontrado:
+                        <text>No encontramos esa sucursal.</text>
+                        break;
+                    default:
+                        <text>El Inventario no admitió el cambio.</text>
+                        break;
+                }
+            </p>
+        </div>
+    </div>
+}

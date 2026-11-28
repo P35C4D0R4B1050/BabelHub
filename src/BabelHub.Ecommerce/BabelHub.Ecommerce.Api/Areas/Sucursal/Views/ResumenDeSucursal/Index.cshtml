@@ -1,0 +1,118 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@using BabelHub.Ecommerce.Application.Web
+@model BabelHub.Ecommerce.Api.Areas.Sucursal.Controllers.ResumenDeSucursalVista
+@{
+    var datos = Model.Datos;
+    var raiz = Model.Raiz;
+
+    string Cifra<T>(BloqueDePantalla<T> bloque, Func<T, int> valor) => TextosDeGestion.Cifra(bloque, valor);
+
+    (string Rotulo, string Valor, string Nota)[] cifras =
+    [
+        ("Stock físico", Cifra(datos.Totales, t => t.Fisico), "Ejemplares en la sucursal"),
+        ("Reservado", Cifra(datos.Totales, t => t.Reservado), "Para pedidos en curso"),
+        ("Vendible", Cifra(datos.Totales, t => t.Vendible), "Físico menos reservado"),
+        ("Vendidas en 30 días", Cifra(datos.UnidadesVendidas30, v => v), "Unidades"),
+        ("Pedidos de recojo por preparar", Cifra(datos.PedidosPorPreparar, v => v), "Confirmados o en preparación"),
+        ("Traslados por atender", Cifra(datos.TrasladosPorAtender, v => v), "Por aprobar, despachar o recibir"),
+    ];
+
+    (BloqueDePantalla<GrupoDeAlertas<AlertaDeTraslado>> Bloque, string Titulo, string Parte, string Texto, string Estado, string Enlace)[] traslados =
+    [
+        (datos.PorAprobar, "Traslados por aprobar", "Alertas de traslados por aprobar", "espera tu aprobación", "solicitado", "Revisar"),
+        (datos.PorDespachar, "Traslados por despachar", "Alertas de traslados por despachar", "espera su despacho", "aprobado", "Despachar"),
+        (datos.EnCamino, "Traslados en camino", "Alertas de traslados en camino", "va en tránsito hacia tu sucursal", "en-transito", "Recibir"),
+    ];
+
+    (BloqueDePantalla<GrupoDeAlertas<AlertaDeStock>> Bloque, string Titulo, string Parte, string Estado, string Chip, string Icono)[] existencias =
+    [
+        (datos.SinVendible, "Sin stock vendible", "Alertas de títulos sin stock vendible", "sin-stock", "bh-chip-error", "agotado"),
+        (datos.StockBajo, "Stock bajo", "Alertas de stock bajo", "bajo", "bh-chip-aviso", "aviso"),
+    ];
+
+    var sinAlertas = traslados.All(g => g.Bloque.Disponible && g.Bloque.Valor.Elementos.Count == 0)
+        && existencias.All(g => g.Bloque.Disponible && g.Bloque.Valor.Elementos.Count == 0);
+}
+<div class="max-w-3xl">
+    <h1 class="bh-titulo">Resumen · @TextosDeGestion.Nombre(datos.Sucursal)</h1>
+    <p class="mt-2 bh-suave">Lo que necesita tu atención hoy. Solo ves y modificas el stock de tu sucursal.</p>
+</div>
+
+<dl class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    @foreach (var cifra in cifras)
+    {
+        <div class="bh-caja">
+            <dt class="text-sm bh-suave">@cifra.Rotulo</dt>
+            <dd class="mt-1 text-3xl font-bold break-words">@cifra.Valor</dd>
+            <dd class="text-xs bh-suave">@cifra.Nota</dd>
+        </div>
+    }
+</dl>
+
+<div class="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <section aria-labelledby="alertas">
+        <h2 id="alertas" class="bh-subtitulo mb-3">Alertas</h2>
+        @if (sinAlertas)
+        {
+            <vc:bh-estado modelo="@BabelHub.Ecommerce.Api.Web.Estados.EstadoVista.Vacio("No hay alertas", "No hay traslados pendientes ni títulos con poco stock.")" />
+        }
+        @foreach (var grupo in traslados)
+        {
+            @if (!grupo.Bloque.Disponible)
+            {
+                <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(grupo.Bloque, grupo.Parte, raiz)" />
+            }
+            else if (grupo.Bloque.Valor.Elementos.Count > 0)
+            {
+                <h3 class="mt-4 mb-2 font-semibold">@grupo.Titulo</h3>
+                <ul class="space-y-2">
+                    @foreach (var alerta in grupo.Bloque.Valor.Elementos)
+                    {
+                        <li class="bh-caja flex flex-wrap items-center gap-3">
+                            <span class="bh-chip bh-chip-info"><bh-icono nombre="camion" clase="size-3.5" />Traslado</span>
+                            <span class="flex-1 min-w-48"><span class="font-mono">@TextosDeGestion.Numero(alerta.Numero)</span> · @alerta.Cantidad × @TextosDeGestion.Titulo(alerta.Libro) @grupo.Texto.</span>
+                            <a class="btn btn-sm btn-outline" href="@(raiz)/traslados?estado=@grupo.Estado" aria-label="@grupo.Enlace @TextosDeGestion.Numero(alerta.Numero)">@grupo.Enlace</a>
+                        </li>
+                    }
+                </ul>
+                @if (grupo.Bloque.Valor.Restantes > 0)
+                {
+                    <p class="mt-2 text-sm"><a class="link" href="@(raiz)/traslados?estado=@grupo.Estado">Hay @grupo.Bloque.Valor.Restantes más</a></p>
+                }
+            }
+        }
+        @foreach (var grupo in existencias)
+        {
+            @if (!grupo.Bloque.Disponible)
+            {
+                <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(grupo.Bloque, grupo.Parte, raiz)" />
+            }
+            else if (grupo.Bloque.Valor.Elementos.Count > 0)
+            {
+                <h3 class="mt-4 mb-2 font-semibold">@grupo.Titulo</h3>
+                <ul class="space-y-2">
+                    @foreach (var alerta in grupo.Bloque.Valor.Elementos)
+                    {
+                        <li class="bh-caja flex flex-wrap items-center gap-3">
+                            <span class="bh-chip @grupo.Chip"><bh-icono nombre="@grupo.Icono" clase="size-3.5" />@grupo.Titulo</span>
+                            <span class="flex-1 min-w-48">@TextosDeGestion.Titulo(alerta.Libro): físico @alerta.Fisico, vendible @alerta.Vendible.</span>
+                            <a class="btn btn-sm btn-outline" href="@(raiz)/inventario?estado=@grupo.Estado" aria-label="Ver inventario: @TextosDeGestion.Titulo(alerta.Libro)">Ver inventario</a>
+                        </li>
+                    }
+                </ul>
+                @if (grupo.Bloque.Valor.Restantes > 0)
+                {
+                    <p class="mt-2 text-sm"><a class="link" href="@(raiz)/inventario?estado=@grupo.Estado">Hay @grupo.Bloque.Valor.Restantes más</a></p>
+                }
+            }
+        }
+    </section>
+    <section aria-labelledby="accesos">
+        <h2 id="accesos" class="bh-subtitulo mb-3">Accesos rápidos</h2>
+        <ul class="grid gap-2">
+            <li><a class="btn btn-outline w-full justify-start" href="@(raiz)/inventario"><bh-icono nombre="documento" clase="size-4" />Ajustar inventario</a></li>
+            <li><a class="btn btn-outline w-full justify-start" href="@(raiz)/pedidos"><bh-icono nombre="bandeja" clase="size-4" />Preparar pedidos</a></li>
+            <li><a class="btn btn-outline w-full justify-start" href="@(raiz)/traslados/nuevo"><bh-icono nombre="camion" clase="size-4" />Pedir mercadería</a></li>
+        </ul>
+    </section>
+</div>

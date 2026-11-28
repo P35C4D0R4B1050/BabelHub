@@ -1,0 +1,16 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@model BabelHub.Ecommerce.Application.Web.LibroEnPantalla
+@if (Model.Ficha is { } ficha)
+{
+    <span class="font-semibold">@ficha.Titulo</span>
+    <span class="block text-xs bh-suave">@ficha.Autor · ISBN @ficha.Isbn</span>
+    @if (ficha.DadaDeBaja)
+    {
+        <span class="bh-chip mt-1"><bh-icono nombre="aviso" clase="size-3.5" />Dada de baja</span>
+    }
+}
+else
+{
+    <span class="font-semibold">@TextosDeGestion.TituloNoDisponible</span>
+    <span class="block text-xs bh-suave">Identificador <span class="font-mono">@TextosDeGestion.IdentificadorCorto(Model.EdicionId)</span></span>
+}

@@ -1,3 +1,4 @@
+using BabelHub.Ecommerce.Api.Gestion;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Application.Auditoria;
@@ -168,7 +169,12 @@ public sealed class PoliticaDeTextosPendientesMiddleware(RequestDelegate siguien
                 return;
             default:
                 await RegistroDeDenegaciones.Registrar(denegaciones, contexto, decision.AlcanceFueraDeLaSucursal ? "fuera-de-sucursal" : "fuera-de-rol", "ECO-PROHIBIDO").ConfigureAwait(false);
-                if (HttpMethods.IsGet(contexto.Request.Method) || contexto.Request.EsHtmx())
+                if (HttpMethods.IsGet(contexto.Request.Method) && !contexto.Request.EsHtmx() && SinPermisoDeGestion.EsDeGestion(endpoint?.Metadata.GetMetadata<ControllerActionDescriptor>()))
+                {
+                    // Las pantallas de gestión exigen un solo evento por intento (web-paneles-de-gestion PNL-03): se pintan en esta solicitud, que ya lo anotó.
+                    await SinPermisoDeGestion.Escribir(contexto, StatusCodes.Status403Forbidden).ConfigureAwait(false);
+                }
+                else if (HttpMethods.IsGet(contexto.Request.Method) || contexto.Request.EsHtmx())
                 {
                     Ir(contexto, RespuestasDeSesion.RutaSinPermiso);
                 }

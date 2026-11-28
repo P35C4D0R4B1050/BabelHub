@@ -1,0 +1,161 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@using BabelHub.Ecommerce.Application.Web
+@model AjusteVista
+@{
+    var datos = Model.Datos;
+    var historial = Model.Raiz + "/ajustes";
+    var accion = Model.Raiz + "/ajustes/nuevo";
+    var nuevo = accion + "?edicion=" + datos.Libro.EdicionId.ToString("D");
+}
+<div class="max-w-3xl">
+    <h1 class="bh-titulo">Ajustar inventario · @TextosDeGestion.Nombre(datos.Sucursal)</h1>
+    <p class="mt-2 bh-suave">Cada ajuste queda en la auditoría y no se puede modificar.</p>
+</div>
+
+<div class="mt-6 max-w-2xl space-y-4">
+    <div class="bh-caja">
+        <partial name="~/Views/Gestion/_Libro.cshtml" model="datos.Libro" />
+        @if (!datos.Existencia.Disponible)
+        {
+            <p class="mt-2 text-sm">Stock actual: no disponible.</p>
+        }
+        else if (!datos.Existencia.Valor.TieneRegistro)
+        {
+            <p class="mt-2 text-sm">Sin stock registrado de este libro.</p>
+        }
+        else
+        {
+            var totales = datos.Existencia.Valor.Totales;
+            <p class="mt-2 text-sm">Físico <strong>@totales.Fisico</strong> · reservado <strong>@totales.Reservado</strong> · vendible <strong>@totales.Vendible</strong></p>
+        }
+    </div>
+
+    @if (Model.Aplicado is { } aplicado)
+    {
+        <div class="alert alert-success alert-soft items-start" role="status">
+            <bh-icono nombre="exito" />
+            <div>
+                <h2 class="font-semibold">Ajuste aplicado</h2>
+                <p>Físico: @aplicado.FisicoAnterior → @aplicado.FisicoPosterior</p>
+            </div>
+        </div>
+        <p class="flex flex-wrap gap-2">
+            <a class="btn btn-primary" href="@historial">Ver el historial</a>
+            <a class="btn" href="@Model.Raiz/inventario">Volver al inventario</a>
+        </p>
+    }
+    else
+    {
+        @if (Model.SinConfirmar)
+        {
+            <div class="alert alert-warning alert-soft items-start" role="alert">
+                <bh-icono nombre="aviso" />
+                <div>
+                    <h2 class="font-semibold">No pudimos confirmar el ajuste</h2>
+                    <p>No sabemos si se aplicó. Compruébalo en el <a class="link" href="@historial">historial de ajustes</a> antes de repetirlo; volver a enviar este mismo formulario no lo aplica dos veces.</p>
+                </div>
+            </div>
+        }
+        @if (Model.NumeroInvalido)
+        {
+            <div class="alert alert-error alert-soft" role="alert"><bh-icono nombre="error" /><span>Revisa los datos: las cantidades se escriben con un número entero. No se envió nada.</span></div>
+        }
+        @if (Model.Rechazo is { } rechazo)
+        {
+            <div class="alert alert-error alert-soft items-start" role="alert">
+                <bh-icono nombre="error" />
+                <div>
+                    <h2 class="font-semibold">@(rechazo.Causa == MotivoDeRechazoEnPantalla.ServicioNoDisponible ? "Servicio no disponible" : "No se aplicó el ajuste")</h2>
+                    @switch (rechazo.Causa)
+                    {
+                        case MotivoDeRechazoEnPantalla.StockInsuficiente:
+                            <p>La cantidad supera el stock vendible: no se pueden descontar unidades reservadas.</p>
+                            break;
+                        case MotivoDeRechazoEnPantalla.ConteoMenorQueReservas:
+                            <p>El conteo es menor que lo reservado.</p>
+                            @if (rechazo.Pedidos is { } pedidos)
+                            {
+                                <p>Reservan esas unidades @pedidos.Total @(pedidos.Total == 1 ? "pedido" : "pedidos").</p>
+                                if (pedidos.Mostrados.Count > 0)
+                                {
+                                    <ul class="mt-1 list-disc pl-5">
+                                        @foreach (var pedido in pedidos.Mostrados)
+                                        {
+                                            <li>@(pedido.Numero ?? "compra en curso u otro pedido")</li>
+                                        }
+                                    </ul>
+                                    if (pedidos.Total > pedidos.Mostrados.Count)
+                                    {
+                                        <p class="mt-1">Se muestran @pedidos.Mostrados.Count de @pedidos.Total.</p>
+                                    }
+                                }
+                            }
+                            break;
+                        case MotivoDeRechazoEnPantalla.SinCambios:
+                            <p>El conteo coincide con el físico registrado: no hay nada que cambiar.</p>
+                            break;
+                        case MotivoDeRechazoEnPantalla.NoEncontrado:
+                            <p>Este libro no tiene stock registrado en la sucursal.</p>
+                            break;
+                        case MotivoDeRechazoEnPantalla.EdicionNoImpresa:
+                            <p>Solo se ajustan libros impresos.</p>
+                            break;
+                        case MotivoDeRechazoEnPantalla.DatoInvalido:
+                            <p>Revisa los datos: elige qué pasó y escribe la cantidad o el conteo. La nota admite hasta 200 caracteres.</p>
+                            break;
+                        case MotivoDeRechazoEnPantalla.LimiteExcedido:
+                            <p>Llegaste al límite de ajustes por hora.@(rechazo.EsperaEnSegundos is { } s ? $" Vuelve a intentarlo en {s} segundos." : " Vuelve a intentarlo más tarde.")</p>
+                            break;
+                        case MotivoDeRechazoEnPantalla.EnvioEnConflicto:
+                            <p>Este formulario ya se envió con otro contenido. Revisa el <a class="link" href="@historial">historial de ajustes</a> y, si hace falta otro, <a class="link" href="@nuevo">abre un formulario nuevo</a>.</p>
+                            break;
+                        case MotivoDeRechazoEnPantalla.EnvioEnCurso:
+                            <p>Tu envío anterior todavía se está procesando. Espera un momento y vuelve a enviarlo: no se aplicará dos veces.</p>
+                            break;
+                        case MotivoDeRechazoEnPantalla.ServicioNoDisponible:
+                            <p>No pudimos completar este envío. Compruébalo en el <a class="link" href="@historial">historial de ajustes</a> antes de repetirlo; volver a enviar este mismo formulario no lo aplica dos veces.</p>
+                            break;
+                        default:
+                            <p>El Inventario no admitió este ajuste.</p>
+                            break;
+                    }
+                </div>
+            </div>
+        }
+
+        <form method="post" action="@accion" class="bh-caja space-y-4">
+            <partial name="_TokenAntifalsificacion" />
+            <input type="hidden" name="recurso" value="@datos.Sucursal.Codigo" />
+            <input type="hidden" name="edicion" value="@datos.Libro.EdicionId.ToString("D")" />
+            <input type="hidden" name="envio" value="@Model.Envio" />
+            <fieldset class="space-y-2">
+                <legend class="font-medium mb-1">¿Qué pasó?</legend>
+                @foreach (var motivo in datos.MotivosAdmitidos)
+                {
+                    var etiqueta = EtiquetasDeGestion.De(EtiquetasDeGestion.Ajustes, motivo);
+                    <label class="flex items-center gap-3">
+                        <input type="radio" name="motivo" class="radio radio-sm" required value="@etiqueta.Clave" checked="@(Model.Valor("motivo") == etiqueta.Clave)" />
+                        <span>@etiqueta.Texto</span>
+                    </label>
+                }
+            </fieldset>
+            <label class="flex flex-col gap-1">
+                <span class="font-medium">Unidades a descontar (merma o producto dañado)</span>
+                <input type="text" inputmode="numeric" name="cantidad" class="input w-32" maxlength="9" value="@Model.Valor("cantidad")" />
+            </label>
+            <label class="flex flex-col gap-1">
+                <span class="font-medium">Conteo físico real (corrección de conteo)</span>
+                <input type="text" inputmode="numeric" name="conteo" class="input w-32" maxlength="9" value="@Model.Valor("conteo")" />
+            </label>
+            <label class="flex flex-col gap-1">
+                <span class="font-medium">Nota (opcional)</span>
+                <input type="text" name="nota" class="input w-full" maxlength="200" value="@Model.Valor("nota")" aria-describedby="aviso-de-la-nota" />
+                <span id="aviso-de-la-nota" class="text-sm bh-suave">Hasta 200 caracteres. No escribas datos de clientes.</span>
+            </label>
+            <div class="flex flex-wrap gap-2">
+                <bh-accion-de-cambio><button type="submit" class="btn btn-primary">Registrar ajuste</button></bh-accion-de-cambio>
+                <a class="btn btn-ghost" href="@Model.Raiz/inventario">Cancelar</a>
+            </div>
+        </form>
+    }
+</div>

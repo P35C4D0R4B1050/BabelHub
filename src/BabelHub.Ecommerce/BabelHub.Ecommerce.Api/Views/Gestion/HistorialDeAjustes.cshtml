@@ -1,0 +1,88 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@using BabelHub.Ecommerce.Api.Web.Estados
+@using BabelHub.Ecommerce.Api.Web.Formato
+@model HistorialDeAjustesVista
+@{
+    var datos = Model.Datos;
+    var ruta = Model.Raiz + "/ajustes";
+    const string parte = "Historial de ajustes";
+}
+<div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="max-w-3xl">
+        <h1 class="bh-titulo">Ajustes · @TextosDeGestion.Nombre(datos.Sucursal)</h1>
+        <p class="mt-2 bh-suave">Del más reciente al más antiguo. Cada movimiento queda en la auditoría y no se puede modificar.</p>
+    </div>
+    <a class="btn btn-primary" href="@Model.Raiz/inventario"><bh-icono nombre="documento" clase="size-4" />Ajustar un libro</a>
+</div>
+
+<form method="get" action="@ruta" class="mt-6 flex flex-wrap items-end gap-3">
+    <div>
+        <label for="motivo" class="block text-sm font-medium mb-1">Motivo</label>
+        <select id="motivo" name="motivo" class="select">
+            <option value="">Todos</option>
+            @foreach (var opcion in EtiquetasDeGestion.Ajustes)
+            {
+                <option value="@opcion.Clave" selected="@(Model.Filtro == opcion.Clave)">@opcion.Texto</option>
+            }
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filtrar</button>
+    @if (Model.Filtro is not null)
+    {
+        <a class="btn btn-ghost" href="@ruta">Quitar filtro</a>
+    }
+</form>
+
+<div class="mt-4">
+    @if (!datos.Ajustes.Disponible)
+    {
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Ajustes, parte, ruta)" />
+    }
+    else if (datos.Ajustes.Valor.Elementos.Count == 0)
+    {
+        var vacio = EstadoVista.Vacio("Sin ajustes", Model.Filtro is null ? "Los ajustes de la sucursal aparecerán aquí." : "No hay ajustes con ese motivo en esta página.", Model.Filtro is null ? null : "Ver todos", Model.Filtro is null ? null : ruta);
+        <vc:bh-estado modelo="@vacio" />
+    }
+    else
+    {
+        var paginaActual = datos.Ajustes.Valor;
+        <p class="mb-2 text-sm bh-suave">@paginaActual.Total @(paginaActual.Total == 1 ? "ajuste" : "ajustes")</p>
+        <div class="bh-tabla" tabindex="0" role="region" aria-label="Historial de ajustes (se desplaza en horizontal)">
+            <table class="table">
+                <caption class="sr-only">Ajustes de la sucursal con su motivo y su responsable</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Título</th>
+                        <th scope="col">Motivo</th>
+                        <th scope="col">Responsable</th>
+                        <th scope="col">Físico</th>
+                        @if (datos.MuestraNotas)
+                        {
+                            <th scope="col">Nota</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var fila in paginaActual.Elementos)
+                    {
+                        var motivo = EtiquetasDeGestion.De(EtiquetasDeGestion.Ajustes, fila.MotivoDelAjuste);
+                        <tr>
+                            <td class="align-top whitespace-nowrap text-sm">@FormatoPeruano.FechaYHora(fila.Instante)</td>
+                            <th scope="row" class="align-top font-normal min-w-56"><partial name="~/Views/Gestion/_Libro.cshtml" model="fila.Libro" /></th>
+                            <td class="align-top"><span class="bh-chip"><bh-icono nombre="@motivo.Icono" clase="size-3.5" />@motivo.Texto</span></td>
+                            <td class="align-top whitespace-nowrap text-sm">@HistorialDeAjustesVista.Responsable(fila.Responsable)</td>
+                            <td class="align-top whitespace-nowrap">@fila.FisicoAnterior → @fila.FisicoPosterior</td>
+                            @if (datos.MuestraNotas)
+                            {
+                                <td class="align-top text-sm break-words max-w-64">@(fila.Nota ?? "—")</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        var paginacion = new PaginacionDeGestion(ruta, [new("motivo", Model.Filtro)], paginaActual.Pagina, paginaActual.Tamano, paginaActual.Total, Etiqueta: "Páginas del historial");
+        <partial name="~/Views/Gestion/_Paginacion.cshtml" model="paginacion" />
+    }
+</div>

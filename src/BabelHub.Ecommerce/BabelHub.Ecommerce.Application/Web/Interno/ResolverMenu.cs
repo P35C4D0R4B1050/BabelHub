@@ -22,14 +22,22 @@ internal sealed class ResolverMenu(IAreasDeInterfaz areas) : IMenuDeNavegacion
         (AreaWeb.Tienda, "Mis pedidos", "/cuenta/pedidos", "bandeja", ConCuenta),
         (AreaWeb.Tienda, "Mi biblioteca", "/biblioteca", "libro", ConCuenta),
 
-        // Sucursal: el encargado ve lo de su sucursal (sin contacto de clientes); logística ve los envíos y los pedidos a domicilio. El encargado no ve envíos: la Aplicación se los niega (AC-ENV-08).
+        // Sucursal: el encargado ve lo de su sucursal (sin contacto de clientes); logística ve los envíos, los pedidos a domicilio y los traslados de la red. El encargado no ve envíos: la Aplicación se los niega (AC-ENV-08).
+        (AreaWeb.Sucursal, "Resumen", $"/sucursal/{Codigo}", "info", [RolWeb.Encargado]),
+        (AreaWeb.Sucursal, "Inventario", $"/sucursal/{Codigo}/inventario", "libro", [RolWeb.Encargado]),
+        (AreaWeb.Sucursal, "Ajustes", $"/sucursal/{Codigo}/ajustes", "documento", [RolWeb.Encargado]),
+        (AreaWeb.Sucursal, "Traslados", $"/sucursal/{Codigo}/traslados", "camion", [RolWeb.Encargado]),
         (AreaWeb.Sucursal, "Pedidos de recojo", $"/sucursal/{Codigo}/pedidos", "bandeja", [RolWeb.Encargado]),
         (AreaWeb.Sucursal, "Devoluciones", $"/sucursal/{Codigo}/devoluciones", "devolver", [RolWeb.Encargado]),
         (AreaWeb.Sucursal, "Envíos", "/logistica/envios", "camion", [RolWeb.Logistica]),
         (AreaWeb.Sucursal, "Pedidos a domicilio", "/logistica/pedidos", "bandeja", [RolWeb.Logistica]),
+        (AreaWeb.Sucursal, "Traslados", "/logistica/traslados", "enlace", [RolWeb.Logistica]),
 
         // Administración: solo la administración central.
         (AreaWeb.Administracion, "Catálogo nacional", "/administracion/obras", "libro", [RolWeb.AdministradorCentral]),
+        (AreaWeb.Administracion, "Sucursales", "/administracion/sucursales", "sucursal", [RolWeb.AdministradorCentral]),
+        (AreaWeb.Administracion, "Rutas", "/administracion/rutas", "enlace", [RolWeb.AdministradorCentral]),
+        (AreaWeb.Administracion, "Traslados", "/administracion/traslados", "camion", [RolWeb.AdministradorCentral]),
         (AreaWeb.Administracion, "Pedidos", "/administracion/pedidos", "bandeja", [RolWeb.AdministradorCentral]),
         (AreaWeb.Administracion, "Devoluciones", "/administracion/devoluciones", "devolver", [RolWeb.AdministradorCentral]),
         (AreaWeb.Administracion, "Reembolsos", "/administracion/reembolsos", "bandeja", [RolWeb.AdministradorCentral]),
