@@ -27,6 +27,7 @@ public sealed class ContratosDeAjustesTrasladosYEventosTests
         { "inventario.traslados.solicitar", "POST", "/api/inventario/v1/traslados", Usuario, true, false, 201, typeof(SolicitarTrasladoDto), typeof(TrasladoDto), false },
         { "inventario.traslados.listar", "GET", "/api/inventario/v1/traslados", Usuario, true, false, 200, null, typeof(PaginaDto<TrasladoDto>), true },
         { "inventario.traslados.resumen", "GET", "/api/inventario/v1/traslados/resumen", Usuario, true, false, 200, null, typeof(ResumenDeTrasladosDto), true },
+        { "inventario.traslados.sugerir-numeros", "GET", "/api/inventario/v1/traslados/sugerencias", Usuario, true, false, 200, null, typeof(SugerenciasDeNumeroDto), true },
         { "inventario.traslados.consultar", "GET", "/api/inventario/v1/traslados/{trasladoId}", Usuario, true, false, 200, null, typeof(TrasladoDto), true },
         { "inventario.traslados.aprobar", "POST", "/api/inventario/v1/traslados/{trasladoId}/aprobar", Usuario, true, false, 200, null, typeof(TrasladoDto), false },
         { "inventario.traslados.rechazar", "POST", "/api/inventario/v1/traslados/{trasladoId}/rechazar", Usuario, true, false, 200, typeof(MotivoDeTrasladoDto), typeof(TrasladoDto), false },
@@ -98,14 +99,20 @@ public sealed class ContratosDeAjustesTrasladosYEventosTests
     [Fact]
     [Trait("Criterio", "AC-PNL-12")]
     [Trait("Criterio", "AC-PNL-19")]
+    [Trait("Criterio", "AC-BUS-16")]
+    [Trait("Criterio", "AC-BUS-21")]
     public void Las_listas_de_ajustes_y_de_traslados_de_los_paneles_congelan_sus_filtros()
     {
         string[] De(string nombre) => [.. CatalogoDeOperaciones.V1.Single(o => o.Nombre == nombre).Parametros];
 
-        Assert.Equal(["codigoDeFuente:texto", "motivo:texto", "pagina:int(>=1)", "tamano:int(1-100)"], De("inventario.ajustes.historial"));
+        Assert.Equal(["codigoDeFuente:texto", "motivo:texto", "edicionId:guid[1-50]", "pagina:int(>=1)", "tamano:int(1-100)"], De("inventario.ajustes.historial"));
         Assert.Equal(
-            ["estado:texto", "codigoDeFuente:texto", "codigoDeOrigen:texto", "codigoDeDestino:texto", "vinculado:bool", "demoraMinimaHoras:int(1-8760)", "orden:texto", "pagina:int(>=1)", "tamano:int(1-100)"],
+            [
+                "estado:texto", "codigoDeFuente:texto", "codigoDeOrigen:texto", "codigoDeDestino:texto", "vinculado:bool", "demoraMinimaHoras:int(1-8760)", "orden:texto",
+                "edicionId:guid[1-50]", "numero:texto(1-100)", "sucursalCoincidente:texto[1-20]", "pagina:int(>=1)", "tamano:int(1-100)",
+            ],
             De("inventario.traslados.listar"));
+        Assert.Equal(["numero:texto(3-100)"], De("inventario.traslados.sugerir-numeros"));
         Assert.Equal(["codigoDeDestino:texto"], De("inventario.traslados.origenes-posibles"));
         Assert.Equal(["desde:instante", "hasta:instante", "codigoDeFuente:texto"], De("inventario.traslados.resumen"));
         Assert.Equal("antiguos", OrdenesDeTraslados.Antiguos);

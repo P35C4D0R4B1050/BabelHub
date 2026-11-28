@@ -23,9 +23,13 @@ public static class OperacionesDelInventario
     private static readonly Dictionary<string, string[]> ParametrosDeConsulta = new(StringComparer.Ordinal)
     {
         ["inventario.fuentes.existencias"] = ["edicionId:guid[1-50]", "estado:texto", "conFisico:bool", "pagina:int(>=1)", "tamano:int(1-100)"],
-        ["inventario.ajustes.historial"] = ["codigoDeFuente:texto", "motivo:texto", "pagina:int(>=1)", "tamano:int(1-100)"],
+        ["inventario.ajustes.historial"] = ["codigoDeFuente:texto", "motivo:texto", "edicionId:guid[1-50]", "pagina:int(>=1)", "tamano:int(1-100)"],
         ["inventario.traslados.listar"] =
-            ["estado:texto", "codigoDeFuente:texto", "codigoDeOrigen:texto", "codigoDeDestino:texto", "vinculado:bool", "demoraMinimaHoras:int(1-8760)", "orden:texto", "pagina:int(>=1)", "tamano:int(1-100)"],
+        [
+            "estado:texto", "codigoDeFuente:texto", "codigoDeOrigen:texto", "codigoDeDestino:texto", "vinculado:bool", "demoraMinimaHoras:int(1-8760)", "orden:texto",
+            "edicionId:guid[1-50]", "numero:texto(1-100)", "sucursalCoincidente:texto[1-20]", "pagina:int(>=1)", "tamano:int(1-100)",
+        ],
+        ["inventario.traslados.sugerir-numeros"] = ["numero:texto(3-100)"],
         ["inventario.traslados.origenes-posibles"] = ["codigoDeDestino:texto"],
         ["inventario.traslados.resumen"] = ["desde:instante", "hasta:instante", "codigoDeFuente:texto"],
         ["inventario.ingresos.listar"] = ["edicionId:guid", "limite:int(1-50)"],
@@ -208,6 +212,10 @@ public static class OperacionesDelInventario
             CodigosDeErrorDelInventario.ServicioNoDisponible),
         Op(
             "inventario.traslados.resumen", Get, "/traslados/resumen", Usuario, true, false, true, 200, null, typeof(ResumenDeTrasladosDto),
+            CodigosDeErrorDelInventario.NoAutenticado, CodigosDeErrorDelInventario.Prohibido, CodigosDeErrorDelInventario.ValidacionInvalida,
+            CodigosDeErrorDelInventario.LimiteExcedido, CodigosDeErrorDelInventario.ServicioNoDisponible),
+        Op(
+            "inventario.traslados.sugerir-numeros", Get, "/traslados/sugerencias", Usuario, true, false, true, 200, null, typeof(SugerenciasDeNumeroDto),
             CodigosDeErrorDelInventario.NoAutenticado, CodigosDeErrorDelInventario.Prohibido, CodigosDeErrorDelInventario.ValidacionInvalida,
             CodigosDeErrorDelInventario.LimiteExcedido, CodigosDeErrorDelInventario.ServicioNoDisponible),
         Op(

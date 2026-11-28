@@ -71,6 +71,7 @@ public static class ComposicionDeTraslados
         servicios.Lectura<ConsultarTrasladoEntrada, TrasladoRegistrado, ConsultarTraslado>();
         servicios.Lectura<ListarTrasladosEntrada, PaginaDeTraslados, ListarTraslados>();
         servicios.Lectura<ConsultarResumenDeTrasladosEntrada, ResumenDeTrasladosConsultado, ConsultarResumenDeTraslados>();
+        servicios.Lectura<SugerirNumerosDeTrasladoEntrada, NumerosDeTrasladoSugeridos, SugerirNumerosDeTraslado>();
         servicios.Lectura<ConsultarTrasladosDeUnPedidoEntrada, TrasladosDeUnPedido, ConsultarTrasladosDeUnPedido>();
 
         // Los casos de uso del sistema: la entrega del buzón maneja sus propias transacciones cortas (reclamar y registrar) y envía fuera de toda transacción, así que no lleva el decorador; la revisión de plazos y la depuración sí.

@@ -104,6 +104,12 @@ public sealed record FilaDelResumenPorSucursal(string CodigoDeFuente, string Est
 /// <summary>Las filas con algún traslado, por código y estado; el total de un estado es la suma de «como origen».</summary>
 public sealed record ResumenDeTrasladosConsultado(IReadOnlyList<FilaDelResumenPorSucursal> Filas);
 
+/// <summary>Lo escrito al pedir sugerencias de número de traslado (<c>web-busqueda-en-listas</c> BUS-21).</summary>
+public sealed record SugerirNumerosDeTrasladoEntrada(string? Numero);
+
+/// <summary>Hasta 8 números visibles en la lista de traslados de quien pregunta.</summary>
+public sealed record NumerosDeTrasladoSugeridos(IReadOnlyList<string> Numeros);
+
 /// <summary>Pide los traslados vinculados a un pedido (TRA-11): el personal con el mismo alcance; la consulta del cliente la hace Pedidos con una credencial de servicio de solo lectura.</summary>
 public sealed record ConsultarTrasladosDeUnPedidoEntrada(Guid PedidoId);
 
