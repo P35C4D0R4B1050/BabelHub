@@ -1,7 +1,7 @@
 ---
 id: web-busqueda-en-listas
 titulo: Búsqueda con autocompletado y filtros en las tablas y listas
-estado: Planned
+estado: InProgress
 aprobado_por: Claude (delegado por Diego Amiquero)
 aprobado_en: 2026-11-28
 plan_aprobado_por: Claude (delegado por Diego Amiquero)

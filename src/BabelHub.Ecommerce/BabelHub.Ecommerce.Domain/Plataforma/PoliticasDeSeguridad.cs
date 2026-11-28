@@ -65,6 +65,14 @@ public static class PoliticasDeSeguridad
     public static PoliticaDeLimite ConsultasDeHojasPorUsuario { get; } = new(
         "consultas-de-hojas-por-usuario", 60, TimeSpan.FromMinutes(1), TipoDeSujetoDeLimite.Usuario, respaldoLocal: true);
 
+    /// <summary>20 peticiones de sugerencias de búsqueda por persona y minuto, aparte de los límites generales (BUS-22, DD-195). Con el almacén caído cae al límite local (SEG-26).</summary>
+    public static PoliticaDeLimite SugerenciasPorUsuario { get; } = new(
+        "sugerencias-por-usuario", 20, TimeSpan.FromMinutes(1), TipoDeSujetoDeLimite.Usuario, respaldoLocal: true);
+
+    /// <summary>20 peticiones de sugerencias por origen y minuto sin sesión, también el origen desconocido (BUS-22, SEG-23). Con el almacén caído cae al límite local (SEG-26).</summary>
+    public static PoliticaDeLimite SugerenciasPorOrigen { get; } = new(
+        "sugerencias-por-origen", 20, TimeSpan.FromMinutes(1), TipoDeSujetoDeLimite.Origen, respaldoLocal: true);
+
     /// <summary>5 intentos de cobro por intención y hora (PAG-17, D18). Falla cerrada: una operación de dinero no cae a un contador local (SEG-26).</summary>
     public static PoliticaDeLimite CobrosPorIntencion { get; } = new("cobros-por-intencion", 5, TimeSpan.FromHours(1), TipoDeSujetoDeLimite.Usuario);
 
@@ -172,7 +180,7 @@ public static class PoliticasDeSeguridad
         [SolicitudesPreviasPorOrigen, SolicitudesDelOrigenDesconocido, SolicitudesSinSesionPorOrigen, SolicitudesPorUsuario, SolicitudesPorHuellaDirecta, HojasPorOrigen, ConsultasDeHojasPorUsuario,
          CarritosDeVisitantePorOrigen, EdicionDeLineasPorCuenta, EdicionDeLineasPorOrigen, RevisionDelCheckoutPorCuenta, VolverOReiniciarPorCuenta,
          ConsultasDeEnviosPorUsuario, OperacionesDeEnviosPorUsuario, GuiasAlOperador, AvisosDeLaPasarelaPorOrigen, ConsultasDePedidosPorUsuario, GestionDePedidosPorUsuario,
-         ConsultasDeDevolucionesPorUsuario, OperacionesDeDevolucionesPorUsuario];
+         ConsultasDeDevolucionesPorUsuario, OperacionesDeDevolucionesPorUsuario, SugerenciasPorUsuario, SugerenciasPorOrigen];
 
     public static IReadOnlyList<PoliticaDeLimite> Todas { get; } =
     [

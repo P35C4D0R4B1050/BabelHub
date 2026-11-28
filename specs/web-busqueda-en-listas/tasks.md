@@ -12,14 +12,14 @@ spec: web-busqueda-en-listas
 
 ## Inventario (carril I)
 
-- [ ] T01 [Aplicación] Contrato en `Shared` y `docs/03`: `edicionId`, `numero`, `sucursalCoincidente` y la operación de sugerencia de números (cubre: BUS-16, BUS-21)
+- [x] T01 [Aplicación] Contrato en `Shared` y `docs/03`: `edicionId`, `numero`, `sucursalCoincidente` y la operación de sugerencia de números (cubre: BUS-16, BUS-21)
 - [ ] T02 [Aplicación] Sugerencia de números con alcance, mínimo en servidor, límite propio y prueba de que no resta cupo general (cubre: AC-BUS-21, AC-BUS-22, BUS-21, BUS-22)
 - [ ] T03 [Infraestructura] Traslados y ajustes filtrados por ediciones, número y sucursales, con alcance e integración (cubre: AC-BUS-14, AC-BUS-16, AC-BUS-24)
 - [ ] T04 [Api] Parámetros y operación en la Api, registro sin consulta e integración (cubre: AC-BUS-23, BUS-23)
 
 ## E-commerce, venta (carril E1)
 
-- [ ] T05 [Dominio] Texto de búsqueda, número corto y política de límite en `Plataforma`; listas buscables y orden en `Web`; contratos publicados (incluida la ampliación del puerto de gestión del Inventario, con dobles), dependencias en `docs/03` y prueba de arquitectura de que `Carrito` no referencia a `Web` (cubre: AC-BUS-03, AC-BUS-15, AC-BUS-20, BUS-03, BUS-15, BUS-20)
+- [x] T05 [Dominio] Texto de búsqueda, número corto y política de límite en `Plataforma`; listas buscables y orden en `Web`; contratos publicados (incluida la ampliación del puerto de gestión del Inventario, con dobles), dependencias en `docs/03` y prueba de arquitectura de que `Carrito` no referencia a `Web` (cubre: AC-BUS-03, AC-BUS-15, AC-BUS-20, BUS-03, BUS-15, BUS-20)
 - [ ] T06 [Infraestructura] Listas de Pedidos con líneas visibles y alcance, con integración (cubre: AC-BUS-02, AC-BUS-14, AC-BUS-24, BUS-02, BUS-11, BUS-14, BUS-24)
 - [ ] T07 [Infraestructura] Envíos, Devoluciones (título por las líneas de Pedidos) y reembolsos por número de pedido con su columna, con integración (cubre: AC-BUS-01, AC-BUS-14, BUS-01)
 - [ ] T08 [Aplicación] Sugerencias: cupo, acceso por lista, tipos, números con alcance, mínimo, máximo y orden; y las listas de gestión compuestas en `Web` (cubre: AC-BUS-01, AC-BUS-08, AC-BUS-16, AC-BUS-19, AC-BUS-21, AC-BUS-24, BUS-08, BUS-19, BUS-21)

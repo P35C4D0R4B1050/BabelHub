@@ -157,6 +157,23 @@ public sealed class HttpClienteDeGestionDelInventarioTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-BUS-16")]
+    public async Task UnaBusquedaQueElClienteTodaviaNoEnvia_NoPideLaListaSinCriterio()
+    {
+        var servidor = new ServidorSimulado(_ => Json(new PaginaDto<TrasladoDto>([], 1, 20, 0)));
+        IClienteDeGestionDelInventario cliente = Crear(servidor);
+
+        var porNumero = await cliente.ListarTraslados(new FiltroDeTrasladosDeGestion(Numero: "TR-00"));
+        var porEdicion = await cliente.ListarTraslados(new FiltroDeTrasladosDeGestion(EdicionIds: [Guid.NewGuid()]));
+        var porSucursal = await cliente.ListarTraslados(new FiltroDeTrasladosDeGestion(SucursalesCoincidentes: ["cusco"]));
+        var ajustes = await cliente.ListarAjustesDeEdiciones("ayacucho", [Guid.NewGuid()], null, 1, 20);
+        var numeros = await cliente.SugerirNumerosDeTraslado("TR-00");
+
+        Assert.All([porNumero.Estado, porEdicion.Estado, porSucursal.Estado, ajustes.Estado, numeros.Estado], e => Assert.Equal(EstadoDeLlamadaAlInventario.NoDisponible, e));
+        Assert.Empty(servidor.Enviadas);
+    }
+
+    [Fact]
     public async Task LosFiltrosViajanEnLaConsultaConLosNombresDelContrato()
     {
         var servidor = new ServidorSimulado(s => s.RequestUri!.AbsolutePath.EndsWith("/existencias", StringComparison.Ordinal)

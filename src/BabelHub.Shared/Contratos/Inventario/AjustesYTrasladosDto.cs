@@ -151,6 +151,10 @@ public sealed record FilaDeResumenDeTrasladosDto(
 public sealed record ResumenDeTrasladosDto(
     [property: JsonPropertyName("filas")] IReadOnlyList<FilaDeResumenDeTrasladosDto> Filas);
 
+/// <summary>Los números visibles («TR-0042») que empiezan por lo escrito, dentro del alcance de la lista de traslados de quien pregunta; hasta 8 (<c>inventario.traslados.sugerir-numeros</c>).</summary>
+public sealed record SugerenciasDeNumeroDto(
+    [property: JsonPropertyName("numeros")] IReadOnlyList<string> Numeros);
+
 /// <summary>El motivo de rechazar o cancelar un traslado (TRA-05, TRA-18).</summary>
 public sealed record MotivoDeTrasladoDto(
     [property: JsonPropertyName("motivo")] string Motivo)

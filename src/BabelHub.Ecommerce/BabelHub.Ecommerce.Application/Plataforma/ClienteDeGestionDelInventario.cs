@@ -98,7 +98,19 @@ public sealed record FiltroDeTrasladosDeGestion(
     int? DemoraMinimaEnHoras = null,
     bool MasAntiguosPrimero = false,
     int Pagina = 1,
-    int Tamano = 20);
+    int Tamano = 20,
+    IReadOnlyList<Guid>? EdicionIds = null,
+    string? Numero = null,
+    IReadOnlyList<string>? SucursalesCoincidentes = null)
+{
+    /// <summary>
+    /// Los criterios de una búsqueda (<c>web-busqueda-en-listas</c> BUS-02): hasta 50 ediciones, el comienzo del número visible y hasta 20 sucursales (origen o destino). Se combinan como «cualquiera de ellos» y se intersecan con el alcance y con los demás
+    /// filtros.
+    /// </summary>
+    public bool TieneBusqueda => EdicionIds is { Count: > 0 } || !string.IsNullOrEmpty(Numero) || SucursalesCoincidentes is { Count: > 0 };
+
+    public override string ToString() => nameof(FiltroDeTrasladosDeGestion);
+}
 
 /// <summary>Un traslado (TRA-01 a TRA-21): el vinculado a un pedido es el que trae <see cref="PedidoId"/>.</summary>
 public sealed record TrasladoDeGestion(
@@ -172,6 +184,15 @@ public interface IClienteDeGestionDelInventario
     Task<ResultadoDelInventario<AjusteDeGestion>> RegistrarAjuste(AjusteARegistrar ajuste, string claveDeIdempotencia, CancellationToken cancelacion = default);
 
     Task<ResultadoDelInventario<PaginaDeGestion<AjusteDeGestion>>> ListarAjustes(string codigoDeFuente, MotivoDeAjusteDeGestion? motivo, int pagina, int tamano, CancellationToken cancelacion = default);
+
+    /// <summary><c>inventario.ajustes.historial</c> de hasta 50 ediciones (BUS-16): la búsqueda por título o ISBN ya resuelta. Sin implementación, falla cerrado.</summary>
+    Task<ResultadoDelInventario<PaginaDeGestion<AjusteDeGestion>>> ListarAjustesDeEdiciones(
+        string codigoDeFuente, IReadOnlyList<Guid> edicionIds, MotivoDeAjusteDeGestion? motivo, int pagina, int tamano, CancellationToken cancelacion = default) =>
+        Task.FromResult(ResultadoDelInventario<PaginaDeGestion<AjusteDeGestion>>.SinRespuesta);
+
+    /// <summary><c>inventario.traslados.sugerir-numeros</c>: hasta 8 números de la lista de traslados de quien pregunta que empiezan por <paramref name="numero"/> (BUS-21). Sin implementación, falla cerrado.</summary>
+    Task<ResultadoDelInventario<IReadOnlyList<string>>> SugerirNumerosDeTraslado(string numero, CancellationToken cancelacion = default) =>
+        Task.FromResult(ResultadoDelInventario<IReadOnlyList<string>>.SinRespuesta);
 
     Task<ResultadoDelInventario<PaginaDeGestion<TrasladoDeGestion>>> ListarTraslados(FiltroDeTrasladosDeGestion filtro, CancellationToken cancelacion = default);
 

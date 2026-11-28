@@ -124,12 +124,17 @@ public static class PoliticasDeLimite
 
     public static ClaveDePolitica SolicitudesPorHuellaDirecta { get; } = new("solicitudes-por-huella-directa");
 
+    /// <summary>Las sugerencias de búsqueda, con su cupo propio: 20 por minuto por persona o, sin sesión, por origen (BUS-22).</summary>
+    public static ClaveDePolitica SugerenciasPorUsuario { get; } = new("sugerencias-por-usuario");
+
+    public static ClaveDePolitica SugerenciasPorOrigen { get; } = new("sugerencias-por-origen");
+
     /// <summary>Los límites generales de uso (con respaldo local), aparte de las políticas críticas de <see cref="Todas"/>.</summary>
     public static IReadOnlyList<ClaveDePolitica> Generales { get; } =
         [SolicitudesPreviasPorOrigen, SolicitudesDelOrigenDesconocido, SolicitudesSinSesionPorOrigen, SolicitudesPorUsuario, SolicitudesPorHuellaDirecta, HojasPorOrigen, ConsultasDeHojasPorUsuario,
          CarritosDeVisitantePorOrigen, EdicionDeLineasPorCuenta, EdicionDeLineasPorOrigen, RevisionDelCheckoutPorCuenta, VolverOReiniciarPorCuenta,
          ConsultasDeEnviosPorUsuario, OperacionesDeEnviosPorUsuario, GuiasAlOperador, AvisosDeLaPasarelaPorOrigen, ConsultasDePedidosPorUsuario, GestionDePedidosPorUsuario,
-         ConsultasDeDevolucionesPorUsuario, OperacionesDeDevolucionesPorUsuario];
+         ConsultasDeDevolucionesPorUsuario, OperacionesDeDevolucionesPorUsuario, SugerenciasPorUsuario, SugerenciasPorOrigen];
 
     public static IReadOnlyList<ClaveDePolitica> Todas { get; } =
     [
