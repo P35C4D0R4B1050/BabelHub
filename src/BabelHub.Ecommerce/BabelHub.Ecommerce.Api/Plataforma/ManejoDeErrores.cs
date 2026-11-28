@@ -6,6 +6,13 @@ using Microsoft.AspNetCore.Diagnostics;
 
 namespace BabelHub.Ecommerce.Api.Plataforma;
 
+/// <summary>La pantalla de un límite excedido para quien navega (WEB-24). La aporta el anfitrión que tiene interfaz web; sin ella, todos reciben el problema en JSON.</summary>
+public interface IPantallaDeLimite
+{
+    /// <summary>Escribe la pantalla y devuelve verdadero si la solicitud es de una persona navegando; falso deja la respuesta en JSON.</summary>
+    Task<bool> Escribir(HttpContext contexto, RespuestaDeLimiteDto problema);
+}
+
 /// <summary>El código estable y el detalle que la Api da a una clave simbólica de regla de negocio (por ejemplo «stock-insuficiente»).</summary>
 public sealed record MensajeEspecifico(string Codigo, string Detalle);
 
@@ -130,13 +137,14 @@ public static class ProblemasHttp
     /// La respuesta única de un límite excedido (429 con <c>Retry-After</c>, el motivo, la espera y la nueva disponibilidad) o, si el
     /// almacén de contadores no responde, «servicio no disponible» (503). Nunca lleva datos de cuentas, exista o no la cuenta.
     /// </summary>
-    public static Task EscribirLimite(HttpContext contexto, OpcionesDeErrores opciones, ResultadoDeLimite resultado)
+    public static async Task EscribirLimite(HttpContext contexto, OpcionesDeErrores opciones, ResultadoDeLimite resultado)
     {
         ArgumentNullException.ThrowIfNull(resultado);
 
         if (resultado.Estado == EstadoDeLimite.NoDisponible)
         {
-            return Escribir(contexto, Crear(contexto, opciones, CategoriaDeError.NoDisponible));
+            await Escribir(contexto, Crear(contexto, opciones, CategoriaDeError.NoDisponible)).ConfigureAwait(false);
+            return;
         }
 
         var espera = resultado.EsperaEnSegundos ?? 1;
@@ -152,7 +160,12 @@ public static class ProblemasHttp
             DisponibleDesde = resultado.DisponibleDesde ?? DateTimeOffset.UtcNow.AddSeconds(espera),
         };
         var retryAfter = new Dictionary<string, string> { ["Retry-After"] = espera.ToString(System.Globalization.CultureInfo.InvariantCulture) };
-        return Escribir(contexto, problema, retryAfter);
+        if (contexto.RequestServices?.GetService(typeof(IPantallaDeLimite)) is IPantallaDeLimite pantalla && await pantalla.Escribir(contexto, problema).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        await Escribir(contexto, problema, retryAfter).ConfigureAwait(false);
     }
 }
 
