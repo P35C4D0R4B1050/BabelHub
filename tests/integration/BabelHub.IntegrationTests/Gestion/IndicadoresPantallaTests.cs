@@ -228,8 +228,8 @@ public sealed class IndicadoresPantallaTests
     [InlineData(Admin + "?periodo=7&periodo=30")]
     [InlineData(Admin + "?grupo=ventas")]
     [InlineData(Admin + "/descarga?grupo=ventas&q=1")]
-    [InlineData(Sucursal + "?sucursal=lima")]
-    [InlineData(Sucursal + "/descarga?grupo=ventas&sucursal=lima")]
+    [InlineData(Sucursal + "?sucursal=ayacucho")]
+    [InlineData(Sucursal + "/descarga?grupo=ventas&sucursal=")]
     public async Task UnParametroDesconocidoORepetido_EsDatoInvalidoSinCalcular(string ruta)
     {
         var falsos = new IndicadoresFalsos();
@@ -241,6 +241,62 @@ public sealed class IndicadoresPantallaTests
         Assert.Null(respuesta.Content.Headers.ContentDisposition);
         Assert.Empty(falsos.Consultas);
         Assert.Empty(falsos.Descargas);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-KPI-02")]
+    [InlineData(Sucursal + "?sucursal=lima")]
+    [InlineData(Sucursal + "?sucursal=ayacucho&sucursal=lima&otro=1")]
+    [InlineData(Sucursal + "/descarga?grupo=ventas&sucursal=lima")]
+    public async Task OtraSucursalPedidaPorLaConsulta_LaRechazaLaAplicacionYNoHayArchivo(string ruta)
+    {
+        var falsos = new IndicadoresFalsos { Respuesta = _ => Resultado<IndicadoresEnPantalla>.Fallo(new ErrorDeAplicacion(CategoriaDeError.Prohibido, "prohibido")) };
+        await using var anfitrion = await Iniciar(falsos, RolWeb.Encargado);
+
+        var (estado, html, respuesta) = await AnfitrionDeGestion.Pedir(anfitrion, ruta);
+
+        Assert.Equal(HttpStatusCode.NotFound, estado);
+        Assert.Contains("No tienes acceso", html, StringComparison.Ordinal);
+        Assert.Null(respuesta.Content.Headers.ContentDisposition);
+        Assert.Equal(new ConsultaDeIndicadores("ayacucho", "lima"), Assert.Single(falsos.Consultas));
+        Assert.Empty(falsos.Descargas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-KPI-02")]
+    public async Task UnaConsultaMalEscritaSobreUnaSucursalSinAlcance_EsAccesoDenegadoAntesQueDatoInvalido()
+    {
+        var falsos = new IndicadoresFalsos();
+        var pantallas = new PantallasFalsas { Negado = new ErrorDeAplicacion(CategoriaDeError.Prohibido, "prohibido") };
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(pantallas, RolWeb.Encargado, s => s.AddSingleton<IIndicadores>(falsos));
+
+        var (estado, _, _) = await AnfitrionDeGestion.Pedir(anfitrion, Sucursal + "?otro=1");
+
+        Assert.Equal(HttpStatusCode.NotFound, estado);
+        Assert.Equal((PantallaDeGestion.Resumen, "ayacucho", (string?)null), Assert.Single(pantallas.Alcances));
+        Assert.Empty(falsos.Consultas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-KPI-12")]
+    public async Task ReintentarYElAlcance_ConservanElPeriodoYLaSucursalElegida_AunSinLaListaDeSucursales()
+    {
+        var falsos = new IndicadoresFalsos
+        {
+            Respuesta = _ => Resultado<IndicadoresEnPantalla>.Exito(Muestra(false) with
+            {
+                Periodo = new PeriodoEnPantalla(90, new DateOnly(2026, 8, 31), new DateOnly(2026, 11, 28)),
+                Sucursales = [new OpcionDeSucursal("lima", "Lima")],
+                Stock = BloqueDePantalla<StockEnCifras>.NoDisponible(),
+            }),
+        };
+        await using var anfitrion = await Iniciar(falsos, RolWeb.AdministradorCentral);
+
+        var (_, html, _) = await AnfitrionDeGestion.Pedir(anfitrion, Admin + "?periodo=90&sucursal=ayacucho");
+        var principal = AnfitrionDeGestion.Principal(html);
+
+        Assert.Contains($"href=\"{Admin}?periodo=90&sucursal=ayacucho\"", principal, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"ayacucho\" selected>", principal, StringComparison.Ordinal);
     }
 
     [Theory]

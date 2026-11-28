@@ -51,6 +51,12 @@
     </div>
     @if (Model.EligeSucursal && datos.Sucursales is { } sucursales)
     {
+        // Sin la lista, la elegida puede no estar entre las que tienen cifras: se ofrece igual, para que «Ver» no cambie el alcance sin aviso.
+        if (datos.Sucursal is { } elegida && sucursales.All(o => o.Codigo != elegida.Codigo))
+        {
+            sucursales = [.. sucursales, new OpcionDeSucursal(elegida.Codigo, TextosDeGestion.Nombre(elegida))];
+        }
+
         <div>
             <label for="sucursal" class="block text-sm font-medium mb-1">Alcance</label>
             <select id="sucursal" name="sucursal" class="select">
@@ -84,7 +90,7 @@
     @if (!datos.Ventas.Disponible)
     {
         var parte = "Ventas";
-        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Ventas, parte, Model.Ruta)" />
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Ventas, parte, Model.RutaDeReintento)" />
     }
     else
     {
@@ -143,7 +149,7 @@
     @if (!datos.Pedidos.Disponible)
     {
         var parte = "Pedidos por estado";
-        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Pedidos, parte, Model.Ruta)" />
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Pedidos, parte, Model.RutaDeReintento)" />
     }
     else
     {
@@ -178,7 +184,7 @@
     @if (!datos.Titulos.Disponible)
     {
         var parte = "Títulos más vendidos";
-        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Titulos, parte, Model.Ruta)" />
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Titulos, parte, Model.RutaDeReintento)" />
     }
     else
     {
@@ -212,7 +218,7 @@
     @if (!datos.Stock.Disponible)
     {
         var parte = "Stock";
-        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Stock, parte, Model.Ruta)" />
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Stock, parte, Model.RutaDeReintento)" />
     }
     else
     {
@@ -241,7 +247,7 @@
     @if (!datos.Traslados.Disponible)
     {
         var parte = "Traslados";
-        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Traslados, parte, Model.Ruta)" />
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Traslados, parte, Model.RutaDeReintento)" />
     }
     else
     {
@@ -293,7 +299,7 @@
     @if (!datos.Reembolsos.Disponible)
     {
         var parte = "Reembolsos";
-        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Reembolsos, parte, Model.Ruta)" />
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Reembolsos, parte, Model.RutaDeReintento)" />
     }
     else
     {

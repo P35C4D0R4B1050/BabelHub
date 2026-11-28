@@ -1,6 +1,7 @@
 using BabelHub.Ecommerce.Api.Gestion;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,6 +22,9 @@ public sealed class IndicadoresDeSucursalController(IIndicadores indicadores, Co
     [HttpGet(Plantilla + "/descarga")]
     [ParametroDeSucursal("codigo")]
     public Task<IActionResult> Descarga(string codigo, CancellationToken cancelacion) => Descargar(codigo, Ruta(codigo), cancelacion);
+
+    // Ante una consulta mal escrita, primero el alcance: la misma regla del resumen (solo el encargado, solo su sucursal).
+    protected override Task<ErrorDeAplicacion?> AlcanceDeLaPantalla(CancellationToken cancelacion) => Alcance(PantallaDeGestion.Resumen, cancelacion);
 
     private static string Ruta(string codigo) => $"/sucursal/{Uri.EscapeDataString(codigo)}/indicadores";
 }

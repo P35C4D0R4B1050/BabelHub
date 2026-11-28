@@ -117,9 +117,17 @@ test.describe('Indicadores sin guiones', () => {
         }
       }
 
-      for (const ruta of ['/sucursal/lima/indicadores', '/sucursal/lima/indicadores/descarga?grupo=ventas', '/administracion/indicadores']) {
+      // La ruta ajena la niega el filtro de la web (403); otra sucursal en la consulta de la propia, la Aplicación (404).
+      const ajenas: [string, number][] = [
+        ['/sucursal/lima/indicadores', 403],
+        ['/sucursal/lima/indicadores/descarga?grupo=ventas', 403],
+        ['/administracion/indicadores', 403],
+        ['/sucursal/ayacucho/indicadores?sucursal=lima', 404],
+        ['/sucursal/ayacucho/indicadores/descarga?grupo=ventas&sucursal=lima', 404],
+      ];
+      for (const [ruta, estado] of ajenas) {
         const respuesta = await ir(page, ruta);
-        expect(respuesta?.status(), ruta).toBe(403);
+        expect(respuesta?.status(), ruta).toBe(estado);
         await expect(page.getByText('No tienes acceso').first(), ruta).toBeVisible();
         await expect(page.getByRole('heading', { level: 2, name: 'Ventas', exact: true }), ruta).toHaveCount(0);
       }

@@ -22,6 +22,9 @@ public sealed class IndicadoresVista : ModeloBaseDePagina
     /// <summary>La pantalla de la administración central, que elige sucursal.</summary>
     public bool EligeSucursal { get; init; }
 
+    /// <summary>Esta misma pantalla, con su periodo y su alcance: a donde vuelve «Reintentar».</summary>
+    public string RutaDeReintento => Ruta + "?periodo=" + Datos.Periodo.Dias.ToString(CultureInfo.InvariantCulture) + (EligeSucursal && Datos.Sucursal is { } s ? "&sucursal=" + Uri.EscapeDataString(s.Codigo) : string.Empty);
+
     public string RutaDeDescarga(string grupo)
     {
         var consulta = $"?grupo={grupo}&periodo={Datos.Periodo.Dias.ToString(CultureInfo.InvariantCulture)}";
@@ -39,6 +42,11 @@ public abstract class ControladorDeIndicadores(IIndicadores indicadores, Context
 
     protected async Task<IActionResult> Ver(string? sucursalDeLaPantalla, string ruta, CancellationToken cancelacion)
     {
+        if (SucursalAjena(sucursalDeLaPantalla) is { } ajena)
+        {
+            return await RechazarLaAjena(sucursalDeLaPantalla!, ajena, ruta, cancelacion);
+        }
+
         if (!LaConsultaSoloTrae(sucursalDeLaPantalla is null ? ["periodo", "sucursal"] : ["periodo"]))
         {
             return await DatoInvalido("consulta", ruta, cancelacion);
@@ -62,6 +70,11 @@ public abstract class ControladorDeIndicadores(IIndicadores indicadores, Context
             return await SinPermisoDeGestion.Pantalla(HttpContext, StatusCodes.Status403Forbidden);
         }
 
+        if (SucursalAjena(sucursalDeLaPantalla) is { } ajena)
+        {
+            return await RechazarLaAjena(sucursalDeLaPantalla!, ajena, ruta, cancelacion);
+        }
+
         if (!LaConsultaSoloTrae(sucursalDeLaPantalla is null ? ["grupo", "periodo", "sucursal"] : ["grupo", "periodo"]))
         {
             return await DatoInvalido("consulta", ruta, cancelacion);
@@ -76,6 +89,18 @@ public abstract class ControladorDeIndicadores(IIndicadores indicadores, Context
         Response.Headers.CacheControl = "no-store";
         Response.Headers.XContentTypeOptions = "nosniff";
         return File(resultado.Valor.Contenido.ToArray(), "text/csv; charset=utf-8", resultado.Valor.Nombre);
+    }
+
+    // En la pantalla de una sucursal, pedir otra por la consulta no es un dato de más: es un acceso ajeno, aunque venga repetido.
+    private string? SucursalAjena(string? sucursalDeLaPantalla) => sucursalDeLaPantalla is null
+        ? null
+        : Request.Query["sucursal"].FirstOrDefault(valor => !string.IsNullOrEmpty(valor) && !string.Equals(valor, sucursalDeLaPantalla, StringComparison.Ordinal));
+
+    // Lo prohíbe y lo anota la Aplicación, antes de calcular nada (KPI-02); también para una descarga, que así nunca llega a pedirse.
+    private async Task<IActionResult> RechazarLaAjena(string sucursalDeLaPantalla, string ajena, string ruta, CancellationToken cancelacion)
+    {
+        var resultado = await indicadores.Consultar(new ConsultaDeIndicadores(sucursalDeLaPantalla, ajena), cancelacion);
+        return resultado.EsExito ? await DatoInvalido("sucursal", ruta, cancelacion) : await Falla(resultado.Error!, ruta, cancelacion);
     }
 
     // Un parámetro vacío (el «Toda la red» del formulario) es no pedido.
@@ -95,15 +120,16 @@ public abstract class ControladorDeIndicadores(IIndicadores indicadores, Context
             Response.Headers.RetryAfter = segundos.ToString(CultureInfo.InvariantCulture);
         }
 
+        var reintento = ruta + QueryString.Create(Request.Query.Where(p => p.Key is "periodo" or "sucursal")).ToUriComponent();
         var estado = limitada
             ? new EstadoVista
             {
                 Estado = EstadoDePantalla.Error,
                 Titulo = "Demasiadas solicitudes",
                 Mensaje = $"No se generó ningún archivo. Vuelve a intentarlo {(espera is { } e ? $"en {e.ToString(CultureInfo.InvariantCulture)} segundos" : "en unos minutos")}.",
-                RutaDeReintento = ruta,
+                RutaDeReintento = reintento,
             }
-            : EstadoVista.ServicioNoDisponible("Esas cifras no están disponibles ahora y no se generó ningún archivo.", ruta);
+            : EstadoVista.ServicioNoDisponible("Esas cifras no están disponibles ahora y no se generó ningún archivo.", reintento);
         return await Pantalla(
             "~/Views/Estados/Pantalla.cshtml",
             new PantallaDeEstadoVista { Estado = estado },

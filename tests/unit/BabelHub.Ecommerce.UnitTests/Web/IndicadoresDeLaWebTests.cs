@@ -323,6 +323,17 @@ public sealed class IndicadoresDeLaWebTests
 
     private static string TextoDe(ArchivoDeIndicadores archivo) => System.Text.Encoding.UTF8.GetString(archivo.Contenido.Span[3..]);
 
+    [Fact]
+    [Trait("Criterio", "AC-KPI-14")]
+    public async Task ElArchivoNombraLosEstadosDelPedidoComoLaPantalla()
+    {
+        _ventas.Estados.Add(new PedidosEnUnEstado(EstadoVisibleDelPedido.Recibido, 2));
+
+        var texto = TextoDe((await Caso().Descargar(new DescargaDeIndicadores(null, null, null, "pedidos"))).Valor);
+
+        Assert.Contains("\"Recibido en la sucursal\",2", texto, StringComparison.Ordinal);
+    }
+
     [Theory]
     [Trait("Criterio", "AC-KPI-14")]
     [InlineData("ventas", "\"Sucursal o fila\",\"Formato\",\"Unidades vendidas (sin descontar devoluciones)\",\"Importe (S/)\"")]

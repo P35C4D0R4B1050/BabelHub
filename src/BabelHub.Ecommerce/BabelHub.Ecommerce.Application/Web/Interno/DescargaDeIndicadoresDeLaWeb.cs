@@ -189,6 +189,7 @@ internal sealed partial class IndicadoresDeLaWeb
     private static string Estado(EstadoVisibleDelPedido estado) => estado switch
     {
         EstadoVisibleDelPedido.EnTransito => "En tránsito",
+        EstadoVisibleDelPedido.Recibido => "Recibido en la sucursal",
         EstadoVisibleDelPedido.EnPreparacion => "En preparación",
         EstadoVisibleDelPedido.ListoParaRecojo => "Listo para recojo",
         EstadoVisibleDelPedido.NoRecogido => "No recogido",
