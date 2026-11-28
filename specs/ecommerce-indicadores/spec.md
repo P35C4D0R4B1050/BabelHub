@@ -1,9 +1,11 @@
 ---
 id: ecommerce-indicadores
 titulo: Indicadores de venta, inventario, traslados y reembolsos
-estado: Approved
+estado: Planned
 aprobado_por: Claude (delegado por Diego Amiquero)
 aprobado_en: 2026-11-28
+plan_aprobado_por: Claude (delegado por Diego Amiquero)
+plan_aprobado_en: 2026-11-28
 servicio: Transversal
 prefijo: KPI
 origen: [RF20, RF21, RNF04, RNF05, RNF08, RNF13, RNF15, RNF17, RNF23, RNF25, RC01, NN10]
