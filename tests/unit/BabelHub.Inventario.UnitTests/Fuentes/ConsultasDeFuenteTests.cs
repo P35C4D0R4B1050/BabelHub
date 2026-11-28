@@ -69,10 +69,22 @@ public sealed class ConsultasDeFuenteTests
         Assert.Equal(CategoriaDeError.Validacion, invalido.Error!.Categoria);
     }
 
+    public static TheoryData<string, ActorDePrueba, CategoriaDeError, string> ActoresSinAccesoAUnaFuente() => new()
+    {
+        { "encargado de otra", ActorDePrueba.DeEncargadoDe(Guid.NewGuid()), CategoriaDeError.Prohibido, "fuera-de-sucursal" },
+        { "logística", ActorDePrueba.DePersonalDeLogistica(), CategoriaDeError.Prohibido, "fuera-de-rol" },
+        { "cliente", ActorDePrueba.DeCliente(), CategoriaDeError.Prohibido, "fuera-de-rol" },
+        { "integración", ActorDePrueba.DeIntegracion("e-commerce"), CategoriaDeError.Prohibido, "fuera-de-rol" },
+        { "sistema", ActorDePrueba.DelSistema(), CategoriaDeError.Prohibido, "fuera-de-rol" },
+        { "visitante", ActorDePrueba.Anonimo(), CategoriaDeError.NoAutenticado, "sin-sesion" },
+        { "sin contexto", ActorDePrueba.SinContexto(), CategoriaDeError.NoAutenticado, "sin-sesion" },
+    };
+
     [Theory]
     [Trait("Criterio", "AC-FUE-09")]
-    [MemberData(nameof(GestionDeFuentesTests.ActoresSinPermisoDeAdministracion), MemberType = typeof(GestionDeFuentesTests))]
-    public async Task ConsultarFuente_ConCualquierOtroRol_SeRechazaConSuEvento(string etiqueta, ActorDePrueba actor, CategoriaDeError categoria, string motivo)
+    [Trait("Criterio", "AC-PNL-05")]
+    [MemberData(nameof(ActoresSinAccesoAUnaFuente))]
+    public async Task ConsultarFuente_SinAccesoAEsaFuente_SeRechazaConUnSoloEventoSinLeerTotales(string etiqueta, ActorDePrueba actor, CategoriaDeError categoria, string motivo)
     {
         var entorno = new EntornoDeFuentes(actor);
 
@@ -80,7 +92,46 @@ public sealed class ConsultasDeFuenteTests
 
         Assert.Equal(categoria, resultado.Error!.Categoria);
         Assert.Equal([motivo], entorno.MotivosDeDenegacion);
+        Assert.Equal(0, entorno.Lectura.Instantaneas);
         Assert.NotNull(etiqueta);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-05")]
+    public async Task ConsultarFuente_ElEncargadoRecibeLosTotalesDeLaSuyaSinContacto_YLaAdministracionConEl()
+    {
+        var entorno = new EntornoDeFuentes();
+        const string Numero = "+51 944 555 666";
+        var piura = Fuente.Registrar(Fuente.IdentificadorDe("piura"), "piura", "Piura", "piura", Numero, false);
+        entorno.Fuentes.Fuentes.Add(piura);
+        entorno.Existencias.Poner(piura.Id, entorno.Impresa(), 20, 3);
+        var delEncargado = new ConsultarFuente(
+            new AutorizadorDeFuentes(ActorDePrueba.DeEncargadoDe(piura.Id), entorno.Denegaciones), new ValidadorDeConsultarFuente(), entorno.Lectura, entorno.Fuentes, entorno.Totales);
+
+        var propia = (await delEncargado.Ejecutar(new ConsultarFuenteEntrada("piura"))).Valor;
+        var comoAdministracion = (await Consultar(entorno).Ejecutar(new ConsultarFuenteEntrada("piura"))).Valor;
+
+        Assert.Equal((20, 3, 17), (propia.FisicoTotal, propia.ReservadoTotal, propia.VendibleTotal));
+        Assert.Null(propia.ContactoDeNotificacion);
+        Assert.Equal(Numero, comoAdministracion.ContactoDeNotificacion);
+        Assert.Empty(entorno.Denegaciones.Eventos);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-05")]
+    public async Task ConsultarFuente_ElEncargadoQuePideOtraUnaInexistenteOUnCodigoMalFormado_RecibeElMismoRechazo()
+    {
+        var entorno = new EntornoDeFuentes();
+        var caso = new ConsultarFuente(
+            new AutorizadorDeFuentes(ActorDePrueba.DeEncargadoDe(entorno.Ayacucho.Id), entorno.Denegaciones), new ValidadorDeConsultarFuente(), entorno.Lectura, entorno.Fuentes, entorno.Totales);
+
+        var ajena = await caso.Ejecutar(new ConsultarFuenteEntrada("cusco"));
+        var inexistente = await caso.Ejecutar(new ConsultarFuenteEntrada("piura"));
+        var malFormado = await caso.Ejecutar(new ConsultarFuenteEntrada("Cusco!"));
+
+        Assert.All([ajena, inexistente, malFormado], r => Assert.Equal(CategoriaDeError.Prohibido, r.Error!.Categoria));
+        Assert.Equal(["fuera-de-sucursal", "fuera-de-sucursal", "fuera-de-sucursal"], entorno.MotivosDeDenegacion);
+        Assert.Equal(0, entorno.Lectura.Instantaneas);
     }
 
     // --- ListarFuentes ---
