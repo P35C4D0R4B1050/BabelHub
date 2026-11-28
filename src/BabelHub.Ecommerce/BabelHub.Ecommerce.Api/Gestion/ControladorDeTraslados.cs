@@ -89,6 +89,48 @@ public abstract class ControladorDeTraslados(ITrasladosEnPantalla traslados, Con
         return true;
     }
 
+    /// <summary>La lista de toda la red (PNL-19), con sus filtros y las acciones que la Aplicación ofrece a quien mira.</summary>
+    protected async Task<IActionResult> ListaDeLaRed(string ruta, string plantillaDeAccion, bool ofreceSolicitud, CancellationToken cancelacion)
+    {
+        if (!LaConsultaSoloTrae("estado", "origen", "destino", "demorados", "pagina", "hecho", "numero"))
+        {
+            return await DatoInvalido("consulta", ruta, cancelacion);
+        }
+
+        var filtro = Request.Query["estado"].ToString();
+        if (!EtiquetasDeGestion.Leer(EtiquetasDeGestion.Traslados, filtro, out var estado))
+        {
+            return await DatoInvalido("estado", ruta, cancelacion);
+        }
+
+        var origen = Request.Query["origen"].ToString();
+        var destino = Request.Query["destino"].ToString();
+        var demorados = Request.Query["demorados"].ToString();
+        if (origen.Length > TextoMaximo || destino.Length > TextoMaximo || demorados is not ("" or "si") || NumeroDePagina(Request.Query["pagina"]) is not { } numero || !LeerElAviso(out var aviso))
+        {
+            return await DatoInvalido("consulta", ruta, cancelacion);
+        }
+
+        var consulta = new ConsultaDeTrasladosDeLaRed(estado, origen.Length == 0 ? null : origen, destino.Length == 0 ? null : destino, demorados.Length > 0, numero);
+        var resultado = await traslados.ConsultarDeLaRed(consulta, cancelacion);
+        if (!resultado.EsExito)
+        {
+            return await Falla(resultado.Error!, ruta, cancelacion);
+        }
+
+        var vista = new TrasladosDeLaRedVista
+        {
+            Datos = resultado.Valor,
+            Ruta = ruta,
+            Consulta = consulta,
+            Filtro = estado is null ? null : filtro,
+            Aviso = aviso,
+            OfreceSolicitud = ofreceSolicitud,
+            Escrito = await RecuperarBorrador(plantillaDeAccion, null, cancelacion),
+        };
+        return await Pantalla("~/Views/Gestion/TrasladosDeLaRed.cshtml", vista, "Traslados de la red", cancelacion);
+    }
+
     private static string RutaTrasAplicar(string rutaDeLaLista, string hecho, long? numero) =>
         $"{rutaDeLaLista}?hecho={hecho}" + (numero is { } n ? $"&numero={n.ToString(CultureInfo.InvariantCulture)}" : string.Empty);
 

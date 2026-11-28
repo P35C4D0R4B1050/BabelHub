@@ -39,6 +39,24 @@ public sealed class TrasladosDeSucursalVista : ModeloBaseDePagina
     public IReadOnlyDictionary<string, string> Escrito { get; init; } = new Dictionary<string, string>();
 }
 
+public sealed class TrasladosDeLaRedVista : ModeloBaseDePagina
+{
+    public required TrasladosDeLaRedEnPantalla Datos { get; init; }
+
+    public required string Ruta { get; init; }
+
+    public required ConsultaDeTrasladosDeLaRed Consulta { get; init; }
+
+    /// <summary>La clave del estado filtrado.</summary>
+    public string? Filtro { get; init; }
+
+    public AvisoDeTraslado? Aviso { get; init; }
+
+    public bool OfreceSolicitud { get; init; }
+
+    public IReadOnlyDictionary<string, string> Escrito { get; init; } = new Dictionary<string, string>();
+}
+
 public sealed class SolicitudDeTrasladoVista : ModeloBaseDePagina
 {
     public required SolicitudDeTrasladoEnPantalla Datos { get; init; }
