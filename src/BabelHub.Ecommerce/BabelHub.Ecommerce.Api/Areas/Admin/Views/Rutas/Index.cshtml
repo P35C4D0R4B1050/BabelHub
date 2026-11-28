@@ -1,0 +1,98 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@using BabelHub.Ecommerce.Api.Web.Estados
+@model BabelHub.Ecommerce.Api.Areas.Admin.Controllers.RutasVista
+@{
+    var datos = Model.Datos;
+    const string ruta = "/administracion/rutas";
+    const string parteDeLasRutas = "Rutas";
+    const string parteDeLasSucursales = "Sucursales";
+    (string Campo, string Rotulo)[] extremos = [("origen", "Origen"), ("destino", "Destino")];
+}
+<div class="max-w-3xl">
+    <h1 class="bh-titulo">Rutas</h1>
+    <p class="mt-2 bh-suave">El plazo en días de llevar libros de una sucursal a otra.</p>
+</div>
+
+@if (Model.Guardada)
+{
+    <div class="alert alert-success alert-soft mt-4" role="status"><bh-icono nombre="exito" /><span>Ruta guardada.</span></div>
+}
+
+<div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <section aria-labelledby="definidas">
+        <h2 id="definidas" class="bh-subtitulo mb-3">Rutas definidas</h2>
+        @if (!datos.Rutas.Disponible)
+        {
+            <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Rutas, parteDeLasRutas, ruta)" />
+        }
+        else if (datos.Rutas.Valor.Count == 0)
+        {
+            <vc:bh-estado modelo="@EstadoVista.Vacio("No hay rutas", "Define la primera con el formulario.")" />
+        }
+        else
+        {
+            <div class="bh-tabla" tabindex="0" role="region" aria-label="Rutas definidas (se desplaza en horizontal)">
+                <table class="table">
+                    <caption class="sr-only">Rutas con su origen, su destino y su plazo</caption>
+                    <thead>
+                        <tr><th scope="col">Origen</th><th scope="col">Destino</th><th scope="col">Plazo</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var fila in datos.Rutas.Valor)
+                        {
+                            <tr>
+                                <td>@TextosDeGestion.Nombre(fila.Origen)</td>
+                                <td>@TextosDeGestion.Nombre(fila.Destino)</td>
+                                <td class="whitespace-nowrap">@fila.Dias @(fila.Dias == 1 ? "día" : "días")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section aria-labelledby="definir" class="space-y-4">
+        <h2 id="definir" class="bh-subtitulo">Registrar o cambiar un plazo</h2>
+        <partial name="~/Views/Gestion/_AvisoDeEscritura.cshtml" model="new AvisoDeEscritura(Model.Rechazo, Model.SinConfirmar, ruta)" />
+        @if (Model.NumeroInvalido)
+        {
+            <div class="alert alert-error alert-soft" role="alert"><bh-icono nombre="error" /><span>Revisa los datos: el plazo se escribe con un número entero de días. No se envió nada.</span></div>
+        }
+        @if (!datos.Sucursales.Disponible)
+        {
+            <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Sucursales, parteDeLasSucursales, ruta)" />
+        }
+        else
+        {
+            <form method="post" action="@ruta" class="bh-caja space-y-4">
+                <partial name="_TokenAntifalsificacion" />
+                @foreach (var extremo in extremos)
+                {
+                    <label class="flex flex-col gap-1">
+                        <span class="font-medium">@extremo.Rotulo</span>
+                        <select name="@extremo.Campo" class="select w-full" required>
+                            <option value="">Elige una sucursal</option>
+                            @foreach (var sucursal in datos.Sucursales.Valor)
+                            {
+                                if (Model.Valor(extremo.Campo) == sucursal.Codigo)
+                                {
+                                    <option value="@sucursal.Codigo" selected>@sucursal.Nombre</option>
+                                }
+                                else
+                                {
+                                    <option value="@sucursal.Codigo">@sucursal.Nombre</option>
+                                }
+                            }
+                        </select>
+                    </label>
+                }
+                <label class="flex flex-col gap-1">
+                    <span class="font-medium">Plazo en días</span>
+                    <input type="text" inputmode="numeric" name="dias" class="input w-32" required maxlength="4" value="@Model.Valor("dias")" />
+                </label>
+                <bh-accion-de-cambio><button type="submit" class="btn btn-primary">Guardar plazo</button></bh-accion-de-cambio>
+            </form>
+        }
+    </section>
+</div>

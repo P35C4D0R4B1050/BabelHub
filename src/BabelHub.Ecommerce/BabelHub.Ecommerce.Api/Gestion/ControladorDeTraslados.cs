@@ -45,6 +45,16 @@ public sealed class FormularioDeAccionDeTraslado
     public string? Guia { get; set; }
 }
 
+/// <summary>Lo que logística tenía escrito al registrar una guía: su plantilla solo conserva estos dos campos.</summary>
+public sealed class FormularioDeGuia
+{
+    [Conservar("recurso")]
+    public string? Recurso { get; set; }
+
+    [Conservar("guia")]
+    public string? Guia { get; set; }
+}
+
 /// <summary>
 /// La solicitud en dos pasos y las acciones sobre un traslado (PNL-15 a PNL-17, PNL-24, PNL-29), para la sucursal y para la red. <b>No decide nada</b>: qué se ofrece a quién y qué se aplica lo resuelve la Aplicación.
 /// </summary>

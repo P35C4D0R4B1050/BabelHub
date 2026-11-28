@@ -52,6 +52,9 @@ public sealed record AvisoDeBloque(string Parte, EstadoDeBloque Estado, int? Esp
         : EstadoVista.ServicioNoDisponible($"{Parte}: no disponible ahora.", RutaDeReintento);
 }
 
+/// <summary>El desenlace de una escritura que no se aplicó o no se sabe, con el sitio donde comprobarlo antes de repetirla (PNL-24, PNL-29).</summary>
+public sealed record AvisoDeEscritura(RechazoEnPantalla? Rechazo, bool SinConfirmar, string DondeComprobar);
+
 /// <summary>La paginación de una tabla: la ruta, sus filtros vigentes y el nombre del parámetro de página.</summary>
 public sealed record PaginacionDeGestion(string Ruta, IReadOnlyList<KeyValuePair<string, string?>> Filtros, int Pagina, int Tamano, int Total, string Parametro = "pagina", string Etiqueta = "Paginación")
 {

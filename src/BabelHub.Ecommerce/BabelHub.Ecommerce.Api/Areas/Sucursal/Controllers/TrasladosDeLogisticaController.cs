@@ -19,5 +19,5 @@ public sealed class TrasladosDeLogisticaController(ITrasladosEnPantalla traslado
     public Task<IActionResult> Index(CancellationToken cancelacion) => ListaDeLaRed(Lista, PlantillaDeLaGuia, ofreceSolicitud: false, cancelacion);
 
     [HttpPost(PlantillaDeLaGuia)]
-    public Task<IActionResult> Guia(string id, [FromForm] FormularioDeAccionDeTraslado? formulario, CancellationToken cancelacion) => Actuar(null, id, "guia", Lista, cancelacion);
+    public Task<IActionResult> Guia(string id, [FromForm] FormularioDeGuia? formulario, CancellationToken cancelacion) => Actuar(null, id, "guia", Lista, cancelacion);
 }

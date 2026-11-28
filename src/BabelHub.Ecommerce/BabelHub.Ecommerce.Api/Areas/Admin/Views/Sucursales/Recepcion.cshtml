@@ -1,0 +1,40 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@model BabelHub.Ecommerce.Api.Areas.Admin.Controllers.RecepcionVista
+@{
+    const string lista = "/administracion/sucursales";
+    const string parte = "Sucursales";
+}
+<nav class="mb-3 text-sm"><a class="link" href="@lista">Volver a las sucursales</a></nav>
+<div class="max-w-3xl">
+    <h1 class="bh-titulo">Fuente de recepción</h1>
+    <p class="mt-2 bh-suave">La sucursal donde entra la mercadería importada.</p>
+</div>
+
+<div class="mt-6 max-w-xl space-y-4">
+    <partial name="~/Views/Gestion/_AvisoDeEscritura.cshtml" model="new AvisoDeEscritura(Model.Rechazo, Model.SinConfirmar, lista)" />
+
+    @if (!Model.Datos.Disponible)
+    {
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(Model.Datos, parte, lista)" />
+    }
+    else
+    {
+        <form method="post" action="@lista/recepcion" class="bh-caja space-y-4">
+            <partial name="_TokenAntifalsificacion" />
+            <fieldset class="space-y-2">
+                <legend class="font-medium mb-1">Sucursal que recibe</legend>
+                @foreach (var sucursal in Model.Datos.Valor.Sucursales)
+                {
+                    <label class="flex items-center gap-3">
+                        <input type="radio" name="recurso" class="radio radio-sm" required value="@sucursal.Codigo" checked="@(Model.Elegida == sucursal.Codigo)" />
+                        <span>@sucursal.Nombre@(Model.Datos.Valor.CodigoActual == sucursal.Codigo ? " (actual)" : string.Empty)</span>
+                    </label>
+                }
+            </fieldset>
+            <div class="flex flex-wrap gap-2">
+                <bh-accion-de-cambio><button type="submit" class="btn btn-primary">Designar</button></bh-accion-de-cambio>
+                <a class="btn btn-ghost" href="@lista">Cancelar</a>
+            </div>
+        </form>
+    }
+</div>
