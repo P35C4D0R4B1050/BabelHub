@@ -23,6 +23,15 @@ public sealed class NginxDelBordeTests : IAsyncLifetime
             server {
                 listen 8080;
                 listen 8081;
+                location ~ ^/(css|js|lib|img)/no-existe {
+                    default_type text/html;
+                    return 404 "<html>relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno secreto-de-pagina</html>";
+                }
+                location ~ \.css$ { default_type text/css; return 200 "relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno "; }
+                location ~ \.js$ { default_type text/javascript; return 200 "relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno "; }
+                location ~ \.svg$ { default_type image/svg+xml; return 200 "relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno "; }
+                location = /pagina { default_type text/html; return 200 "relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno "; }
+                location = /api/problema { default_type application/problem+json; return 200 "relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno "; }
                 location / {
                     default_type text/plain;
                     return 200 "origen=[$http_x_origen_cliente];xff=[$http_x_forwarded_for];fwd=[$http_forwarded];real=[$http_x_real_ip];servicio=[$http_x_credencial_de_servicio];reenviado=[$http_x_origen_reenviado];credorigen=[$http_x_credencial_de_origen];puerto=[$server_port]";
@@ -230,6 +239,89 @@ public sealed class NginxDelBordeTests : IAsyncLifetime
         var visto = await Pedir("CF-Connecting-IP: " + valor);
 
         Assert.Equal(string.Empty, visto["origen"]);
+    }
+
+    /// <summary>Las cabeceras con las que el borde responde a una ruta pedida con <c>Accept-Encoding: gzip</c> (o sin ella).</summary>
+    private async Task<string> Respuesta(string servidor, string ruta, bool aceptaGzip = true)
+    {
+        var codificacion = aceptaGzip ? "--header='Accept-Encoding: gzip'" : string.Empty;
+        var resultado = await _tunel!.ExecAsync(["sh", "-c", $"wget -S -O /dev/null -T 5 --header='Host: {servidor}' {codificacion} http://borde:8080{ruta} 2>&1; true"]);
+        return resultado.Stdout + resultado.Stderr;
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-WEB-16")]
+    [InlineData("tienda.example.org", "/css/app.css")]
+    [InlineData("tienda.example.org", "/js/bh.js")]
+    [InlineData("tienda.example.org", "/lib/htmx/htmx.min.js")]
+    [InlineData("tienda.example.org", "/img/logo.svg")]
+    [InlineData("gestion.example.org", "/css/app.css")]
+    public async Task LosEstilosGuionesEImagenesVectoriales_SalenComprimidosEnLosDosHosts(string servidor, string ruta)
+    {
+        var respuesta = await Respuesta(servidor, ruta);
+
+        Assert.Contains("200 OK", respuesta, StringComparison.Ordinal);
+        Assert.Contains("Content-Encoding: gzip", respuesta, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Vary: Accept-Encoding", respuesta, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Content-Encoding", await Respuesta(servidor, ruta, aceptaGzip: false), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// BREACH: nada que pueda llevar un secreto (una página con su token antifalsificación, un problema, una respuesta de la API) se comprime, aunque lo pida el cliente y aunque la dirección imite la de un archivo.
+    /// </summary>
+    [Theory]
+    [Trait("Criterio", "AC-WEB-16")]
+    [InlineData("tienda.example.org", "/pagina")]
+    [InlineData("tienda.example.org", "/api/problema")]
+    [InlineData("tienda.example.org", "/pagina?x=/css/app.css")]
+    [InlineData("tienda.example.org", "/cuenta/estilo.css")]
+    [InlineData("gestion.example.org", "/pagina")]
+    [InlineData("gestion.example.org", "/api/problema")]
+    public async Task LasPaginasYLosProblemas_NuncaSeComprimen(string servidor, string ruta)
+    {
+        var respuesta = await Respuesta(servidor, ruta);
+
+        Assert.Contains("200 OK", respuesta, StringComparison.Ordinal);
+        Assert.DoesNotContain("Content-Encoding", respuesta, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-WEB-16")]
+    [InlineData("tienda.example.org")]
+    [InlineData("gestion.example.org")]
+    public async Task UnArchivoEstaticoQueNoExiste_Es404DelBorde_SinLaPaginaDeLaAplicacionNiCompresion(string servidor)
+    {
+        var respuesta = await _tunel!.ExecAsync(["sh", "-c", $"(printf 'GET /css/no-existe.css HTTP/1.1\r\nHost: {servidor}\r\nAccept-Encoding: gzip\r\nConnection: close\r\n\r\n'; sleep 2) | nc -w 5 borde 8080"]);
+
+        Assert.Contains("404 Not Found", respuesta.Stdout, StringComparison.Ordinal);
+        Assert.DoesNotContain("Content-Encoding", respuesta.Stdout, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("secreto-de-pagina", respuesta.Stdout, StringComparison.Ordinal);
+        Assert.Contains("Content-Security-Policy: default-src 'none'", respuesta.Stdout, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Strict-Transport-Security: max-age=31536000", respuesta.Stdout, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("X-Content-Type-Options: nosniff", respuesta.Stdout, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>nginx decide la ruta con la dirección normalizada y reenvía la original: una que solo normalizada parece un archivo no pasa, o una página de la aplicación saldría comprimida.</summary>
+    [Theory]
+    [Trait("Criterio", "AC-WEB-16")]
+    [InlineData("tienda.example.org", "/pagina/..%2Fcss%2Fa.css")]
+    [InlineData("tienda.example.org", "/indice-infinito/..%2fjs%2fa.js")]
+    [InlineData("gestion.example.org", "/pagina/..%2Fcss%2Fa.css")]
+    [InlineData("tienda.example.org", "/css/%61pp.css")]
+    public async Task UnaDireccionQueSoloNormalizadaPareceUnArchivo_NoLlegaALaAplicacionNiSeComprime(string servidor, string ruta)
+    {
+        var respuesta = await _tunel!.ExecAsync(["sh", "-c", $"(printf '%s\r\n' 'GET {ruta} HTTP/1.1' 'Host: {servidor}' 'Accept-Encoding: gzip' 'Connection: close' ''; sleep 2) | nc -w 5 borde 8080"]);
+
+        Assert.Contains("404 Not Found", respuesta.Stdout, StringComparison.Ordinal);
+        Assert.DoesNotContain("Content-Encoding", respuesta.Stdout, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("relleno", respuesta.Stdout, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-WEB-16")]
+    public async Task UnArchivoPedidoConSuVersionEnLaConsulta_SaleComprimido()
+    {
+        Assert.Contains("Content-Encoding: gzip", await Respuesta("tienda.example.org", "/css/app.css?v=abc123"), StringComparison.OrdinalIgnoreCase);
     }
 
     private static string BuscarRaiz()

@@ -7,7 +7,7 @@ public sealed class SucursalDelPersonal(IListaDeSucursales lista) : ISucursalDel
 {
     public async Task<string?> CodigoDe(Guid? sucursalId, CancellationToken cancelacion = default)
     {
-        if (sucursalId is not { } id || id == Guid.Empty || await lista.Obtener(cancelacion).ConfigureAwait(false) is not { } conocidas)
+        if (sucursalId is not { } id || id == Guid.Empty || await lista.ObtenerParaAutorizar(cancelacion).ConfigureAwait(false) is not { } conocidas)
         {
             return null;
         }

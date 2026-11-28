@@ -1,6 +1,7 @@
 using BabelHub.Ecommerce.Api.Web.Acceso;
 using BabelHub.Ecommerce.Api.Web.Contacto;
 using BabelHub.Ecommerce.Application.Web;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace BabelHub.Ecommerce.Api.Web;
 
@@ -133,6 +134,8 @@ public static class InterfazWebExtensiones
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.AddHttpContextAccessor();
         servicios.AddScoped<ContextoDePagina>();
+        // El rechazo por un límite se pinta para quien navega (WEB-24); el resto recibe el problema en JSON.
+        servicios.TryAddSingleton<BabelHub.Ecommerce.Api.Plataforma.IPantallaDeLimite, BabelHub.Ecommerce.Api.Web.Errores.PantallaDeLimiteDeLaWeb>();
         return servicios;
     }
 }

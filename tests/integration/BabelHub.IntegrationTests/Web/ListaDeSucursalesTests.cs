@@ -94,6 +94,89 @@ public sealed class ListaDeSucursalesTests
         Assert.Equal(2, fuente.Llamadas);
     }
 
+    private sealed class FuenteLenta : IFuenteDeSucursales
+    {
+        public TaskCompletionSource<IReadOnlyList<SucursalDeLaLista>> Respuesta { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public int Llamadas { get; private set; }
+
+        public Task<IReadOnlyList<SucursalDeLaLista>> Listar(CancellationToken cancelacion = default)
+        {
+            Llamadas++;
+            return Respuesta.Task;
+        }
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-WEB-16")]
+    public async Task Una_fuente_lenta_no_retiene_la_pagina_y_su_respuesta_sirve_a_las_siguientes()
+    {
+        var fuente = new FuenteLenta();
+        var lista = new ListaDeSucursalesConUltimaConocida(fuente, new RelojManual(DateTimeOffset.UnixEpoch), TimeSpan.FromMilliseconds(50));
+
+        var primera = await lista.Obtener().WaitAsync(TimeSpan.FromSeconds(30));
+        var segunda = await lista.Obtener().WaitAsync(TimeSpan.FromSeconds(30));
+        fuente.Respuesta.SetResult([new("AYA", "Ayacucho")]);
+        var tercera = await lista.Obtener();
+        for (var intento = 0; intento < 600 && tercera is null; intento++)
+        {
+            await Task.Delay(50);
+            tercera = await lista.Obtener();
+        }
+
+        Assert.Null(primera);
+        Assert.Null(segunda);
+        Assert.True(tercera!.Actualizada);
+        Assert.Equal(1, fuente.Llamadas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-WEB-16")]
+    public async Task Con_la_consulta_ya_demorada_las_demas_paginas_no_esperan_y_usan_la_ultima_conocida()
+    {
+        var reloj = new RelojManual(DateTimeOffset.UnixEpoch);
+        var fuente = new FuenteLenta();
+        fuente.Respuesta.SetResult([new("AYA", "Ayacucho")]);
+        // Una espera larga: si las siguientes esperaran, la prueba no terminaría a tiempo.
+        var lista = new ListaDeSucursalesConUltimaConocida(fuente, reloj, TimeSpan.FromMinutes(5));
+        await lista.Obtener();
+        reloj.Avanzar(TimeSpan.FromMinutes(10));
+        fuente.Respuesta = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var abandono = new CancellationTokenSource();
+        var enEspera = lista.Obtener(abandono.Token);
+        reloj.Avanzar(TimeSpan.FromMinutes(6));
+
+        var siguiente = await lista.Obtener().WaitAsync(TimeSpan.FromSeconds(30));
+        await abandono.CancelAsync();
+
+        Assert.False(siguiente!.Actualizada);
+        Assert.Equal("AYA", Assert.Single(siguiente.Sucursales).Codigo);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => enEspera);
+        Assert.Equal(2, fuente.Llamadas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-WEB-16")]
+    public async Task Para_decidir_un_permiso_sin_ninguna_lista_se_espera_la_respuesta_aunque_tarde_mas_que_una_pagina()
+    {
+        var fuente = new FuenteLenta();
+        var lista = new ListaDeSucursalesConUltimaConocida(fuente, new RelojManual(DateTimeOffset.UnixEpoch), TimeSpan.FromMilliseconds(10));
+
+        var pagina = await lista.Obtener().WaitAsync(TimeSpan.FromSeconds(30));
+        var permiso = lista.ObtenerParaAutorizar();
+        await Task.Delay(100);
+        var respondio = permiso.IsCompleted;
+        fuente.Respuesta.SetResult([new("AYA", "Ayacucho")]);
+
+        Assert.Null(pagina);
+        Assert.False(respondio);
+        Assert.Equal("AYA", Assert.Single((await permiso.WaitAsync(TimeSpan.FromSeconds(30)))!.Sucursales).Codigo);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-WEB-16")]
+    public void La_espera_por_la_lista_es_de_un_segundo() => Assert.Equal(TimeSpan.FromSeconds(1), ListaDeSucursalesConUltimaConocida.EsperaMaxima);
+
     [Fact]
     [Trait("Criterio", "AC-WEB-12")]
     public async Task La_fuente_provisional_siempre_falla_y_no_se_inventa_ninguna_sucursal()
