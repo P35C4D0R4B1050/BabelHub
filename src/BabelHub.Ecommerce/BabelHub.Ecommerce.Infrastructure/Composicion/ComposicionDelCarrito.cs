@@ -5,6 +5,7 @@ using BabelHub.Ecommerce.Application.Catalogo;
 using BabelHub.Ecommerce.Application.Identidad;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
+using BabelHub.Ecommerce.Application.Web.Interno;
 using BabelHub.Ecommerce.Infrastructure.Carrito;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -64,6 +65,9 @@ public static class ComposicionDelCarrito
         }
 
         // ---------- Aplicación ----------
+        // Los puertos de textos y sucursales que declara Carrito los implementa el módulo Web sobre sus contratos (Carrito no depende de Web).
+        servicios.TryAddScoped<IVersionesDeTextosDeCompra>(sp => new VersionesDeTextosDeCompraDeLaWeb(sp.GetRequiredService<ITextosLegales>()));
+        servicios.TryAddScoped<ISucursalesRegistradas>(sp => new SucursalesRegistradasDeLaWeb(sp.GetRequiredService<IPreferenciaDeSucursal>()));
         servicios.TryAddScoped(sp => new AutorizadorDelCarrito(sp.GetRequiredService<IActorActual>(), sp.GetRequiredService<IDenegacionDeAcceso>()));
         servicios.TryAddScoped(sp => new EdicionConCheckoutVivo(sp.GetRequiredService<ICreadorDeIntencionesDePago>(), sp.GetRequiredService<IRepositorioDeCheckouts>()));
         servicios.TryAddScoped(sp => new ServiciosDelCarrito(
@@ -80,12 +84,12 @@ public static class ComposicionDelCarrito
             sp.GetRequiredService<IUnidadDeTrabajo>(),
             sp.GetRequiredService<EdicionConCheckoutVivo>(),
             sp.GetRequiredService<IAuditoriaDelCarrito>(),
-            sp.GetRequiredService<IPreferenciaDeSucursal>()));
+            sp.GetRequiredService<ISucursalesRegistradas>()));
         servicios.TryAddScoped(sp => new ServiciosDelCheckout(
             sp.GetRequiredService<ServiciosDelCarrito>(),
             sp.GetRequiredService<IInventarioDelCarrito>(),
             sp.GetRequiredService<ICostoDeEnvioConfigurado>(),
-            sp.GetRequiredService<ITextosLegales>(),
+            sp.GetRequiredService<IVersionesDeTextosDeCompra>(),
             sp.GetRequiredService<IConsentimientoDeAvisos>(),
             sp.GetRequiredService<IMarcaDeCancelacion>(),
             sp.GetRequiredService<ICalculadorDeHuella>(),
@@ -95,7 +99,7 @@ public static class ComposicionDelCarrito
         // ---------- Contratos públicos y receptores ----------
         servicios.TryAddScoped<IAdministracionDeEnvios>(sp => new AdministracionDeEnvios(
             sp.GetRequiredService<AutorizadorDelCarrito>(),
-            sp.GetRequiredService<IPreferenciaDeSucursal>(),
+            sp.GetRequiredService<ISucursalesRegistradas>(),
             sp.GetRequiredService<IRepositorioDeTarifasDeEnvio>(),
             sp.GetRequiredService<ICostoDeEnvioConfigurado>(),
             sp.GetRequiredService<IUnidadDeTrabajo>(),

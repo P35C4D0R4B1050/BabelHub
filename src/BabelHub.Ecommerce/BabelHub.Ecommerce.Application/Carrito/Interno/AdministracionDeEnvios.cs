@@ -1,5 +1,4 @@
 using BabelHub.Ecommerce.Application.Plataforma;
-using BabelHub.Ecommerce.Application.Web;
 using BabelHub.Ecommerce.Domain.Carrito;
 
 namespace BabelHub.Ecommerce.Application.Carrito.Interno;
@@ -10,7 +9,7 @@ namespace BabelHub.Ecommerce.Application.Carrito.Interno;
 /// </summary>
 internal sealed class AdministracionDeEnvios(
     AutorizadorDelCarrito autorizador,
-    IPreferenciaDeSucursal sucursales,
+    ISucursalesRegistradas sucursales,
     IRepositorioDeTarifasDeEnvio tarifas,
     ICostoDeEnvioConfigurado predeterminado,
     IUnidadDeTrabajo unidad,
@@ -24,7 +23,7 @@ internal sealed class AdministracionDeEnvios(
             return Resultado<CostosDeEnvio>.Fallo(rechazo);
         }
 
-        var conocidas = await sucursales.Resolver(null, cancelacion).ConfigureAwait(false);
+        var conocidas = await sucursales.Conocidas(cancelacion).ConfigureAwait(false);
         if (!conocidas.ListaDisponible)
         {
             return ServiciosDelCarrito.ServicioNoDisponible<CostosDeEnvio>();
@@ -65,7 +64,7 @@ internal sealed class AdministracionDeEnvios(
             return Invalido("importe", ConstructorDeValidacion.FormatoInvalido);
         }
 
-        var conocidas = await sucursales.Resolver(null, cancelacion).ConfigureAwait(false);
+        var conocidas = await sucursales.Conocidas(cancelacion).ConfigureAwait(false);
         if (!conocidas.ListaDisponible)
         {
             return ServiciosDelCarrito.ServicioNoDisponible<CostoDeEnvioDeSucursal>();

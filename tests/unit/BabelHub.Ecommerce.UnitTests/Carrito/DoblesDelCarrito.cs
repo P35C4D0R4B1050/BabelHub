@@ -3,6 +3,7 @@ using BabelHub.Ecommerce.Application.Carrito.Interno;
 using BabelHub.Ecommerce.Application.Catalogo;
 using BabelHub.Ecommerce.Application.Identidad;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web.Interno;
 using BabelHub.Ecommerce.Domain.Carrito;
 using BabelHub.Ecommerce.UnitTests.Catalogo;
 using BabelHub.Ecommerce.UnitTests.Plataforma;
@@ -563,10 +564,10 @@ internal sealed class EntornoDelCarrito
 
     /// <summary>Los servicios compartidos de los casos de uso, armados con los dobles de este entorno.</summary>
     public ServiciosDelCarrito Servicios() =>
-        new(new AutorizadorDelCarrito(Actor, Denegaciones), Catalogo, Disponibilidad, Posesion, Cuenta, Limites, Carritos, Checkouts, Identificadores, Reloj, Unidad, new EdicionConCheckoutVivo(Pagos, Checkouts), Auditoria, Sucursales);
+        new(new AutorizadorDelCarrito(Actor, Denegaciones), Catalogo, Disponibilidad, Posesion, Cuenta, Limites, Carritos, Checkouts, Identificadores, Reloj, Unidad, new EdicionConCheckoutVivo(Pagos, Checkouts), Auditoria, new SucursalesRegistradasDeLaWeb(Sucursales));
 
     /// <summary>Los servicios del checkout: los del carrito más el Inventario y el costo de envío.</summary>
-    public ServiciosDelCheckout ServiciosDelCheckout() => new(Servicios(), Inventario, Costo, Textos, Consentimiento, Marca, Huellas, Alertas, Tarifas);
+    public ServiciosDelCheckout ServiciosDelCheckout() => new(Servicios(), Inventario, Costo, new VersionesDeTextosDeCompraDeLaWeb(Textos), Consentimiento, Marca, Huellas, Alertas, Tarifas);
 
     public SucursalesDeCarritoFalsas Sucursales { get; } = new();
 
