@@ -17,7 +17,7 @@ spec: ecommerce-indicadores
 
 - [x] T03 [Aplicación] Publicar `ICifrasDeCobros`, `ICifrasDeReembolsos`, `ICifrasDeVentas`, `IIndicadores` y el método del resumen en `IClienteDeGestionDelInventario`, con dobles que fallan cerrado, y declarar las dependencias en `docs/03` §1.1 (cubre: KPI-01)
 - [x] T04 [Dominio] Atribución por sucursal, sumas por formato y estado por sucursal reutilizando las reglas vigentes de Pedidos (cubre: AC-KPI-04, AC-KPI-05, AC-KPI-07, AC-KPI-20, KPI-04, KPI-05, KPI-07, KPI-20)
-- [ ] T05 [Dominio] Periodo en días de Lima, ranking de títulos y reparto de reembolsos, con un cobro sobrante de un pedido existente en la fila «sin pedido» y las filas sumando el total (cubre: AC-KPI-03, AC-KPI-08, AC-KPI-11, AC-KPI-24, KPI-03, KPI-08, KPI-11, KPI-24)
+- [x] T05 [Dominio] Periodo en días de Lima, ranking de títulos y reparto de reembolsos, con un cobro sobrante de un pedido existente en la fila «sin pedido» y las filas sumando el total (cubre: AC-KPI-03, AC-KPI-08, AC-KPI-11, AC-KPI-24, KPI-03, KPI-08, KPI-11, KPI-24)
 - [ ] T06 [Dominio] Archivo de cifras con filas de encabezado, neutralización y nombre seguro (cubre: AC-KPI-14, AC-KPI-15, KPI-14, KPI-15)
 - [ ] T07 [Infraestructura] `ICifrasDeCobros` e `ICifrasDeReembolsos` con rol en la Aplicación de Pagos, prueba directa de un solo evento, consultas con la marca de compensación (incluido un cobro sobrante), índices e integración (cubre: AC-KPI-02, AC-KPI-04, AC-KPI-11, KPI-02)
 - [ ] T08 [Infraestructura] `ICifrasDeVentas`: ventas y ediciones de los cobros, y clasificación de líneas, con alcance en la Aplicación de Pedidos, prueba directa, índices e integración (cubre: AC-KPI-02, AC-KPI-04, AC-KPI-05, AC-KPI-08, KPI-02)
