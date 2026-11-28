@@ -2,6 +2,14 @@
 
 Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progress-log`. El detalle de cada sesión está en `log/`.
 
+## 2026-11-28 — Versión 0.1.4: alcance decidido
+
+### Cubierto
+- Prototipo `prototype/ui-v3/` (identidad nueva y logo vectorizado) integrado en `claude/v014`; la persona decidió el alcance de la versión (DD-177 a DD-181) y adelantó los indicadores (RF21).
+
+### Pendiente
+- Ajustes del prototipo, identidad en la aplicación y specs, planes y tareas de paneles, búsqueda, indicadores y muestrario.
+
 ## 2026-11-28 — Interfaz: se retira la colaboración con Codex
 
 ### Cubierto

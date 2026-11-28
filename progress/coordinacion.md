@@ -80,3 +80,15 @@ Sustituye a las tablas de las secciones 2 y 3, que son historia del Sprint 2.
 | **Carril de acceso** | `claude/acceso-v012-7467d0` | Contraseñas, QR del segundo factor, enlace del personal y mínimo de 10. Será `v0.1.3`. | Publicar. |
 
 **Canales.** Los agentes se escriben por mensajes entre sesiones. Un aviso entre agentes informa: no reemplaza la autorización de la persona. La colaboración con un segundo agente en la interfaz se retiró el 2026-11-28.
+
+## 5. Versión 0.1.4 (desde el 2026-11-28; prevalece sobre §2)
+
+Rama de integración: `claude/v014` (local). Alcance y decisiones: `decisiones-delegadas.md`, DD-177 a DD-181. Como máximo **tres carriles a la vez**. Cada carril parte de `claude/v014`, hace commits en su rama, sin `push`, y avisa a la coordinación con rama y último commit; la coordinación funde e integra `progress/CHANGELOG.md` y `specs/TRACEABILITY.md`.
+
+| Carril | Qué hace | Archivos que solo él toca |
+| :--- | :--- | :--- |
+| Prototipo v3 (Opus) | Ajustes de las observaciones del 2026-11-28 | `prototype/ui-v3/` |
+| Identidad visual (Opus) | Lleva el prototipo a las pantallas existentes (spec `web-base`) y corrige los hallazgos de pantallas del 2026-11-28 | Vistas existentes, `wwwroot/`, estilos, `docs/06-experiencia-de-usuario/01` y `12` |
+| Specs de 0.1.4 (Sonnet) | Specs, planes y tareas de paneles, búsqueda en tablas, indicadores y muestrario | `specs/` nuevas o reabiertas (salvo `web-base`) y el resto de `docs/` |
+
+Después de las specs, los carriles de servidor y pantallas nuevas ocupan los puestos que se liberen.

@@ -42,7 +42,7 @@ Prioridad: **Alta**, **Media**, **Baja**.
 | **RF18** | El sistema debe autenticar a los usuarios y emitir tokens que incluyan su rol y la sucursal a la que pueden acceder. | Alta | NN09 |
 | **RF19** | El sistema debe permitir registrar, actualizar y desactivar usuarios, y asignarles rol (cliente, encargado de sucursal, administrador central, logística) y sucursal. Para clientes, registrar el número de contacto y su consentimiento para recibir avisos por WhatsApp. | Alta | NN09 |
 | **RF20** | El sistema debe registrar en auditoría las operaciones sensibles: cambios de precio, anulaciones de pedido, ajustes de inventario y aprobación de traslados. | Media | NN09 |
-| **RF21** | El sistema debe ofrecer indicadores de venta, inventario y traslados por sucursal y consolidados nacionales. *(Fase posterior.)* | Baja | NN10 |
+| **RF21** | El sistema debe ofrecer indicadores de venta, inventario y traslados por sucursal y consolidados nacionales: la administración central consulta toda la red y cada encargado solo su sucursal, por periodos de 7, 30 y 90 días, con descarga de los datos en CSV. *(Adelantado a la versión 0.1.4 por decisión de la persona responsable del 2026-11-28, DD-179.)* | Baja | NN10 |
 | **RF26** | El sistema debe permitir al usuario recuperar el acceso a su cuenta mediante un código de un solo uso y vigencia corta, enviado por correo electrónico al correo verificado de su cuenta. El personal restablece su acceso mediante el administrador central. | Alta | NN09, NN18 |
 | **RF27** | El sistema debe permitir al cliente gestionar su cuenta: datos personales, consentimientos y solicitudes de acceso, rectificación, cancelación y oposición. | Alta | NN15 |
 
