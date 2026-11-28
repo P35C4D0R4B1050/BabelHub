@@ -11,6 +11,14 @@ internal static class RolesDelCatalogo
 {
     public const string AdministradorCentral = "administrador-central";
 
+    public const string EncargadoDeSucursal = "encargado-de-sucursal";
+
+    public const string PersonalDeLogistica = "personal-de-logistica";
+
+    /// <summary>Un usuario con sesión y un rol del personal: administración central, encargado de sucursal o logística.</summary>
+    public static bool EsPersonal(ActorActual? actor) =>
+        actor is { Tipo: TipoDeActor.Usuario, UsuarioId: not null, Rol: AdministradorCentral or EncargadoDeSucursal or PersonalDeLogistica };
+
     /// <summary>Un usuario con sesión y el rol de administración central; un visitante, el sistema, una integración o un usuario sin identificador no lo son.</summary>
     public static bool EsAdministradorCentral(ActorActual? actor) =>
         actor is { Tipo: TipoDeActor.Usuario, UsuarioId: not null } && string.Equals(actor.Rol, AdministradorCentral, StringComparison.Ordinal);
@@ -46,7 +54,12 @@ internal sealed class AutorizadorDelCatalogo(IActorActual actores, IDenegacionDe
     public Guid? UsuarioId => RolesDelCatalogo.EsAdministradorCentral(Actor) ? Actor!.UsuarioId : null;
 
     /// <summary>Solo la administración central. Devuelve el error (y deja el evento) si no lo es, o <see langword="null"/> si puede seguir.</summary>
-    public async Task<ErrorDeAplicacion?> ExigirAdministracionCentral(CancellationToken cancelacion)
+    public Task<ErrorDeAplicacion?> ExigirAdministracionCentral(CancellationToken cancelacion) => Exigir(RolesDelCatalogo.EsAdministradorCentral, cancelacion);
+
+    /// <summary>El personal (administración central, encargado de sucursal o logística): las lecturas de las pantallas de gestión.</summary>
+    public Task<ErrorDeAplicacion?> ExigirPersonal(CancellationToken cancelacion) => Exigir(RolesDelCatalogo.EsPersonal, cancelacion);
+
+    private async Task<ErrorDeAplicacion?> Exigir(Func<ActorActual, bool> admite, CancellationToken cancelacion)
     {
         var actor = Actor;
         if (actor is null)
@@ -55,7 +68,7 @@ internal sealed class AutorizadorDelCatalogo(IActorActual actores, IDenegacionDe
             return new ErrorDeAplicacion(CategoriaDeError.NoAutenticado, ClaveNoAutenticado);
         }
 
-        if (RolesDelCatalogo.EsAdministradorCentral(actor))
+        if (admite(actor))
         {
             return null;
         }

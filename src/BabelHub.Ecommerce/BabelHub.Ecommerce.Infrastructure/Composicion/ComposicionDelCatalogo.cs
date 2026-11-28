@@ -86,6 +86,8 @@ public static class ComposicionDelCatalogo
             sp.GetRequiredService<ILecturasDelCatalogo>(), sp.GetRequiredService<ResolutorDeDisponibilidad>(), sp.GetRequiredService<IReloj>(), sp.GetRequiredService<IAzarDelCatalogo>(), opciones.PlazoDeLaSolicitud));
         servicios.TryAddScoped<IConsultaDeCatalogo>(sp => sp.GetRequiredService<ConsultaDeCatalogoDeLaAplicacion>());
         servicios.TryAddScoped<IDisponibilidadDeEdiciones>(sp => sp.GetRequiredService<ConsultaDeCatalogoDeLaAplicacion>());
+        // Las ediciones para las pantallas de gestión (web-paneles-de-gestion T11): solo personal.
+        servicios.TryAddScoped<IEdicionesParaLaGestion>(sp => new EdicionesParaLaGestionDeLaAplicacion(sp.GetRequiredService<AutorizadorDelCatalogo>(), sp.GetRequiredService<ILecturasDelCatalogo>()));
         // Solo para Biblioteca (D13, D17): la clave del archivo, su formato, su huella y su tamaño; una arquitectura lo exige.
         servicios.AgregarLaReferenciaDeArchivos();
 

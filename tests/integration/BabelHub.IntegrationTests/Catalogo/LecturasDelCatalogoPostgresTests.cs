@@ -60,6 +60,37 @@ public sealed class LecturasDelCatalogoPostgresTests(PostgresDelCatalogoFixture 
     }
 
     [Fact]
+    [Trait("Criterio", "AC-PNL-08")]
+    public async Task La_busqueda_de_la_gestion_encuentra_impresas_por_titulo_autor_o_isbn_tambien_dadas_de_baja_con_su_tope()
+    {
+        var algebra = await Guardar("Álgebra lineal", "Técnico", "Ana Quispe", Impresa(), Digital());
+        var baja = await Guardar("Álgebra antigua", "Técnico", "Beto");
+        await DarDeBaja(baja);
+        var comodin = await Guardar("Cálculo 100% práctico", "Técnico", "Beto");
+        var impresa = algebra.Ediciones.Single(e => !e.EsDigital);
+        var digital = algebra.Ediciones.Single(e => e.EsDigital);
+
+        var porTitulo = await _lecturas.BuscarImpresas("ALGEBRA", null, 50);
+        var porAutor = await _lecturas.BuscarImpresas("quispe", null, 50);
+        var porIsbn = await _lecturas.BuscarImpresas(impresa.Isbn.TextoIngresado, impresa.Isbn.Isbn13, 50);
+        var porIsbnDigital = await _lecturas.BuscarImpresas(digital.Isbn.Isbn13, digital.Isbn.Isbn13, 50);
+        var conComodin = await _lecturas.BuscarImpresas("100%", null, 50);
+        var acotada = await _lecturas.BuscarImpresas("algebra", null, 1);
+        var inyeccion = await _lecturas.BuscarImpresas("'; DROP TABLE catalogo.obras; --", null, 50);
+
+        Assert.Equal(["Álgebra antigua", "Álgebra lineal"], porTitulo.Select(c => c.Obra.Titulo));
+        Assert.All(porTitulo, c => Assert.False(c.Edicion.EsDigital));
+        Assert.True(porTitulo[0].Obra.EstaDadaDeBaja);
+        Assert.Equal([impresa.Id], porAutor.Select(c => c.Edicion.Id));
+        Assert.Equal([impresa.Id], porIsbn.Select(c => c.Edicion.Id));
+        Assert.Empty(porIsbnDigital);
+        Assert.Equal([comodin.Id], conComodin.Select(c => c.Obra.Id));
+        Assert.Single(acotada);
+        Assert.Empty(inyeccion);
+        Assert.Equal(3, await bd.Consultar<long>("SELECT count(*) FROM catalogo.obras"));
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-CAT-06")]
     public async Task El_orden_es_fijo_la_paginacion_no_repite_ni_omite_y_las_dadas_de_baja_no_salen()
     {
