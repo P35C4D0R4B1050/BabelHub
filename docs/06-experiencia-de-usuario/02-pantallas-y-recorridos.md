@@ -7,7 +7,7 @@
 | **Tienda** | Visitante y cliente | Inicio, catálogo, detalle del libro, carrito, checkout (con estado de pago pendiente), confirmación, mi biblioteca, mis pedidos y seguimiento (con cancelación antes de la preparación), devolución, mi cuenta (datos, consentimientos, segundo factor opcional y solicitudes sobre datos), inicio de sesión, registro con verificación del correo y declaración de mayoría de edad, recuperación de acceso, Libro de Reclamaciones, páginas legales con versión y *El índice infinito* (opcional). |
 | **Sucursal** | Encargado de sucursal | Resumen con alertas, inventario, ajustes y su historial, pedidos de recojo (incluidos los no recogidos), traslados (entrantes, salientes y nueva solicitud), configuración del segundo factor. |
 | **Sucursal** | Personal de logística | Traslados a nivel nacional, guías de envío y seguimiento de despachos, configuración del segundo factor. |
-| **Admin** | Administrador central | Resumen, catálogo (ediciones impresas y digitales con su licencia, ingreso de mercadería), sucursales y rutas entre ellas como datos, usuarios y roles (con restablecimiento de contraseña y de segundo factor), pedidos, anulaciones y no recogidos, reclamos (con descarte de spam), solicitudes sobre datos personales con fechas límite, auditoría unificada y alertas de seguridad, e indicadores. |
+| **Admin** | Administrador central | Resumen, catálogo (ediciones impresas y digitales con su licencia, ingreso de mercadería), sucursales y rutas entre ellas como datos, traslados, inventario y ajustes de cualquier sucursal, usuarios y roles (con restablecimiento de contraseña y de segundo factor), pedidos, anulaciones y no recogidos, reclamos (con descarte de spam), solicitudes sobre datos personales con fechas límite, auditoría unificada y alertas de seguridad, e indicadores. |
 
 La sucursal que atiende cada impreso se elige en la ficha del libro; la cabecera no tiene selector de sucursal (venta por sucursal, 2026-11-27). La administración central define el costo de envío de cada sucursal. El menú y las acciones visibles dependen del rol y del alcance del token (RNF05): quien no tiene permiso no ve la acción, y si llega por URL recibe la pantalla de «sin permiso».
 
@@ -33,6 +33,10 @@ La sucursal que atiende cada impreso se elige en la ficha del libro; la cabecera
 | `asistente-compra-ia` | Panel de chat que no tapa precios ni acciones en pantallas pequeñas. |
 | `web-base` | Estructura, sesión, errores, estados y pie con enlaces legales. La raíz de la gestión lleva al ingreso o a la pantalla del rol; quien ingresa para continuar su compra vuelve al carrito. |
 | `web-indice-infinito` | Experimento aislado ([El índice infinito](03-estados-accesibilidad-y-criterios.md)). |
+| `web-paneles-de-gestion` | Sucursal: resumen con alertas, inventario, ajustes con historial y traslados. Logística: traslados de la red y su guía. Admin: sucursales, fuente de recepción, rutas y traslados. |
+| `web-busqueda-en-listas` | Búsqueda con sugerencias y filtros en un botón de embudo en las tablas y listas de la tienda y de la gestión. |
+| `ecommerce-indicadores` | Indicadores de la red para la administración y de su sucursal para el encargado, con descarga en CSV. |
+| `web-muestrario-de-portada` | Portada: destacado, «Últimos libros», «Nuevos y destacados», «Disponibles al instante» y «Colecciones». |
 
 ## 2. Recorrido de compra
 

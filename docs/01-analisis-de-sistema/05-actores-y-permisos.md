@@ -39,6 +39,7 @@ Soporte (ayudas del cliente) lo cubre hoy el administrador central. Un rol de so
 | Registrar un ingreso de mercadería (solo en la fuente de recepción) | — | — | — | — | ● | `inventario-ajustes`, `ecommerce-catalogo` |
 | Designar la fuente de recepción | — | — | — | — | ● | `inventario-fuentes` |
 | Ver las unidades vendidas | — | — | ◐ (su sucursal) | — | ● (toda la red) | `inventario-fuentes` |
+| Ver y descargar los indicadores | — | — | ◐ (su sucursal) | — | ● (toda la red) | `ecommerce-indicadores` |
 | Solicitar un traslado | — | — | ◐ | — | ● | `inventario-traslados` |
 | Aprobar, rechazar y despachar traslados | — | — | ◐ (solo origen) | — | ● | `inventario-traslados` |
 | Recibir traslados | — | — | ◐ (solo destino) | — | ● | `inventario-traslados` |

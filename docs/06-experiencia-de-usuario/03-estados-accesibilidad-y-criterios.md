@@ -20,7 +20,7 @@ Cada pantalla de datos contempla los mismos estados, con el mismo patrón visual
 | Tarjeta de libro | Elevar 3–5 px y reforzar la sombra al pasar el cursor. |
 | Portada | Inclinación muy leve; escala máxima aproximada de 1,01. |
 | Botones | Cambio de color y desplazamiento mínimo. |
-| Buscador | Anillo de foco visible y panel de sugerencias (recientes, categorías, títulos). |
+| Buscador | Anillo de foco visible y panel de sugerencias (títulos, autores, ISBN, sucursales y números que la persona puede ver; sin búsquedas recientes). |
 | Carrito | Pequeño rebote del contador al añadir un artículo. |
 | Filtros | Estado activo claro y transición breve de resultados. |
 | «Sorpréndeme» | Elige un libro disponible al azar y pasa a su ficha con una transición corta. |
