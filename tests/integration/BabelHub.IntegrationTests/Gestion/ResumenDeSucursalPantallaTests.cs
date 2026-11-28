@@ -27,7 +27,7 @@ public sealed class ResumenDeSucursalPantallaTests
         Assert.Equal(HttpStatusCode.OK, estado);
         Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
         Assert.Equal(["resumen:ayacucho"], pantallas.Llamadas);
-        Assert.Contains("Sucursal Ayacucho", html, StringComparison.Ordinal);
+        Assert.Contains("Resumen · Ayacucho", html, StringComparison.Ordinal);
         Assert.Equal("20", Cifra(html, "Stock físico"));
         Assert.Equal("3", Cifra(html, "Reservado"));
         Assert.Equal("17", Cifra(html, "Vendible"));
@@ -104,7 +104,7 @@ public sealed class ResumenDeSucursalPantallaTests
     }
 
     [Theory]
-    [InlineData(CategoriaDeError.Prohibido, HttpStatusCode.SeeOther)]
+    [InlineData(CategoriaDeError.Prohibido, HttpStatusCode.NotFound)]
     [InlineData(CategoriaDeError.NoDisponible, HttpStatusCode.ServiceUnavailable)]
     [Trait("Criterio", "AC-PNL-03")]
     public async Task SinPermisoOSinServicio_NoSeMuestraNingunDato(CategoriaDeError categoria, HttpStatusCode esperado)
@@ -116,10 +116,8 @@ public sealed class ResumenDeSucursalPantallaTests
 
         Assert.Equal(esperado, estado);
         Assert.DoesNotContain("Stock físico", html, StringComparison.Ordinal);
-        if (categoria == CategoriaDeError.Prohibido)
-        {
-            Assert.Equal("/sin-permiso", respuesta.Headers.Location!.OriginalString);
-        }
+        Assert.Null(respuesta.Headers.Location);
+        Assert.Equal(categoria == CategoriaDeError.Prohibido, html.Contains("No tienes acceso", StringComparison.Ordinal));
     }
 
     [Fact]

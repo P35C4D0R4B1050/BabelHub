@@ -178,9 +178,10 @@ public sealed class AjustePantallaTests
 
         var (estado, html, respuesta) = await AnfitrionDeGestion.Enviar(anfitrion, Ruta, Formulario());
 
-        Assert.Equal(HttpStatusCode.SeeOther, estado);
-        Assert.Equal("/sin-permiso", respuesta.Headers.Location!.OriginalString);
-        Assert.Empty(html);
+        Assert.Equal(HttpStatusCode.NotFound, estado);
+        Assert.Null(respuesta.Headers.Location);
+        Assert.Contains("No tienes acceso", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("9 → 7", html, StringComparison.Ordinal);
     }
 
     [Fact]

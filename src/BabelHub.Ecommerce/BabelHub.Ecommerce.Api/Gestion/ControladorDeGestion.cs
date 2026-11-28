@@ -11,7 +11,7 @@ namespace BabelHub.Ecommerce.Api.Gestion;
 
 /// <summary>
 /// Lo común de las pantallas de gestión (<c>web-paneles-de-gestion</c>): <b>Presentación pura</b>. Toda respuesta es <c>no-store</c>, se rechaza una consulta con parámetros que no se declaran y un fallo se pinta como pantalla de estado.
-/// Un acceso denegado <b>lo registra la Aplicación o el Inventario</b>, nunca esta capa (PNL-03): por eso se redirige a «sin permiso» en lugar de responder <c>403</c>, que el registro de denegaciones HTTP volvería a anotar.
+/// Un acceso denegado <b>lo registra la Aplicación o el Inventario</b>, nunca esta capa (PNL-03): por eso «sin permiso» se pinta aquí mismo y sin <c>403</c> (<see cref="SinPermisoDeGestion"/>).
 /// </summary>
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public abstract class ControladorDeGestion(ContextoDePagina pagina, OpcionesDeErrores errores) : Controller
@@ -139,13 +139,14 @@ public abstract class ControladorDeGestion(ContextoDePagina pagina, OpcionesDeEr
             case CategoriaDeError.NoAutenticado:
                 return HttpContext.RedirigirAlIngreso();
             case CategoriaDeError.Prohibido:
-                return VerOtra(RespuestasDeSesion.RutaSinPermiso);
+                // 404 y no 403: el registro de denegaciones HTTP anotaría un 403, y quien rechazó (la Aplicación o el Inventario) ya lo hizo. Además así no revela si el recurso existe.
+                return await SinPermisoDeGestion.Pantalla(HttpContext, StatusCodes.Status404NotFound);
             default:
                 break;
         }
 
         var problema = ProblemasHttp.Crear(HttpContext, errores, error);
-        var respuesta = TraductorDeErrores.Traducir(problema, rutaDeReintento: rutaDeReintento, parteAfectada: "No podemos mostrar esta pantalla ahora. No se cambió nada.");
+        var respuesta = TraductorDeErrores.Traducir(problema, rutaDeReintento: rutaDeReintento, parteAfectada: "No podemos mostrar esta pantalla ahora.");
         return await Pantalla("~/Views/Estados/Pantalla.cshtml", new PantallaDeEstadoVista { Estado = respuesta.Vista }, respuesta.Vista.Titulo, cancelacion, respuesta.EstadoHttp);
     }
 

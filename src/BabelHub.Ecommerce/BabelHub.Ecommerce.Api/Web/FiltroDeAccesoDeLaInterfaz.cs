@@ -1,3 +1,4 @@
+using BabelHub.Ecommerce.Api.Gestion;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Application.Auditoria;
@@ -90,7 +91,7 @@ public sealed class FiltroDeAccesoDeLaInterfaz(
         var rol = actor?.Rol ?? RolWeb.Visitante;
         if (AreaDe(context.ActionDescriptor) is { } area && !areas.VeLaArea(rol, area))
         {
-            context.Result = actor is null ? contexto.RedirigirAlIngreso() : await SinPermiso(contexto).ConfigureAwait(false);
+            context.Result = actor is null ? contexto.RedirigirAlIngreso() : await SinPermiso(contexto, context.ActionDescriptor).ConfigureAwait(false);
             return;
         }
 
@@ -113,7 +114,7 @@ public sealed class FiltroDeAccesoDeLaInterfaz(
     }
 
     /// <summary>Un rol que no puede abrir lo que pidió: registro en Auditoría y la pantalla de sin permiso (o un <c>403</c> si era una acción directa).</summary>
-    private async Task<IActionResult> SinPermiso(HttpContext contexto)
+    private async Task<IActionResult> SinPermiso(HttpContext contexto, ActionDescriptor accion)
     {
         await RegistroDeDenegaciones.Registrar(denegaciones, contexto, "fuera-de-rol", "ECO-PROHIBIDO").ConfigureAwait(false);
         contexto.Response.Headers.CacheControl = "no-store";
@@ -124,7 +125,10 @@ public sealed class FiltroDeAccesoDeLaInterfaz(
 
         if (HttpMethods.IsGet(contexto.Request.Method))
         {
-            return new LocalRedirectResult(RespuestasDeSesion.RutaSinPermiso);
+            // Las pantallas de gestión exigen un solo evento por intento (web-paneles-de-gestion PNL-03): se pintan aquí, en la solicitud que ya lo anotó.
+            return accion is ControllerActionDescriptor { ControllerTypeInfo: var controlador } && typeof(ControladorDeGestion).IsAssignableFrom(controlador)
+                ? await SinPermisoDeGestion.Pantalla(contexto, StatusCodes.Status403Forbidden).ConfigureAwait(false)
+                : new LocalRedirectResult(RespuestasDeSesion.RutaSinPermiso);
         }
 
         await ProblemasHttp.Escribir(contexto, ProblemasHttp.Crear(contexto, errores, CategoriaDeError.Prohibido)).ConfigureAwait(false);

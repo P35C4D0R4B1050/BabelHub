@@ -49,6 +49,14 @@ public sealed class PermisosDeLasPantallasTests
         ("/administracion/rutas", [("origen", "lima"), ("destino", "cusco"), ("dias", "2")]),
     ];
 
+    // Ni 401 ni 403 (el registro HTTP los anotaría) ni redirección (el destino respondería 403 en otra solicitud): la pantalla se pinta aquí y sin datos.
+    private static void SinPermisoAquiMismo(string ruta, HttpStatusCode estado, string html, HttpResponseMessage respuesta)
+    {
+        Assert.True(estado == HttpStatusCode.NotFound && respuesta.Headers.Location is null, $"{ruta}: {estado}");
+        Assert.Contains("No tienes acceso", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Stock físico", html, StringComparison.Ordinal);
+    }
+
     private static Task<AnfitrionWeb> Con(PantallasFalsas pantallas, DenegacionesDePrueba denegaciones, RolWeb rol) =>
         AnfitrionDeGestion.Iniciar(pantallas, rol, s => s.AddSingleton<IDenegacionDeAcceso>(denegaciones));
 
@@ -66,8 +74,10 @@ public sealed class PermisosDeLasPantallasTests
 
         foreach (var ruta in LecturasDeAdministracion.Concat(tampocoLaSucursal ? LecturasDeSucursal : []))
         {
-            var (estado, _, respuesta) = await AnfitrionDeGestion.Pedir(anfitrion, ruta);
-            Assert.True(estado == HttpStatusCode.Found && respuesta.Headers.Location!.OriginalString == "/sin-permiso", $"{ruta}: {estado}");
+            var (estado, html, respuesta) = await AnfitrionDeGestion.Pedir(anfitrion, ruta);
+            // En la misma respuesta: seguir una redirección a «sin permiso» abriría otra solicitud que anotaría un segundo evento.
+            Assert.True(estado == HttpStatusCode.Forbidden && respuesta.Headers.Location is null, $"{ruta}: {estado}");
+            Assert.Contains("No tienes acceso", html, StringComparison.Ordinal);
             Assert.Equal(++intentos, denegaciones.Registradas.Count);
         }
 
@@ -136,15 +146,13 @@ public sealed class PermisosDeLasPantallasTests
         foreach (var ruta in propias)
         {
             var (estado, html, respuesta) = await AnfitrionDeGestion.Pedir(anfitrion, ruta);
-            Assert.True(estado == HttpStatusCode.SeeOther && respuesta.Headers.Location!.OriginalString == "/sin-permiso", $"{ruta}: {estado}");
-            Assert.Empty(html);
+            SinPermisoAquiMismo(ruta, estado, html, respuesta);
         }
 
         foreach (var (ruta, campos) in envios)
         {
             var (estado, html, respuesta) = await AnfitrionDeGestion.Enviar(anfitrion, ruta, campos);
-            Assert.True(estado == HttpStatusCode.SeeOther && respuesta.Headers.Location!.OriginalString == "/sin-permiso", $"{ruta}: {estado}");
-            Assert.Empty(html);
+            SinPermisoAquiMismo(ruta, estado, html, respuesta);
         }
 
         Assert.Empty(denegaciones.Registradas);
