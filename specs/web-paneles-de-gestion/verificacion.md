@@ -7,18 +7,18 @@ fecha: 2026-11-28
 
 > La produce la skill `spec-verify` al terminar las tareas. Una spec solo pasa a `Done` si el resultado es **Converge**.
 
-## Resultado: No converge
+## Resultado: Converge
 
 ## 1. Comprobaciones automáticas
 
 | Comprobación | Comando | Resultado |
 | :--- | :--- | :--- |
 | Compilación sin advertencias | `dotnet build BabelHub.sln -warnaserror` | 0 errores, 0 advertencias |
-| Pruebas unitarias | `dotnet test tests/unit/…` | E-commerce 5830 y 2528 del Inventario en verde |
-| Prueba de arquitectura | `dotnet test tests/architecture` | 291 en verde |
+| Pruebas unitarias | `dotnet test tests/unit/…` | En la batería de la coordinación sobre `196f912a`: E-commerce 5951 y 2553 del Inventario en verde |
+| Prueba de arquitectura | `dotnet test tests/architecture` | 301 en verde en la batería; repetida en `8fc366f3`, 301 |
 | Integración | Filtros por área (la batería completa la corre la coordinación) | Anfitrión, web, despliegue y restauración: 1842 en verde (tras registrar las pantallas); pantallas, consultas, cliente y composición de los paneles: 274 en verde; web e identidad tras los arreglos de «sin permiso»: 1514, con una falla corregida y repetida en verde; tras cerrar D1, D2 y D4: pantallas, política de textos, acceso, borradores y composición, 383 en verde |
-| Batería completa | `dotnet test BabelHub.sln --filter "Categoria!=Lanzamiento&Categoria!=Guiones"` | **Sin ejecutar en este carril** (encargo de la coordinación) |
-| E2E | `npx playwright test sucursal/paneles` con los dos servicios reales | 17 de 17: recorridos sin guiones, teclado y accesibilidad (axe) en 1280 y 375 px en los dos temas, sin desplazamiento horizontal |
+| Batería completa | La de la coordinación sobre `196f912a`, que ya incluye las pantallas y los arreglos de PNL-03 | Herramientas, unitarias y arquitectura en verde; integración 5392 de 5397 con 4 omitidas y 1 falla ajena a la feature (`RegistroDeSupresionesEnObjetosTests…RecorreMasDeUnaPagina…`, almacén de prueba bajo carga, en `progress/hallazgos.md`), que sola pasa (repetida en `8fc366f3`) |
+| E2E | `npx playwright test sucursal/paneles` con los dos servicios reales, repetida en `8fc366f3` (con los indicadores ya en el menú) | 17 de 17: recorridos sin guiones, teclado y accesibilidad (axe) en 1280 y 375 px en los dos temas, sin desplazamiento horizontal |
 | Specs, planes, tareas y trazabilidad | `dotnet run --project tools/SpecCheck` | Sin errores ni avisos |
 | Búsqueda de secretos | `git grep -nIiE "password\s*=|api[_-]?key\s*=|secret\s*=" -- src` | Dos coincidencias que no son secretos (dirección `otpauth` y asignación de una variable) |
 | Archivos ajenos al repositorio | `git diff --name-only` | Sin `.env`, archivos digitales ni datos personales |
@@ -70,9 +70,9 @@ Revisiones en contexto aislado sobre las pantallas: arquitectura sin Bloqueantes
 | :--- | :--- | :--- |
 | D1 | PNL-03: pedir algo ajeno con un dato de más o mal formado respondía 400 o 404 sin registrar acceso denegado. | Corregido: la Presentación pregunta el alcance a la Aplicación (`IAlcanceDeGestion`) antes de contestar que el dato está mal. |
 | D2 | PNL-03: un visitante iba al ingreso sin evento `sin-sesion`. | Corregido en las pantallas de gestión: un evento por intento, también con la sesión vencida. |
-| D3 | La batería completa no se ha ejecutado en este carril. | La corre la coordinación al fundir. |
+| D3 | La batería completa no se había ejecutado en este carril. | Ejecutada por la coordinación sobre `196f912a`; su única falla es ajena y sola pasa. |
 | D4 | WEB-25: en el host real la política de textos pendientes llevaba al ingreso antes de conservar lo escrito, así que en las pantallas de gestión no se guardaba nada al vencer la sesión (las pruebas usaban un anfitrión sin esa política). | Corregido y probado con la política montada (`AccesoConLaCanalizacionRealTests`). |
 
 ## 4. Conclusión
 
-No converge todavía: solo falta la batería completa en verde sobre la rama fundida (D3); los requisitos cumplen y las pruebas ejecutadas están en verde.
+Converge: los requisitos cumplen, la batería completa y las E2E cubren las pantallas y no quedan diferencias abiertas; los Menores siguen en `progress/hallazgos.md`.

@@ -1,7 +1,7 @@
 ---
 id: web-paneles-de-gestion
 titulo: Pantallas de gestión de sucursal, traslados, sucursales y rutas
-estado: InProgress
+estado: Done
 aprobado_por: Claude (delegado por Diego Amiquero)
 aprobado_en: 2026-11-28
 plan_aprobado_por: Claude (delegado por Diego Amiquero)
