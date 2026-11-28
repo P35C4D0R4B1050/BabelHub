@@ -1,9 +1,11 @@
 ---
 id: ecommerce-comprobantes
 titulo: Boletas y facturas de demostración con código QR
-estado: Approved
+estado: Planned
 aprobado_por: Claude (delegado por Diego Amiquero)
 aprobado_en: 2026-11-28
+plan_aprobado_por: Claude (delegado por Diego Amiquero)
+plan_aprobado_en: 2026-11-28
 servicio: E-commerce
 prefijo: CPB
 origen: [RF30, RF05, RF27, RNF05, RNF08, RNF13, RNF15, RNF23, RNF25, NN03, NN15]
