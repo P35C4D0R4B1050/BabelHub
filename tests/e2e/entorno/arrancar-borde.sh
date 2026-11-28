@@ -10,14 +10,18 @@ puerto="${1:-8091}"
 destino="${2:-8090}"
 borde="${proyecto}-borde"
 
+# La dirección IPv4 del equipo vista desde Docker: por nombre también se ofrece una IPv6 sin ruta, y un fallo suelto de conexión no debe sacar de servicio al único destino (max_fails=0).
+equipo="$(docker run --rm --add-host host.docker.internal:host-gateway nginx:1.27-alpine getent ahostsv4 host.docker.internal | awk 'NR==1 {print $1}')"
+[ -n "$equipo" ] || { echo "no se pudo resolver el equipo desde Docker" >&2; exit 1; }
+
 temporal="$(mktemp -d)"
-sed -e "s/server ecommerce:8080 resolve;/server host.docker.internal:${destino};/" \
-  -e "s/server ecommerce-gestion:8081;/server host.docker.internal:${destino};/" \
+sed -e "s/server ecommerce:8080 resolve;/server ${equipo}:${destino} max_fails=0;/" \
+  -e "s/server ecommerce-gestion:8081;/server ${equipo}:${destino} max_fails=0;/" \
   -e 's/set_real_ip_from 10\.213\.10\.2;/set_real_ip_from 0.0.0.0\/0;/' \
   -e 's|10\.213\.10\.2/32 1;|0.0.0.0/0 1;|' infra/nginx/nginx.conf > "$temporal/nginx.conf"
 chmod 0644 "$temporal/nginx.conf"
 archivo="$(command -v cygpath >/dev/null 2>&1 && cygpath -m "$temporal/nginx.conf" || echo "$temporal/nginx.conf")"
 
 docker rm -f "$borde" >/dev/null 2>&1 || true
-MSYS_NO_PATHCONV=1 docker run -d --name "$borde" -p "127.0.0.1:${puerto}:8080" --add-host host.docker.internal:host-gateway -v "$archivo:/etc/nginx/nginx.conf:ro" nginx:1.27-alpine >/dev/null
+MSYS_NO_PATHCONV=1 docker run -d --name "$borde" -p "127.0.0.1:${puerto}:8080" -v "$archivo:/etc/nginx/nginx.conf:ro" nginx:1.27-alpine >/dev/null
 echo "borde real en http://localhost:${puerto} -> host local:${destino} (contenedor ${borde}; docker rm -f ${borde} para quitarlo)"
