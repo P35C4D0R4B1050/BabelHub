@@ -16,12 +16,13 @@ internal sealed partial class IndicadoresDeLaWeb
     internal const string CampoDeEspera = "esperaEnSegundos";
 
     /// <summary>Lo que un grupo aporta a su archivo.</summary>
-    private sealed record ContenidoDelArchivo(IReadOnlyList<string> Columnas, IReadOnlyList<IReadOnlyList<CeldaDeArchivo>> Filas, bool SinMovimiento);
+    private sealed record ContenidoDelArchivo(IReadOnlyList<string> Columnas, IReadOnlyList<IReadOnlyList<CeldaDeArchivo>> Filas);
 
     public async Task<Resultado<ArchivoDeIndicadores>> Descargar(DescargaDeIndicadores descarga, CancellationToken cancelacion = default)
     {
         ArgumentNullException.ThrowIfNull(descarga);
-        var preparado = await Preparar(descarga.SucursalDeLaPantalla, descarga.Sucursal, descarga.Periodo, cancelacion).ConfigureAwait(false);
+        using var pagina = PlazoDeLaPagina(cancelacion);
+        var preparado = await Preparar(descarga.SucursalDeLaPantalla, descarga.Sucursal, descarga.Periodo, pagina.Token, cancelacion).ConfigureAwait(false);
         if (!preparado.EsExito)
         {
             return Resultado<ArchivoDeIndicadores>.Fallo(preparado.Error!);
@@ -44,7 +45,8 @@ internal sealed partial class IndicadoresDeLaWeb
         }
 
         var calculadoEn = reloj.Ahora;
-        var grupo = await Grupo(calculo, cancelacion).ConfigureAwait(false);
+        var leeLaBase = descarga.Grupo is not (GruposDeCifras.Stock or GruposDeCifras.Traslados);
+        var grupo = await Grupo(calculo, leeLaBase, pagina.Token, cancelacion).ConfigureAwait(false);
         if (grupo.SinPermiso is not null)
         {
             return Resultado<ArchivoDeIndicadores>.Fallo(grupo.SinPermiso);
@@ -56,11 +58,16 @@ internal sealed partial class IndicadoresDeLaWeb
             return Resultado<ArchivoDeIndicadores>.Fallo(new ErrorDeAplicacion(CategoriaDeError.Limite, "limite-excedido", [new ErrorDeCampo(CampoDeEspera, espera)]));
         }
 
-        // Sin la lista, una sucursal pedida sin cifras no se distingue de una que no existe: no hay archivo en ceros (plan §8).
-        var dudosa = esAdministracion && ambito.Sucursal is not null && ambito.Red is null;
-        if (!grupo.Bloque.Disponible || (dudosa && grupo.Bloque.Valor.SinMovimiento))
+        if (!grupo.Bloque.Disponible)
         {
             return NoDisponible();
+        }
+
+        // Sin la lista, una sucursal pedida sin cifras no se distingue de una que no existe: no hay archivo en ceros (plan §8). El stock, como en la pantalla, es el que el Inventario reconoce.
+        if (SucursalSinConfirmar(ambito, esAdministracion) && descarga.Grupo != GruposDeCifras.Stock
+            && await ImpedimentoSinLaLista(ambito, pagina.Token, cancelacion).ConfigureAwait(false) is { } impedimento)
+        {
+            return Resultado<ArchivoDeIndicadores>.Fallo(impedimento);
         }
 
         var contenido = grupo.Bloque.Valor;
@@ -79,8 +86,20 @@ internal sealed partial class IndicadoresDeLaWeb
 
         return Resultado<ArchivoDeIndicadores>.Exito(archivo);
 
-        static Resultado<ArchivoDeIndicadores> NoDisponible() =>
-            Resultado<ArchivoDeIndicadores>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, ClavesDeLaGestion.ServicioNoDisponible));
+        static Resultado<ArchivoDeIndicadores> NoDisponible() => Resultado<ArchivoDeIndicadores>.Fallo(SinServicio());
+    }
+
+    private static ErrorDeAplicacion SinServicio() => new(CategoriaDeError.NoDisponible, ClavesDeLaGestion.ServicioNoDisponible);
+
+    /// <summary>La misma regla que la pantalla: sin ninguna venta, pedido ni reembolso de la sucursal pedida no se entrega ningún grupo suyo.</summary>
+    private async Task<ErrorDeAplicacion?> ImpedimentoSinLaLista(AmbitoDeCalculo ambito, CancellationToken plazo, CancellationToken cancelacion)
+    {
+        var ventas = Grupo((c, t) => c.Ventas(ambito, t), leeLaBase: true, plazo, cancelacion);
+        var pedidos = Grupo((c, t) => c.PedidosPorEstado(ambito, t), leeLaBase: true, plazo, cancelacion);
+        var reembolsos = Grupo((c, t) => c.Reembolsos(ambito, t), leeLaBase: true, plazo, cancelacion);
+        await Task.WhenAll(ventas, pedidos, reembolsos).ConfigureAwait(false);
+        return (await ventas).SinPermiso ?? (await pedidos).SinPermiso ?? (await reembolsos).SinPermiso
+            ?? (HayCifras((await ventas).Bloque, (await pedidos).Bloque, (await reembolsos).Bloque) ? null : SinServicio());
     }
 
     private static SolicitudDeRegistro Registro(string grupo, AmbitoDeCalculo ambito) =>
@@ -132,41 +151,39 @@ internal sealed partial class IndicadoresDeLaWeb
             filas.Add([T("Costo de envío (aparte de las ventas)"), T(string.Empty), CeldaDeArchivo.Vacia, S(envio)]);
         }
 
-        return new ContenidoDelArchivo(["Sucursal o fila", "Formato", "Unidades vendidas (sin descontar devoluciones)", "Importe (S/)"], filas, ventas.SinMovimiento);
+        return new ContenidoDelArchivo(["Sucursal o fila", "Formato", "Unidades vendidas (sin descontar devoluciones)", "Importe (S/)"], filas);
     }
 
     private static ContenidoDelArchivo DePedidos(PedidosPorEstadoEnPantalla pedidos)
     {
         List<IReadOnlyList<CeldaDeArchivo>> filas = [.. pedidos.Estados.Select(e => (IReadOnlyList<CeldaDeArchivo>)[T(Estado(e.Estado)), N(e.Pedidos)])];
         filas.Add([T("Total"), N(pedidos.Total)]);
-        return new ContenidoDelArchivo(["Estado", "Pedidos"], filas, pedidos.SinMovimiento);
+        return new ContenidoDelArchivo(["Estado", "Pedidos"], filas);
     }
 
     private static ContenidoDelArchivo DeTitulos(TitulosMasVendidosEnPantalla titulos) =>
         new(
             ["Puesto", "Título", "Unidades vendidas (sin descontar devoluciones)", "Importe (S/)"],
-            [.. titulos.Titulos.Select(t => (IReadOnlyList<CeldaDeArchivo>)[N(t.Puesto), T(t.Titulo), N(t.Unidades), S(t.Importe)])],
-            titulos.SinMovimiento);
+            [.. titulos.Titulos.Select(t => (IReadOnlyList<CeldaDeArchivo>)[N(t.Puesto), T(t.Titulo), N(t.Unidades), S(t.Importe)])]);
 
     private static ContenidoDelArchivo DeStock(StockEnCifras stock)
     {
         List<IReadOnlyList<CeldaDeArchivo>> filas = [.. stock.Sucursales.Select(s => (IReadOnlyList<CeldaDeArchivo>)[T(NombreYCodigo(s.Sucursal)), N(s.Stock.Fisico), N(s.Stock.Reservado), N(s.Stock.Vendible)])];
         filas.Add([T("Total"), N(stock.Total.Fisico), N(stock.Total.Reservado), N(stock.Total.Vendible)]);
         // El stock es el actual: no depende del periodo y una sucursal sin existencias es un dato, no una ausencia.
-        return new ContenidoDelArchivo(["Sucursal (stock actual, no depende del periodo)", "Físico", "Reservado", "Vendible"], filas, stock.Total is { Fisico: 0, Reservado: 0, Vendible: 0 });
+        return new ContenidoDelArchivo(["Sucursal (stock actual, no depende del periodo)", "Físico", "Reservado", "Vendible"], filas);
     }
 
     private static ContenidoDelArchivo DeTraslados(TrasladosEnCifras traslados) =>
         new(
             ["Sucursal", "Estado", "Como origen", "Como destino"],
-            [.. traslados.PorSucursal.Select(t => (IReadOnlyList<CeldaDeArchivo>)[T(NombreYCodigo(t.Sucursal)), T(Estado(t.Estado)), N(t.ComoOrigen), N(t.ComoDestino)])],
-            traslados.SinMovimiento);
+            [.. traslados.PorSucursal.Select(t => (IReadOnlyList<CeldaDeArchivo>)[T(NombreYCodigo(t.Sucursal)), T(Estado(t.Estado)), N(t.ComoOrigen), N(t.ComoDestino)])]);
 
     private static ContenidoDelArchivo DeReembolsos(ReembolsosEnCifras reembolsos)
     {
         List<IReadOnlyList<CeldaDeArchivo>> filas = [.. reembolsos.Filas.Select(f => (IReadOnlyList<CeldaDeArchivo>)[T(Etiqueta(f.Fila)), N(f.Reembolsos), S(f.Importe)])];
         filas.Add([T(reembolsos.FilasPuedenRepetir ? "Total (cada reembolso una vez; los conteos por fila pueden repetirlo)" : "Total"), N(reembolsos.Total), S(reembolsos.Importe)]);
-        return new ContenidoDelArchivo(["Sucursal o fila", "Reembolsos", "Importe (S/)"], filas, reembolsos.SinMovimiento);
+        return new ContenidoDelArchivo(["Sucursal o fila", "Reembolsos", "Importe (S/)"], filas);
     }
 
     private static string Estado(EstadoVisibleDelPedido estado) => estado switch

@@ -42,10 +42,14 @@ internal sealed partial class IndicadoresDeLaWeb(
     private const int ConsultasALaVez = 8;
     private const int EdicionesPorConsulta = 50;
 
+    /// <summary>La lista de sucursales espera como mucho una quinta parte del plazo: el resto queda para los grupos.</summary>
+    private const int ParteDelPlazoParaLaLista = 5;
+
     public async Task<Resultado<IndicadoresEnPantalla>> Consultar(ConsultaDeIndicadores consulta, CancellationToken cancelacion = default)
     {
         ArgumentNullException.ThrowIfNull(consulta);
-        var preparado = await Preparar(consulta.SucursalDeLaPantalla, consulta.Sucursal, consulta.Periodo, cancelacion).ConfigureAwait(false);
+        using var pagina = PlazoDeLaPagina(cancelacion);
+        var preparado = await Preparar(consulta.SucursalDeLaPantalla, consulta.Sucursal, consulta.Periodo, pagina.Token, cancelacion).ConfigureAwait(false);
         if (!preparado.EsExito)
         {
             return Resultado<IndicadoresEnPantalla>.Fallo(preparado.Error!);
@@ -53,12 +57,12 @@ internal sealed partial class IndicadoresDeLaWeb(
 
         var (ambito, esAdministracion) = preparado.Valor;
         var calculadoEn = reloj.Ahora;
-        var ventas = Grupo((c, t) => c.Ventas(ambito, t), cancelacion);
-        var pedidos = Grupo((c, t) => c.PedidosPorEstado(ambito, t), cancelacion);
-        var titulos = Grupo((c, t) => c.Titulos(ambito, t), cancelacion);
-        var stock = Grupo((c, t) => c.Stock(ambito, t), cancelacion);
-        var traslados = Grupo((c, t) => c.Traslados(ambito, t), cancelacion);
-        var reembolsos = Grupo((c, t) => c.Reembolsos(ambito, t), cancelacion);
+        var ventas = Grupo((c, t) => c.Ventas(ambito, t), leeLaBase: true, pagina.Token, cancelacion);
+        var pedidos = Grupo((c, t) => c.PedidosPorEstado(ambito, t), leeLaBase: true, pagina.Token, cancelacion);
+        var titulos = Grupo((c, t) => c.Titulos(ambito, t), leeLaBase: true, pagina.Token, cancelacion);
+        var stock = Grupo((c, t) => c.Stock(ambito, t), leeLaBase: false, pagina.Token, cancelacion);
+        var traslados = Grupo((c, t) => c.Traslados(ambito, t), leeLaBase: false, pagina.Token, cancelacion);
+        var reembolsos = Grupo((c, t) => c.Reembolsos(ambito, t), leeLaBase: true, pagina.Token, cancelacion);
         await Task.WhenAll(ventas, pedidos, titulos, stock, traslados, reembolsos).ConfigureAwait(false);
 
         var impedimento = (await ventas).SinPermiso ?? (await pedidos).SinPermiso ?? (await titulos).SinPermiso ?? (await stock).SinPermiso ?? (await traslados).SinPermiso ?? (await reembolsos).SinPermiso;
@@ -81,12 +85,13 @@ internal sealed partial class IndicadoresDeLaWeb(
             (await reembolsos).Bloque);
 
         // Sin la lista no se sabe si la sucursal pedida existe: sin ninguna cifra suya se trata como no disponible, nunca como una sucursal sin movimiento (plan §8).
-        return Resultado<IndicadoresEnPantalla>.Exito(esAdministracion && ambito.Sucursal is not null && ambito.Red is null && !TieneCifras(pantalla) ? SinCifras(pantalla) : pantalla);
+        return Resultado<IndicadoresEnPantalla>.Exito(
+            SucursalSinConfirmar(ambito, esAdministracion) && !HayCifras(pantalla.Ventas, pantalla.Pedidos, pantalla.Reembolsos) ? SinCifras(pantalla) : pantalla);
     }
 
     /// <summary>El permiso, el periodo y la sucursal, en ese orden; y la lista de sucursales, que puede faltar (KPI-02, KPI-21, KPI-22).</summary>
     private async Task<Resultado<(AmbitoDeCalculo Ambito, bool EsAdministracion)>> Preparar(
-        string? sucursalDeLaPantalla, string? sucursalPedida, string? periodoPedido, CancellationToken cancelacion)
+        string? sucursalDeLaPantalla, string? sucursalPedida, string? periodoPedido, CancellationToken pagina, CancellationToken cancelacion)
     {
         var acceso = sucursalDeLaPantalla is null
             ? await autorizador.Exigir(cancelacion, RolesDeLaGestion.AdministradorCentral).ConfigureAwait(false)
@@ -113,7 +118,7 @@ internal sealed partial class IndicadoresDeLaWeb(
             return Fallo(Invalido("sucursal"));
         }
 
-        var red = await ListaDeSucursales(cancelacion).ConfigureAwait(false);
+        var red = await ListaDeSucursales(pagina, cancelacion).ConfigureAwait(false);
         if (sucursalDeLaPantalla is null && sucursal is not null && red is not null && red.All(s => s.Codigo != sucursal))
         {
             return Fallo(Invalido("sucursal"));
@@ -127,10 +132,18 @@ internal sealed partial class IndicadoresDeLaWeb(
     private static ErrorDeAplicacion Invalido(string campo) =>
         new(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campo, ConstructorDeValidacion.FormatoInvalido)]);
 
-    private async Task<IReadOnlyList<SucursalPublica>?> ListaDeSucursales(CancellationToken cancelacion)
+    /// <summary>El plazo único de la consulta o la descarga, que empieza antes de pedir la lista.</summary>
+    private CancellationTokenSource PlazoDeLaPagina(CancellationToken cancelacion)
     {
-        using var plazo = CancellationTokenSource.CreateLinkedTokenSource(cancelacion);
+        var plazo = CancellationTokenSource.CreateLinkedTokenSource(cancelacion);
         plazo.CancelAfter(opciones.PlazoPorGrupo);
+        return plazo;
+    }
+
+    private async Task<IReadOnlyList<SucursalPublica>?> ListaDeSucursales(CancellationToken pagina, CancellationToken cancelacion)
+    {
+        using var plazo = CancellationTokenSource.CreateLinkedTokenSource(pagina);
+        plazo.CancelAfter(opciones.PlazoPorGrupo / ParteDelPlazoParaLaLista);
         try
         {
             var lista = await sucursales.ListarSucursales(plazo.Token).WaitAsync(plazo.Token).ConfigureAwait(false);
@@ -171,16 +184,14 @@ internal sealed partial class IndicadoresDeLaWeb(
     private static T Exigir<T>(ResultadoDelInventario<T> respuesta)
         where T : notnull => respuesta.Exitosa ? respuesta.Valor : throw new GrupoSinCifras(respuesta);
 
-    private async Task<GrupoCalculado<T>> Grupo<T>(Func<IndicadoresDeLaWeb, CancellationToken, Task<T>> calculo, CancellationToken cancelacion)
+    private async Task<GrupoCalculado<T>> Grupo<T>(Func<IndicadoresDeLaWeb, CancellationToken, Task<T>> calculo, bool leeLaBase, CancellationToken plazo, CancellationToken cancelacion)
     {
-        using var plazo = CancellationTokenSource.CreateLinkedTokenSource(cancelacion);
-        plazo.CancelAfter(opciones.PlazoPorGrupo);
         Task<T>? enCurso = null;
         try
         {
-            enCurso = alcance.Calcular(calculo, plazo.Token);
+            enCurso = alcance.Calcular(calculo, leeLaBase, plazo);
             // Al vencer el plazo se deja de esperar aunque algo no atienda la cancelación (D03).
-            return new GrupoCalculado<T>(BloqueDePantalla<T>.ConValor(await enCurso.WaitAsync(plazo.Token).ConfigureAwait(false)));
+            return new GrupoCalculado<T>(BloqueDePantalla<T>.ConValor(await enCurso.WaitAsync(plazo).ConfigureAwait(false)));
         }
         catch (GrupoSinCifras sin)
         {
@@ -371,8 +382,12 @@ internal sealed partial class IndicadoresDeLaWeb(
         return [.. conCifras.OfType<string>().Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(c => new OpcionDeSucursal(c, c))];
     }
 
-    private static bool TieneCifras(IndicadoresEnPantalla p) =>
-        (p.Ventas.Disponible && !p.Ventas.Valor.SinMovimiento) || (p.Pedidos.Disponible && !p.Pedidos.Valor.SinMovimiento) || (p.Reembolsos.Disponible && !p.Reembolsos.Valor.SinMovimiento);
+    /// <summary>La administración central pidió una sucursal y falta la lista: nada dice todavía que exista.</summary>
+    private static bool SucursalSinConfirmar(AmbitoDeCalculo ambito, bool esAdministracion) => esAdministracion && ambito.Sucursal is not null && ambito.Red is null;
+
+    /// <summary>Lo que confirma una sucursal sin lista: alguna venta, pedido o reembolso suyo (KPI-21).</summary>
+    private static bool HayCifras(BloqueDePantalla<VentasEnPantalla> ventas, BloqueDePantalla<PedidosPorEstadoEnPantalla> pedidos, BloqueDePantalla<ReembolsosEnCifras> reembolsos) =>
+        (ventas.Disponible && !ventas.Valor.SinMovimiento) || (pedidos.Disponible && !pedidos.Valor.SinMovimiento) || (reembolsos.Disponible && !reembolsos.Valor.SinMovimiento);
 
     private static IndicadoresEnPantalla SinCifras(IndicadoresEnPantalla p) => p with
     {

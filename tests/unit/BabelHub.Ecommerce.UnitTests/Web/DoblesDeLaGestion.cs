@@ -116,8 +116,7 @@ internal sealed class InventarioDeGestionFalso : IClienteDeGestionDelInventario
     public Task<ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>> ConsultarResumenDeTraslados(DateTimeOffset desde, DateTimeOffset hasta, string? codigoDeFuente, CancellationToken cancelacion = default) =>
         Con($"resumen-de-traslados {codigoDeFuente ?? "red"}", () => ResumenDeTraslados?.Invoke(desde, hasta, codigoDeFuente));
 
-    public Task<ResultadoDelInventario<TrasladoDeGestion>> ConsultarTraslado(
-Guid trasladoId, CancellationToken cancelacion = default) => Con("traslado", () => Traslado?.Invoke(trasladoId));
+    public Task<ResultadoDelInventario<TrasladoDeGestion>> ConsultarTraslado(Guid trasladoId, CancellationToken cancelacion = default) => Con("traslado", () => Traslado?.Invoke(trasladoId));
 
     public Task<ResultadoDelInventario<IReadOnlyList<OrigenDeTraslado>>> ConsultarOrigenesPosibles(Guid edicionId, string codigoDeDestino, CancellationToken cancelacion = default) =>
         Con($"origenes {codigoDeDestino}", () => Origenes?.Invoke(edicionId, codigoDeDestino));
@@ -211,10 +210,20 @@ internal sealed class SucursalesDeLaGestionFalsas : IClienteDelInventario
 {
     public List<SucursalPublica>? Sucursales { get; set; } = [new("ayacucho", "Ayacucho", "ayacucho"), new("cusco", "Cusco", "cusco"), new("lima", "Lima", "lima")];
 
-    public Task<ResultadoDelInventario<IReadOnlyList<SucursalPublica>>> ListarSucursales(CancellationToken cancelacion = default) =>
-        Task.FromResult(Sucursales is null
+    /// <summary>Si se pone, la lista no responde hasta que termine, sin atender la cancelación.</summary>
+    public Task? Retener { get; set; }
+
+    public async Task<ResultadoDelInventario<IReadOnlyList<SucursalPublica>>> ListarSucursales(CancellationToken cancelacion = default)
+    {
+        if (Retener is not null)
+        {
+            await Retener;
+        }
+
+        return Sucursales is null
             ? ResultadoDelInventario<IReadOnlyList<SucursalPublica>>.SinRespuesta
-            : ResultadoDelInventario<IReadOnlyList<SucursalPublica>>.ConValor(Sucursales));
+            : ResultadoDelInventario<IReadOnlyList<SucursalPublica>>.ConValor(Sucursales);
+    }
 
     public Task<ResultadoDelInventario> RegistrarEdicion(EdicionARegistrar edicion, CancellationToken cancelacion = default) => throw new NotSupportedException();
 

@@ -280,6 +280,25 @@ public sealed class IndicadoresDeLaWebTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-KPI-23")]
+    public async Task LaEsperaDeLaListaCuentaDentroDelPlazoDeLaPagina()
+    {
+        _plazo = TimeSpan.FromSeconds(3);
+        var nunca = new TaskCompletionSource();
+        _sucursales.Retener = nunca.Task;
+        _ventas.RetenerVentas = nunca.Task;
+        var reloj = System.Diagnostics.Stopwatch.StartNew();
+
+        var pantalla = await Red().WaitAsync(TimeSpan.FromSeconds(20));
+        var tardo = reloj.Elapsed;
+        nunca.SetResult();
+
+        Assert.True(tardo < TimeSpan.FromSeconds(3.5), $"La página tardó {tardo}.");
+        Assert.True(pantalla.FaltanNombresOSucursales && pantalla.Pedidos.Disponible);
+        Assert.Equal(EstadoDeBloque.NoDisponible, pantalla.Ventas.Estado);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-KPI-24")]
     public async Task LosReembolsosDeLaRedSeRepartenPorFilas_ClasificandoPorLotesDe500_YUnoQueNoCuadraDejaElGrupoSinCifras()
     {
@@ -399,6 +418,27 @@ public sealed class IndicadoresDeLaWebTests
         Assert.Contains("\"lima\",\"Impreso\",1,5.00", TextoDe(red), StringComparison.Ordinal);
         Assert.True(conCifras.EsExito);
         Assert.Equal(CategoriaDeError.NoDisponible, sinCifras.Error!.Categoria);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-KPI-21")]
+    public async Task SinLaListaLaDescargaSigueLaMismaReglaQueLaPantalla()
+    {
+        _sucursales.Sucursales = null;
+        // «lima» tiene ventas y ningún traslado; «puno», traslados y ninguna venta, pedido ni reembolso.
+        _ventas.ResponderVentas = s => new VentasDeLosCobros(s is "lima" ? [new VentaPorSucursal("lima", false, 1, 5m)] : [], null, []);
+        _inventario.ResumenDeTraslados = (_, _, s) => ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>.ConValor(
+            s == "puno" ? [new FilaDeResumenDeTraslados("puno", EstadoDeTrasladoDeGestion.EnTransito, 2, 0)] : []);
+
+        var trasladosDeLima = await Caso().Descargar(new DescargaDeIndicadores(null, "lima", null, "traslados"));
+        var trasladosDePuno = await Caso().Descargar(new DescargaDeIndicadores(null, "puno", null, "traslados"));
+        var stockDePuno = await Caso().Descargar(new DescargaDeIndicadores(null, "puno", null, "stock"));
+
+        Assert.True(trasladosDeLima.EsExito);
+        Assert.Equal(CategoriaDeError.NoDisponible, trasladosDePuno.Error!.Categoria);
+        // La pantalla muestra el stock que el Inventario reconoce aunque falte la lista: la descarga también.
+        Assert.True(stockDePuno.EsExito);
+        Assert.Equal(2, _auditoria.Registros.Count);
     }
 
     [Theory]

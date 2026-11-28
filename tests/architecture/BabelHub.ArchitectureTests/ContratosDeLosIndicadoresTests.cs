@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using BabelHub.Ecommerce.Application.Pagos;
 using BabelHub.Ecommerce.Application.Pedidos;
 using BabelHub.Ecommerce.Application.Plataforma;
@@ -18,6 +19,8 @@ public sealed class ContratosDeLosIndicadoresTests
     private const string Aplicacion = "BabelHub.Ecommerce.Application";
 
     private static readonly Type[] Contratos = [typeof(ICifrasDeCobros), typeof(ICifrasDeReembolsos), typeof(ICifrasDeVentas), typeof(IIndicadores)];
+
+    private const BindingFlags Declarados = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
     [Fact]
     public void Los_contratos_estan_en_la_raiz_de_su_modulo_y_no_exponen_dominio_infraestructura_Shared_ni_interiores()
@@ -53,13 +56,34 @@ public sealed class ContratosDeLosIndicadoresTests
         var violaciones = consumidores
             .SelectMany(a => a.GetTypes())
             .Where(t => !typeof(IIndicadores).IsAssignableFrom(t))
-            .Where(t => t.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).SelectMany(c => c.GetParameters())
-                .Concat(t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly).SelectMany(m => m.GetParameters()))
-                .Any(p => soloParaIndicadores.Contains(p.ParameterType)))
+            .Where(t => t.GetConstructors(Declarados).SelectMany(c => c.GetParameters())
+                .Concat(t.GetMethods(Declarados).SelectMany(m => m.GetParameters()))
+                .Select(p => p.ParameterType)
+                .Concat(t.GetFields(Declarados).Select(f => f.FieldType))
+                .Concat(t.GetProperties(Declarados).Select(p => p.PropertyType))
+                .Any(soloParaIndicadores.Contains))
             .Select(t => t.FullName)
             .ToList();
 
         Assert.True(violaciones.Count == 0, $"Consumen las cifras de Pagos sin ser la composición de los indicadores: {string.Join(", ", violaciones)}.");
+    }
+
+    /// <summary>Pedirlas al contenedor tampoco vale: solo la composición nombra las cifras de Pagos al resolver servicios.</summary>
+    [Fact]
+    [Trait("Criterio", "AC-KPI-02")]
+    public void Nadie_pide_las_cifras_de_Pagos_al_contenedor_de_dependencias()
+    {
+        var resolucion = new Regex(@"Get(Required|Keyed|RequiredKeyed)?Services?\s*(<\s*|\(\s*typeof\(\s*)[\w\.]*ICifrasDe(Cobros|Reembolsos)\b", RegexOptions.None, TimeSpan.FromSeconds(1));
+        var separador = Path.DirectorySeparatorChar;
+
+        var violaciones = Directory.EnumerateFiles(Path.Combine(Proyectos.Raiz, "src", "BabelHub.Ecommerce"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{separador}obj{separador}", StringComparison.Ordinal) && !f.Contains($"{separador}Composicion{separador}", StringComparison.Ordinal))
+            .Where(f => resolucion.IsMatch(File.ReadAllText(f)))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.Matches(resolucion, "sp.GetRequiredService<ICifrasDeCobros>()");
+        Assert.True(violaciones.Count == 0, $"Piden las cifras de Pagos al contenedor: {string.Join(", ", violaciones)}.");
     }
 
     [Theory]

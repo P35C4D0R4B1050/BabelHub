@@ -127,7 +127,7 @@ internal sealed class AlcanceDirecto(Func<object> servicio) : IAlcanceDeCalculo
 {
     public int Calculos { get; private set; }
 
-    public Task<T> Calcular<TServicio, T>(Func<TServicio, CancellationToken, Task<T>> calculo, CancellationToken cancelacion = default)
+    public Task<T> Calcular<TServicio, T>(Func<TServicio, CancellationToken, Task<T>> calculo, bool leeLaBase, CancellationToken cancelacion = default)
         where TServicio : notnull
     {
         Calculos++;

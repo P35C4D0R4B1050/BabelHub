@@ -286,8 +286,7 @@ public sealed class HttpClienteDeGestionDelInventario(IHttpClientFactory fabrica
             cancelacion);
     }
 
-    public Task<ResultadoDelInventario<TrasladoDeGestion>> ConsultarTraslado(
-Guid trasladoId, CancellationToken cancelacion = default)
+    public Task<ResultadoDelInventario<TrasladoDeGestion>> ConsultarTraslado(Guid trasladoId, CancellationToken cancelacion = default)
     {
         ExigirId(trasladoId);
         return Leer($"/traslados/{trasladoId:D}", texto => ElTraslado(texto, trasladoId), cancelacion);
