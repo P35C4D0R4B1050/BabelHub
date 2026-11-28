@@ -1,0 +1,316 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@using BabelHub.Ecommerce.Api.Pedidos
+@using BabelHub.Ecommerce.Api.Web.Formato
+@using BabelHub.Ecommerce.Application.Web
+@model IndicadoresVista
+@{
+    var datos = Model.Datos;
+    var enLaRed = datos.Sucursal is null;
+
+    CabeceraDeGrupo Cabecera<T>(string grupo, string titulo, BloqueDePantalla<T> bloque) => new(grupo, titulo, bloque.Disponible ? Model.RutaDeDescarga(grupo) : null);
+
+    string Fila(FilaDeCifras fila) => fila.Tipo switch
+    {
+        TipoDeFilaDeCifras.Sucursal => TextosDeGestion.Nombre(fila.Sucursal!),
+        TipoDeFilaDeCifras.Digitales => "Digitales",
+        TipoDeFilaDeCifras.SinSucursal => "Sin sucursal",
+        TipoDeFilaDeCifras.Envio => "Envío",
+        _ => "Sin pedido",
+    };
+
+    string Formato(FormatoDeCifras formato) => formato == FormatoDeCifras.Impreso ? "Impreso" : "Digital";
+}
+<div class="max-w-3xl">
+    <h1 class="bh-titulo">Indicadores@(datos.Sucursal is { } de ? " · " + TextosDeGestion.Nombre(de) : string.Empty)</h1>
+    <p class="mt-2 bh-suave">@(enLaRed ? "Las cifras de toda la red. Elige una sucursal para ver solo la suya." : "Las cifras de una sola sucursal.")</p>
+</div>
+
+<form method="get" action="@Model.Ruta" class="mt-6 flex flex-wrap items-end gap-3">
+    <div>
+        <label for="periodo" class="block text-sm font-medium mb-1">Periodo</label>
+        <select id="periodo" name="periodo" class="select">
+            @foreach (var dias in new[] { 7, 30, 90 })
+            {
+                <option value="@dias" selected="@(datos.Periodo.Dias == dias)">Últimos @dias días</option>
+            }
+        </select>
+    </div>
+    @if (Model.EligeSucursal && datos.Sucursales is { } sucursales)
+    {
+        <div>
+            <label for="sucursal" class="block text-sm font-medium mb-1">Alcance</label>
+            <select id="sucursal" name="sucursal" class="select">
+                <option value="">Toda la red</option>
+                @foreach (var opcion in sucursales)
+                {
+                    if (datos.Sucursal?.Codigo == opcion.Codigo)
+                    {
+                        <option value="@opcion.Codigo" selected>@opcion.Nombre</option>
+                    }
+                    else
+                    {
+                        <option value="@opcion.Codigo">@opcion.Nombre</option>
+                    }
+                }
+            </select>
+        </div>
+    }
+    <button type="submit" class="btn btn-primary">Ver</button>
+</form>
+<p class="mt-2 text-sm bh-suave">Del @FormatoPeruano.Fecha(datos.Periodo.Desde) al @FormatoPeruano.Fecha(datos.Periodo.Hasta) (hora de Lima). Calculado el @FormatoPeruano.FechaYHora(datos.CalculadoEn).</p>
+@if (datos.FaltanNombresOSucursales)
+{
+    <div class="alert alert-warning alert-soft mt-4" role="status"><bh-icono nombre="aviso" /><span>La lista de sucursales no respondió: faltan sus nombres y las que no tienen cifras.</span></div>
+}
+
+<section class="mt-10 space-y-3" aria-labelledby="ventas">
+    @{ var deVentas = Cabecera("ventas", "Ventas", datos.Ventas); }
+    <partial name="~/Views/Gestion/_GrupoDeCifras.cshtml" model="deVentas" />
+    @if (!datos.Ventas.Disponible)
+    {
+        var parte = "Ventas";
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Ventas, parte, Model.Ruta)" />
+    }
+    else
+    {
+        var cifras = datos.Ventas.Valor;
+        if (cifras.SinMovimiento)
+        {
+            <p role="status">Sin movimiento en el periodo.</p>
+        }
+        <dl class="grid gap-3 sm:grid-cols-3">
+            <div class="bh-caja"><dt class="text-sm bh-suave">Importe de las líneas vendidas</dt><dd class="mt-1 text-2xl font-bold break-words">@FormatoPeruano.Soles(cifras.Importe)</dd></div>
+            <div class="bh-caja"><dt class="text-sm bh-suave">Unidades vendidas, sin descontar devoluciones</dt><dd class="mt-1 text-2xl font-bold break-words">@cifras.Unidades</dd></div>
+            @if (cifras.Envio is { } envio)
+            {
+                <div class="bh-caja"><dt class="text-sm bh-suave">Costo de envío, aparte</dt><dd class="mt-1 text-2xl font-bold break-words">@FormatoPeruano.Soles(envio)</dd></div>
+            }
+        </dl>
+        if (cifras.Filas.Count > 0)
+        {
+            <div class="bh-tabla" tabindex="0" role="region" aria-label="Ventas por sucursal y formato (se desplaza en horizontal)">
+            <table class="table table-sm">
+                <caption class="sr-only">Ventas por sucursal y formato</caption>
+                <thead>
+                    <tr><th scope="col">Sucursal o fila</th><th scope="col">Formato</th><th scope="col" class="text-right">Unidades</th><th scope="col" class="text-right">Importe</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var venta in cifras.Filas)
+                    {
+                        <tr><th scope="row" class="font-normal">@Fila(venta.Fila)</th><td>@Formato(venta.Formato)</td><td class="text-right">@venta.Unidades</td><td class="text-right whitespace-nowrap">@FormatoPeruano.Soles(venta.Importe)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+        if (cifras.PorFormato.Count > 0)
+        {
+            <div class="bh-tabla" tabindex="0" role="region" aria-label="Ventas de la red por formato (se desplaza en horizontal)">
+            <table class="table table-sm">
+                <caption class="sr-only">Ventas de la red por formato</caption>
+                <thead>
+                    <tr><th scope="col">Formato</th><th scope="col" class="text-right">Unidades</th><th scope="col" class="text-right">Importe</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var total in cifras.PorFormato)
+                    {
+                        <tr><th scope="row" class="font-normal">@Formato(total.Formato)</th><td class="text-right">@total.Unidades</td><td class="text-right whitespace-nowrap">@FormatoPeruano.Soles(total.Importe)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    }
+</section>
+<section class="mt-10 space-y-3" aria-labelledby="pedidos">
+    @{ var dePedidos = Cabecera("pedidos", "Pedidos por estado", datos.Pedidos); }
+    <partial name="~/Views/Gestion/_GrupoDeCifras.cshtml" model="dePedidos" />
+    @if (!datos.Pedidos.Disponible)
+    {
+        var parte = "Pedidos por estado";
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Pedidos, parte, Model.Ruta)" />
+    }
+    else
+    {
+        var cifras = datos.Pedidos.Valor;
+        if (cifras.SinMovimiento)
+        {
+            <p role="status">Sin movimiento en el periodo.</p>
+        }
+        <p>Pedidos creados en el periodo, según su estado actual: <strong>@cifras.Total</strong>.</p>
+        if (cifras.Estados.Count > 0)
+        {
+            <div class="bh-tabla" tabindex="0" role="region" aria-label="Pedidos por estado (se desplaza en horizontal)">
+            <table class="table table-sm">
+                <caption class="sr-only">Pedidos por estado</caption>
+                <thead>
+                    <tr><th scope="col">Estado</th><th scope="col" class="text-right">Pedidos</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var estado in cifras.Estados)
+                    {
+                        <tr><th scope="row" class="font-normal">@TextosDePedidos.Estado(estado.Estado).Texto</th><td class="text-right">@estado.Pedidos</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    }
+</section>
+<section class="mt-10 space-y-3" aria-labelledby="titulos">
+    @{ var deTitulos = Cabecera("titulos", "Títulos más vendidos", datos.Titulos); }
+    <partial name="~/Views/Gestion/_GrupoDeCifras.cshtml" model="deTitulos" />
+    @if (!datos.Titulos.Disponible)
+    {
+        var parte = "Títulos más vendidos";
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Titulos, parte, Model.Ruta)" />
+    }
+    else
+    {
+        var cifras = datos.Titulos.Valor;
+        if (cifras.SinMovimiento)
+        {
+            <p role="status">Sin movimiento en el periodo.</p>
+        }
+        if (cifras.Titulos.Count > 0)
+        {
+            <div class="bh-tabla" tabindex="0" role="region" aria-label="Los títulos más vendidos del periodo (se desplaza en horizontal)">
+            <table class="table table-sm">
+                <caption class="sr-only">Los títulos más vendidos del periodo</caption>
+                <thead>
+                    <tr><th scope="col" class="text-right">Puesto</th><th scope="col">Título</th><th scope="col" class="text-right">Unidades</th><th scope="col" class="text-right">Importe</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var titulo in cifras.Titulos)
+                    {
+                        <tr><td class="text-right">@titulo.Puesto</td><th scope="row" class="font-normal min-w-40 break-words">@titulo.Titulo</th><td class="text-right">@titulo.Unidades</td><td class="text-right whitespace-nowrap">@FormatoPeruano.Soles(titulo.Importe)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    }
+</section>
+<section class="mt-10 space-y-3" aria-labelledby="stock">
+    @{ var deStock = Cabecera("stock", "Stock", datos.Stock); }
+    <partial name="~/Views/Gestion/_GrupoDeCifras.cshtml" model="deStock" />
+    @if (!datos.Stock.Disponible)
+    {
+        var parte = "Stock";
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Stock, parte, Model.Ruta)" />
+    }
+    else
+    {
+        var cifras = datos.Stock.Valor;
+        <p>Stock actual: estas cifras no dependen del periodo.</p>
+        <div class="bh-tabla" tabindex="0" role="region" aria-label="Stock actual por sucursal (se desplaza en horizontal)">
+            <table class="table table-sm">
+                <caption class="sr-only">Stock actual por sucursal</caption>
+                <thead>
+                    <tr><th scope="col">Sucursal</th><th scope="col" class="text-right">Físico</th><th scope="col" class="text-right">Reservado</th><th scope="col" class="text-right">Vendible</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var fila in cifras.Sucursales)
+                    {
+                        <tr><th scope="row" class="font-normal">@TextosDeGestion.Nombre(fila.Sucursal)</th><td class="text-right">@fila.Stock.Fisico</td><td class="text-right">@fila.Stock.Reservado</td><td class="text-right">@fila.Stock.Vendible</td></tr>
+                    }
+                    <tr class="font-semibold"><th scope="row">Total</th><td class="text-right">@cifras.Total.Fisico</td><td class="text-right">@cifras.Total.Reservado</td><td class="text-right">@cifras.Total.Vendible</td></tr>
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+<section class="mt-10 space-y-3" aria-labelledby="traslados">
+    @{ var deTraslados = Cabecera("traslados", "Traslados", datos.Traslados); }
+    <partial name="~/Views/Gestion/_GrupoDeCifras.cshtml" model="deTraslados" />
+    @if (!datos.Traslados.Disponible)
+    {
+        var parte = "Traslados";
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Traslados, parte, Model.Ruta)" />
+    }
+    else
+    {
+        var cifras = datos.Traslados.Valor;
+        if (cifras.SinMovimiento)
+        {
+            <p role="status">Sin movimiento en el periodo.</p>
+        }
+        <p>Traslados solicitados en el periodo, según su estado actual.</p>
+        if (cifras.PorEstado.Count > 0)
+        {
+            <div class="bh-tabla" tabindex="0" role="region" aria-label="Traslados por estado (se desplaza en horizontal)">
+            <table class="table table-sm">
+                <caption class="sr-only">Traslados por estado</caption>
+                <thead>
+                    <tr><th scope="col">Estado</th><th scope="col" class="text-right">Traslados</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var estado in cifras.PorEstado)
+                    {
+                        <tr><th scope="row" class="font-normal">@EtiquetasDeGestion.De(EtiquetasDeGestion.Traslados, estado.Estado).Texto</th><td class="text-right">@estado.Traslados</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+        if (cifras.PorSucursal.Count > 0)
+        {
+            <div class="bh-tabla" tabindex="0" role="region" aria-label="Traslados por sucursal (se desplaza en horizontal)">
+            <table class="table table-sm">
+                <caption class="sr-only">Traslados por sucursal</caption>
+                <thead>
+                    <tr><th scope="col">Sucursal</th><th scope="col">Estado</th><th scope="col" class="text-right">Como origen</th><th scope="col" class="text-right">Como destino</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var fila in cifras.PorSucursal)
+                    {
+                        <tr><th scope="row" class="font-normal">@TextosDeGestion.Nombre(fila.Sucursal)</th><td>@EtiquetasDeGestion.De(EtiquetasDeGestion.Traslados, fila.Estado).Texto</td><td class="text-right">@fila.ComoOrigen</td><td class="text-right">@fila.ComoDestino</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    }
+</section>
+<section class="mt-10 space-y-3" aria-labelledby="reembolsos">
+    @{ var deReembolsos = Cabecera("reembolsos", "Reembolsos", datos.Reembolsos); }
+    <partial name="~/Views/Gestion/_GrupoDeCifras.cshtml" model="deReembolsos" />
+    @if (!datos.Reembolsos.Disponible)
+    {
+        var parte = "Reembolsos";
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Reembolsos, parte, Model.Ruta)" />
+    }
+    else
+    {
+        var cifras = datos.Reembolsos.Valor;
+        if (cifras.SinMovimiento)
+        {
+            <p role="status">Sin movimiento en el periodo.</p>
+        }
+        <dl class="grid gap-3 sm:grid-cols-2">
+            <div class="bh-caja"><dt class="text-sm bh-suave">Reembolsos completados</dt><dd class="mt-1 text-2xl font-bold break-words">@cifras.Total</dd></div>
+            <div class="bh-caja"><dt class="text-sm bh-suave">Importe reembolsado</dt><dd class="mt-1 text-2xl font-bold break-words">@FormatoPeruano.Soles(cifras.Importe)</dd></div>
+        </dl>
+        if (cifras.FilasPuedenRepetir)
+        {
+            <p class="text-sm">Un reembolso puede aparecer en varias filas: los conteos por fila pueden repetirlo; el total cuenta cada uno una sola vez.</p>
+        }
+        if (cifras.Filas.Count > 0)
+        {
+            <div class="bh-tabla" tabindex="0" role="region" aria-label="Reembolsos por sucursal o concepto (se desplaza en horizontal)">
+            <table class="table table-sm">
+                <caption class="sr-only">Reembolsos por sucursal o concepto</caption>
+                <thead>
+                    <tr><th scope="col">Sucursal o fila</th><th scope="col" class="text-right">Reembolsos</th><th scope="col" class="text-right">Importe</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var fila in cifras.Filas)
+                    {
+                        <tr><th scope="row" class="font-normal">@Fila(fila.Fila)</th><td class="text-right">@fila.Reembolsos</td><td class="text-right whitespace-nowrap">@FormatoPeruano.Soles(fila.Importe)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    }
+</section>

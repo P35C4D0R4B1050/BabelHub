@@ -30,7 +30,7 @@ public sealed class MenuDeNavegacionTests
     {
         var textos = Textos(RolWeb.AdministradorCentral, AreaWeb.Administracion);
 
-        Assert.Equal(["Catálogo nacional", "Sucursales", "Rutas", "Traslados", "Pedidos","Devoluciones", "Reembolsos", "Costos de envío", "Ayudas de la biblioteca", "Hojas de reclamación", "Usuarios y roles", "Solicitudes de datos", "Auditoría", "Alertas de seguridad"], textos);
+        Assert.Equal(["Catálogo nacional", "Indicadores", "Sucursales", "Rutas", "Traslados", "Pedidos","Devoluciones", "Reembolsos", "Costos de envío", "Ayudas de la biblioteca", "Hojas de reclamación", "Usuarios y roles", "Solicitudes de datos", "Auditoría", "Alertas de seguridad"], textos);
         Assert.All(Menu.Resolver(RolWeb.AdministradorCentral, AreaWeb.Administracion), o => Assert.StartsWith("/administracion/", o.Ruta, StringComparison.Ordinal));
     }
 
@@ -48,9 +48,9 @@ public sealed class MenuDeNavegacionTests
     {
         var encargado = Menu.Resolver(RolWeb.Encargado, AreaWeb.Sucursal, "ayacucho");
 
-        Assert.Equal(["Resumen", "Inventario", "Ajustes", "Traslados", "Pedidos de recojo", "Devoluciones"], encargado.Select(o => o.Texto));
+        Assert.Equal(["Resumen", "Inventario", "Ajustes", "Traslados", "Pedidos de recojo", "Devoluciones", "Indicadores"], encargado.Select(o => o.Texto));
         Assert.Equal(
-            ["/sucursal/ayacucho", "/sucursal/ayacucho/inventario", "/sucursal/ayacucho/ajustes", "/sucursal/ayacucho/traslados", "/sucursal/ayacucho/pedidos", "/sucursal/ayacucho/devoluciones"],
+            ["/sucursal/ayacucho", "/sucursal/ayacucho/inventario", "/sucursal/ayacucho/ajustes", "/sucursal/ayacucho/traslados", "/sucursal/ayacucho/pedidos", "/sucursal/ayacucho/devoluciones", "/sucursal/ayacucho/indicadores"],
             encargado.Select(o => o.Ruta));
         Assert.Equal(["Envíos", "Pedidos a domicilio", "Traslados"], Textos(RolWeb.Logistica, AreaWeb.Sucursal));
     }
