@@ -6,12 +6,6 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8081", "--directory", "prototype/ui-v2"],
       "port": 8081
-    },
-    {
-      "name": "prototipo-ui-v3",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["prototype/ui-v3/fuente/servir.mjs", "8083"],
-      "port": 8083
     }
   ]
 }
