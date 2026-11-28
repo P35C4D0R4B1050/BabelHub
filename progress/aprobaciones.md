@@ -106,3 +106,4 @@ Una fila por cada spec o plan que el agente aprobó por delegación de la person
 | 2026-11-28 | spec | web-muestrario-de-portada | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 4 | 402cdd07ac679cef |
 | 2026-11-28 | spec | web-busqueda-en-listas | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 6 | 40efbb23c145b72c |
 | 2026-11-28 | plan | web-muestrario-de-portada | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 2 | 1329168353535f4b |
+| 2026-11-28 | spec | ecommerce-comprobantes | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 7 | 7bdd86651a448caa |
