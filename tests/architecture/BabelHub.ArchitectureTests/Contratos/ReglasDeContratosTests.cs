@@ -127,6 +127,20 @@ public sealed partial class ReglasDeContratosTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-PNL-26")]
+    public void Ningun_dto_con_nota_motivo_de_un_empleado_guia_o_contacto_los_imprime()
+    {
+        string[] reservados = ["nota", "motivoDeCierre", "guia", "contactoDeNotificacion"];
+        var conTexto = Dtos()
+            .Where(t => t == typeof(BabelHub.Shared.Contratos.Inventario.SolicitarTrasladoDto) || t == typeof(BabelHub.Shared.Contratos.Inventario.MotivoDeTrasladoDto)
+                || PropiedadesDe(t).Any(p => reservados.Contains(p.GetCustomAttribute<JsonPropertyNameAttribute>()!.Name)))
+            .ToList();
+
+        Assert.True(conTexto.Count >= 11, $"Se esperaban los DTOs con texto libre o personal; solo hay {conTexto.Count}.");
+        Assert.All(conTexto, dto => Assert.DoesNotContain("valor", Muestras.Crear(dto).ToString(), StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Las_clases_de_constantes_solo_exponen_constantes_o_listas_de_ellas()
     {
         foreach (var tipo in TiposDeContratos().Where(EsDeConstantes).Where(t => t != typeof(CodigosDeError)))

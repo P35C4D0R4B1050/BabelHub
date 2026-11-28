@@ -224,7 +224,8 @@ public static class EndpointsDeAjustes
     {
         var consulta = c.Request.Query;
         var codigos = consulta["codigoDeFuente"];
-        var invalida = new ConsultarHistorialDeAjustesEntrada(string.Empty, 0, 0);
+        // Con la sucursal pedida, para que el alcance se compruebe aunque otro parámetro venga mal formado (PNL-03).
+        var invalida = new ConsultarHistorialDeAjustesEntrada(codigos.Count == 1 ? codigos[0] ?? string.Empty : string.Empty, 0, 0);
         if (codigos.Count != 1 || !Entero(consulta["pagina"], 1, out var pagina))
         {
             return await AutorizarAntes(caso, invalida, c, e, codigos.Count != 1 ? "codigoDeFuente" : "pagina", codigos.Count != 1 ? "obligatorio" : "no-es-numero").ConfigureAwait(false);

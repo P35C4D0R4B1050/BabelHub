@@ -147,7 +147,7 @@ internal sealed class NpgsqlRepositorioDeAjustes(AccesoAAjustes acceso) : IRepos
                 }
 
                 comando.Parameters.AddWithValue("limite", tamano);
-                comando.Parameters.AddWithValue("desde", (pagina - 1) * tamano);
+                comando.Parameters.AddWithValue("desde", (long)(pagina - 1) * tamano);
                 var elementos = new List<Ajuste>();
                 await using var lector = await comando.ExecuteReaderAsync(token).ConfigureAwait(false);
                 while (await lector.ReadAsync(token).ConfigureAwait(false))

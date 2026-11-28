@@ -240,16 +240,19 @@ internal sealed class ConsultarHistorialDeAjustes(
             return FallosDeAjustes.Fallo<PaginaDeAjustes>(rechazo);
         }
 
+        // El alcance va antes que la validación del resto (PNL-03): pedir otra sucursal con un filtro inválido es un acceso denegado, no un dato inválido. Un código mal formado no nombra ninguna sucursal.
+        var errores = new List<ErrorDeCampo>();
+        ReglasDeEntradaDeAjustes.Codigo(errores, "codigoDeFuente", entrada.CodigoDeFuente);
+        var fuente = errores.Count == 0 ? await fuentes.PorCodigo(entrada.CodigoDeFuente, cancelacion).ConfigureAwait(false) : null;
+        if (errores.Count == 0 && await autorizador.ExigirFuente(fuente?.Id, cancelacion).ConfigureAwait(false) is { } fueraDeAlcance)
+        {
+            return FallosDeAjustes.Fallo<PaginaDeAjustes>(fueraDeAlcance);
+        }
+
         var validacion = validador.Validar(entrada);
         if (!validacion.EsValido)
         {
             return FallosDeAjustes.Validacion<PaginaDeAjustes>(validacion);
-        }
-
-        var fuente = await fuentes.PorCodigo(entrada.CodigoDeFuente, cancelacion).ConfigureAwait(false);
-        if (await autorizador.ExigirFuente(fuente?.Id, cancelacion).ConfigureAwait(false) is { } fueraDeAlcance)
-        {
-            return FallosDeAjustes.Fallo<PaginaDeAjustes>(fueraDeAlcance);
         }
 
         if (fuente is null)

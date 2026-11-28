@@ -414,6 +414,23 @@ public sealed class IngresosReingresosEHistorialTests
         Assert.Contains(resultado.Error.Errores, e => e.Campo == "motivo");
     }
 
+    [Theory]
+    [Trait("Criterio", "AC-PNL-03")]
+    [InlineData(0, 20, null)]
+    [InlineData(1, 500, null)]
+    [InlineData(1, 20, "regalo")]
+    public async Task ElHistorialDeOtraSucursalConUnFiltroInvalidoEsAccesoDenegadoYNoValidacion(int pagina, int tamano, string? motivo)
+    {
+        _e.ComoEncargadoDe(_e.Ayacucho);
+
+        var ajena = await _e.Historial().Ejecutar(new ConsultarHistorialDeAjustesEntrada("cusco", pagina, tamano, motivo));
+        var propia = await _e.Historial().Ejecutar(new ConsultarHistorialDeAjustesEntrada("ayacucho", pagina, tamano, motivo));
+
+        Assert.Equal(CategoriaDeError.Prohibido, ajena.Error!.Categoria);
+        Assert.Equal(CategoriaDeError.Validacion, propia.Error!.Categoria);
+        Assert.Equal(["fuera-de-sucursal"], _e.Base.MotivosDeDenegacion);
+    }
+
     [Fact]
     [Trait("Criterio", "AC-AJU-08")]
     public async Task ElHistorialDeOtraFuenteLogisticaYClienteSeRechazanConAccesoDenegado()
