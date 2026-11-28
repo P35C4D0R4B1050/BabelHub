@@ -30,10 +30,11 @@ escribir('img/logo.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6
 escribir('img/logo-claro.svg', conNombre('#172554'));
 escribir('img/logo-oscuro.svg', conNombre('#F5EBD8'));
 escribir('img/favicon.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<style>g{fill:#172554;stroke:#172554}@media (prefers-color-scheme: dark){g{fill:#F5EBD8;stroke:#F5EBD8}}</style>
-<g>${MARCA_TRAZOS.replace(' stroke="currentColor"', '')}</g>
+<rect width="64" height="64" rx="12" fill="#F5EBD8"/>
+<g fill="#172554" transform="translate(3.2 3.2) scale(.9)">${MARCA_TRAZOS.replace('stroke="currentColor"', 'stroke="#172554"')}</g>
 </svg>
 `);
+// Nota: logo-claro.svg y logo-oscuro.svg llevan la fuente en un <style>: son para documentos y redes, no para páginas con la CSP de la aplicación.
 
 // Pantallas
 const dir = join(RAIZ, 'pantallas');

@@ -35,8 +35,12 @@ ws.addEventListener('message', (e) => {
 const cdp = (method, params = {}) => new Promise((r) => { const id = ++n; pendientes.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
 const evaluar = async (expr) => (await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result?.result?.value;
 await cdp('Page.enable');
+await cdp('Log.enable');
+let csp = [];
+oyentes.push((m) => { if (m.method === 'Log.entryAdded' && /Content Security Policy/.test(m.params.entry.text)) csp.push(m.params.entry.text.slice(0, 120)); });
 
 async function abrir(id, ancho, oscuro) {
+  csp.length = 0;
   await cdp('Emulation.setDeviceMetricsOverride', { width: ancho, height: 900, deviceScaleFactor: 1, mobile: ancho < 768 });
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: oscuro ? 'dark' : 'light' }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
   const cargada = new Promise((r) => { const f = (m) => { if (m.method === 'Page.loadEventFired') { oyentes.splice(oyentes.indexOf(f), 1); r(); } }; oyentes.push(f); });
@@ -57,15 +61,15 @@ for (const id of ids) {
       await evaluar(AXE);
       violaciones = await evaluar(`axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }).then(r => r.violations.map(v => ({ id: v.id, impacto: v.impact, nodos: v.nodes.slice(0, 3).map(x => x.target.join(' ') + ' :: ' + (x.failureSummary || '').split('\\n').slice(1, 2).join(' ')) })))`);
     }
-    informe.push({ id, ancho, tema: oscuro ? 'oscuro' : 'claro', desborde, violaciones });
+    informe.push({ id, ancho, tema: oscuro ? 'oscuro' : 'claro', desborde, violaciones, csp: [...csp] });
     if (CAPTURAS) {
       const { cssContentSize } = (await cdp('Page.getLayoutMetrics')).result;
       const alto = Math.min(Math.ceil(cssContentSize.height), 9000);
       const { result } = await cdp('Page.captureScreenshot', { format: 'webp', quality: 72, captureBeyondViewport: true, clip: { x: 0, y: 0, width: ancho, height: alto, scale: 1 } });
       writeFileSync(join(CAPTURAS, `${id}--${ancho === 375 ? 'telefono' : 'escritorio'}-${oscuro ? 'oscuro' : 'claro'}.webp`), Buffer.from(result.data, 'base64'));
     }
-    const mal = desborde > 0 || violaciones?.length;
-    console.log(`${mal ? '✗' : '✓'} ${id} ${ancho} ${oscuro ? 'oscuro' : 'claro'}${desborde > 0 ? ` desborde ${desborde}px` : ''}${violaciones?.length ? ' axe: ' + violaciones.map((v) => `${v.id}(${v.nodos.length})`).join(', ') : ''}`);
+    const mal = desborde > 0 || violaciones?.length || csp.length;
+    console.log(`${mal ? '✗' : '✓'} ${id} ${ancho} ${oscuro ? 'oscuro' : 'claro'}${desborde > 0 ? ` desborde ${desborde}px` : ''}${csp.length ? ` CSP: ${csp.length} (${csp[0]})` : ''}${violaciones?.length ? ' axe: ' + violaciones.map((v) => `${v.id}(${v.nodos.length})`).join(', ') : ''}`);
   }
 }
 writeFileSync(join(tmpdir(), 'bh3-revision.json'), JSON.stringify(informe, null, 1));

@@ -208,7 +208,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  color: var(--color-base-content);
+  color: inherit;
   text-decoration: none;
 }
 
