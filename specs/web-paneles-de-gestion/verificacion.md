@@ -14,9 +14,9 @@ fecha: 2026-11-28
 | Comprobación | Comando | Resultado |
 | :--- | :--- | :--- |
 | Compilación sin advertencias | `dotnet build BabelHub.sln -warnaserror` | 0 errores, 0 advertencias |
-| Pruebas unitarias | `dotnet test tests/unit/…` | E-commerce 5813 y 2528 del Inventario en verde |
+| Pruebas unitarias | `dotnet test tests/unit/…` | E-commerce 5830 y 2528 del Inventario en verde |
 | Prueba de arquitectura | `dotnet test tests/architecture` | 291 en verde |
-| Integración | Filtros por área (la batería completa la corre la coordinación) | Anfitrión, web, despliegue y restauración: 1842 en verde (tras registrar las pantallas); pantallas, consultas, cliente y composición de los paneles: 274 en verde; web e identidad tras los arreglos de «sin permiso»: 1514, con una falla corregida y repetida en verde |
+| Integración | Filtros por área (la batería completa la corre la coordinación) | Anfitrión, web, despliegue y restauración: 1842 en verde (tras registrar las pantallas); pantallas, consultas, cliente y composición de los paneles: 274 en verde; web e identidad tras los arreglos de «sin permiso»: 1514, con una falla corregida y repetida en verde; tras cerrar D1, D2 y D4: pantallas, política de textos, acceso, borradores y composición, 383 en verde |
 | Batería completa | `dotnet test BabelHub.sln --filter "Categoria!=Lanzamiento&Categoria!=Guiones"` | **Sin ejecutar en este carril** (encargo de la coordinación) |
 | E2E | `npx playwright test sucursal/paneles` con los dos servicios reales | 17 de 17: recorridos sin guiones, teclado y accesibilidad (axe) en 1280 y 375 px en los dos temas, sin desplazamiento horizontal |
 | Specs, planes, tareas y trazabilidad | `dotnet run --project tools/SpecCheck` | Sin errores ni avisos |
@@ -29,7 +29,7 @@ fecha: 2026-11-28
 | :--- | :--- | :--- | :--- |
 | PNL-01 | `src/…/BabelHub.Ecommerce.Api/Web/InicioDeLaGestion.cs:13`, `src/…/BabelHub.Ecommerce.Api/Web/CierreDelIngresoWeb.cs:23` | AC-PNL-01 · `DestinoDelEncargadoTests.cs`, `RaizDeLaGestionTests.cs`, `paneles-de-gestion.spec.ts` | Cumple |
 | PNL-02 | `src/…/BabelHub.Ecommerce.Application/Web/Interno/ResolverMenu.cs:7` | AC-PNL-02 · `MenuDeNavegacionTests.cs`, `PermisosDeLasPantallasTests.cs` | Cumple |
-| PNL-03 | `src/…/BabelHub.Ecommerce.Application/Web/Interno/ComunesDeLaGestion.cs:39`, `src/…/BabelHub.Ecommerce.Api/Gestion/SinPermisoDeGestion.cs:16`, `src/…/BabelHub.Ecommerce.Api/Web/FiltroDeAccesoDeLaInterfaz.cs:62` | AC-PNL-03 · `AjustesDeLaGestionTests.cs`, `ResumenEInventarioDeLaGestionTests.cs`, `PermisosDeLasPantallasTests.cs`, `ResumenDeSucursalPantallaTests.cs`, `paneles-de-gestion.spec.ts` y 3 más | Parcial (D1, D2) |
+| PNL-03 | `src/…/BabelHub.Ecommerce.Application/Web/Interno/ComunesDeLaGestion.cs:39`, `src/…/BabelHub.Ecommerce.Api/Gestion/SinPermisoDeGestion.cs:16`, `src/…/BabelHub.Ecommerce.Api/Web/FiltroDeAccesoDeLaInterfaz.cs:62` | AC-PNL-03 · `AjustesDeLaGestionTests.cs`, `ResumenEInventarioDeLaGestionTests.cs`, `PermisosDeLasPantallasTests.cs`, `ResumenDeSucursalPantallaTests.cs`, `paneles-de-gestion.spec.ts` y 3 más | Cumple |
 | PNL-04 | `src/…/BabelHub.Ecommerce.Application/Web/Interno/ResumenDeSucursalDeLaGestion.cs:10` | AC-PNL-04 · `PanelesDeSucursalDePedidosTests.cs`, `ResumenEInventarioDeLaGestionTests.cs`, `ResumenDeSucursalPantallaTests.cs`, `PedidosPorSucursalPostgresTests.cs`, `paneles-de-gestion.spec.ts`, `ContratosDeLosPanelesDeGestionTests.cs` | Cumple |
 | PNL-05 | `src/…/BabelHub.Inventario.Application/Fuentes/Interno/ConsultasDeFuente.cs:12` | AC-PNL-05 · `ConsultasDeFuenteTests.cs`, `ApiDeLosPanelesTests.cs` | Cumple |
 | PNL-06 | `src/…/BabelHub.Ecommerce.Application/Web/Interno/ResumenDeSucursalDeLaGestion.cs:10`, `src/…/BabelHub.Ecommerce.Api/Areas/Sucursal/Views/ResumenDeSucursal/Index.cshtml` | AC-PNL-06 · `ResumenEInventarioDeLaGestionTests.cs`, `ConsultasDeFuenteTests.cs`, `ResumenDeSucursalPantallaTests.cs`, `ApiDeLosPanelesTests.cs` y 1 más | Cumple |
@@ -68,10 +68,11 @@ Revisiones en contexto aislado sobre las pantallas: arquitectura sin Bloqueantes
 
 | # | Diferencia | Qué se hizo |
 | :--- | :--- | :--- |
-| D1 | PNL-03: pedir una sucursal ajena con un parámetro de más o un identificador mal formado responde 400 o 404 sin registrar acceso denegado. No se muestran ni cambian datos. | Abierta; anotada como Menor en `progress/hallazgos.md`. |
-| D2 | PNL-03: un visitante va al ingreso sin evento `sin-sesion` (comportamiento de `web-base`). | Abierta; anotada como Menor heredado. |
-| D3 | La batería completa no se ha ejecutado sobre la rama. | La corre la coordinación al fundir. |
+| D1 | PNL-03: pedir algo ajeno con un dato de más o mal formado respondía 400 o 404 sin registrar acceso denegado. | Corregido: la Presentación pregunta el alcance a la Aplicación (`IAlcanceDeGestion`) antes de contestar que el dato está mal. |
+| D2 | PNL-03: un visitante iba al ingreso sin evento `sin-sesion`. | Corregido en las pantallas de gestión: un evento por intento, también con la sesión vencida. |
+| D3 | La batería completa no se ha ejecutado en este carril. | La corre la coordinación al fundir. |
+| D4 | WEB-25: en el host real la política de textos pendientes llevaba al ingreso antes de conservar lo escrito, así que en las pantallas de gestión no se guardaba nada al vencer la sesión (las pruebas usaban un anfitrión sin esa política). | Corregido y probado con la política montada (`AccesoConLaCanalizacionRealTests`). |
 
 ## 4. Conclusión
 
-No converge todavía: falta la batería completa (D3) y decidir D1 y D2; el resto de requisitos cumple y las pruebas ejecutadas están en verde.
+No converge todavía: solo falta la batería completa en verde sobre la rama fundida (D3); los requisitos cumplen y las pruebas ejecutadas están en verde.

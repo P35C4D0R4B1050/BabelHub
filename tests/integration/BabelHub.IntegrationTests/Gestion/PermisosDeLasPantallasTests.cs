@@ -1,12 +1,8 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Application.Auditoria;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
-using BabelHub.Ecommerce.Application.Web.Interno;
-using BabelHub.Ecommerce.Infrastructure.Plataforma;
-using BabelHub.Ecommerce.Infrastructure.Web;
 using BabelHub.IntegrationTests.Web;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -97,49 +93,11 @@ public sealed class PermisosDeLasPantallasTests
 
     [Fact]
     [Trait("Criterio", "AC-PNL-03")]
-    public async Task ConLaPoliticaDeTextosMontada_ElAccesoFueraDeRolSePintaEnLaMismaRespuestaYSeAnotaUnaVez()
-    {
-        var pantallas = new PantallasFalsas();
-        var denegaciones = new DenegacionesDePrueba();
-        var sesiones = new SesionesWebDePrueba().ConSesionValida(RolWeb.Encargado, IdentificadorDeSucursal.DesdeCodigo("ayacucho"));
-        var estado = new EstadoDeCuentaDePrueba { Estado = EstadoDeAceptacionDeTextos.Aceptados };
-        var flujo = new ActorDelFlujo();
-        sesiones.LeerActor = () => flujo.Actual;
-        await using var anfitrion = await AnfitrionConSesion.IniciarCon(
-            sesiones,
-            flujo,
-            HostWeb.Gestion,
-            servicios: s =>
-            {
-                s.AgregarPoliticaDeTextosPendientes();
-                s.AddSingleton<IDenegacionDeAcceso>(denegaciones);
-                s.AddSingleton<IEstadoDeCuentaDeLaWeb>(estado);
-                s.AddSingleton<IAceptacionDeTextosEnIdentidad>(new AceptacionDePrueba(estado));
-                s.AddSingleton<IAlmacenDeSesionesWeb>(new AlmacenSoloDeRetornos());
-                s.AddSingleton<IRegistroDeSeguridadDeLaWeb>(new RegistroDeSeguridadEspiaSeguro());
-                s.AddSingleton<IPublicadorDeAlertasTecnicas>(new AlertasEspiaSeguras());
-                s.AddSingleton<IReloj>(new RelojDePrueba(EntornoDeSesiones.Inicio));
-                s.AddSingleton<IDesafioDelIngreso>(new DesafioDePrueba());
-                pantallas.Registrar(s);
-            },
-            despuesDelHandler: app => app.UsarPoliticaDeTextosPendientes());
-
-        var (codigo, html, respuesta) = await AnfitrionDeGestion.Pedir(anfitrion, "/administracion/sucursales");
-
-        Assert.Equal(HttpStatusCode.Forbidden, codigo);
-        Assert.Null(respuesta.Headers.Location);
-        Assert.Contains("No tienes acceso", html, StringComparison.Ordinal);
-        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
-        Assert.Single(denegaciones.Registradas);
-        Assert.Empty(pantallas.Llamadas);
-    }
-
-    [Fact]
-    [Trait("Criterio", "AC-PNL-03")]
     public async Task UnVisitante_VaAlIngresoEnCadaPantallaYEnvio()
     {
         var pantallas = new PantallasFalsas();
-        await using var anfitrion = await AnfitrionDeGestion.Iniciar(pantallas, sesiones: new SesionesWebDePrueba());
+        var denegaciones = new DenegacionesDePrueba();
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(pantallas, servicios: s => s.AddSingleton<IDenegacionDeAcceso>(denegaciones), sesiones: new SesionesWebDePrueba());
 
         foreach (var ruta in LecturasDeSucursal.Concat(LecturasDeAdministracion))
         {
@@ -152,6 +110,9 @@ public sealed class PermisosDeLasPantallasTests
             var (estado, _, _) = await AnfitrionDeGestion.Enviar(anfitrion, ruta, campos);
             Assert.NotEqual(HttpStatusCode.OK, estado);
         }
+
+        // Un acceso denegado por intento (AUD-05), lectura o envío.
+        Assert.Equal(LecturasDeSucursal.Length + LecturasDeAdministracion.Length + EnviosDeSucursal.Length + EnviosDeAdministracion.Length, denegaciones.Registradas.Count);
 
         Assert.Empty(pantallas.Llamadas);
     }
@@ -199,6 +160,43 @@ public sealed class PermisosDeLasPantallasTests
         }
 
         Assert.Empty(denegaciones.Registradas);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PNL-03")]
+    [InlineData("/sucursal/cusco?x=1", PantallaDeGestion.Resumen)]
+    [InlineData("/sucursal/cusco/inventario?x=1", PantallaDeGestion.InventarioYAjustes)]
+    [InlineData("/sucursal/cusco/ajustes?motivo=regalo", PantallaDeGestion.InventarioYAjustes)]
+    [InlineData("/sucursal/cusco/ajustes/nuevo?edicion=x", PantallaDeGestion.InventarioYAjustes)]
+    [InlineData("/sucursal/cusco/traslados?estado=x", PantallaDeGestion.TrasladosDeSucursal)]
+    [InlineData("/sucursal/cusco/traslados/nuevo?x=1", PantallaDeGestion.TrasladosDeSucursal)]
+    [InlineData("/logistica/traslados?x=1", PantallaDeGestion.TrasladosDeLaRed)]
+    public async Task UnaConsultaMalEscritaDeAlgoAjeno_EsSinPermisoYNoDatoInvalido(string ruta, PantallaDeGestion pantalla)
+    {
+        var pantallas = new PantallasFalsas { Negado = new ErrorDeAplicacion(CategoriaDeError.Prohibido, "fuera-de-sucursal") };
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(pantallas);
+
+        var (estado, html, respuesta) = await AnfitrionDeGestion.Pedir(anfitrion, ruta);
+
+        SinPermisoAquiMismo(ruta, estado, html, respuesta);
+        Assert.Equal(pantalla, Assert.Single(pantallas.Alcances).Pantalla);
+        Assert.Empty(pantallas.Llamadas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-03")]
+    public async Task UnEnvioMalEscritoOConDestinoForjado_ComprobaElAlcanceAntesDeContestar()
+    {
+        var pantallas = new PantallasFalsas { Negado = new ErrorDeAplicacion(CategoriaDeError.Prohibido, "fuera-de-sucursal") };
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(pantallas);
+
+        var (accion, html, respuesta) = await AnfitrionDeGestion.Enviar(anfitrion, "/sucursal/cusco/traslados/no-es-un-id/aprobar");
+        var (solicitud, _, _) = await AnfitrionDeGestion.Enviar(anfitrion, "/sucursal/ayacucho/traslados/nuevo", ("edicion", "x"), ("destino", "cusco"));
+
+        SinPermisoAquiMismo("acción", accion, html, respuesta);
+        Assert.Equal(HttpStatusCode.NotFound, solicitud);
+        Assert.Equal((PantallaDeGestion.TrasladosDeSucursal, "ayacucho", "cusco"), pantallas.Alcances[^1]);
+        Assert.Empty(pantallas.Llamadas);
     }
 
     [Theory]

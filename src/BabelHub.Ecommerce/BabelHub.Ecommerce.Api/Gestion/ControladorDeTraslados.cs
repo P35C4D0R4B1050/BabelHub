@@ -241,7 +241,8 @@ public abstract class ControladorDeTraslados(ITrasladosEnPantalla traslados, Con
             }
         }
 
-        var preparado = await traslados.PrepararSolicitud(new PreparacionDeSolicitud(sucursal, null, edicion, sucursal is null ? destino : null), cancelacion);
+        // El destino viaja también para el encargado: uno forjado junto a un dato mal escrito sigue siendo un acceso denegado (plan §6).
+        var preparado = await traslados.PrepararSolicitud(new PreparacionDeSolicitud(sucursal, null, edicion, destino), cancelacion);
         if (!preparado.EsExito)
         {
             return await Falla(preparado.Error!, ruta, cancelacion);
@@ -267,7 +268,7 @@ public abstract class ControladorDeTraslados(ITrasladosEnPantalla traslados, Con
     {
         if (!Guid.TryParse(id, out var traslado) || !EtiquetasDeGestion.Leer(EtiquetasDeGestion.Acciones, accion, out var leida) || leida is not { } elegida)
         {
-            return await Falla(new ErrorDeAplicacion(CategoriaDeError.NoEncontrado, "traslado-no-encontrado"), rutaDeLaLista, cancelacion);
+            return await SolicitudMalHecha(new ErrorDeAplicacion(CategoriaDeError.NoEncontrado, "traslado-no-encontrado"), rutaDeLaLista, cancelacion);
         }
 
         if (await LeerFormulario(cancelacion, "recurso", "accion", "motivo", "guia") is not { } campos)

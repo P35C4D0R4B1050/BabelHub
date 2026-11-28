@@ -1,6 +1,7 @@
 using BabelHub.Ecommerce.Api.Gestion;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
@@ -24,4 +25,6 @@ public sealed class AjustesDeSucursalController(IAjustesEnPantalla ajustes, Cont
     public Task<IActionResult> Enviar(string codigo, [FromForm] FormularioDeAjuste? formulario, CancellationToken cancelacion) => Registrar(codigo, Raiz(codigo), cancelacion);
 
     private static string Raiz(string codigo) => $"/sucursal/{Uri.EscapeDataString(codigo)}";
+
+    protected override Task<ErrorDeAplicacion?> AlcanceDeLaPantalla(CancellationToken cancelacion) => Alcance(PantallaDeGestion.InventarioYAjustes, cancelacion);
 }

@@ -15,6 +15,7 @@ public static class ComposicionDeLasPantallasDeGestion
     {
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.TryAddScoped<AutorizadorDeLaGestion>();
+        servicios.TryAddScoped<IAlcanceDeGestion, AlcanceDeLaGestionDeLaWeb>();
         servicios.TryAddScoped<IResumenDeSucursal, ResumenDeSucursalDeLaGestion>();
         servicios.TryAddScoped<IInventarioEnPantalla, InventarioDeLaGestion>();
         servicios.TryAddScoped<IAjustesEnPantalla, AjustesDeLaGestion>();

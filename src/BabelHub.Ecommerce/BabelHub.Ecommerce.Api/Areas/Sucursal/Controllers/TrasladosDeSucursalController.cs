@@ -1,6 +1,7 @@
 using BabelHub.Ecommerce.Api.Gestion;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
@@ -68,4 +69,11 @@ public sealed class TrasladosDeSucursalController(ITrasladosEnPantalla traslados
         Actuar(codigo, id, accion, Lista(codigo), cancelacion);
 
     private static string Lista(string codigo) => $"/sucursal/{Uri.EscapeDataString(codigo)}/traslados";
+
+    // La solicitud trae destino: se comprueba junto con la sucursal de la ruta.
+    protected override async Task<ErrorDeAplicacion?> AlcanceDeLaPantalla(CancellationToken cancelacion)
+    {
+        var destino = Request.HasFormContentType ? (await Request.ReadFormAsync(cancelacion))["destino"].ToString() : string.Empty;
+        return await Alcance(PantallaDeGestion.TrasladosDeSucursal, cancelacion, destino.Length == 0 ? null : destino);
+    }
 }

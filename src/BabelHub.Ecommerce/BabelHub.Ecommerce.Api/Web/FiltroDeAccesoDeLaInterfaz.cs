@@ -91,6 +91,11 @@ public sealed class FiltroDeAccesoDeLaInterfaz(
         var rol = actor?.Rol ?? RolWeb.Visitante;
         if (AreaDe(context.ActionDescriptor) is { } area && !areas.VeLaArea(rol, area))
         {
+            if (actor is null && SinPermisoDeGestion.EsDeGestion(context.ActionDescriptor))
+            {
+                await RegistroDeDenegaciones.Registrar(denegaciones, contexto, "sin-sesion", "ECO-NO-AUTENTICADO").ConfigureAwait(false);
+            }
+
             context.Result = actor is null ? contexto.RedirigirAlIngreso() : await SinPermiso(contexto, context.ActionDescriptor).ConfigureAwait(false);
             return;
         }

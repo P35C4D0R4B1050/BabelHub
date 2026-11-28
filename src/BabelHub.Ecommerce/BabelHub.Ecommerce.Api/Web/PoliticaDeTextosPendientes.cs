@@ -165,6 +165,19 @@ public sealed class PoliticaDeTextosPendientesMiddleware(RequestDelegate siguien
 
                 return;
             case TipoDeDecisionDeAcceso.SinSesion:
+                if (SinPermisoDeGestion.EsDeGestion(endpoint?.Metadata.GetMetadata<ControllerActionDescriptor>()))
+                {
+                    // AUD-05: intentar una pantalla de gestión sin la sesión que exige es un acceso denegado, uno por intento (web-paneles-de-gestion PNL-03).
+                    await RegistroDeDenegaciones.Registrar(denegaciones, contexto, "sin-sesion", "ECO-NO-AUTENTICADO").ConfigureAwait(false);
+
+                    // Un envío con la sesión vencida sigue hasta el filtro antifalsificación, que conserva lo escrito y lleva al ingreso sin ejecutar nada (WEB-25).
+                    if (!HttpMethods.IsGet(contexto.Request.Method) && contexto.EstadoDeLaSesion() is EstadoDeLaSesionEnLaSolicitud.Vencida or EstadoDeLaSesionEnLaSolicitud.RenovacionRechazada)
+                    {
+                        await siguiente(contexto).ConfigureAwait(false);
+                        return;
+                    }
+                }
+
                 contexto.IrAlIngreso();
                 return;
             default:
