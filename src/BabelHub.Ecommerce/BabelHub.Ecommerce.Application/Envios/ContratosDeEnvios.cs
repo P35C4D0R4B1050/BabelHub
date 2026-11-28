@@ -28,8 +28,14 @@ public sealed record ResumenDeEnvio(
 
 public sealed record PaginaDeEnvios(IReadOnlyList<ResumenDeEnvio> Envios, int Pagina, int Tamano, int Total);
 
-/// <summary>El filtro del listado de logística. El tamaño de página tiene tope de 50.</summary>
-public sealed record ListarEnviosEntrada(EstadoDelEnvio? Estado = null, int Pagina = 1, int Tamano = 20);
+/// <summary>
+/// El filtro del listado de logística. El tamaño de página tiene tope de 50. <see cref="Texto"/> busca por el comienzo del número corto del envío o del pedido (los que muestra la lista) o por una parte del nombre de la sucursal de origen
+/// (<c>web-busqueda-en-listas</c> BUS-02).
+/// </summary>
+public sealed record ListarEnviosEntrada(EstadoDelEnvio? Estado = null, int Pagina = 1, int Tamano = 20, string? Texto = null, string? CodigoDeSucursalDeOrigen = null)
+{
+    public override string ToString() => $"{nameof(ListarEnviosEntrada)} {{ Estado = {Estado}, Pagina = {Pagina} }}";
+}
 
 /// <summary>Un envío con sus líneas, sin contacto (ENV-08).</summary>
 public sealed record DetalleDeEnvio(

@@ -21,6 +21,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Hosting;
 
 namespace BabelHub.IntegrationTests.Reservas;
@@ -66,10 +67,13 @@ public sealed class ApiDeReservasHost : IAsyncDisposable
 
     /// <param name="bd">La base de datos de la prueba.</param>
     /// <param name="conTopeGeneral">Aplica el tope general de la dirección directa (120 por minuto, SEG-32): el «límite general de solicitudes» al que está sujeta la consulta previa (SEL-20).</param>
-    public static async Task<ApiDeReservasHost> Crear(PostgresDeReservasFixture bd, bool conTopeGeneral = false, bool conTraslados = false)
+    /// <param name="conLimitesGenerales">Aplica los límites generales por usuario como el anfitrión del Inventario (SEG-05, con su excepción de las sugerencias).</param>
+    /// <param name="registros">Recibe los registros técnicos, con los mismos filtros que el anfitrión.</param>
+    public static async Task<ApiDeReservasHost> Crear(
+        PostgresDeReservasFixture bd, bool conTopeGeneral = false, bool conTraslados = false, bool conLimitesGenerales = false, Microsoft.Extensions.Logging.ILoggerProvider? registros = null)
     {
         var host = new ApiDeReservasHost();
-        await host.Iniciar(bd, conTopeGeneral, conTraslados);
+        await host.Iniciar(bd, conTopeGeneral, conTraslados, conLimitesGenerales, registros);
         return host;
     }
 
@@ -78,7 +82,7 @@ public sealed class ApiDeReservasHost : IAsyncDisposable
         public Task AlLiberar(Guid pedidoId, MotivoDeLiberacionDeReserva motivo, IReadOnlyCollection<Guid> trasladoIds, CancellationToken cancelacion = default) => Task.CompletedTask;
     }
 
-    private async Task Iniciar(PostgresDeReservasFixture bd, bool conTopeGeneral, bool conTraslados)
+    private async Task Iniciar(PostgresDeReservasFixture bd, bool conTopeGeneral, bool conTraslados, bool conLimitesGenerales, Microsoft.Extensions.Logging.ILoggerProvider? registros)
     {
         var matriz = new MatrizDeAlcances([.. MatrizDeFuentes.Declaraciones(), .. MatrizDeReservas.Declaraciones(), .. MatrizDeAjustes.Declaraciones(), .. (conTraslados ? MatrizDeTraslados.Declaraciones() : [])]);
         var credenciales = new OpcionesDeCredencialesDeEntrada(
@@ -96,8 +100,16 @@ public sealed class ApiDeReservasHost : IAsyncDisposable
         var local = new MotorDeLimitesLocal();
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
+        if (registros is not null)
+        {
+            // Los filtros de registro del anfitrión (van antes de los registros de la prueba, que ganan).
+            builder.Logging.ClearProviders();
+            builder.Logging.AddProvider(registros);
+            builder.Services.AgregarRegistroDeDenegaciones();
+        }
+
         builder.Services.AgregarManejoDeErrores(new OpcionesDeErrores("INV", ErroresDeFuentes.Especificos.Concat(ErroresDeReservas.Especificos).Concat(ErroresDeAjustes.Especificos).Concat(conTraslados ? ErroresDeTraslados.Especificos : new Dictionary<string, MensajeEspecifico>()).ToDictionary(p => p.Key, p => p.Value)));
-        builder.Services.AgregarLimitesHttp(new OpcionesDeLimitesHttp());
+        builder.Services.AgregarLimitesHttp(new OpcionesDeLimitesHttp { PorUsuario = conLimitesGenerales ? PoliticasDeLimite.SolicitudesPorUsuario : null });
         builder.Services.AgregarCredencialDeServicio(
             conTopeGeneral ? new OpcionesDeSuperficieDeServicio { TopeDeLaDireccionDirecta = PoliticasDeLimite.SolicitudesPorHuellaDirecta } : new OpcionesDeSuperficieDeServicio(),
             credenciales);
@@ -168,13 +180,22 @@ public sealed class ApiDeReservasHost : IAsyncDisposable
             {
                 var sucursal = contexto.Request.Headers[CabeceraDeSucursal].ToString();
                 var usuario = contexto.Request.Headers[CabeceraDeUsuario].ToString();
-                actor.Establecer(ActorActual.DeUsuario(usuario.Length > 0 ? Guid.Parse(usuario) : Guid.NewGuid(), rol, sucursal.Length > 0 ? Guid.Parse(sucursal) : null));
+                var id = usuario.Length > 0 ? Guid.Parse(usuario) : Guid.NewGuid();
+                actor.Establecer(ActorActual.DeUsuario(id, rol, sucursal.Length > 0 ? Guid.Parse(sucursal) : null));
+                if (conLimitesGenerales)
+                {
+                    contexto.User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity([new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier, id.ToString("D"))], "prueba"));
+                }
             }
 
             await siguiente(contexto);
         });
         _app.UsarContextoDeUsuarioDeServicio();
         _app.UsarActorDeServicio();
+        if (conLimitesGenerales)
+        {
+            _app.UsarLimitesGeneralesDelInventario();
+        }
 
         _app.MapearFuentes();
         _app.MapearReservas();

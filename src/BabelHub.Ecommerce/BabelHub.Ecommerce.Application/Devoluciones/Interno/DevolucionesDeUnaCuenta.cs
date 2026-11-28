@@ -60,7 +60,7 @@ internal sealed class LocalizadorDeDevolucionesDeUnaCuenta(IPedidosParaDevolucio
                 PaginaDeDevolucionesDelDominio lectura;
                 try
                 {
-                    lectura = await repositorio.ListarDePedidos(grupo, pagina, 100, cancelacion).ConfigureAwait(false);
+                    lectura = await repositorio.ListarDePedidos(grupo, pagina, 100, null, cancelacion).ConfigureAwait(false);
                 }
                 catch (DevolucionesNoDisponiblesException ex)
                 {

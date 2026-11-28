@@ -17,6 +17,10 @@ public static class PoliticasDeSeguridad
     public static PoliticaDeLimite SolicitudesPorUsuario { get; } = new(
         "solicitudes-por-usuario", 100, TimeSpan.FromMinutes(1), TipoDeSujetoDeLimite.Usuario, respaldoLocal: true);
 
+    /// <summary>20 peticiones de sugerencias de búsqueda por persona y minuto, aparte de los límites generales (BUS-22, DD-195). Con el almacén caído cae al límite local (SEG-26).</summary>
+    public static PoliticaDeLimite SugerenciasPorUsuario { get; } = new(
+        "sugerencias-por-usuario", 20, TimeSpan.FromMinutes(1), TipoDeSujetoDeLimite.Usuario, respaldoLocal: true);
+
     /// <summary>Tope general de la dirección directa de una llamada entre servicios cuya dirección reenviada se ignoró (SEG-32): 120 por minuto, configurable.</summary>
     public static PoliticaDeLimite SolicitudesPorHuellaDirecta { get; } = new(
         "solicitudes-por-huella-directa", 120, TimeSpan.FromMinutes(1), TipoDeSujetoDeLimite.OrigenDirecto, respaldoLocal: true);
@@ -34,7 +38,7 @@ public static class PoliticasDeSeguridad
 
     /// <summary>Límites generales de uso: con el almacén caído caen al límite local por instancia (SEG-26).</summary>
     public static IReadOnlyList<PoliticaDeLimite> Generales { get; } =
-        [SolicitudesPorUsuario, SolicitudesPorHuellaDirecta];
+        [SolicitudesPorUsuario, SolicitudesPorHuellaDirecta, SugerenciasPorUsuario];
 
     public static IReadOnlyList<PoliticaDeLimite> Todas { get; } = [AjustesDelPersonal, TrasladosDelPersonal, ReservasPorHoraPorCliente, ReservasPorHoraPorOrigen];
 }

@@ -217,6 +217,15 @@ internal sealed class ValidadorDeConsultarHistorialDeAjustes : IValidador<Consul
             errores.Add(new ErrorDeCampo("motivo", ConstructorDeValidacion.FormatoInvalido));
         }
 
+        if (entrada.EdicionIds is { Count: > ConsultarHistorialDeAjustesEntrada.MaximoDeEdiciones })
+        {
+            errores.Add(new ErrorDeCampo("edicionId", ConstructorDeValidacion.DemasiadoLargo));
+        }
+        else if (entrada.EdicionIds?.Contains(Guid.Empty) == true)
+        {
+            errores.Add(new ErrorDeCampo("edicionId", ConstructorDeValidacion.FormatoInvalido));
+        }
+
         return ReglasDeEntradaDeAjustes.Resultado(errores);
     }
 }
@@ -260,7 +269,8 @@ internal sealed class ConsultarHistorialDeAjustes(
             return FallosDeAjustes.De<PaginaDeAjustes>(CategoriaDeError.NoEncontrado, ClavesDeAjustes.FuenteNoEncontrada);
         }
 
-        var pagina = await ajustes.Historial(fuente.Id, MotivosDeAjuste.DeIdentificador(entrada.Motivo), entrada.Pagina, entrada.Tamano, cancelacion).ConfigureAwait(false);
+        var ediciones = entrada.EdicionIds is { Count: > 0 } pedidas ? pedidas : null;
+        var pagina = await ajustes.Historial(fuente.Id, MotivosDeAjuste.DeIdentificador(entrada.Motivo), entrada.Pagina, entrada.Tamano, ediciones, cancelacion).ConfigureAwait(false);
         var conNota = autorizador.EsAdministracionCentral;
         var elementos = pagina.Elementos.Select(a => ConversionDeAjustes.ARespuesta(a, fuente.Codigo)).Select(a => conNota ? a : a with { Nota = null });
         return Resultado<PaginaDeAjustes>.Exito(new PaginaDeAjustes([.. elementos], pagina.Total, entrada.Pagina, entrada.Tamano));

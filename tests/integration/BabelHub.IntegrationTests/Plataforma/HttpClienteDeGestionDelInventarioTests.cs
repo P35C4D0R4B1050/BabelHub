@@ -9,6 +9,7 @@ using BabelHub.Shared.Contratos;
 using BabelHub.Shared.Contratos.Inventario;
 using BabelHub.Shared.Errores;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace BabelHub.IntegrationTests.Plataforma;
 
@@ -53,10 +54,16 @@ public sealed class HttpClienteDeGestionDelInventarioTests
         public Task<ValorSecreto?> Actual(CancellationToken cancelacion = default) => Task.FromResult(token is null ? null : new ValorSecreto(token));
     }
 
-    private static ServiceProvider Componer(ServidorSimulado servidor, string? token, int reintentos, int llamadasParaCortar = 100)
+    private static ServiceProvider Componer(ServidorSimulado servidor, string? token, int reintentos, int llamadasParaCortar = 100, ILoggerProvider? registros = null)
     {
         var servicios = new ServiceCollection();
-        servicios.AddLogging();
+        servicios.AddLogging(r =>
+        {
+            if (registros is not null)
+            {
+                r.SetMinimumLevel(LogLevel.Trace).AddProvider(registros);
+            }
+        });
         servicios.AddSingleton(new OpcionesDeCredencialesDeSalida([new(AlcanceDeServicio.OperacionDeUsuario, new ValorSecreto(SecretoDeUsuario))]));
         servicios.AddSingleton<IOrigenDeSolicitud>(new OrigenDePrueba());
         servicios.AddSingleton<ITokenDelUsuarioDeLaSesion>(new TokenDePrueba(token));
@@ -112,6 +119,7 @@ public sealed class HttpClienteDeGestionDelInventarioTests
         ["inventario.ajustes.registrar"] = (async c => await c.RegistrarAjuste(Merma(), Clave), "/ajustes", () => Json(Ajuste(), HttpStatusCode.Created)),
         ["inventario.ajustes.historial"] = (async c => await c.ListarAjustes("ayacucho", null, 1, 20), "/ajustes?codigoDeFuente=ayacucho&pagina=1&tamano=20", () => Json(Pagina(Ajuste()))),
         ["inventario.traslados.listar"] = (async c => await c.ListarTraslados(new FiltroDeTrasladosDeGestion()), "/traslados?pagina=1&tamano=20", () => Json(Pagina(UnTraslado()))),
+        ["inventario.traslados.sugerir-numeros"] = (async c => await c.SugerirNumerosDeTraslado("TR-00"), "/traslados/sugerencias?numero=TR-00", () => Json(new SugerenciasDeNumeroDto(["TR-0042"]))),
         ["inventario.traslados.resumen"] = (async c => await c.ConsultarResumenDeTraslados(Instante.AddDays(-30), Instante, "ayacucho"),
             "/traslados/resumen?desde=2026-10-29T15:00:00.0000000Z&hasta=2026-11-28T15:00:00.0000000Z&codigoDeFuente=ayacucho",
             () => Json(new ResumenDeTrasladosDto([new FilaDeResumenDeTrasladosDto("ayacucho", EstadosDeTraslado.Recibido, 2, 1)]))),
@@ -158,19 +166,82 @@ public sealed class HttpClienteDeGestionDelInventarioTests
 
     [Fact]
     [Trait("Criterio", "AC-BUS-16")]
-    public async Task UnaBusquedaQueElClienteTodaviaNoEnvia_NoPideLaListaSinCriterio()
+    public async Task LaBusquedaViajaConLosNombresDelContrato_YElNumeroCodificado()
     {
-        var servidor = new ServidorSimulado(_ => Json(new PaginaDto<TrasladoDto>([], 1, 20, 0)));
-        IClienteDeGestionDelInventario cliente = Crear(servidor);
+        var servidor = new ServidorSimulado(s => Json(s.RequestUri!.AbsolutePath.EndsWith("/ajustes", StringComparison.Ordinal) ? new PaginaDto<AjusteRegistradoDto>([], 1, 20, 0) : new PaginaDto<TrasladoDto>([], 1, 20, 0)));
+        var cliente = Crear(servidor);
+        Guid[] ediciones = [Guid.NewGuid(), Guid.NewGuid()];
 
-        var porNumero = await cliente.ListarTraslados(new FiltroDeTrasladosDeGestion(Numero: "TR-00"));
-        var porEdicion = await cliente.ListarTraslados(new FiltroDeTrasladosDeGestion(EdicionIds: [Guid.NewGuid()]));
+        await cliente.ListarTraslados(new FiltroDeTrasladosDeGestion(Numero: "tr-0 &=%", EdicionIds: ediciones, SucursalesCoincidentes: ["cusco", "lima"]));
+        await cliente.ListarAjustesDeEdiciones("ayacucho", ediciones, MotivoDeAjusteDeGestion.Merma, 1, 20);
+
+        Assert.Equal(
+            [
+                $"{RutasDeServicio.Inventario}/traslados?edicionId={ediciones[0]:D}&edicionId={ediciones[1]:D}&numero=tr-0%20%26%3D%25&sucursalCoincidente=cusco&sucursalCoincidente=lima&pagina=1&tamano=20",
+                $"{RutasDeServicio.Inventario}/ajustes?codigoDeFuente=ayacucho&motivo=merma&edicionId={ediciones[0]:D}&edicionId={ediciones[1]:D}&pagina=1&tamano=20",
+            ],
+            servidor.Enviadas.Select(e => e.Ruta));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-17")]
+    public async Task UnaRespuestaQueNoCumpleLaBusquedaNoSeMuestra()
+    {
+        var servidor = new ServidorSimulado(s => s.RequestUri!.AbsolutePath switch
+        {
+            var r when r.EndsWith("/ajustes", StringComparison.Ordinal) => Json(Pagina(Ajuste())),
+            var r when r.EndsWith("/sugerencias", StringComparison.Ordinal) => Json(new SugerenciasDeNumeroDto(["TR-0042", "TR-9999"])),
+            _ => Json(Pagina(UnTraslado())),
+        });
+        var cliente = Crear(servidor);
+
+        var porNumero = await cliente.ListarTraslados(new FiltroDeTrasladosDeGestion(Numero: "TR-9"));
+        var porSuNumero = await cliente.ListarTraslados(new FiltroDeTrasladosDeGestion(Numero: "tr-00"));
         var porSucursal = await cliente.ListarTraslados(new FiltroDeTrasladosDeGestion(SucursalesCoincidentes: ["cusco"]));
         var ajustes = await cliente.ListarAjustesDeEdiciones("ayacucho", [Guid.NewGuid()], null, 1, 20);
         var numeros = await cliente.SugerirNumerosDeTraslado("TR-00");
 
-        Assert.All([porNumero.Estado, porEdicion.Estado, porSucursal.Estado, ajustes.Estado, numeros.Estado], e => Assert.Equal(EstadoDeLlamadaAlInventario.NoDisponible, e));
-        Assert.Empty(servidor.Enviadas);
+        Assert.Equal((false, true, true), (porNumero.Exitosa, porSuNumero.Exitosa, porSucursal.Exitosa));
+        Assert.False(ajustes.Exitosa);
+        Assert.False(numeros.Exitosa);
+        await Assert.ThrowsAsync<ArgumentException>(() => cliente.ListarAjustesDeEdiciones("ayacucho", [], null, 1, 20));
+        await Assert.ThrowsAsync<ArgumentException>(() => cliente.ListarTraslados(new FiltroDeTrasladosDeGestion(EdicionIds: [.. Enumerable.Range(0, 51).Select(_ => Guid.NewGuid())])));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-23")]
+    public async Task ElTextoBuscadoNoLlegaALosRegistrosDelCliente_AunConElInventarioCaido()
+    {
+        const string Marca = "ZQX9137MARCA";
+        var registros = new RegistrosCapturados();
+        var servidor = new ServidorSimulado(_ => Problema(HttpStatusCode.ServiceUnavailable, "INV-SERVICIO-NO-DISPONIBLE"));
+        using var proveedor = Componer(servidor, TokenDelUsuario, reintentos: 1, registros: registros);
+        var cliente = proveedor.GetRequiredService<IClienteDeGestionDelInventario>();
+
+        var lista = await cliente.ListarTraslados(new FiltroDeTrasladosDeGestion(Numero: Marca));
+        var sugerencias = await cliente.SugerirNumerosDeTraslado(Marca);
+
+        Assert.Equal((EstadoDeLlamadaAlInventario.NoDisponible, EstadoDeLlamadaAlInventario.NoDisponible), (lista.Estado, sugerencias.Estado));
+        Assert.NotEmpty(registros.Lineas);
+        Assert.DoesNotContain(registros.Lineas, l => l.Contains(Marca, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private sealed class RegistrosCapturados : ILoggerProvider, ILogger
+    {
+        public System.Collections.Concurrent.ConcurrentQueue<string> Lineas { get; } = new();
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Lineas.Enqueue(formatter(state, exception) + exception);
+
+        public void Dispose()
+        {
+        }
     }
 
     [Fact]

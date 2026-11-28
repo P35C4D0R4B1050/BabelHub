@@ -74,6 +74,7 @@ public sealed class TrabajosDeDevolucionesEnLaApiTests
         servicios.AddSingleton(Doble<IAccesosDeBiblioteca>());
         servicios.AddSingleton(Doble<IAccesosParaDevoluciones>());
         servicios.AddSingleton(Doble<IPedidosParaDevoluciones>());
+        servicios.AddSingleton(Doble<BabelHub.Ecommerce.Application.Pedidos.IBusquedaEnPedidos>());
         servicios.AddSingleton(Doble<IClienteDelInventario>());
         servicios.AgregarDevoluciones(esProduccion: false);
         return (servicios, actor, registro);

@@ -15,7 +15,8 @@ internal sealed class ConsultasDePedidos(
     ControlesDeGestionDePedidos controles,
     IRepositorioDePedidos pedidos,
     IReembolsos reembolsos,
-    IAuditoriaDeContacto auditoriaDeContacto)
+    IAuditoriaDeContacto auditoriaDeContacto,
+    IClienteDelInventario? inventario = null)
 {
     // ---------- Listados ----------
 
@@ -45,19 +46,93 @@ internal sealed class ConsultasDePedidos(
             return Resultado<PaginaDePedidos>.Fallo(fueraDeSucursal);
         }
 
+        // Una sucursal en el filtro vale solo en las listas que buscan por sucursal; en las demás, nombrar otra es forzar el alcance (BUS-24).
+        var porSucursal = operacion is OperacionDePedidos.GestionDeDespacho or OperacionDePedidos.Administracion;
+        var sucursalPedida = string.IsNullOrWhiteSpace(filtro.CodigoDeSucursal) ? null : filtro.CodigoDeSucursal.Trim();
+        if (sucursalPedida is not null && !porSucursal)
+        {
+            var forzada = operacion == OperacionDePedidos.GestionDeRecojo
+                ? await autorizador.ExigirSucursalDeLaRuta(quien.Valor, sucursalPedida, cancelacion).ConfigureAwait(false)
+                : await autorizador.ProhibirElFiltroDeSucursal(cancelacion).ConfigureAwait(false);
+            if (forzada is not null)
+            {
+                return Resultado<PaginaDePedidos>.Fallo(forzada);
+            }
+
+            sucursalPedida = null;
+        }
+
         if (await controles.LimiteDeConsultas(quien.Valor, cancelacion).ConfigureAwait(false) is { } limite)
         {
             return Resultado<PaginaDePedidos>.Fallo(limite);
         }
 
+        var busqueda = await LeerLaBusqueda(filtro, sucursalPedida, porSucursal, cancelacion).ConfigureAwait(false);
+        if (!busqueda.EsExito)
+        {
+            return Resultado<PaginaDePedidos>.Fallo(busqueda.Error!);
+        }
+
         var pagina = Math.Clamp(filtro.Pagina, 1, FiltroDePedidos.PaginaMaxima);
         var tamano = Math.Clamp(filtro.Tamano, 1, FiltroDePedidos.TamanoMaximo);
-        var criterio = alcance(quien.Valor) with { Estado = filtro.Estado is { } e ? ProyeccionesDePedidos.AEstadoDeDominio(e) : null, Pagina = pagina, Tamano = tamano };
+        var criterio = alcance(quien.Valor) with
+        {
+            Estado = filtro.Estado is { } e ? ProyeccionesDePedidos.AEstadoDeDominio(e) : null,
+            Pagina = pagina,
+            Tamano = tamano,
+            Busqueda = busqueda.Valor,
+            CodigoDeSucursalFiltrada = sucursalPedida,
+        };
         var resultado = await pedidos.Listar(criterio, cancelacion).ConfigureAwait(false);
         var filas = resultado.Pedidos.Select(p => criterio.CodigoDeSucursalDelEncargado is { } suya
             ? ProyeccionesDePedidos.ResumenDeLaSucursal(p, suya, [.. p.Lineas.Where(l => p.SucursalDeLaLinea(l) == suya)])
             : ProyeccionesDePedidos.Resumen(p));
         return Resultado<PaginaDePedidos>.Exito(new PaginaDePedidos([.. filas], pagina, tamano, resultado.Total));
+    }
+
+    /// <summary>
+    /// El texto y los filtros leídos (BUS-15), antes de leer los pedidos. Las listas que buscan por sucursal necesitan la lista pública: sin ella no se busca (BUS-17), porque un resultado sin las sucursales parecería completo.
+    /// </summary>
+    private async Task<Resultado<BusquedaDePedidos?>> LeerLaBusqueda(FiltroDePedidos filtro, string? sucursalPedida, bool porSucursal, CancellationToken cancelacion)
+    {
+        if (filtro.Estado is { } estado && !Enum.IsDefined(estado))
+        {
+            return Rechazo(RechazosDeBusqueda.Campo("estado", ConstructorDeValidacion.FormatoInvalido));
+        }
+
+        var lectura = TextoBuscado.Leer(filtro.Texto);
+        if (lectura.DemasiadoLargo)
+        {
+            return Rechazo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        var texto = lectura.Texto;
+        IReadOnlyList<SucursalPublica> red = [];
+        if (porSucursal && (texto is not null || sucursalPedida is not null))
+        {
+            var lista = inventario is null ? null : await inventario.ListarSucursales(cancelacion).ConfigureAwait(false);
+            if (lista is not { Exitosa: true })
+            {
+                return Rechazo(RechazosDeBusqueda.ServicioNoDisponible());
+            }
+
+            red = lista.Valor;
+        }
+
+        if (sucursalPedida is not null && red.All(s => s.Codigo != sucursalPedida))
+        {
+            return Rechazo(RechazosDeBusqueda.Campo("sucursal", ConstructorDeValidacion.FormatoInvalido));
+        }
+
+        return Resultado<BusquedaDePedidos?>.Exito(texto is null
+            ? null
+            : new BusquedaDePedidos(
+                texto.Valor,
+                texto.Comparable.Length > 0 ? texto.Valor : null,
+                texto.Isbn.Length > 0 ? texto.Isbn : null,
+                porSucursal ? [.. red.Where(s => texto.SeEncuentraEn(s.Nombre)).Select(s => s.Codigo)] : null));
+
+        static Resultado<BusquedaDePedidos?> Rechazo(ErrorDeAplicacion error) => Resultado<BusquedaDePedidos?>.Fallo(error);
     }
 
     // ---------- Detalles ----------

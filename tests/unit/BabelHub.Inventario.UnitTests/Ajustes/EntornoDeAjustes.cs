@@ -82,9 +82,10 @@ internal sealed class RepositorioDeAjustesEnMemoria(BitacoraDeLlamadas bitacora)
     public Task<Ajuste?> PorDevolucionYEdicion(Guid devolucionId, Guid edicionId, CancellationToken cancelacion = default) =>
         Task.FromResult(Guardados.FirstOrDefault(a => a.DevolucionId == devolucionId && a.EdicionId == edicionId));
 
-    public Task<PaginaDeAjustesGuardados> Historial(Guid fuenteId, MotivoDeAjuste? motivo, int pagina, int tamano, CancellationToken cancelacion = default)
+    public Task<PaginaDeAjustesGuardados> Historial(Guid fuenteId, MotivoDeAjuste? motivo, int pagina, int tamano, IReadOnlyCollection<Guid>? edicionIds = null, CancellationToken cancelacion = default)
     {
-        var todos = Guardados.Where(a => a.FuenteId == fuenteId && (motivo is null || a.Motivo == motivo)).OrderByDescending(a => a.Fecha).ThenByDescending(a => a.Id).ToList();
+        var todos = Guardados.Where(a => a.FuenteId == fuenteId && (motivo is null || a.Motivo == motivo) && (edicionIds is null || edicionIds.Contains(a.EdicionId)))
+            .OrderByDescending(a => a.Fecha).ThenByDescending(a => a.Id).ToList();
         return Task.FromResult(new PaginaDeAjustesGuardados([.. todos.Skip((pagina - 1) * tamano).Take(tamano)], todos.Count));
     }
 

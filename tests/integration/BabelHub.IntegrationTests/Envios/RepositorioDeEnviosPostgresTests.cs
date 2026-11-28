@@ -308,13 +308,39 @@ public sealed class RepositorioDeEnviosPostgresTests(PostgresDeEnviosFixture bd)
             return 0;
         });
 
-        var pagina = await En(async token => await bd.Envios.Listar(EstadoDeEnvio.PendienteDeGuia, 2, 2, token));
-        var todos = await En(async token => await bd.Envios.Listar(null, 1, 50, token));
+        var pagina = await En(async token => await bd.Envios.Listar(EstadoDeEnvio.PendienteDeGuia, 2, 2, null, token));
+        var todos = await En(async token => await bd.Envios.Listar(null, 1, 50, null, token));
 
         Assert.Equal(5, pagina.Total);
         Assert.Equal(2, pagina.Envios.Count);
         Assert.Equal(pendientes.OrderByDescending(e => e.CreadoEn).Skip(2).Take(2).Select(e => e.Id), pagina.Envios.Select(e => e.Id));
         Assert.Equal(6, todos.Total);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    public async Task La_busqueda_encuentra_por_el_numero_corto_del_envio_o_del_pedido_y_por_la_sucursal_de_origen()
+    {
+        var pedido = Guid.Parse("ab12cd34-0000-4000-8000-000000000001");
+        var buscado = Envio.Crear(Guid.Parse("ef56ab78-0000-4000-8000-000000000002"), pedido, "cusco", [Guid.NewGuid()], Ahora);
+        var otro = Envio.Crear(Guid.Parse("11112222-0000-4000-8000-000000000003"), Guid.Parse("99998888-0000-4000-8000-000000000004"), "lima-central", [Guid.NewGuid()], Ahora.AddMinutes(1));
+        await En(async token =>
+        {
+            await bd.Envios.Agregar(buscado, token);
+            await bd.Envios.Agregar(otro, token);
+            return 0;
+        });
+
+        async Task<Guid[]> Buscar(CriterioDeEnvios criterio) => [.. (await En(token => bd.Envios.Listar(null, 1, 20, criterio, token))).Envios.Select(e => e.Id)];
+
+        Assert.Equal(new[] { buscado.Id }, await Buscar(new CriterioDeEnvios(true, "ef56")));
+        Assert.Equal(new[] { buscado.Id }, await Buscar(new CriterioDeEnvios(true, "ab12cd34")));
+        Assert.Equal(new[] { otro.Id }, await Buscar(new CriterioDeEnvios(true, null, ["lima-central"])));
+        Assert.Equal(new[] { otro.Id, buscado.Id }, await Buscar(new CriterioDeEnvios(true, "ef56", ["lima-central"])));
+        Assert.Empty(await Buscar(new CriterioDeEnvios(true)));
+        Assert.Empty(await Buscar(new CriterioDeEnvios(true, "cd34", [])));
+        Assert.Empty(await Buscar(new CriterioDeEnvios(true, "ef56", null, "lima-central")));
+        Assert.Equal(new[] { buscado.Id }, await Buscar(new CriterioDeEnvios(false, CodigoDeOrigen: "cusco")));
     }
 
     [Fact]

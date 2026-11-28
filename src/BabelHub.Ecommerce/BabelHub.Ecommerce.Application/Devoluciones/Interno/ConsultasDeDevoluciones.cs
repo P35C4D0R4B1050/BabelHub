@@ -10,7 +10,8 @@ namespace BabelHub.Ecommerce.Application.Devoluciones.Interno;
 /// Todas con el orden fijo rol → textos legales → límite de consultas → alcance, paginadas con tope de 50, <b>sin el responsable de ningún cambio</b> (la vista no lo trae) y sin la cuenta. Una devolución ajena o inexistente responde lo mismo (<c>ECO-NO-ENCONTRADO</c>) y registra un acceso denegado por cada intento.
 /// Cada línea lleva si su reembolso está pendiente (DEV-21). Son lecturas: no abren transacción ni bloquean.
 /// </summary>
-internal sealed class ConsultasDeDevoluciones(AutorizadorDeDevoluciones autorizador, LimitesDeDevoluciones limites, IPedidosParaDevoluciones pedidos, LocalizadorDeDevolucionesDeUnaCuenta localizador, IRepositorioDeDevoluciones repositorio)
+internal sealed class ConsultasDeDevoluciones(
+    AutorizadorDeDevoluciones autorizador, LimitesDeDevoluciones limites, IPedidosParaDevoluciones pedidos, LocalizadorDeDevolucionesDeUnaCuenta localizador, IRepositorioDeDevoluciones repositorio, IBusquedaEnPedidos busquedaEnPedidos)
 {
     public const int TamanoMaximo = 50;
 
@@ -32,12 +33,18 @@ internal sealed class ConsultasDeDevoluciones(AutorizadorDeDevoluciones autoriza
 
         try
         {
+            var busqueda = await LeerLaBusqueda(entrada.Texto, entrada.Tipo, cancelacion).ConfigureAwait(false);
+            if (!busqueda.EsExito)
+            {
+                return Resultado<PaginaDeDevoluciones>.Fallo(busqueda.Error!);
+            }
+
             var (pagina, tamano) = Paginar(entrada.Pagina, entrada.Tamano);
             var pedidoIds = await localizador.PedidosDeLaCuenta(autorizador.Actor!.UsuarioId!.Value, cancelacion).ConfigureAwait(false);
 
             var devoluciones = pedidoIds.Count == 0
                 ? new PaginaDeDevolucionesDelDominio([], 0)
-                : await repositorio.ListarDePedidos(pedidoIds, pagina, tamano, cancelacion).ConfigureAwait(false);
+                : await repositorio.ListarDePedidos(pedidoIds, pagina, tamano, busqueda.Valor, cancelacion).ConfigureAwait(false);
             return Resultado<PaginaDeDevoluciones>.Exito(Pagina(devoluciones, pagina, tamano));
         }
         catch (Exception ex) when (ex is DevolucionesNoDisponiblesException or PendientesNoDisponiblesException)
@@ -148,8 +155,14 @@ internal sealed class ConsultasDeDevoluciones(AutorizadorDeDevoluciones autoriza
 
         try
         {
+            var busqueda = await LeerLaBusqueda(entrada.Texto, entrada.Tipo, cancelacion).ConfigureAwait(false);
+            if (!busqueda.EsExito)
+            {
+                return Resultado<PaginaDeDevoluciones>.Fallo(busqueda.Error!);
+            }
+
             var (pagina, tamano) = Paginar(entrada.Pagina, entrada.Tamano);
-            var devoluciones = await repositorio.ListarDeLaSucursal(codigoDeSucursal, pagina, tamano, cancelacion).ConfigureAwait(false);
+            var devoluciones = await repositorio.ListarDeLaSucursal(codigoDeSucursal, pagina, tamano, busqueda.Valor, cancelacion).ConfigureAwait(false);
             return Resultado<PaginaDeDevoluciones>.Exito(Pagina(devoluciones, pagina, tamano));
         }
         catch (DevolucionesNoDisponiblesException)
@@ -179,15 +192,59 @@ internal sealed class ConsultasDeDevoluciones(AutorizadorDeDevoluciones autoriza
 
         try
         {
+            var busqueda = await LeerLaBusqueda(entrada.Texto, null, cancelacion).ConfigureAwait(false);
+            if (!busqueda.EsExito)
+            {
+                return Resultado<PaginaDeDevoluciones>.Fallo(busqueda.Error!);
+            }
+
             var (pagina, tamano) = Paginar(entrada.Pagina, entrada.Tamano);
             var filtro = new FiltroDeLaAdministracion(entrada.Tipo is { } t ? (t == TipoDeLaDevolucion.Impreso ? TipoDeDevolucion.Impreso : TipoDeDevolucion.Digital) : null, entrada.SoloReportes);
-            var devoluciones = await repositorio.ListarDeLaAdministracion(filtro, pagina, tamano, cancelacion).ConfigureAwait(false);
+            var devoluciones = await repositorio.ListarDeLaAdministracion(filtro, pagina, tamano, busqueda.Valor, cancelacion).ConfigureAwait(false);
             return Resultado<PaginaDeDevoluciones>.Exito(Pagina(devoluciones, pagina, tamano));
         }
         catch (DevolucionesNoDisponiblesException)
         {
             return FallosDeDevoluciones.NoDisponible<PaginaDeDevoluciones>();
         }
+    }
+
+    /// <summary>
+    /// El texto y el tipo leídos (BUS-15), después de comprobar el acceso a la lista. El título se resuelve por las líneas de Pedidos, todas las coincidencias; si Pedidos no responde, la búsqueda no se hace (BUS-17). Nulo si no hay nada que
+    /// buscar ni filtrar.
+    /// </summary>
+    private async Task<Resultado<BusquedaDeDevoluciones?>> LeerLaBusqueda(string? escrito, TipoDeLaDevolucion? tipo, CancellationToken cancelacion)
+    {
+        if (tipo is { } elegido && !Enum.IsDefined(elegido))
+        {
+            return Resultado<BusquedaDeDevoluciones?>.Fallo(MapeoDeDevoluciones.ValidacionDeCampo("tipo", ClavesDeDevoluciones.ValidacionFallida));
+        }
+
+        var lectura = TextoBuscado.Leer(escrito);
+        if (lectura.DemasiadoLargo)
+        {
+            return Resultado<BusquedaDeDevoluciones?>.Fallo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        TipoDeDevolucion? delDominio = tipo is { } t ? (t == TipoDeLaDevolucion.Impreso ? TipoDeDevolucion.Impreso : TipoDeDevolucion.Digital) : null;
+        if (lectura.Texto is not { } texto)
+        {
+            return Resultado<BusquedaDeDevoluciones?>.Exito(delDominio is null ? null : new BusquedaDeDevoluciones(false, Tipo: delDominio));
+        }
+
+        IReadOnlyList<Guid> lineas = [];
+        if (texto.Comparable.Length > 0)
+        {
+            var encontradas = await busquedaEnPedidos.LineasPorTitulo(texto.Valor, cancelacion).ConfigureAwait(false);
+            if (!encontradas.EsExito)
+            {
+                return Resultado<BusquedaDeDevoluciones?>.Fallo(RechazosDeBusqueda.ServicioNoDisponible());
+            }
+
+            lineas = encontradas.Valor;
+        }
+
+        return Resultado<BusquedaDeDevoluciones?>.Exito(new BusquedaDeDevoluciones(true, texto.PrefijoDeNumeroCorto, lineas, delDominio));
     }
 
     private static (int Pagina, int Tamano) Paginar(int pagina, int tamano) => (Math.Clamp(pagina, 1, PaginaMaxima), Math.Clamp(tamano, 1, TamanoMaximo));

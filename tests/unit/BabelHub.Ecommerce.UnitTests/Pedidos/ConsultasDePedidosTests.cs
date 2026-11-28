@@ -34,7 +34,8 @@ public sealed class ConsultasDePedidosTests
             new ControlesDeGestionDePedidos(Limites, new EstadoDeCuentaFalso(), Repositorio),
             Repositorio,
             Reembolsos,
-            AuditoriaDeContacto);
+            AuditoriaDeContacto,
+            new BabelHub.Ecommerce.UnitTests.Web.SucursalesDeLaGestionFalsas());
     }
 
     private static DatosDeLineaNueva Impresa(string titulo, bool traslado = false, DateOnly? llegada = null) =>
@@ -169,7 +170,7 @@ public sealed class ConsultasDePedidosTests
     {
         var entorno = new Entorno(ActorDePrueba.DeCliente(Cuenta));
         var cliente = new ControlesDeGestionDePedidos(new LimitesQueExcedenConsultas(), new EstadoDeCuentaFalso(), entorno.Repositorio);
-        var consultas = new ConsultasDePedidos(new AutorizadorDePedidos(ActorDePrueba.DeCliente(Cuenta), entorno.Denegaciones, new ResolucionDeSucursalFalsa()), cliente, entorno.Repositorio, entorno.Reembolsos, entorno.AuditoriaDeContacto);
+        var consultas = new ConsultasDePedidos(new AutorizadorDePedidos(ActorDePrueba.DeCliente(Cuenta), entorno.Denegaciones, new ResolucionDeSucursalFalsa()), cliente, entorno.Repositorio, entorno.Reembolsos, entorno.AuditoriaDeContacto, new BabelHub.Ecommerce.UnitTests.Web.SucursalesDeLaGestionFalsas());
 
         var resultado = await consultas.ListarDelCliente(new FiltroDePedidos(), default);
 

@@ -22,6 +22,8 @@ public static class ComposicionDeLasPantallasDeGestion
         servicios.TryAddScoped<ITrasladosEnPantalla, TrasladosDeLaGestion>();
         servicios.TryAddScoped<ISucursalesEnPantalla, SucursalesDeLaGestion>();
         servicios.TryAddScoped<IRutasEnPantalla, RutasDeLaGestion>();
+        // La búsqueda en los reembolsos (web-busqueda-en-listas): pide IReembolsos (Pagos) e IBusquedaEnPedidos (Pedidos), ya compuestos.
+        servicios.TryAddScoped<IReembolsosEnPantalla, ReembolsosDeLaGestion>();
         return servicios;
     }
 }

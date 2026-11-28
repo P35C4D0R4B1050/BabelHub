@@ -2,6 +2,12 @@ using BabelHub.Ecommerce.Domain.Devoluciones;
 
 namespace BabelHub.Ecommerce.Application.Devoluciones.Interno;
 
+/// <summary>
+/// La búsqueda y el filtro por tipo de una lista de devoluciones (<c>web-busqueda-en-listas</c> BUS-03, BUS-14). Con <see cref="Busca"/> vale la devolución que cumple <b>alguna</b>: su número corto o el de su pedido empieza por
+/// <see cref="PrefijoDeNumero"/> (hexadecimal en minúsculas) o tiene entre <b>sus</b> líneas una de <see cref="LineasDePedido"/> (las que coincidieron por título). <see cref="Tipo"/> se cumple además. Siempre dentro del alcance de la lista.
+/// </summary>
+internal sealed record BusquedaDeDevoluciones(bool Busca, string? PrefijoDeNumero = null, IReadOnlyList<Guid>? LineasDePedido = null, TipoDeDevolucion? Tipo = null);
+
 /// <summary>Una línea del pedido con lo que hace falta para tomar su cupo (DEV-03): su identificador, el pedido, lo comprado y las unidades que se piden.</summary>
 internal sealed record CupoPedido(Guid LineaId, Guid PedidoId, int CantidadComprada, int Unidades);
 
@@ -54,12 +60,13 @@ internal interface IRepositorioDeDevoluciones
     Task DevolverCupos(IReadOnlyList<(Guid LineaId, int Unidades)> cupos, CancellationToken cancelacion = default);
 
     /// <summary>Las devoluciones de los pedidos dados, de la más reciente a la más antigua <b>con un orden total estable (desempate por identificador)</b>, porque se lee por páginas sin bloqueo (las de una cuenta: sus pedidos salen del contrato de lectura de Pedidos).</summary>
-    Task<PaginaDeDevolucionesDelDominio> ListarDePedidos(IReadOnlyCollection<Guid> pedidoIds, int pagina, int tamano, CancellationToken cancelacion = default);
+    Task<PaginaDeDevolucionesDelDominio> ListarDePedidos(IReadOnlyCollection<Guid> pedidoIds, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default);
 
     /// <summary>Solo las de <b>impresos</b> con esa sucursal receptora (un encargado nunca ve un reporte ni un digital, DEV-28).</summary>
-    Task<PaginaDeDevolucionesDelDominio> ListarDeLaSucursal(string codigoDeSucursal, int pagina, int tamano, CancellationToken cancelacion = default);
+    Task<PaginaDeDevolucionesDelDominio> ListarDeLaSucursal(string codigoDeSucursal, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default);
 
-    Task<PaginaDeDevolucionesDelDominio> ListarDeLaAdministracion(FiltroDeLaAdministracion filtro, int pagina, int tamano, CancellationToken cancelacion = default);
+    Task<PaginaDeDevolucionesDelDominio> ListarDeLaAdministracion(
+        FiltroDeLaAdministracion filtro, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default);
 
     /// <summary>Las líneas con el reembolso pendiente (recibida de un impreso o aprobada de un digital), de las más antiguas a las más recientes, hasta <paramref name="maximo"/>: la conciliación de reembolsos (T11).</summary>
     Task<IReadOnlyList<(Guid DevolucionId, Guid LineaDePedidoId)>> ObtenerConReembolsoPendiente(int maximo, CancellationToken cancelacion = default);

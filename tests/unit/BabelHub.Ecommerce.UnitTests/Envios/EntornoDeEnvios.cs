@@ -36,7 +36,7 @@ internal sealed class EntornoDeEnvios
         Informador = new InformadorDeProgreso(Envios, Progreso, Unidad, Reloj);
         PasarAEnReparto = new PasarAEnReparto(autorizador, limites, Envios, Reservas, Informador, Unidad, Auditoria, Alertas, Avisos, Reloj);
         MarcarEntregado = new MarcarEntregado(autorizador, limites, Envios, Unidad, Auditoria, Informador, Reloj);
-        Listar = new ListarEnvios(autorizador, limites, Envios);
+        Listar = new ListarEnvios(autorizador, limites, Envios, Sucursales);
         Obtener = new ObtenerEnvio(autorizador, limites, Envios);
         EnviosDelPedido = new ObtenerEnviosDeUnPedido(Actor, Denegaciones, limites, Pedidos, Envios);
         RevisarEstancados = new RevisarEnviosEstancados(ActorDePrueba.DelSistema(), Envios, Alertas, Reloj);
@@ -45,6 +45,8 @@ internal sealed class EntornoDeEnvios
         Cancelar = new CancelarEnviosDelPedido(Envios, Auditoria, Reloj);
         Despacho = new DespachoDeEnviosDeLaAplicacion(Crear, Cancelar);
     }
+
+    public BabelHub.Ecommerce.UnitTests.Web.SucursalesDeLaGestionFalsas Sucursales { get; } = new();
 
     public ActorDePrueba Actor { get; }
 

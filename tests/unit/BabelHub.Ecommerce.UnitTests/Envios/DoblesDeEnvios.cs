@@ -182,9 +182,12 @@ internal sealed class RepositorioDeEnviosEnMemoria : IRepositorioDeEnvios, IInst
         return Task.FromResult<IReadOnlyList<Envio>>(lista);
     }
 
-    public Task<ListadoDeEnvios> Listar(EstadoDeEnvio? estado, int pagina, int tamano, CancellationToken cancelacion = default)
+    public List<CriterioDeEnvios?> Criterios { get; } = [];
+
+    public Task<ListadoDeEnvios> Listar(EstadoDeEnvio? estado, int pagina, int tamano, CriterioDeEnvios? criterio = null, CancellationToken cancelacion = default)
     {
         Comprobar();
+        Criterios.Add(criterio);
         var filtrados = _envios.Values.Where(e => estado is null || e.Estado == estado).OrderByDescending(e => e.CreadoEn).ThenBy(e => e.Id).ToList();
         return Task.FromResult(new ListadoDeEnvios(filtrados.Skip((pagina - 1) * tamano).Take(tamano).Select(Clonar).ToList(), filtrados.Count));
     }

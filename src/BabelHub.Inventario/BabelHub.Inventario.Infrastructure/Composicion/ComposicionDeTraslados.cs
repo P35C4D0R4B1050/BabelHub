@@ -43,6 +43,8 @@ public static class ComposicionDeTraslados
 
         servicios.AddScoped(sp => new AutorizadorDeTraslados(sp.GetRequiredService<IActorActual>(), sp.GetRequiredService<IDenegacionDeAcceso>()));
         servicios.AddScoped(sp => new PresupuestoDeTraslados(sp.GetRequiredService<IControlDeLimites>(), sp.GetRequiredService<IReloj>()));
+        servicios.AddScoped(sp => new LimiteDeSugerencias(sp.GetRequiredService<IControlDeLimites>(), sp.GetRequiredService<IReloj>()));
+        servicios.AddSingleton<IValidador<SugerirNumerosDeTrasladoEntrada>, ValidadorDeSugerirNumerosDeTraslado>();
         servicios.AddScoped<EjecutorDeTransiciones>();
 
         servicios.AddSingleton<IValidador<SolicitarTrasladoEntrada>, ValidadorDeSolicitarTraslado>();

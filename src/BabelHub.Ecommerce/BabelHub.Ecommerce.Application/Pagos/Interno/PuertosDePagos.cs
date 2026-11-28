@@ -221,7 +221,9 @@ internal interface IRepositorioDeReembolsos
     /// <summary>Los reembolsos pendientes o solicitados de un origen en las intenciones de una cuenta (PAG-24); con <paramref name="sinLosDeCancelacionDeCuenta"/> se excluyen los de una compensación por PAG-32, que no difieren la cancelación.</summary>
     Task<int> ContarPendientesDeLaCuenta(Guid cuentaId, OrigenDeReembolso origen, bool sinLosDeCancelacionDeCuenta = false, CancellationToken cancelacion = default);
 
-    Task<(IReadOnlyList<Reembolso> Reembolsos, int Total)> ListarPendientes(int pagina, int tamano, CancellationToken cancelacion = default);
+    /// <summary>Los pendientes y solicitados, del más antiguo al más nuevo; con <paramref name="estado"/>, solo los de ese estado y con <paramref name="pedidoIds"/>, solo los de esos pedidos (una lista vacía no coincide con ninguno).</summary>
+    Task<(IReadOnlyList<Reembolso> Reembolsos, int Total)> ListarPendientes(
+        int pagina, int tamano, EstadoDeReembolso? estado = null, IReadOnlyCollection<Guid>? pedidoIds = null, CancellationToken cancelacion = default);
 
     /// <summary>Los reembolsos <c>solicitado</c> sin resolver desde hace tiempo (huérfanos): el proceso cayó tras pedirlos.</summary>
     Task<IReadOnlyList<Guid>> ListarHuerfanos(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default);
