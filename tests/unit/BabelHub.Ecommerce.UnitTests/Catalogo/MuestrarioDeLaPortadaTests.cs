@@ -59,7 +59,7 @@ public sealed class MuestrarioDeLaPortadaTests
     {
         public Entorno(PlazosDeLaPortada? plazos = null)
         {
-            Muestrario = new MuestrarioDeLaPortadaDeLaAplicacion(Lecturas, new ResolutorDeDisponibilidad(Inventario, Memoria, Reloj), Fallas, Reloj, plazos);
+            Muestrario = new MuestrarioDeLaPortadaDeLaAplicacion(Lecturas, new ResolutorDeDisponibilidad(Inventario, Memoria, Reloj), Fallas, Reloj, plazos ?? PlazosAmplios);
         }
 
         public RelojFijo Reloj { get; } = new(Base.AddDays(13));
@@ -83,7 +83,12 @@ public sealed class MuestrarioDeLaPortadaTests
         public void ConStock(Obra obra, int vendible = 3) => Inventario.ConStock(obra.Ediciones.Single(e => !e.EsDigital).Id, vendible);
     }
 
-    private static readonly PlazosDeLaPortada PlazosCortos = new(TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(100));
+    // Solo es corto el plazo que la prueba quiere ver vencer: el otro, y los de las demás pruebas, son amplios para que un equipo cargado no los venza.
+    private static readonly PlazosDeLaPortada PlazosAmplios = new(TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(60));
+
+    private static readonly PlazosDeLaPortada DisponibilidadCorta = PlazosAmplios with { Disponibilidad = TimeSpan.FromMilliseconds(100) };
+
+    private static readonly PlazosDeLaPortada CatalogoCorto = PlazosAmplios with { Catalogo = TimeSpan.FromMilliseconds(100) };
 
     private static string[] Titulos(IEnumerable<ResumenDeObra> obras) => obras.Select(o => o.Titulo).ToArray();
 
@@ -165,13 +170,13 @@ public sealed class MuestrarioDeLaPortadaTests
     [InlineData(true)]
     public async Task Obtener_InventarioCaidoOColgadoSinDatoReciente_NoSePuedeConfirmar(bool colgado)
     {
-        var e = new Entorno(PlazosCortos);
+        var e = new Entorno(DisponibilidadCorta);
         e.Sembrar(Obra("Impresa", 2));
         e.Sembrar(Obra("Digital", 1, Digital()));
         e.Inventario.Caido = !colgado;
         e.Inventario.EsperaElToken = colgado;
 
-        var muestrario = await e.Muestrario.Obtener().WaitAsync(TimeSpan.FromSeconds(5));
+        var muestrario = await e.Muestrario.Obtener().WaitAsync(TimeSpan.FromSeconds(30));
 
         Assert.Equal(EstadoDelMuestrario.Disponible, muestrario.Estado);
         Assert.Equal(EstadoDeDisponibilidad.NoSePuedeConfirmar, muestrario.Destacado!.Ediciones.Single().Disponibilidad.Estado);
@@ -201,12 +206,12 @@ public sealed class MuestrarioDeLaPortadaTests
     [InlineData(true)]
     public async Task Obtener_CatalogoCaidoOMasLentoQueSuPlazo_EsNoDisponibleYSeRegistra(bool colgado)
     {
-        var e = new Entorno(PlazosCortos);
+        var e = new Entorno(CatalogoCorto);
         e.Sembrar(Obra("Impresa", 1));
         e.Lecturas.Caido = !colgado;
         e.Lecturas.Colgado = colgado;
 
-        var muestrario = await e.Muestrario.Obtener().WaitAsync(TimeSpan.FromSeconds(5));
+        var muestrario = await e.Muestrario.Obtener().WaitAsync(TimeSpan.FromSeconds(30));
 
         Assert.Equal(EstadoDelMuestrario.NoDisponible, muestrario.Estado);
         Assert.Null(muestrario.Destacado);

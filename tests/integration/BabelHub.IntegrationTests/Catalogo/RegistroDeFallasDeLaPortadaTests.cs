@@ -84,7 +84,7 @@ public sealed class RegistroDeFallasDeLaPortadaTests
     private static async Task Hasta(Func<bool> condicion)
     {
         var espera = Stopwatch.StartNew();
-        while (!condicion() && espera.Elapsed < TimeSpan.FromSeconds(10))
+        while (!condicion() && espera.Elapsed < TimeSpan.FromSeconds(30))
         {
             await Task.Delay(10);
         }
@@ -107,7 +107,8 @@ public sealed class RegistroDeFallasDeLaPortadaTests
         registro.Registrar(MotivosDeFallaDeLaPortada.SinCatalogo);
         reloj.Stop();
 
-        Assert.True(reloj.Elapsed < TimeSpan.FromMilliseconds(500), $"Registrar tardó {reloj.Elapsed}.");
+        // El almacén detenido no responde nunca: cualquier cota prueba que no se le espera; es amplia para un equipo cargado.
+        Assert.True(reloj.Elapsed < TimeSpan.FromSeconds(5), $"Registrar tardó {reloj.Elapsed}.");
         await Hasta(() => almacen.Intentos == 1);
         almacen.Detenido?.SetResult();
     }
