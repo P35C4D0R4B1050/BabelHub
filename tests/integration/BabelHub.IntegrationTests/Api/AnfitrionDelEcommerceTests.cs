@@ -134,6 +134,23 @@ public sealed class AnfitrionDelEcommerceTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-BUS-19")]
+    public async Task ElAnfitrionComponeLasSugerencias_ConUnDuenoPorCadaListaQueSugiere()
+    {
+        await using var app = Compuesto();
+        await using var alcance = app.Services.CreateAsyncScope();
+
+        var duenos = alcance.ServiceProvider.GetServices<BabelHub.Ecommerce.Application.Plataforma.IProveedorDeSugerencias>().ToList();
+
+        Assert.NotNull(alcance.ServiceProvider.GetRequiredService<BabelHub.Ecommerce.Application.Web.ISugerenciasDeBusqueda>());
+        Assert.NotNull(alcance.ServiceProvider.GetRequiredService<BabelHub.Ecommerce.Application.Web.IReembolsosEnPantalla>());
+        Assert.NotNull(alcance.ServiceProvider.GetRequiredService<BabelHub.Ecommerce.Application.Catalogo.ISugerenciasDelCatalogo>());
+        Assert.Equal(
+            BabelHub.Ecommerce.Domain.Web.ListaBuscable.Todas.Where(l => l.CamposSugeridos.Count > 0).Select(l => l.Clave).Order(StringComparer.Ordinal),
+            duenos.SelectMany(d => d.Listas).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-SEG-25")]
     public async Task ConLaConfiguracionCompleta_ElGrafoSeValida_YLaSuperficieDeServicioDeclaraTodasSusOperaciones()
     {

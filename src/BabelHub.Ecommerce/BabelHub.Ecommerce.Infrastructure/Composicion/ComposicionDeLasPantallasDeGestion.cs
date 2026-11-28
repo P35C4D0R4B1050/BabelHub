@@ -1,3 +1,4 @@
+using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using BabelHub.Ecommerce.Application.Web.Interno;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,9 @@ public static class ComposicionDeLasPantallasDeGestion
         servicios.TryAddScoped<IRutasEnPantalla, RutasDeLaGestion>();
         // La búsqueda en los reembolsos (web-busqueda-en-listas): pide IReembolsos (Pagos) e IBusquedaEnPedidos (Pedidos), ya compuestos.
         servicios.TryAddScoped<IReembolsosEnPantalla, ReembolsosDeLaGestion>();
+        // Las sugerencias de todas las listas (T08): reúne a los dueños que registra cada módulo y suma a Web como dueña de las suyas.
+        servicios.TryAddScoped<ISugerenciasDeBusqueda, SugerenciasDeLaBusqueda>();
+        servicios.TryAddEnumerable(ServiceDescriptor.Scoped<IProveedorDeSugerencias, ProveedorDeSugerenciasDeLaGestion>());
         return servicios;
     }
 }

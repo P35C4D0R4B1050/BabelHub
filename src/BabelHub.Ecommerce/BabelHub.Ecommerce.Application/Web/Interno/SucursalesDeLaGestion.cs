@@ -14,6 +14,28 @@ internal sealed class SucursalesDeLaGestion(AutorizadorDeLaGestion autorizador, 
     /// <summary>Tope de páginas de encargados (1 000 cuentas): un cursor que no termina no cuelga la pantalla.</summary>
     private const int MaximoDePaginas = 20;
 
+    public async Task<Resultado<ListadoDeSucursales>> Buscar(string? texto, CancellationToken cancelacion = default)
+    {
+        var todas = await Consultar(cancelacion).ConfigureAwait(false);
+        if (!todas.EsExito)
+        {
+            return todas;
+        }
+
+        var lectura = TextoBuscado.Leer(texto);
+        if (lectura.DemasiadoLargo)
+        {
+            return Resultado<ListadoDeSucursales>.Fallo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        return lectura.Texto is not { } buscado || !todas.Valor.Sucursales.Disponible
+            ? todas
+            : Resultado<ListadoDeSucursales>.Exito(todas.Valor with
+            {
+                Sucursales = BloqueDePantalla<IReadOnlyList<FilaDeSucursal>>.ConValor([.. todas.Valor.Sucursales.Valor.Where(s => buscado.SeEncuentraEn(s.Nombre))]),
+            });
+    }
+
     public async Task<Resultado<ListadoDeSucursales>> Consultar(CancellationToken cancelacion = default)
     {
         var acceso = await Acceso(cancelacion).ConfigureAwait(false);

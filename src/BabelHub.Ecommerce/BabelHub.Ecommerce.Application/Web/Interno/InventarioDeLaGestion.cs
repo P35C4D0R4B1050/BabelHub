@@ -27,22 +27,28 @@ internal sealed class InventarioDeLaGestion(
         var busqueda = EstadoDeLaBusqueda.SinTexto;
         IReadOnlyList<EdicionParaLaGestion>? encontradas = null;
 
-        if (TextoDeBusqueda.Sanear(consulta.Texto) is { } texto)
+        var lectura = TextoBuscado.Leer(consulta.Texto);
+        if (lectura.DemasiadoLargo)
         {
-            var coincidencias = await LibrosDeLaGestion.Buscar(catalogo, texto, cancelacion).ConfigureAwait(false);
-            if (coincidencias is null)
+            return Resultado<InventarioEnPantalla>.Fallo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        if (lectura.Texto is { } texto)
+        {
+            var criterios = await BusquedaDeLaGestion.Resolver(texto, CamposDeEdicion.Titulo | CamposDeEdicion.Autor | CamposDeEdicion.Isbn, catalogo, cancelacion).ConfigureAwait(false);
+            if (criterios.Busqueda == EstadoDeLaBusqueda.NoDisponible)
             {
                 return await Pantalla(codigo, EstadoDeLaBusqueda.NoDisponible, BloqueDePantalla<PaginaEnPantalla<FilaDeInventario>>.NoDisponible(), cancelacion).ConfigureAwait(false);
             }
 
-            if (coincidencias.Ediciones.Count == 0)
+            if (criterios.NadaQuePedir)
             {
                 var vacia = BloqueDePantalla<PaginaEnPantalla<FilaDeInventario>>.ConValor(new PaginaEnPantalla<FilaDeInventario>([], 1, TamanoDePagina, 0));
                 return await Pantalla(codigo, EstadoDeLaBusqueda.SinCoincidencias, vacia, cancelacion).ConfigureAwait(false);
             }
 
-            encontradas = coincidencias.Ediciones;
-            busqueda = coincidencias.HayMas ? EstadoDeLaBusqueda.Recortada : EstadoDeLaBusqueda.Completa;
+            encontradas = criterios.Ediciones;
+            busqueda = criterios.Busqueda;
         }
 
         var filtro = new FiltroDeExistenciasDeGestion(

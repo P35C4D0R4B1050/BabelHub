@@ -26,9 +26,15 @@ public sealed record FilaDeAjuste(
     public override string ToString() => $"{nameof(FilaDeAjuste)} {{ AjusteId = {AjusteId} }}";
 }
 
-public sealed record ConsultaDeAjustesEnPantalla(string CodigoDeSucursal, MotivoDeAjusteDeGestion? MotivoDelAjuste = null, int Pagina = 1);
+/// <summary>El historial pedido; <see cref="Texto"/> busca por el título o el ISBN del libro (<c>web-busqueda-en-listas</c> spec §5).</summary>
+public sealed record ConsultaDeAjustesEnPantalla(string CodigoDeSucursal, MotivoDeAjusteDeGestion? MotivoDelAjuste = null, int Pagina = 1, string? Texto = null)
+{
+    public override string ToString() => $"{nameof(ConsultaDeAjustesEnPantalla)} {{ CodigoDeSucursal = {CodigoDeSucursal}, Pagina = {Pagina} }}";
+}
 
-public sealed record HistorialDeAjustesEnPantalla(SucursalEnPantalla Sucursal, bool MuestraNotas, BloqueDePantalla<PaginaEnPantalla<FilaDeAjuste>> Ajustes);
+/// <summary><see cref="Busqueda"/> dice cómo fue la búsqueda: con <see cref="EstadoDeLaBusqueda.Recortada"/> se pide afinarla (BUS-16).</summary>
+public sealed record HistorialDeAjustesEnPantalla(
+    SucursalEnPantalla Sucursal, bool MuestraNotas, BloqueDePantalla<PaginaEnPantalla<FilaDeAjuste>> Ajustes, EstadoDeLaBusqueda Busqueda = EstadoDeLaBusqueda.SinTexto);
 
 /// <summary>El stock de la edición que se va a ajustar; sin registro de stock en la sucursal, <see cref="TieneRegistro"/> es falso y los totales son cero.</summary>
 public sealed record ExistenciaEnPantalla(bool TieneRegistro, TotalesDeStock Totales);

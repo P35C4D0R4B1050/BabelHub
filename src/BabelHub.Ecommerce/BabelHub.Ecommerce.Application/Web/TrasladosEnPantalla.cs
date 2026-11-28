@@ -38,20 +38,42 @@ public sealed record FilaDeTraslado(
     public override string ToString() => $"{nameof(FilaDeTraslado)} {{ TrasladoId = {TrasladoId}, Estado = {Estado} }}";
 }
 
-public sealed record ConsultaDeTrasladosDeSucursal(string CodigoDeSucursal, EstadoDeTrasladoDeGestion? Estado = null, int PaginaDeEntrantes = 1, int PaginaDeSalientes = 1);
+/// <summary>Los traslados que llegan a la sucursal o los que salen de ella.</summary>
+public enum SentidoDeTraslado
+{
+    Entrante,
+    Saliente,
+}
 
-/// <summary>Los traslados de una sucursal, entrantes y salientes, del más reciente al más antiguo y en páginas de 20.</summary>
+/// <summary>
+/// Los traslados pedidos por el encargado. <see cref="Texto"/> busca por el número, el título o el ISBN del libro o el nombre de una sucursal y <see cref="Sentido"/> deja solo una de las dos listas (<c>web-busqueda-en-listas</c> spec §5).
+/// </summary>
+public sealed record ConsultaDeTrasladosDeSucursal(
+    string CodigoDeSucursal, EstadoDeTrasladoDeGestion? Estado = null, int PaginaDeEntrantes = 1, int PaginaDeSalientes = 1, string? Texto = null, SentidoDeTraslado? Sentido = null)
+{
+    public override string ToString() => $"{nameof(ConsultaDeTrasladosDeSucursal)} {{ CodigoDeSucursal = {CodigoDeSucursal}, Sentido = {Sentido} }}";
+}
+
+/// <summary>
+/// Los traslados de una sucursal, entrantes y salientes, del más reciente al más antiguo y en páginas de 20. <see cref="Busqueda"/> dice cómo fue la búsqueda: con <see cref="EstadoDeLaBusqueda.Recortada"/> se pide afinarla (BUS-16).
+/// </summary>
 public sealed record TrasladosDeSucursalEnPantalla(
     SucursalEnPantalla Sucursal,
     BloqueDePantalla<PaginaEnPantalla<FilaDeTraslado>> Entrantes,
-    BloqueDePantalla<PaginaEnPantalla<FilaDeTraslado>> Salientes);
+    BloqueDePantalla<PaginaEnPantalla<FilaDeTraslado>> Salientes,
+    EstadoDeLaBusqueda Busqueda = EstadoDeLaBusqueda.SinTexto);
 
-/// <summary>Los filtros de la red; <see cref="SoloDemorados"/> son los vinculados a un pedido que llevan más de 48 horas sin aprobarse (PNL-19).</summary>
-public sealed record ConsultaDeTrasladosDeLaRed(EstadoDeTrasladoDeGestion? Estado = null, string? Origen = null, string? Destino = null, bool SoloDemorados = false, int Pagina = 1);
+/// <summary>Los filtros de la red; <see cref="SoloDemorados"/> son los vinculados a un pedido que llevan más de 48 horas sin aprobarse (PNL-19). <see cref="Texto"/> busca como en la sucursal.</summary>
+public sealed record ConsultaDeTrasladosDeLaRed(
+    EstadoDeTrasladoDeGestion? Estado = null, string? Origen = null, string? Destino = null, bool SoloDemorados = false, int Pagina = 1, string? Texto = null)
+{
+    public override string ToString() => $"{nameof(ConsultaDeTrasladosDeLaRed)} {{ Estado = {Estado}, Pagina = {Pagina} }}";
+}
 
 public sealed record TrasladosDeLaRedEnPantalla(
     BloqueDePantalla<IReadOnlyList<OpcionDeSucursal>> Sucursales,
-    BloqueDePantalla<PaginaEnPantalla<FilaDeTraslado>> Traslados);
+    BloqueDePantalla<PaginaEnPantalla<FilaDeTraslado>> Traslados,
+    EstadoDeLaBusqueda Busqueda = EstadoDeLaBusqueda.SinTexto);
 
 /// <summary>Lo elegido hasta ahora al preparar una solicitud en dos pasos: el texto de búsqueda, el libro y, para la administración central, el destino.</summary>
 public sealed record PreparacionDeSolicitud(string? SucursalDeLaPantalla, string? Texto = null, Guid? EdicionId = null, string? Destino = null);

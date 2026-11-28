@@ -1,3 +1,4 @@
+using BabelHub.Ecommerce.Application.Catalogo;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using BabelHub.Ecommerce.Application.Web.Interno;
@@ -356,13 +357,16 @@ public sealed class ResumenEInventarioDeLaGestionTests
     }
 
     [Fact]
-    public async Task ElTextoBuscadoSeSaneaAntesDeBuscar()
+    [Trait("Criterio", "AC-BUS-15")]
+    public async Task ElTextoBuscadoSeSaneaAntesDeBuscar_YUnoDeMasDe100SeExplicaSinBuscar()
     {
-        await Inventario().Consultar(new ConsultaDeInventarioEnPantalla("ayacucho", "\u0007 ríos\r\n" + new string('a', 200)));
+        await Inventario().Consultar(new ConsultaDeInventarioEnPantalla("ayacucho", "\u0007 ríos\r\n"));
+        var largo = await Inventario().Consultar(new ConsultaDeInventarioEnPantalla("ayacucho", new string('a', 101)));
 
         var buscado = Assert.Single(_catalogo.Busquedas);
-        Assert.Equal(100, buscado.Length);
-        Assert.DoesNotContain(buscado, char.IsControl);
+        Assert.Equal("ríos", buscado);
+        Assert.Equal([CamposDeEdicion.Titulo | CamposDeEdicion.Autor | CamposDeEdicion.Isbn], _catalogo.Campos);
+        Assert.Equal((CategoriaDeError.Validacion, "texto"), (largo.Error!.Categoria, Assert.Single(largo.Error.Errores).Campo));
     }
 
     [Fact]

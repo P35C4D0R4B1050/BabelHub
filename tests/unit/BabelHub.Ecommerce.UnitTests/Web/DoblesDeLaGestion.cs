@@ -108,8 +108,27 @@ internal sealed class InventarioDeGestionFalso : IClienteDeGestionDelInventario
     public Task<ResultadoDelInventario<PaginaDeGestion<AjusteDeGestion>>> ListarAjustes(string codigoDeFuente, MotivoDeAjusteDeGestion? motivo, int pagina, int tamano, CancellationToken cancelacion = default) =>
         Con($"ajustes {codigoDeFuente}", () => Ajustes?.Invoke(codigoDeFuente, motivo, pagina, tamano));
 
-    public Task<ResultadoDelInventario<PaginaDeGestion<TrasladoDeGestion>>> ListarTraslados(FiltroDeTrasladosDeGestion filtro, CancellationToken cancelacion = default) =>
-        Con($"traslados {filtro.Estado} {filtro.CodigoDeOrigen}>{filtro.CodigoDeDestino}", () => Traslados?.Invoke(filtro));
+    public ConcurrentQueue<FiltroDeTrasladosDeGestion> FiltrosDeTraslados { get; } = new();
+
+    public Task<ResultadoDelInventario<PaginaDeGestion<TrasladoDeGestion>>> ListarTraslados(FiltroDeTrasladosDeGestion filtro, CancellationToken cancelacion = default)
+    {
+        FiltrosDeTraslados.Enqueue(filtro);
+        return Con($"traslados {filtro.Estado} {filtro.CodigoDeOrigen}>{filtro.CodigoDeDestino}", () => Traslados?.Invoke(filtro));
+    }
+
+    public List<IReadOnlyList<Guid>> EdicionesDeAjustes { get; } = [];
+
+    public Task<ResultadoDelInventario<PaginaDeGestion<AjusteDeGestion>>> ListarAjustesDeEdiciones(
+        string codigoDeFuente, IReadOnlyList<Guid> edicionIds, MotivoDeAjusteDeGestion? motivo, int pagina, int tamano, CancellationToken cancelacion = default)
+    {
+        EdicionesDeAjustes.Add(edicionIds);
+        return Con($"ajustes-de-ediciones {codigoDeFuente}", () => Ajustes?.Invoke(codigoDeFuente, motivo, pagina, tamano));
+    }
+
+    public Func<string, ResultadoDelInventario<IReadOnlyList<string>>>? Sugerencias { get; set; }
+
+    public Task<ResultadoDelInventario<IReadOnlyList<string>>> SugerirNumerosDeTraslado(string numero, CancellationToken cancelacion = default) =>
+        Con($"sugerencias {numero}", () => Sugerencias?.Invoke(numero));
 
     public Func<DateTimeOffset, DateTimeOffset, string?, ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>>? ResumenDeTraslados { get; set; }
 
@@ -161,6 +180,14 @@ internal sealed class EdicionesDeGestionFalsas : IEdicionesParaLaGestion
         Busquedas.Add(texto);
         var todas = _ediciones.Where(e => e.Titulo.Contains(texto, StringComparison.OrdinalIgnoreCase)).OrderBy(e => e.Titulo, StringComparer.Ordinal).ToList();
         return Task.FromResult(Resultado<BusquedaDeEdicionesParaLaGestion>.Exito(new BusquedaDeEdicionesParaLaGestion([.. todas.Take(maximo)], todas.Count > maximo)));
+    }
+
+    public List<CamposDeEdicion> Campos { get; } = [];
+
+    public Task<Resultado<BusquedaDeEdicionesParaLaGestion>> BuscarPorCampos(string texto, CamposDeEdicion campos, int maximo = IEdicionesParaLaGestion.MaximoDeEdiciones, CancellationToken cancelacion = default)
+    {
+        Campos.Add(campos);
+        return Buscar(texto, maximo, cancelacion);
     }
 
     public Task<Resultado<IReadOnlyList<EdicionParaLaGestion>>> Describir(IReadOnlyCollection<Guid> edicionIds, CancellationToken cancelacion = default)
