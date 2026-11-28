@@ -53,6 +53,12 @@ public interface IRepositorioDePedidos
     /// <summary>El número de los pedidos de esa lista que existen; con <paramref name="deRecojoEnLaSucursal"/>, solo los de recojo con alguna línea impresa de esa sucursal (lo que ve su encargado, PED-08). Nunca carga contacto ni cuenta.</summary>
     Task<IReadOnlyDictionary<Guid, string>> NumerosDe(IReadOnlyCollection<Guid> pedidoIds, string? deRecojoEnLaSucursal, CancellationToken cancelacion = default);
 
+    /// <summary>Esos pedidos con sus líneas, los que existan, <b>sin contacto</b> y sin bloquear (cifras de los indicadores).</summary>
+    Task<IReadOnlyList<Pedido>> ListarPorIds(IReadOnlyCollection<Guid> pedidoIds, CancellationToken cancelacion = default);
+
+    /// <summary>Los pedidos que tienen alguna de esas líneas, enteros, sin contacto y sin bloquear.</summary>
+    Task<IReadOnlyList<Pedido>> ListarConLineas(IReadOnlyCollection<Guid> lineaIds, CancellationToken cancelacion = default);
+
     /// <summary>Inserta el pedido con sus líneas; <see langword="false"/> si ya existía por <c>id</c> o por <c>numero</c>.</summary>
     Task<bool> Agregar(Pedido pedido, CancellationToken cancelacion = default);
 

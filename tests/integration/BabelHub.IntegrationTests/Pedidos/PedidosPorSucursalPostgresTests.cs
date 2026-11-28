@@ -57,6 +57,24 @@ public sealed class PedidosPorSucursalPostgresTests(PostgresDePedidosFixture bd)
     private static Guid[] Ids(params Pedido[] pedidos) => [.. pedidos.Select(p => p.Id).Order()];
 
     [Fact]
+    [Trait("Criterio", "AC-KPI-05")]
+    public async Task Las_cifras_leen_pedidos_enteros_por_identificador_o_por_linea_sin_su_contacto()
+    {
+        var aDomicilio = Crear(TipoDeEntregaDelPedido.Domicilio, null, Impresa("ayacucho"), Impresa("cusco"), Digital());
+        var otro = Crear(TipoDeEntregaDelPedido.Recojo, "lima", Impresa("lima"));
+        await Guardar(aDomicilio, otro);
+
+        var porId = await bd.Pedidos.ListarPorIds([aDomicilio.Id, Guid.NewGuid()]);
+        var porLinea = await bd.Pedidos.ListarConLineas([aDomicilio.Lineas[2].Id, otro.Lineas[0].Id, Guid.NewGuid()]);
+
+        var leido = Assert.Single(porId);
+        Assert.Equal((aDomicilio.Id, 3, 120m), (leido.Id, leido.Lineas.Count, leido.Total));
+        Assert.Null(leido.Contacto);
+        Assert.Equal(Ids(aDomicilio, otro), porLinea.Select(p => p.Id).Order());
+        Assert.All(porLinea, p => Assert.Null(p.Contacto));
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-PNL-04")]
     [Trait("Criterio", "AC-PNL-28")]
     public async Task Los_paneles_cuentan_los_recojos_por_preparar_y_numeran_solo_lo_visible_de_la_sucursal()
