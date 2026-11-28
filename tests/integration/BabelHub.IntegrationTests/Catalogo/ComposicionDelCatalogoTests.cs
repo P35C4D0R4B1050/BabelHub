@@ -54,6 +54,38 @@ public sealed class ComposicionDelCatalogoTests(PostgresDelCatalogoYAuditoriaFix
     }
 
     [Fact]
+    [Trait("Criterio", "AC-MUE-17")]
+    public async Task La_portada_compuesta_se_arma_con_los_permisos_reales_y_su_falla_queda_guardada_como_alerta_tecnica()
+    {
+        await bd.Limpiar();
+        await bd.Ejecutar(
+            """
+            INSERT INTO catalogo.obras (id, titulo, autor, editorial, categoria, portada_clave, portada_huella, portada_tipo, estado, version, creada_en)
+                VALUES ('c0000000-0000-0000-0000-000000000001', 'Obra de la portada', 'Autora', 'Editorial', 'Narrativa', repeat('c', 32), decode(repeat('0c', 32), 'hex'), 'jpeg', 'activa', 1, now());
+            INSERT INTO catalogo.ediciones (id, obra_id, tipo, isbn13, isbn_ingresado, precio, estado)
+                VALUES ('c0000000-0000-0000-0000-000000000011', 'c0000000-0000-0000-0000-000000000001', 'impresa', '9786120000014', '9786120000014', 40, 'activa');
+            """);
+        using var alcance = _host.Servicios.CreateScope();
+
+        var portada = await alcance.ServiceProvider.GetRequiredService<IMuestrarioDeLaPortada>().Obtener();
+        _host.Servicios.GetRequiredService<IRegistroDeFallasDeLaPortada>().Registrar(MotivosDeFallaDeLaPortada.SinCatalogo);
+
+        Assert.Equal(EstadoDelMuestrario.Disponible, portada.Estado);
+        Assert.Equal("Obra de la portada", portada.Destacado!.Titulo);
+        Assert.Equal([new ColeccionDeLaPortada("Narrativa", 1)], portada.Colecciones);
+        // La alerta se escribe en segundo plano, con su propio alcance y sin actor.
+        const string Guardadas = "SELECT count(*) FROM auditoria.alertas WHERE motivo = 'portada-sin-catalogo' AND clase = 'tecnica'";
+        var espera = System.Diagnostics.Stopwatch.StartNew();
+        while (await bd.Consultar<long>(Guardadas) == 0 && espera.Elapsed < TimeSpan.FromSeconds(30))
+        {
+            await Task.Delay(100);
+        }
+
+        Assert.Equal(1, await bd.Consultar<long>(Guardadas));
+        await bd.Limpiar();
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-CAT-15")]
     public void Los_contratos_publicos_del_catalogo_quedan_registrados_y_la_auditoria_real_comparte_la_unidad_de_trabajo()
     {

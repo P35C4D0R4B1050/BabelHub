@@ -168,6 +168,12 @@ public static class MotivosDeAlertaDeAuditoria
     /// <summary>Carrito intentó liberar la reserva de un pedido que ya estaba confirmado (T26c).</summary>
     public const string CarritoLiberacionDeUnPedidoConfirmado = "carrito-liberacion-de-un-pedido-confirmado";
 
+    /// <summary>La portada no pudo leer el catálogo a tiempo (web-muestrario-de-portada, MUE-17).</summary>
+    public const string PortadaSinCatalogo = "portada-sin-catalogo";
+
+    /// <summary>La portada no confirmó a tiempo la disponibilidad de alguna impresa (MUE-10, MUE-17).</summary>
+    public const string PortadaSinDisponibilidad = "portada-sin-disponibilidad";
+
     /// <summary>Muchas unidades de un libro apartadas en una sucursal en 15 minutos (SEL-47): solo avisa, la reserva no se rechaza.</summary>
     public const string ConcentracionDeReservas = "concentracion-de-reservas";
 
@@ -242,6 +248,8 @@ public static class MotivosDeAlertaDeAuditoria
         CarritoCheckoutsConElPagoPendienteDemasiado,
         CarritoClaveDeReservaEnConflicto,
         CarritoLiberacionDeUnPedidoConfirmado,
+        PortadaSinCatalogo,
+        PortadaSinDisponibilidad,
         ConcentracionDeReservas,
     ];
 }

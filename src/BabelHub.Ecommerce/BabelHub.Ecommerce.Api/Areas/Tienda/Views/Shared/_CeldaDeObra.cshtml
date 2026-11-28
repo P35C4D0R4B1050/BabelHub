@@ -1,0 +1,27 @@
+@model BabelHub.Ecommerce.Api.Areas.Tienda.Controllers.TarjetaDeObra
+@* v3: la celda de un libro, la misma en el catálogo y en la portada. La celda entera es el enlace (bh-celda-enlace), la portada es un libro con lomo y sombra, y el precio va al pie.
+   El nivel del título depende de dónde va la celda: h2 en el catálogo y h3 bajo el título de una sección de la portada. *@
+<li class="bh-celda">
+    <div class="bh-portada">
+        <img src="/portadas/@Model.PortadaHuella" alt="Portada de @Model.Titulo" width="200" height="300" loading="lazy" decoding="async" />
+    </div>
+    @if (ViewData["NivelDeTitulo"] is 3)
+    {
+        <h3 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="/catalogo/obras/@Model.ObraId" aria-label="Ver @Model.Titulo">@Model.Titulo</a></h3>
+    }
+    else
+    {
+        <h2 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="/catalogo/obras/@Model.ObraId" aria-label="Ver @Model.Titulo">@Model.Titulo</a></h2>
+    }
+    <p class="-mt-1 text-sm opacity-85">@Model.Autor</p>
+    <ul class="flex flex-col gap-1 text-sm">
+        @foreach (var edicion in Model.Ediciones)
+        {
+            <li class="flex flex-wrap items-center gap-1.5">
+                <span class="font-medium">@(edicion.EsDigital ? "Digital" : "Impreso")</span>
+                <vc:bh-disponibilidad modelo="@edicion.Disponibilidad" />
+            </li>
+        }
+    </ul>
+    <p class="mt-auto pt-1 text-sm font-semibold">@Model.DesdeTexto</p>
+</li>

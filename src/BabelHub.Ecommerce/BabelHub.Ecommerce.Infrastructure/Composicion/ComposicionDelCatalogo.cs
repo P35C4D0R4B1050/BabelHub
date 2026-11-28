@@ -51,6 +51,7 @@ public static class ComposicionDelCatalogo
         servicios.TryAddSingleton<IEmisorDeClavesDeIngreso>(new EmisorDeClavesDeIngresoHmac(opciones.ClaveDeIngresos, opciones.ClaveDeIngresosAnterior));
         servicios.TryAddSingleton<IAzarDelCatalogo, AzarDelCatalogo>();
         servicios.TryAddSingleton<LimitadorDeSubidas>();
+        servicios.TryAddSingleton<IRegistroDeFallasDeLaPortada, RegistroDeFallasDeLaPortada>();
 
         // ---------- Infraestructura (por solicitud: usa la transacción en curso) ----------
         servicios.TryAddScoped<AccesoAlEsquemaDelCatalogo>();
@@ -58,6 +59,7 @@ public static class ComposicionDelCatalogo
         servicios.TryAddScoped<IRepositorioDeReferenciasDeArchivo, RepositorioDeReferenciasPostgres>();
         servicios.TryAddScoped<IRepositorioDeIngresos, RepositorioDeIngresosPostgres>();
         servicios.TryAddScoped<ILecturasDelCatalogo, LecturasDelCatalogoPostgres>();
+        servicios.TryAddScoped<ILecturasDeLaPortada, LecturasDelCatalogoPostgres>();
         servicios.TryAddScoped<IInventarioDelCatalogo, ClienteDelInventarioDelCatalogo>();
 
         // ---------- Aplicación ----------
@@ -86,6 +88,8 @@ public static class ComposicionDelCatalogo
             sp.GetRequiredService<ILecturasDelCatalogo>(), sp.GetRequiredService<ResolutorDeDisponibilidad>(), sp.GetRequiredService<IReloj>(), sp.GetRequiredService<IAzarDelCatalogo>(), opciones.PlazoDeLaSolicitud));
         servicios.TryAddScoped<IConsultaDeCatalogo>(sp => sp.GetRequiredService<ConsultaDeCatalogoDeLaAplicacion>());
         servicios.TryAddScoped<IDisponibilidadDeEdiciones>(sp => sp.GetRequiredService<ConsultaDeCatalogoDeLaAplicacion>());
+        servicios.TryAddScoped<IMuestrarioDeLaPortada>(sp => new MuestrarioDeLaPortadaDeLaAplicacion(
+            sp.GetRequiredService<ILecturasDeLaPortada>(), sp.GetRequiredService<ResolutorDeDisponibilidad>(), sp.GetRequiredService<IRegistroDeFallasDeLaPortada>(), sp.GetRequiredService<IReloj>()));
         // Solo para Biblioteca (D13, D17): la clave del archivo, su formato, su huella y su tamaño; una arquitectura lo exige.
         servicios.AgregarLaReferenciaDeArchivos();
 
