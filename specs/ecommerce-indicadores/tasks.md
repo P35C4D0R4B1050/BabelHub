@@ -29,4 +29,4 @@ spec: ecommerce-indicadores
 ## Pantallas (carril P)
 
 - [x] T13 [Web] Pantalla, menú, rutas con su política y parámetros estrictos, descarga y cabeceras (cubre: AC-KPI-01, AC-KPI-02, AC-KPI-14, AC-KPI-17, AC-KPI-22, KPI-01)
-- [ ] T14 [Pruebas] E2E de administración y encargado, descargas abiertas como texto, sin guiones, teclado, 375 px, accesibilidad y `ui-review` (cubre: AC-KPI-01, AC-KPI-14, AC-KPI-19, KPI-19)
+- [x] T14 [Pruebas] E2E de administración y encargado, descargas abiertas como texto, sin guiones, teclado, 375 px, accesibilidad y `ui-review` (cubre: AC-KPI-01, AC-KPI-14, AC-KPI-19, KPI-19)

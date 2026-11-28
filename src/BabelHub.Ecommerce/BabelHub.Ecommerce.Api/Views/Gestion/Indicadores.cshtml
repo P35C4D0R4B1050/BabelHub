@@ -19,6 +19,20 @@
     };
 
     string Formato(FormatoDeCifras formato) => formato == FormatoDeCifras.Impreso ? "Impreso" : "Digital";
+
+    // La barra es adorno de la cifra que ya está en la celda (KPI-19): oculta a la tecnología de apoyo y sin ella no falta ningún dato.
+    string Ancho(decimal valor, decimal maximo) => (maximo <= 0 ? 0m : Math.Clamp(valor * 100m / maximo, 0m, 100m)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    void Barra(decimal valor, decimal maximo, decimal segundo = 0m)
+    {
+        <svg class="bh-barra" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <rect class="bh-serie-1" x="0" y="0" width="@Ancho(valor, maximo)" height="10"></rect>
+            @if (segundo > 0)
+            {
+                <rect class="bh-serie-2" x="@Ancho(valor, maximo)" y="0" width="@Ancho(segundo, maximo)" height="10"></rect>
+            }
+        </svg>
+    }
 }
 <div class="max-w-3xl">
     <h1 class="bh-titulo">Indicadores@(datos.Sucursal is { } de ? " · " + TextosDeGestion.Nombre(de) : string.Empty)</h1>
@@ -63,7 +77,8 @@
     <div class="alert alert-warning alert-soft mt-4" role="status"><bh-icono nombre="aviso" /><span>La lista de sucursales no respondió: faltan sus nombres y las que no tienen cifras.</span></div>
 }
 
-<section class="mt-10 space-y-3" aria-labelledby="ventas">
+<div class="mt-8 grid gap-4 xl:grid-cols-2">
+<section class="bh-grupo space-y-3 xl:col-span-2" aria-labelledby="ventas">
     @{ var deVentas = Cabecera("ventas", "Ventas", datos.Ventas); }
     <partial name="~/Views/Gestion/_GrupoDeCifras.cshtml" model="deVentas" />
     @if (!datos.Ventas.Disponible)
@@ -97,7 +112,7 @@
                 <tbody>
                     @foreach (var venta in cifras.Filas)
                     {
-                        <tr><th scope="row" class="font-normal">@Fila(venta.Fila)</th><td>@Formato(venta.Formato)</td><td class="text-right">@venta.Unidades</td><td class="text-right whitespace-nowrap">@FormatoPeruano.Soles(venta.Importe)</td></tr>
+                        <tr><th scope="row" class="font-normal">@Fila(venta.Fila)</th><td>@Formato(venta.Formato)</td><td class="text-right">@venta.Unidades</td><td class="text-right whitespace-nowrap">@FormatoPeruano.Soles(venta.Importe)@{ Barra(venta.Importe, cifras.Filas.Max(f => f.Importe)); }</td></tr>
                     }
                 </tbody>
             </table>
@@ -122,7 +137,7 @@
         }
     }
 </section>
-<section class="mt-10 space-y-3" aria-labelledby="pedidos">
+<section class="bh-grupo space-y-3" aria-labelledby="pedidos">
     @{ var dePedidos = Cabecera("pedidos", "Pedidos por estado", datos.Pedidos); }
     <partial name="~/Views/Gestion/_GrupoDeCifras.cshtml" model="dePedidos" />
     @if (!datos.Pedidos.Disponible)
@@ -149,7 +164,7 @@
                 <tbody>
                     @foreach (var estado in cifras.Estados)
                     {
-                        <tr><th scope="row" class="font-normal">@TextosDePedidos.Estado(estado.Estado).Texto</th><td class="text-right">@estado.Pedidos</td></tr>
+                        <tr><th scope="row" class="font-normal">@TextosDePedidos.Estado(estado.Estado).Texto</th><td class="text-right">@estado.Pedidos@{ Barra(estado.Pedidos, cifras.Estados.Max(e => e.Pedidos)); }</td></tr>
                     }
                 </tbody>
             </table>
@@ -157,7 +172,7 @@
         }
     }
 </section>
-<section class="mt-10 space-y-3" aria-labelledby="titulos">
+<section class="bh-grupo space-y-3" aria-labelledby="titulos">
     @{ var deTitulos = Cabecera("titulos", "Títulos más vendidos", datos.Titulos); }
     <partial name="~/Views/Gestion/_GrupoDeCifras.cshtml" model="deTitulos" />
     @if (!datos.Titulos.Disponible)
@@ -183,7 +198,7 @@
                 <tbody>
                     @foreach (var titulo in cifras.Titulos)
                     {
-                        <tr><td class="text-right">@titulo.Puesto</td><th scope="row" class="font-normal min-w-40 break-words">@titulo.Titulo</th><td class="text-right">@titulo.Unidades</td><td class="text-right whitespace-nowrap">@FormatoPeruano.Soles(titulo.Importe)</td></tr>
+                        <tr><td class="text-right">@titulo.Puesto</td><th scope="row" class="font-normal min-w-40 break-words">@titulo.Titulo</th><td class="text-right">@titulo.Unidades@{ Barra(titulo.Unidades, cifras.Titulos.Max(t => t.Unidades)); }</td><td class="text-right whitespace-nowrap">@FormatoPeruano.Soles(titulo.Importe)</td></tr>
                     }
                 </tbody>
             </table>
@@ -191,7 +206,7 @@
         }
     }
 </section>
-<section class="mt-10 space-y-3" aria-labelledby="stock">
+<section class="bh-grupo space-y-3" aria-labelledby="stock">
     @{ var deStock = Cabecera("stock", "Stock", datos.Stock); }
     <partial name="~/Views/Gestion/_GrupoDeCifras.cshtml" model="deStock" />
     @if (!datos.Stock.Disponible)
@@ -202,7 +217,7 @@
     else
     {
         var cifras = datos.Stock.Valor;
-        <p>Stock actual: estas cifras no dependen del periodo.</p>
+        <p>Stock actual: estas cifras no dependen del periodo. En la barra de cada sucursal, lo vendible va primero y lo reservado después.</p>
         <div class="bh-tabla" tabindex="0" role="region" aria-label="Stock actual por sucursal (se desplaza en horizontal)">
             <table class="table table-sm">
                 <caption class="sr-only">Stock actual por sucursal</caption>
@@ -212,7 +227,7 @@
                 <tbody>
                     @foreach (var fila in cifras.Sucursales)
                     {
-                        <tr><th scope="row" class="font-normal">@TextosDeGestion.Nombre(fila.Sucursal)</th><td class="text-right">@fila.Stock.Fisico</td><td class="text-right">@fila.Stock.Reservado</td><td class="text-right">@fila.Stock.Vendible</td></tr>
+                        <tr><th scope="row" class="font-normal">@TextosDeGestion.Nombre(fila.Sucursal)</th><td class="text-right">@fila.Stock.Fisico</td><td class="text-right">@fila.Stock.Reservado</td><td class="text-right">@fila.Stock.Vendible@{ Barra(fila.Stock.Vendible, cifras.Sucursales.Max(s => s.Stock.Fisico), fila.Stock.Reservado); }</td></tr>
                     }
                     <tr class="font-semibold"><th scope="row">Total</th><td class="text-right">@cifras.Total.Fisico</td><td class="text-right">@cifras.Total.Reservado</td><td class="text-right">@cifras.Total.Vendible</td></tr>
                 </tbody>
@@ -220,7 +235,7 @@
         </div>
     }
 </section>
-<section class="mt-10 space-y-3" aria-labelledby="traslados">
+<section class="bh-grupo space-y-3" aria-labelledby="traslados">
     @{ var deTraslados = Cabecera("traslados", "Traslados", datos.Traslados); }
     <partial name="~/Views/Gestion/_GrupoDeCifras.cshtml" model="deTraslados" />
     @if (!datos.Traslados.Disponible)
@@ -247,7 +262,7 @@
                 <tbody>
                     @foreach (var estado in cifras.PorEstado)
                     {
-                        <tr><th scope="row" class="font-normal">@EtiquetasDeGestion.De(EtiquetasDeGestion.Traslados, estado.Estado).Texto</th><td class="text-right">@estado.Traslados</td></tr>
+                        <tr><th scope="row" class="font-normal">@EtiquetasDeGestion.De(EtiquetasDeGestion.Traslados, estado.Estado).Texto</th><td class="text-right">@estado.Traslados@{ Barra(estado.Traslados, cifras.PorEstado.Max(e => e.Traslados)); }</td></tr>
                     }
                 </tbody>
             </table>
@@ -272,7 +287,7 @@
         }
     }
 </section>
-<section class="mt-10 space-y-3" aria-labelledby="reembolsos">
+<section class="bh-grupo space-y-3" aria-labelledby="reembolsos">
     @{ var deReembolsos = Cabecera("reembolsos", "Reembolsos", datos.Reembolsos); }
     <partial name="~/Views/Gestion/_GrupoDeCifras.cshtml" model="deReembolsos" />
     @if (!datos.Reembolsos.Disponible)
@@ -306,7 +321,7 @@
                 <tbody>
                     @foreach (var fila in cifras.Filas)
                     {
-                        <tr><th scope="row" class="font-normal">@Fila(fila.Fila)</th><td class="text-right">@fila.Reembolsos</td><td class="text-right whitespace-nowrap">@FormatoPeruano.Soles(fila.Importe)</td></tr>
+                        <tr><th scope="row" class="font-normal">@Fila(fila.Fila)</th><td class="text-right">@fila.Reembolsos</td><td class="text-right whitespace-nowrap">@FormatoPeruano.Soles(fila.Importe)@{ Barra(fila.Importe, cifras.Filas.Max(f => f.Importe)); }</td></tr>
                     }
                 </tbody>
             </table>
@@ -314,3 +329,5 @@
         }
     }
 </section>
+</div>
+<p class="mt-8 max-w-3xl text-sm bh-suave">BabelHub no registra compras a proveedores ni costos: por eso aquí no hay egresos ni utilidad. El único dinero que sale son los reembolsos.</p>

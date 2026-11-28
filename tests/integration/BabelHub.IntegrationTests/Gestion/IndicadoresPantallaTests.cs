@@ -120,6 +120,25 @@ public sealed class IndicadoresPantallaTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-KPI-19")]
+    public async Task SinGuiones_LasCifrasVanEnTextoYTabla_ConBarrasSoloDeAdornoYNombresClaros()
+    {
+        await using var anfitrion = await Iniciar(new IndicadoresFalsos(), RolWeb.AdministradorCentral);
+
+        var (_, html, _) = await AnfitrionDeGestion.Pedir(anfitrion, Admin);
+        var principal = AnfitrionDeGestion.Principal(html);
+
+        Assert.Contains($"<form method=\"get\" action=\"{Admin}\"", principal, StringComparison.Ordinal);
+        var barras = Regex.Matches(principal, "<svg class=\"bh-barra\"[^>]*>");
+        Assert.NotEmpty(barras);
+        Assert.All(barras, b => Assert.Contains("aria-hidden=\"true\"", b.Value, StringComparison.Ordinal));
+        var tablas = Regex.Matches(principal, "<div class=\"bh-tabla\"[^>]*>");
+        Assert.Equal(Regex.Matches(principal, "<table ").Count, tablas.Count);
+        Assert.All(tablas, t => Assert.Matches("tabindex=\"0\" role=\"region\" aria-label=\"[^\"]+\"", t.Value));
+        Assert.Contains("Descargar CSV<span class=\"sr-only\"> de Ventas</span>", principal, StringComparison.Ordinal);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-KPI-12")]
     public async Task UnGrupoNoDisponibleOLimitado_LoDiceSinCifrasNiDescarga_YLosDemasSeVen()
     {
