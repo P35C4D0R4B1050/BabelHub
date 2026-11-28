@@ -30,7 +30,7 @@ public sealed class MenuDeNavegacionTests
     {
         var textos = Textos(RolWeb.AdministradorCentral, AreaWeb.Administracion);
 
-        Assert.Equal(["Catálogo nacional", "Pedidos", "Devoluciones", "Reembolsos", "Costos de envío", "Ayudas de la biblioteca", "Hojas de reclamación", "Usuarios y roles", "Solicitudes de datos", "Auditoría", "Alertas de seguridad"], textos);
+        Assert.Equal(["Catálogo nacional", "Sucursales", "Rutas", "Traslados", "Pedidos","Devoluciones", "Reembolsos", "Costos de envío", "Ayudas de la biblioteca", "Hojas de reclamación", "Usuarios y roles", "Solicitudes de datos", "Auditoría", "Alertas de seguridad"], textos);
         Assert.All(Menu.Resolver(RolWeb.AdministradorCentral, AreaWeb.Administracion), o => Assert.StartsWith("/administracion/", o.Ruta, StringComparison.Ordinal));
     }
 
@@ -48,10 +48,32 @@ public sealed class MenuDeNavegacionTests
     {
         var encargado = Menu.Resolver(RolWeb.Encargado, AreaWeb.Sucursal, "ayacucho");
 
-        Assert.Equal(["Pedidos de recojo", "Devoluciones"], encargado.Select(o => o.Texto));
-        Assert.Contains(encargado, o => o.Ruta == "/sucursal/ayacucho/pedidos");
-        Assert.Contains(encargado, o => o.Ruta == "/sucursal/ayacucho/devoluciones");
-        Assert.Equal(["Envíos", "Pedidos a domicilio"], Textos(RolWeb.Logistica, AreaWeb.Sucursal));
+        Assert.Equal(["Resumen", "Inventario", "Ajustes", "Traslados", "Pedidos de recojo", "Devoluciones"], encargado.Select(o => o.Texto));
+        Assert.Equal(
+            ["/sucursal/ayacucho", "/sucursal/ayacucho/inventario", "/sucursal/ayacucho/ajustes", "/sucursal/ayacucho/traslados", "/sucursal/ayacucho/pedidos", "/sucursal/ayacucho/devoluciones"],
+            encargado.Select(o => o.Ruta));
+        Assert.Equal(["Envíos", "Pedidos a domicilio", "Traslados"], Textos(RolWeb.Logistica, AreaWeb.Sucursal));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-02")]
+    public void Cada_rol_recibe_solo_sus_opciones_nuevas_de_los_paneles_y_ninguna_de_otro_rol()
+    {
+        (string, string)[] Nuevas(RolWeb rol) =>
+            [.. new[] { AreaWeb.Tienda, AreaWeb.Sucursal, AreaWeb.Administracion }
+                .SelectMany(area => Menu.Resolver(rol, area, "ayacucho"))
+                .Where(o => o.Texto is "Resumen" or "Inventario" or "Ajustes" or "Traslados" or "Sucursales" or "Rutas")
+                .Select(o => (o.Texto, o.Ruta))];
+
+        Assert.Equal(
+            [("Resumen", "/sucursal/ayacucho"), ("Inventario", "/sucursal/ayacucho/inventario"), ("Ajustes", "/sucursal/ayacucho/ajustes"), ("Traslados", "/sucursal/ayacucho/traslados")],
+            Nuevas(RolWeb.Encargado));
+        Assert.Equal([("Traslados", "/logistica/traslados")], Nuevas(RolWeb.Logistica));
+        Assert.Equal(
+            [("Sucursales", "/administracion/sucursales"), ("Rutas", "/administracion/rutas"), ("Traslados", "/administracion/traslados")],
+            Nuevas(RolWeb.AdministradorCentral));
+        Assert.Empty(Nuevas(RolWeb.Cliente));
+        Assert.Empty(Nuevas(RolWeb.Visitante));
     }
 
     [Theory]

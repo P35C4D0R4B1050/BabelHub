@@ -97,7 +97,8 @@ public sealed class RaizDeLaGestionTests
 
     [Fact]
     [Trait("Criterio", "AC-WEB-29")]
-    public async Task ElInicioDelEncargado_LoLlevaALosPedidosDeRecojoDeSuSucursal()
+    [Trait("Criterio", "AC-PNL-01")]
+    public async Task ElInicioDelEncargado_LoLlevaAlResumenDeSuSucursal()
     {
         var lima = BabelHub.Ecommerce.Application.Plataforma.IdentificadorDeSucursal.DesdeCodigo("lima");
         await using var anfitrion = await Iniciar(new SesionesWebDePrueba().ConSesionValida(RolWeb.Encargado, lima), new ListaFija(new ListaDeSucursales([new("ayacucho", "Ayacucho"), new("lima", "Lima")], true)));
@@ -105,7 +106,7 @@ public sealed class RaizDeLaGestionTests
         using var respuesta = await Pedir(anfitrion, "/sucursal");
 
         Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
-        Assert.Equal("/sucursal/lima/pedidos", respuesta.Headers.Location!.OriginalString);
+        Assert.Equal("/sucursal/lima", respuesta.Headers.Location!.OriginalString);
         Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
     }
 

@@ -37,7 +37,7 @@ spec: web-paneles-de-gestion
 
 ## Pantallas (carril P)
 
-- [ ] T17 [Web] Menú por rol, destino del encargado y `GET /sucursal`, con pasos obligatorios primero (cubre: AC-PNL-01, AC-PNL-02, PNL-01, PNL-02)
+- [x] T17 [Web] Menú por rol, destino del encargado y `GET /sucursal`, con pasos obligatorios primero (cubre: AC-PNL-01, AC-PNL-02, PNL-01, PNL-02)
 - [ ] T18 [Web] Resumen con alertas y estados (cubre: AC-PNL-04, AC-PNL-06, AC-PNL-23)
 - [ ] T19 [Web] Inventario de sucursal y de administración con búsqueda, filtro y páginas (cubre: AC-PNL-07, AC-PNL-08)
 - [ ] T20 [Web] Formulario de ajuste con la clave de `plan.md` §5, rechazos, pedidos que reservan y respuesta perdida (cubre: AC-PNL-10, AC-PNL-11, AC-PNL-18, AC-PNL-24, AC-PNL-28, PNL-10, PNL-11, PNL-18, PNL-24)

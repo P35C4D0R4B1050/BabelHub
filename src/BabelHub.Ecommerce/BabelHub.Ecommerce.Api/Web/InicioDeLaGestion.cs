@@ -6,7 +6,7 @@ namespace BabelHub.Ecommerce.Api.Web;
 /// La raíz del host de gestión (<c>GET /</c>; WEB-35, O-5): quien no tiene sesión va al ingreso y quien la tiene, a lo que su rol usa (<see cref="CierreDelIngresoWeb.DestinoPorRol"/>). La tienda tiene su portada (<c>InicioController</c>), así que esto
 /// <b>solo se mapea en el host de gestión</b>. Es un endpoint y no un controlador para que nunca compita con la portada. No decide permisos: el destino aplica los suyos, y quien tiene un paso del ingreso pendiente lo ve en el propio ingreso (WEB-34).
 /// <para>
-/// <c>GET /sucursal</c> es el inicio del encargado (DD-143, hallazgo del 2026-11-28): su credencial trae el identificador de su sucursal y no el código de la ruta, así que aquí se traduce (<see cref="ISucursalDelPersonal"/>) y se le lleva a sus pedidos de recojo.
+/// <c>GET /sucursal</c> es el inicio del encargado (DD-143, hallazgo del 2026-11-28): su credencial trae el identificador de su sucursal y no el código de la ruta, así que aquí se traduce (<see cref="ISucursalDelPersonal"/>) y se le lleva al resumen de su sucursal (web-paneles-de-gestion PNL-01).
 /// Sin poder traducirlo va a «no disponible», nunca a una ruta supuesta; otro rol, a «sin permiso».
 /// </para>
 /// </summary>
@@ -48,7 +48,7 @@ public static class InicioDeLaGestion
             var codigo = contexto.RequestServices.GetService<ISucursalDelPersonal>() is { } sucursal
                 ? await sucursal.CodigoDe(actor.SucursalId, contexto.RequestAborted).ConfigureAwait(false)
                 : null;
-            return Results.LocalRedirect(codigo is null ? RutaNoDisponible : $"/sucursal/{Uri.EscapeDataString(codigo)}/pedidos");
+            return Results.LocalRedirect(codigo is null ? RutaNoDisponible : $"/sucursal/{Uri.EscapeDataString(codigo)}");
         }).ExcludeFromDescription();
         return rutas;
     }

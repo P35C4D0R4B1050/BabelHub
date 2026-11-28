@@ -68,7 +68,7 @@ public sealed class CierreDelIngresoWeb(ISesionesWeb sesiones, ISesiones identid
         return ResultadoDelCierreDelIngreso.Abierta(DestinoPorRol(rol));
     }
 
-    /// <summary>Quien ingresa llega a lo que su rol usa: la portada de la tienda, los pedidos de recojo de su sucursal (encargado), los envíos (logística) o el catálogo nacional.</summary>
+    /// <summary>Quien ingresa llega a lo que su rol usa: la portada de la tienda, el resumen de su sucursal (encargado), los envíos (logística) o el catálogo nacional.</summary>
     public static string DestinoPorRol(RolWeb rol) => rol switch
     {
         RolWeb.Encargado => InicioDeLaGestion.RutaDelEncargado,
