@@ -20,7 +20,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const nav = spawn(NAVEGADOR, ['--headless=new', `--remote-debugging-port=${PUERTO}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'bh3-'))}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
 
 let objetivo;
-for (let i = 0; i < 50 && !objetivo; i++) {
+for (let i = 0; i < 150 && !objetivo; i++) {
   await espera(200);
   try { objetivo = (await (await fetch(`http://127.0.0.1:${PUERTO}/json/list`)).json()).find((t) => t.type === 'page'); } catch { /* aún no */ }
 }

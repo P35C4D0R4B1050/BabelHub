@@ -1,6 +1,6 @@
 // Tienda: descubrir (inicio, catálogo, ficha, índice infinito).
 import { libros, libro, sucursales, vendibleTotal, sucursalesConStock, desde } from './datos.mjs';
-import { ic, chip, esc, soles, portada, greca, pagina, estado, errorEstado, noDisponible, cargando, alerta, tabla, migas, paginacion } from './base.mjs';
+import { ic, chip, esc, soles, portada, greca, pagina, estado, errorEstado, noDisponible, cargando, alerta, tabla, migas, paginacion, buscador, fila } from './base.mjs';
 
 const disponibilidadImpreso = (l) => {
   if (!l.impreso) return '';
@@ -10,7 +10,7 @@ const disponibilidadImpreso = (l) => {
 const disponibilidadDigital = (l) => (l.digital ? chip('exito', 'rayo', 'Disponible al instante') : '');
 
 // Tarjeta del catálogo: celda de la cuadrícula (como v2), con los textos de la aplicación
-export const tarjeta = (l, h = 'h2') => `<article class="bh-celda">
+export const tarjeta = (l, h = 'h2', atributos = '') => `<article class="bh-celda"${atributos}>
   ${portada(l)}
   <${h} class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="tienda-ficha.html" aria-label="Ver ${esc(l.titulo)}">${esc(l.titulo)}</a></${h}>
   <p class="text-sm opacity-85 -mt-1">${esc(l.autor)}</p>
@@ -101,43 +101,32 @@ export function inicio() {
   ] });
 }
 
-// ---------- tienda-catalogo (como v2: filtros a la izquierda y cuadrícula de celdas) ----------
+// ---------- tienda-catalogo (cuadrícula de celdas como v2; filtros en el buscador común: búsqueda y embudo) ----------
+const sinTilde = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const rangoPrecio = (p) => (p < 40 ? 'menos40' : p <= 60 ? 'de40a60' : 'mas60');
 export function catalogo() {
-  const filtros = `<form method="get" action="tienda-catalogo.html" class="space-y-5" hx-get="/catalogo" hx-target="#resultados" hx-push-url="true" hx-indicator="#cargando">
-    <label class="input w-full">${ic('buscar', 'size-4 opacity-70')}<input type="search" name="q" placeholder="Buscar por título" aria-label="Buscar por título"></label>
-    <fieldset><legend class="font-semibold mb-2">Formato</legend>
-      <div class="join w-full">
-        <input class="join-item btn btn-sm flex-1" type="radio" name="formato" value="" aria-label="Todos" checked>
-        <input class="join-item btn btn-sm flex-1" type="radio" name="formato" value="impreso" aria-label="Impreso">
-        <input class="join-item btn btn-sm flex-1" type="radio" name="formato" value="digital" aria-label="Digital">
-      </div></fieldset>
-    <label class="flex flex-col gap-1"><span class="font-semibold">Categoría</span><select name="categoria" class="select w-full"><option value="">Todas</option><option>Narrativa</option><option>Poesía</option><option>Crónica</option><option>Escolar</option><option>Técnico</option></select></label>
-    <label class="flex flex-col gap-1"><span class="font-semibold">Autor</span><input name="autor" class="input w-full"></label>
-    <label class="flex flex-col gap-1"><span class="font-semibold">Editorial</span><input name="editorial" class="input w-full"></label>
-    <fieldset><legend class="font-semibold mb-1">Precio (S/)</legend><div class="grid grid-cols-2 gap-2">
-      <label class="flex flex-col gap-1 text-sm">Desde<input name="precioMin" inputmode="decimal" class="input w-full"></label>
-      <label class="flex flex-col gap-1 text-sm">Hasta<input name="precioMax" inputmode="decimal" class="input w-full"></label></div></fieldset>
-    <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="disponible" value="1" class="checkbox checkbox-sm mt-0.5">Solo con stock en la red o digitales vigentes</label>
-    <div class="flex gap-2"><button class="btn btn-primary flex-1" type="submit">${ic('buscar', 'size-4')}Buscar</button><a class="btn btn-ghost" href="tienda-catalogo.html">Limpiar filtros</a></div>
-  </form>`;
+  const atributos = (l) => fila({
+    formato: [l.impreso && 'impreso', l.digital && 'digital'].filter(Boolean),
+    categoria: sinTilde(l.categoria),
+    disponibilidad: [...(sucursalesConStock(l).length ? ['stock'] : []), ...(l.digital ? ['instante'] : []), ...(l.impreso && !sucursalesConStock(l).length ? ['agotado'] : [])],
+    sucursal: sucursalesConStock(l).map((s) => s.codigo),
+    precio: rangoPrecio(desde(l))
+  }, [l.titulo, l.autor, l.editorial]);
   const cuerpo = `
 <h1 class="bh-titulo">Catálogo</h1>
 <p class="bh-suave mt-2 max-w-2xl">Solo mostramos lo que realmente hay: stock por sucursal en los impresos y disponibilidad inmediata en los digitales.</p>
-<div class="grid lg:grid-cols-[16.5rem_minmax(0,1fr)] gap-8 mt-8">
-  <aside aria-label="Filtros del catálogo">
-    <details class="lg:hidden bh-caja"><summary class="font-semibold cursor-pointer">Filtros</summary><div class="mt-4">${filtros.replace(/name="/g, 'name="').replace('aria-label="Buscar por título"', 'aria-label="Buscar por título (filtros)"')}</div></details>
-    <div class="hidden lg:block bh-caja lg:sticky lg:top-4">${filtros}</div>
-  </aside>
-  <section>
-    <div id="cargando" class="htmx-indicator" hidden>${cargando(4)}</div>
-    <div id="resultados" aria-live="polite">
-      <p class="text-sm mb-3">${libros.length} títulos</p>
-      <div class="bh-grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4">${libros.map((l) => tarjeta(l)).join('')}</div>
-      ${paginacion(1, 2)}
-    </div>
-  </section>
-</div>`;
-  return pagina({ id: 'tienda-catalogo', titulo: 'Catálogo', activo: 'catalogo', cuerpo, variantes: [
+<div class="mt-6">
+${buscador({ id: 'buscar-libros', etiqueta: 'Buscar libros', placeholder: 'Título, autor o editorial', total: libros.length, items: 'títulos', item: 'título', porPagina: 8,
+  filtros: [
+    { campo: 'formato', titulo: 'Formato', opciones: [['impreso', 'Impreso'], ['digital', 'Digital']] },
+    { campo: 'disponibilidad', titulo: 'Disponibilidad', opciones: [['stock', 'Con stock en alguna sucursal'], ['instante', 'Disponible al instante (digital)'], ['agotado', 'Impreso agotado']] },
+    { campo: 'precio', titulo: 'Precio', opciones: [['menos40', `Menos de ${soles(40)}`], ['de40a60', `De ${soles(40)} a ${soles(60)}`], ['mas60', `Más de ${soles(60)}`]] },
+    { campo: 'categoria', titulo: 'Categoría', tipo: 'lista', opciones: [...new Set(libros.map((l) => l.categoria))].sort().map((c) => [sinTilde(c), c]) },
+    { campo: 'sucursal', titulo: 'Con stock en', tipo: 'lista', opciones: sucursales.map((s) => [s.codigo, s.nombre]) }
+  ],
+  contenido: `<div class="bh-grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4">${libros.map((l) => tarjeta(l, 'h2', atributos(l))).join('')}</div>`,
+  vacio: estado({ icono: 'buscar', titulo: 'No encontramos libros', mensaje: 'Prueba con otra búsqueda o quita algunos filtros.', acciones: '<a class="btn btn-sm" href="tienda-catalogo.html" data-bh-limpiar="buscar-libros">Limpiar filtros</a>' }) })}
+</div>`;  return pagina({ id: 'tienda-catalogo', titulo: 'Catálogo', activo: 'catalogo', cuerpo, variantes: [
     ['Cargando', cargando(4)],
     ['Sin resultados', estado({ icono: 'buscar', titulo: 'No encontramos libros', mensaje: 'Prueba con otra búsqueda o quita algunos filtros.', acciones: '<a class="btn btn-sm" href="tienda-catalogo.html">Limpiar filtros</a>' })],
     ['Filtro inválido', alerta('error', 'Revisa los filtros', 'El precio mínimo no puede ser mayor que el máximo.')],

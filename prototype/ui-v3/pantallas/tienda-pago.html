@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pagar tu compra · BabelHub</title>
+<title>El pago de tu compra · BabelHub</title>
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../css/estilos.css">
 <script src="../js/prototipo.js"></script>
 <script src="../js/contrasenas.js" defer></script>
+<script src="../js/buscador.js" defer></script>
 </head>
 <body class="min-h-screen flex flex-col" data-pantalla="tienda-pago">
 <a class="bh-saltar" href="#contenido">Saltar al contenido</a>
@@ -33,30 +34,19 @@
   </div>
 </header>
 <main id="contenido" tabindex="-1" class="max-w-7xl mx-auto w-full px-4 py-8 flex-1">
-<h1 class="bh-titulo">Pagar tu compra</h1>
+<h1 class="bh-titulo">El pago de tu compra</h1>
 <ol class="bh-pasos mt-4" aria-label="Progreso de la compra"><li data-hecho>Revisar (listo)</li><li data-hecho>Entrega (listo)</li><li data-hecho>Tus datos (listo)</li><li aria-current="step">Pago</li><li>Listo</li></ol>
 <div class="grid lg:grid-cols-[minmax(0,1fr)_22rem] gap-8 mt-6">
   <div class="space-y-5 min-w-0">
-    <div class="space-y-2">
-  <aside class="alert alert-warning alert-soft items-start" aria-label="Aviso: pagos simulados" data-bh-pagos-simulados><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5 mt-0.5"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg><div><p class="font-semibold">Pagos simulados: no se realiza ningún cobro</p><p class="text-sm">Esta tienda está en revisión: puedes recorrer la compra completa, pero ningún medio de pago es real y a nadie se le cobra.</p></div></aside>
-  
-</div>
-    <div class="bh-caja-suave flex flex-wrap items-center justify-between gap-4">
-      <p class="text-lg">Total a pagar: <span class="font-display text-3xl">S/ 918,50</span></p>
-      <p role="timer" data-bh-cuenta-regresiva data-bh-restante="872" class="inline-flex items-center gap-2 font-medium"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>Tienes hasta las 18:52 para pagar (te quedan 14:32).</p>
+    <div class="alert alert-info alert-soft items-start" role="status" data-bh-pago-no-disponible><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5 mt-0.5"><path d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg><div>
+      <h2 class="font-semibold">El pago en línea estará disponible pronto</h2>
+      <p>Todavía no recibimos pagos en la tienda. No se te cobró nada y no se creó ningún pedido; tus libros siguen en tu carrito.</p>
+      <p class="text-sm mt-1">Tus libros impresos quedan separados hasta las 18:52; al volver al carrito se liberan antes.</p>
+    </div></div>
+    <div class="flex flex-wrap items-center gap-3">
+      <form method="get" action="tienda-carrito.html"><input type="hidden" name="pedidoId" value="p-000123"><button type="submit" class="btn btn-primary">Volver al carrito</button></form>
+      <a class="btn btn-ghost" href="tienda-inicio.html">Seguir mirando el catálogo</a>
     </div>
-    <p>Reservamos tus libros impresos hasta las 18:52.</p>
-    <form id="formulario-de-pago" method="get" action="tienda-pago-estado.html" class="bh-caja space-y-5">
-      <input type="hidden" name="pedidoId" value="p-000123"><input type="hidden" name="claveDeIntento" value="k-01">
-      <fieldset><legend class="font-semibold mb-2">Medio de pago</legend>
-        <div role="radiogroup" aria-label="Medio de pago" class="grid grid-cols-2 gap-3 max-w-md">
-          <label class="bh-caja-suave flex items-center gap-3 cursor-pointer has-[:checked]:border-[var(--color-base-content)] has-[:checked]:border-2"><input type="radio" name="medio" value="yape" class="radio" checked>Yape</label>
-          <label class="bh-caja-suave flex items-center gap-3 cursor-pointer has-[:checked]:border-[var(--color-base-content)] has-[:checked]:border-2"><input type="radio" name="medio" value="tarjeta" class="radio">Tarjeta</label>
-        </div></fieldset>
-      <label class="flex flex-col gap-1 max-w-md"><span class="font-medium">Identificador del medio de pago</span><input name="tokenDelMedio" class="input w-full font-mono" value="tkn_ejemplo_000" aria-describedby="ayuda-token"><span id="ayuda-token" class="text-sm">Es el código que genera la pasarela; BabelHub nunca ve ni guarda el número de tu tarjeta.</span></label>
-      <p class="hidden" data-bh-vencido>Se acabó el tiempo para pagar.</p>
-      <button class="btn btn-primary btn-lg" data-bh-deshabilitar-al-vencer><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>Pagar S/ 918,50</button>
-    </form>
   </div>
   <aside aria-label="Resumen de tu pedido" class="bh-caja-suave space-y-4 lg:sticky lg:top-4">
   <h2 class="bh-subtitulo">Tu pedido</h2>
@@ -73,10 +63,24 @@
 <section class="bh-variantes mt-14 pt-8" aria-labelledby="titulo-variantes">
   <h2 id="titulo-variantes" class="bh-subtitulo">Otros estados de esta pantalla</h2>
   <p class="text-sm bh-suave mt-1 mb-5">Prototipo: aquí se ven juntos; en la aplicación aparece uno a la vez, en el lugar del contenido.</p>
-  <div class="grid gap-5 lg:grid-cols-2"><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Sin pasarela</p><div data-bh-pago-no-disponible><p class="text-sm font-semibold">El pago de tu compra</p><h3 class="bh-subtitulo mt-1">El pago en línea estará disponible pronto</h3><p class="mt-2">Todavía no recibimos pagos en la tienda. No se te cobró nada y no se creó ningún pedido; tus libros siguen en tu carrito.</p><p class="mt-2 text-sm">Tus libros impresos quedan separados hasta las 18:52; al volver al carrito se liberan antes.</p><div class="flex flex-wrap gap-2 mt-4"><a class="btn btn-primary btn-sm" href="tienda-carrito.html">Volver al carrito</a><a class="btn btn-ghost btn-sm" href="tienda-catalogo.html">Seguir mirando el catálogo</a></div></div></div><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Rechazo</p><div role="alert" class="alert alert-error alert-soft items-start"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5 mt-0.5"><path d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg><div><p class="font-semibold">No se pudo completar el pago</p><p>Tu tarjeta fue rechazada. Prueba con otra tarjeta o con Yape.</p><p class="text-sm mt-1">No se te cobró nada. Puedes intentarlo de nuevo con el mismo medio u otro.</p></div></div></div><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Vencido</p><p class="font-semibold">Se acabó el tiempo para pagar.</p><div class="flex flex-wrap gap-2 mt-3"><a class="btn btn-sm" href="tienda-checkout.html">Volver a mi compra</a><button class="btn btn-primary btn-sm" disabled>Pagar S/ 918,50</button></div></div></div>
+  <div class="grid gap-5 lg:grid-cols-2"><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Con pasarela («Pagar tu compra»)</p><div class="space-y-5">
+    <div class="bh-caja-suave flex flex-wrap items-center justify-between gap-4">
+      <p class="text-lg">Total a pagar: <span class="font-display text-3xl">S/ 918,50</span></p>
+      <p role="timer" data-bh-cuenta-regresiva data-bh-restante="872" class="inline-flex items-center gap-2 font-medium"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>Tienes hasta las 18:52 para pagar (te quedan 14:32).</p>
+    </div>
+    <p>Reservamos tus libros impresos hasta las 18:52.</p>
+    <form id="formulario-de-pago" method="get" action="tienda-pago-estado.html" class="bh-caja space-y-5">
+      <input type="hidden" name="pedidoId" value="p-000123"><input type="hidden" name="claveDeIntento" value="k-01">
+      <fieldset><legend class="font-semibold mb-2">Medio de pago</legend>
+        <div role="radiogroup" aria-label="Medio de pago" class="grid grid-cols-2 gap-3 max-w-md">
+          <label class="bh-caja-suave flex items-center gap-3 cursor-pointer has-[:checked]:border-[var(--color-base-content)] has-[:checked]:border-2"><input type="radio" name="medio" value="yape" class="radio" checked>Yape</label>
+          <label class="bh-caja-suave flex items-center gap-3 cursor-pointer has-[:checked]:border-[var(--color-base-content)] has-[:checked]:border-2"><input type="radio" name="medio" value="tarjeta" class="radio">Tarjeta</label>
+        </div></fieldset>
+      <label class="flex flex-col gap-1 max-w-md"><span class="font-medium">Identificador del medio de pago</span><input name="tokenDelMedio" class="input w-full font-mono" value="tkn_ejemplo_000" aria-describedby="ayuda-token"><span id="ayuda-token" class="text-sm">Es el código que genera la pasarela; BabelHub nunca ve ni guarda el número de tu tarjeta.</span></label>
+      <button class="btn btn-primary btn-lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>Pagar S/ 918,50</button>
+    </form>
+  </div></div><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Rechazo</p><div role="alert" class="alert alert-error alert-soft items-start"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5 mt-0.5"><path d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg><div><p class="font-semibold">No se pudo completar el pago</p><p>Tu tarjeta fue rechazada. Prueba con otra tarjeta o con Yape.</p><p class="text-sm mt-1">No se te cobró nada. Puedes intentarlo de nuevo con el mismo medio u otro.</p></div></div></div><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Vencido</p><p class="font-semibold">Se acabó el tiempo para pagar.</p><div class="flex flex-wrap gap-2 mt-3"><a class="btn btn-sm" href="tienda-checkout.html">Volver a mi compra</a><button class="btn btn-primary btn-sm" disabled>Pagar S/ 918,50</button></div></div></div>
 </section></main>
-<aside class="bh-aviso-simulado bg-warning text-warning-content" aria-label="Aviso: pagos simulados" data-bh-pagos-simulados><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg><span>Pagos simulados: no se realiza ningún cobro</span></aside>
-<aside class="bh-aviso-simulado bg-info text-info-content" aria-label="Aviso: envíos simulados" data-bh-envios-simulados><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/></svg><span>Los envíos son simulados: proyecto académico</span></aside>
 <footer class="bh-pie bh-laberinto bg-neutral text-neutral-content">
   <div class="max-w-7xl mx-auto px-4 py-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
     <div class="space-y-3">
@@ -101,6 +105,6 @@
     </nav>
   </div>
 </footer>
-<div class="bh-proto bh-no-imprimir"><div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap gap-x-4 gap-y-1 justify-between"><span>Prototipo v3 · datos ficticios · <code>tienda-pago</code></span><span><a class="link" href="../index.html">Índice de pantallas</a> · <a class="link" href="../componentes.html">Componentes</a></span></div></div>
+<div class="bh-proto bh-no-imprimir"><div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap gap-x-6 gap-y-1.5 justify-between items-center"><span>Prototipo v3 · datos ficticios · <code>tienda-pago</code></span><nav aria-label="Cambiar de actor (prototipo)" class="bh-actores"><span>Ver como:</span><a class="link" href="tienda-inicio.html">Visitante</a><a class="link" href="tienda-mis-pedidos.html" aria-current="page">Cliente</a><a class="link" href="sucursal-resumen.html">Encargado de sucursal</a><a class="link" href="logistica-traslados.html">Logística</a><a class="link" href="admin-indicadores.html">Administración central</a></nav><span><a class="link" href="../index.html">Índice de pantallas</a> · <a class="link" href="../componentes.html">Componentes</a></span></div></div>
 </body>
 </html>
