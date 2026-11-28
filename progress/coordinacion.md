@@ -107,3 +107,5 @@ Después de las specs, los carriles de servidor y pantallas nuevas ocupan los pu
 | Indicadores, búsqueda y comprobantes | Sin programar | — |
 
 Para retomar: leer el informe de cada carril; fundir primero el muestrario, luego el E-commerce de paneles y al final sus pantallas (las implementaciones reales se registran antes de `AgregarContratosPendientesDeLosPaneles`); compilar y correr `dotnet test BabelHub.sln --filter "Categoria!=Lanzamiento&Categoria!=Guiones"`.
+
+**Reanudación (2026-11-28, 15:22), pedida por la persona.** Los tres carriles cierran su parte sin correr la batería completa; la coordinación la corre una vez tras fundir. Orden de fusión: muestrario, E-commerce de paneles y pantallas. DD-199 (modo automático) terminó con la pausa: las preguntas de negocio vuelven a la persona.
