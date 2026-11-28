@@ -13,7 +13,7 @@ depende: [web-base, web-paneles-de-gestion, ecommerce-carrito-checkout, ecommerc
 
 # Spec — Búsqueda con autocompletado y filtros en las tablas y listas
 
-> **Qué y por qué, nunca cómo.** Esta spec describe comportamiento observable. Agrega la misma forma de buscar y filtrar a las listas que ya existen, sin cambiar qué datos ve cada persona, qué puede hacer con ellos ni qué se audita al consultarlos.
+> **Qué y por qué, nunca cómo.** Esta spec describe comportamiento observable. Agrega la misma forma de buscar y filtrar a las listas que ya existen, sin cambiar qué datos ve cada persona, qué puede hacer con ellos ni qué se audita al consultarlos, salvo la búsqueda de BUS-27.
 
 ## 1. Propósito
 
@@ -48,6 +48,8 @@ Que cualquier persona encuentre en una lista lo que busca sin recorrer páginas,
 | BUS-11 | Ubicuo | El sistema deberá buscar solo por los datos que la tabla de la sección 5 asigna a cada lista, y por nombre o correo únicamente en Usuarios y para la administración central. | RNF23 |
 | BUS-12 | Evento | Cuando la administración central busca en Usuarios, el sistema deberá encontrar las cuentas del personal por una parte de su nombre o de su correo y las cuentas de cliente solo por su correo exacto, sin que ningún filtro, búsqueda vacía o paginación liste ni cuente clientes. | RF19, RNF23 |
 | BUS-13 | Ubicuo | El sistema deberá llevar un nombre o correo buscado en Usuarios solo dentro del propio formulario al paginar o filtrar, sin guardarlo en el servidor, tampoco al vencer la sesión como excepción a WEB-25, sin ponerlo en la dirección, los marcadores de página, los registros o las sugerencias del navegador y sin poner ningún correo en la dirección al paginar esa lista. | RNF23, RNF15 |
+| BUS-27 | Evento | Cuando la administración central busca en Usuarios con un correo como texto (sección 5), el sistema deberá registrar en la auditoría, en la misma operación, quién buscó y qué cuenta de cliente coincidió, aunque los filtros la oculten, o que no coincidió ninguna, sin guardar el correo. | RNF08, RNF23 |
+| BUS-28 | No deseado | Si no puede registrar esa búsqueda, entonces el sistema deberá responder que el servicio no está disponible, sin mostrar ninguna cuenta ni decir si existe. | RNF08, AC04 |
 | BUS-26 | Ubicuo | El sistema deberá prohibir que se guarden en caché las respuestas de búsquedas y sugerencias de listas que no sean públicas. | RNF23, RNF15 |
 | BUS-23 | Ubicuo | El sistema deberá no escribir el texto de ninguna búsqueda ni de sus sugerencias en registros técnicos, de auditoría o de seguridad. | RNF23 |
 | BUS-14 | No deseado | Si un texto buscado solo coincide con datos que quien busca no puede ver, entonces el sistema deberá responder como cuando no hay coincidencias, sin registrar un acceso denegado y sin comparar con líneas o registros fuera de su alcance. | RNF05, AC04 |
@@ -79,6 +81,8 @@ Que cualquier persona encuentre en una lista lo que busca sin recorrer páginas,
 | AC-BUS-11 | BUS-11 | **Dado** un cliente con nombre y correo sembrados que tiene pedidos, devoluciones, hojas y solicitudes, **cuando** la administración busca su nombre y su correo en cada lista distinta de Usuarios, **entonces** no encuentra nada por ellos; y logística y un encargado no pueden abrir Usuarios. |
 | AC-BUS-12 | BUS-12 | **Dado** una persona del personal «Ana Quispe» y un cliente «Ana Rojas», **cuando** la administración busca «quis», «Ana», «Rojas», una parte del correo del cliente y su correo exacto, y filtra por rol, estado y sucursal sin texto y paginando, **entonces** el personal aparece por su nombre o parte de su correo, el cliente solo con su correo exacto y ningún filtro ni página lista o cuenta clientes. |
 | AC-BUS-13 | BUS-13 | **Dado** una búsqueda por nombre y otra por correo con más de una página, **cuando** se pagina y filtra, vence la sesión, se abre de nuevo la pantalla por su dirección y se revisan direcciones, datos guardados, registros y campo, **entonces** al paginar y filtrar se conserva, al abrir de nuevo o tras la sesión vencida no hay texto ni resultado filtrado por él, no está en ninguno de esos lugares y ninguna dirección de esa lista lleva un correo; reenviar el formulario por decisión de la persona cuenta como una búsqueda nueva. |
+| AC-BUS-27 | BUS-27 | **Dado** la administración central, **cuando** busca por el correo exacto de un cliente, pagina esa búsqueda, la filtra ocultando esa cuenta, vuelve a ver la lista tras una acción o un error, busca un correo que no existe y el correo completo de una persona del personal, y busca por parte de un nombre, **entonces** cada consulta con un correo queda auditada con quién buscó y el identificador del cliente que coincidió o que no coincidió ninguno, la búsqueda por nombre no deja registro y ningún registro contiene el correo. |
+| AC-BUS-28 | BUS-28 | **Dado** la auditoría caída, **cuando** se busca por el correo de un cliente existente, de uno inexistente y de una persona del personal, y después por parte de un nombre, **entonces** las tres primeras respuestas son la misma, de servicio no disponible, sin mostrar ninguna cuenta, y la búsqueda por nombre sigue funcionando. |
 | AC-BUS-26 | BUS-26 | **Dado** una búsqueda y unas sugerencias de gestión y otras de la cuenta de un cliente, **cuando** se revisan sus cabeceras, **entonces** prohíben guardarse en caché. |
 | AC-BUS-23 | BUS-23 | **Dado** textos con valores únicos buscados y sugeridos en varias listas, **cuando** se revisan los registros técnicos, de auditoría y de seguridad, **entonces** no aparecen. |
 | AC-BUS-14 | BUS-14 | **Dado** un encargado de Ayacucho y un cliente, **cuando** escriben el número de un pedido ajeno o un título que solo está en líneas de otra sucursal de un pedido compartido, **entonces** ven «sin coincidencias» y no queda acceso denegado. |
@@ -128,7 +132,8 @@ Cada lista muestra, además, lo que ya mostraba. «Número» es el que la propia
 - La auditoría conserva sus filtros (WEB-30) y adopta solo el diseño común del embudo, sin búsqueda nueva ni sugerencias.
 - Tienen sugerencias las listas que buscan por título, autor, ISBN, sucursal o número de pedido, traslado o devolución. Elegir una equivale a escribir su texto y enviar la búsqueda.
 - Las búsquedas enviadas cuentan para los límites generales (SEG-05, SEG-18); las sugerencias, solo para el de BUS-22 (DD-195).
-- La búsqueda no cambia datos, salvo lo que BUS-25 exige al consultar, ni agrega acciones auditables.
+- La búsqueda no cambia datos, salvo lo que BUS-25 exige al consultar. La única acción auditable que agrega es la de BUS-27.
+- En Usuarios, los clientes se consultan solo cuando el texto, sin espacios en los extremos, es un correo que el registro de cuentas admitiría, comparado con su misma regla. Toda consulta con un texto así se registra (BUS-27), aunque solo encuentre personal o nada, también al paginar, filtrar o volver a mostrar la lista. Un texto sin esa forma no consulta clientes ni se registra.
 - Los mínimos y máximos de las sugerencias (BUS-07) y del texto (BUS-15) se comprueban en el servidor también ante una petición directa.
 
 ## 6. Casos límite y errores
@@ -142,4 +147,5 @@ Cada lista muestra, además, lo que ya mostraba. «Número» es el que la propia
 - [x] ¿Por qué datos se busca? Resuelto el 2026-11-28 por la persona responsable (DD-180): número, título, ISBN, sucursal y estado; nombre o correo solo en Usuarios y solo la administración central.
 - [x] ¿Autocompletado y filtros en qué listas y con qué forma? Resuelto el 2026-11-28 por la persona responsable (DD-177 y su pedido): en todas las tablas, con los filtros en un botón de embudo con lista y sin depender de guiones.
 - [x] ¿Qué sugiere el autocompletado? Resuelto el 2026-11-28 por la persona responsable (DD-187): desde 3 caracteres, hasta 8, títulos, autores, ISBN, sucursales y números de pedido, traslado o devolución que esa persona ya puede ver; nunca personas.
+- [x] ¿Se audita la búsqueda de un cliente por su correo? Resuelto el 2026-11-28 por la persona responsable (DD-198): sí, quién y qué cuenta, sin guardar el correo; si no se puede auditar, no se muestra.
 - [x] ¿Qué tope tienen las sugerencias? Resuelto el 2026-11-28 por la persona responsable (DD-195): 20 peticiones por minuto por persona u origen, aparte del cupo de navegación.
