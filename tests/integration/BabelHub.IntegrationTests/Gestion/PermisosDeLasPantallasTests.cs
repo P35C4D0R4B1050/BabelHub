@@ -1,0 +1,193 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using BabelHub.Ecommerce.Application.Auditoria;
+using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
+using BabelHub.IntegrationTests.Web;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BabelHub.IntegrationTests.Gestion;
+
+/// <summary>
+/// Permisos, menú y funcionamiento sin guiones de todas las pantallas de gestión (web-paneles-de-gestion T25; AC-PNL-02, AC-PNL-03, AC-PNL-25). Lo que decide cada caso de uso (la sucursal ajena, el destino forjado) se prueba con la Aplicación; aquí, que
+/// el área no deje pasar a quien no es, que haya <b>un solo</b> acceso denegado y que la Presentación no anote otro cuando quien rechaza está detrás.
+/// </summary>
+public sealed class PermisosDeLasPantallasTests
+{
+    private static readonly string Traslado = Guid.Parse("0a1b2c3d-0000-0000-0000-000000000001").ToString("D");
+
+    private static readonly string Edicion = Guid.Parse("0a1b2c3d-0000-0000-0000-000000000002").ToString("D");
+
+    private static readonly string[] LecturasDeSucursal =
+    [
+        "/sucursal/ayacucho", "/sucursal/ayacucho/inventario", "/sucursal/ayacucho/ajustes", $"/sucursal/ayacucho/ajustes/nuevo?edicion={Edicion}",
+        "/sucursal/ayacucho/traslados", "/sucursal/ayacucho/traslados/nuevo", "/logistica/traslados",
+    ];
+
+    private static readonly string[] LecturasDeAdministracion =
+    [
+        "/administracion/traslados", "/administracion/traslados/nuevo", "/administracion/sucursales", "/administracion/sucursales/nueva", "/administracion/sucursales/editar?sucursal=lima",
+        "/administracion/sucursales/recepcion", "/administracion/sucursales/lima/inventario", "/administracion/sucursales/lima/ajustes", $"/administracion/sucursales/lima/ajustes/nuevo?edicion={Edicion}", "/administracion/rutas",
+    ];
+
+    private static readonly (string Ruta, (string, string)[] Campos)[] EnviosDeSucursal =
+    [
+        ("/sucursal/ayacucho/ajustes/nuevo", [("edicion", Edicion), ("motivo", "merma"), ("cantidad", "1"), ("envio", "x")]),
+        ("/sucursal/ayacucho/traslados/nuevo", [("edicion", Edicion), ("origen", "lima"), ("cantidad", "1"), ("motivo", "x")]),
+        ($"/sucursal/ayacucho/traslados/{Traslado}/aprobar", []),
+        ($"/logistica/traslados/{Traslado}/guia", [("guia", "G-1")]),
+    ];
+
+    private static readonly (string Ruta, (string, string)[] Campos)[] EnviosDeAdministracion =
+    [
+        ("/administracion/sucursales/lima/ajustes/nuevo", [("edicion", Edicion), ("motivo", "merma"), ("cantidad", "1"), ("envio", "x")]),
+        ("/administracion/traslados/nuevo", [("edicion", Edicion), ("origen", "lima"), ("destino", "cusco"), ("cantidad", "1"), ("motivo", "x")]),
+        ($"/administracion/traslados/{Traslado}/recibir", []),
+        ("/administracion/sucursales/nueva", [("identificador", "piura"), ("nombre", "Piura"), ("region", "Piura")]),
+        ("/administracion/sucursales/editar", [("recurso", "lima"), ("nombre", "Lima"), ("region", "Lima")]),
+        ("/administracion/sucursales/recepcion", [("recurso", "lima")]),
+        ("/administracion/rutas", [("origen", "lima"), ("destino", "cusco"), ("dias", "2")]),
+    ];
+
+    private static Task<AnfitrionWeb> Con(PantallasFalsas pantallas, DenegacionesDePrueba denegaciones, RolWeb rol) =>
+        AnfitrionDeGestion.Iniciar(pantallas, rol, s => s.AddSingleton<IDenegacionDeAcceso>(denegaciones));
+
+    [Theory]
+    [Trait("Criterio", "AC-PNL-03")]
+    [InlineData(RolWeb.Encargado, false)]
+    [InlineData(RolWeb.Logistica, false)]
+    [InlineData(RolWeb.Cliente, true)]
+    public async Task QuienNoVeElArea_NoLlegaANadie_YQuedaUnSoloAccesoDenegadoPorIntento(RolWeb rol, bool tampocoLaSucursal)
+    {
+        var pantallas = new PantallasFalsas();
+        var denegaciones = new DenegacionesDePrueba();
+        await using var anfitrion = await Con(pantallas, denegaciones, rol);
+        var intentos = 0;
+
+        foreach (var ruta in LecturasDeAdministracion.Concat(tampocoLaSucursal ? LecturasDeSucursal : []))
+        {
+            var (estado, _, respuesta) = await AnfitrionDeGestion.Pedir(anfitrion, ruta);
+            Assert.True(estado == HttpStatusCode.Found && respuesta.Headers.Location!.OriginalString == "/sin-permiso", $"{ruta}: {estado}");
+            Assert.Equal(++intentos, denegaciones.Registradas.Count);
+        }
+
+        foreach (var (ruta, campos) in EnviosDeAdministracion.Concat(tampocoLaSucursal ? EnviosDeSucursal : []))
+        {
+            var (estado, _, _) = await AnfitrionDeGestion.Enviar(anfitrion, ruta, campos);
+            Assert.True(estado == HttpStatusCode.Forbidden, $"{ruta}: {estado}");
+            Assert.Equal(++intentos, denegaciones.Registradas.Count);
+        }
+
+        Assert.Empty(pantallas.Llamadas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-03")]
+    public async Task UnVisitante_VaAlIngresoEnCadaPantallaYEnvio()
+    {
+        var pantallas = new PantallasFalsas();
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(pantallas, sesiones: new SesionesWebDePrueba());
+
+        foreach (var ruta in LecturasDeSucursal.Concat(LecturasDeAdministracion))
+        {
+            var (_, _, respuesta) = await AnfitrionDeGestion.Pedir(anfitrion, ruta);
+            Assert.Equal("/ingreso", respuesta.Headers.Location?.OriginalString);
+        }
+
+        foreach (var (ruta, campos) in EnviosDeSucursal.Concat(EnviosDeAdministracion))
+        {
+            var (estado, _, _) = await AnfitrionDeGestion.Enviar(anfitrion, ruta, campos);
+            Assert.NotEqual(HttpStatusCode.OK, estado);
+        }
+
+        Assert.Empty(pantallas.Llamadas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-03")]
+    public async Task SinElTokenAntifalsificacion_NingunEnvioLlegaANadie()
+    {
+        var pantallas = new PantallasFalsas();
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(pantallas, RolWeb.AdministradorCentral);
+
+        foreach (var (ruta, campos) in EnviosDeAdministracion)
+        {
+            using var solicitud = await AnfitrionConSesion.Post(anfitrion, ruta, AnfitrionConSesion.Cookie(HostWeb.Gestion), conToken: false);
+            solicitud.Content = new FormUrlEncodedContent(campos.Select(c => new KeyValuePair<string, string>(c.Item1, c.Item2)));
+            using var respuesta = await anfitrion.Cliente.SendAsync(solicitud);
+            Assert.True(!respuesta.IsSuccessStatusCode, ruta);
+        }
+
+        Assert.Empty(pantallas.Llamadas);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PNL-03")]
+    [InlineData(RolWeb.Encargado)]
+    [InlineData(RolWeb.AdministradorCentral)]
+    public async Task CuandoRechazaElCasoDeUsoOElInventario_NoSeMuestraNadaYLaPresentacionNoAnotaOtro(RolWeb rol)
+    {
+        var pantallas = PantallasFalsas.QueTodoLoRechazan();
+        var denegaciones = new DenegacionesDePrueba();
+        await using var anfitrion = await Con(pantallas, denegaciones, rol);
+        var propias = rol == RolWeb.Encargado ? LecturasDeSucursal : LecturasDeAdministracion;
+        var envios = rol == RolWeb.Encargado ? EnviosDeSucursal : EnviosDeAdministracion;
+
+        foreach (var ruta in propias)
+        {
+            var (estado, html, respuesta) = await AnfitrionDeGestion.Pedir(anfitrion, ruta);
+            Assert.True(estado == HttpStatusCode.SeeOther && respuesta.Headers.Location!.OriginalString == "/sin-permiso", $"{ruta}: {estado}");
+            Assert.Empty(html);
+        }
+
+        foreach (var (ruta, campos) in envios)
+        {
+            var (estado, html, respuesta) = await AnfitrionDeGestion.Enviar(anfitrion, ruta, campos);
+            Assert.True(estado == HttpStatusCode.SeeOther && respuesta.Headers.Location!.OriginalString == "/sin-permiso", $"{ruta}: {estado}");
+            Assert.Empty(html);
+        }
+
+        Assert.Empty(denegaciones.Registradas);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PNL-25")]
+    [InlineData(RolWeb.Encargado)]
+    [InlineData(RolWeb.AdministradorCentral)]
+    public async Task CadaPantalla_FuncionaSinGuiones_SinEstilosEnLineaYConUnSoloEncabezado(RolWeb rol)
+    {
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(PantallasFalsas.ConDatos(), rol);
+
+        foreach (var ruta in rol == RolWeb.Encargado ? LecturasDeSucursal : LecturasDeAdministracion)
+        {
+            var (estado, html, respuesta) = await AnfitrionDeGestion.Pedir(anfitrion, ruta);
+            var principal = AnfitrionDeGestion.Principal(html);
+
+            Assert.True(estado is HttpStatusCode.OK, $"{ruta}: {estado}");
+            Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+            Assert.False(Regex.IsMatch(html, @"<script(?![^>]*\bsrc=)[^>]*>|\sstyle=|\son[a-z]+="), $"{ruta}: tiene guiones o estilos en línea.");
+            Assert.False(principal.Contains(" hx-", StringComparison.Ordinal), $"{ruta}: depende de htmx.");
+            Assert.True(Regex.Matches(principal, "<h1[ >]").Count == 1, $"{ruta}: debe tener un solo encabezado principal.");
+        }
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PNL-02")]
+    [InlineData(RolWeb.Encargado, "/sucursal/ayacucho", "/sucursal/ayacucho|/sucursal/ayacucho/inventario|/sucursal/ayacucho/ajustes|/sucursal/ayacucho/traslados")]
+    [InlineData(RolWeb.Logistica, "/logistica/traslados", "/logistica/traslados")]
+    [InlineData(RolWeb.AdministradorCentral, "/administracion/rutas", "/administracion/sucursales|/administracion/rutas|/administracion/traslados")]
+    public async Task ElMenuDeCadaRol_OfreceSusOpcionesNuevasYNingunaDeOtro(RolWeb rol, string ruta, string suyas)
+    {
+        string[] nuevas =
+        [
+            "/sucursal/ayacucho", "/sucursal/ayacucho/inventario", "/sucursal/ayacucho/ajustes", "/sucursal/ayacucho/traslados",
+            "/logistica/traslados", "/administracion/sucursales", "/administracion/rutas", "/administracion/traslados",
+        ];
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(PantallasFalsas.ConDatos(), rol);
+
+        var (_, html, _) = await AnfitrionDeGestion.Pedir(anfitrion, ruta);
+        var fueraDelContenido = html.Replace(AnfitrionDeGestion.Principal(html), string.Empty, StringComparison.Ordinal);
+
+        Assert.Equal(suyas.Split('|'), nuevas.Where(n => fueraDelContenido.Contains($"href=\"{n}\"", StringComparison.Ordinal)));
+    }
+}
