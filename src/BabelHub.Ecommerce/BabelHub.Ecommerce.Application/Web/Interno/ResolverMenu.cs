@@ -29,12 +29,14 @@ internal sealed class ResolverMenu(IAreasDeInterfaz areas) : IMenuDeNavegacion
         (AreaWeb.Sucursal, "Traslados", $"/sucursal/{Codigo}/traslados", "camion", [RolWeb.Encargado]),
         (AreaWeb.Sucursal, "Pedidos de recojo", $"/sucursal/{Codigo}/pedidos", "bandeja", [RolWeb.Encargado]),
         (AreaWeb.Sucursal, "Devoluciones", $"/sucursal/{Codigo}/devoluciones", "devolver", [RolWeb.Encargado]),
+        (AreaWeb.Sucursal, "Indicadores", $"/sucursal/{Codigo}/indicadores", "grafico", [RolWeb.Encargado]),
         (AreaWeb.Sucursal, "Envíos", "/logistica/envios", "camion", [RolWeb.Logistica]),
         (AreaWeb.Sucursal, "Pedidos a domicilio", "/logistica/pedidos", "bandeja", [RolWeb.Logistica]),
         (AreaWeb.Sucursal, "Traslados", "/logistica/traslados", "enlace", [RolWeb.Logistica]),
 
         // Administración: solo la administración central.
         (AreaWeb.Administracion, "Catálogo nacional", "/administracion/obras", "libro", [RolWeb.AdministradorCentral]),
+        (AreaWeb.Administracion, "Indicadores", "/administracion/indicadores", "grafico", [RolWeb.AdministradorCentral]),
         (AreaWeb.Administracion, "Sucursales", "/administracion/sucursales", "sucursal", [RolWeb.AdministradorCentral]),
         (AreaWeb.Administracion, "Rutas", "/administracion/rutas", "enlace", [RolWeb.AdministradorCentral]),
         (AreaWeb.Administracion, "Traslados", "/administracion/traslados", "camion", [RolWeb.AdministradorCentral]),

@@ -31,7 +31,7 @@ public sealed class AccesoConLaCanalizacionRealTests
             Task.FromResult<IReadOnlyDictionary<string, string>?>(null);
     }
 
-    private static Task<AnfitrionWeb> Iniciar(PantallasFalsas pantallas, DenegacionesDePrueba denegaciones, SesionesWebDePrueba sesiones, BorradoresAnotados? borradores = null)
+    private static Task<AnfitrionWeb> Iniciar(PantallasFalsas pantallas, DenegacionesDePrueba denegaciones, SesionesWebDePrueba sesiones, BorradoresAnotados? borradores = null, Action<IServiceCollection>? mas = null)
     {
         var estado = new EstadoDeCuentaDePrueba { Estado = EstadoDeAceptacionDeTextos.Aceptados };
         var flujo = new ActorDelFlujo();
@@ -57,6 +57,7 @@ public sealed class AccesoConLaCanalizacionRealTests
                 }
 
                 pantallas.Registrar(s);
+                mas?.Invoke(s);
             },
             despuesDelHandler: app => app.UsarPoliticaDeTextosPendientes());
     }
@@ -82,10 +83,47 @@ public sealed class AccesoConLaCanalizacionRealTests
     }
 
     [Theory]
+    [Trait("Criterio", "AC-KPI-02")]
+    [InlineData("/sucursal/lima/indicadores")]
+    [InlineData("/sucursal/lima/indicadores/descarga?grupo=ventas")]
+    public async Task LosIndicadoresDeOtraSucursal_NoSeCalculanYElAccesoSeAnotaUnaVez(string ruta)
+    {
+        var falsos = new IndicadoresPantallaTests.IndicadoresFalsos();
+        var denegaciones = new DenegacionesDePrueba();
+        await using var anfitrion = await Iniciar(new PantallasFalsas(), denegaciones, Encargado(), mas: s => s.AddSingleton<IIndicadores>(falsos));
+
+        var (codigo, html, respuesta) = await AnfitrionDeGestion.Pedir(anfitrion, ruta);
+
+        Assert.Equal(HttpStatusCode.Forbidden, codigo);
+        Assert.Null(respuesta.Content.Headers.ContentDisposition);
+        Assert.Contains("No tienes acceso", html, StringComparison.Ordinal);
+        Assert.Single(denegaciones.Registradas);
+        Assert.Empty(falsos.Consultas);
+        Assert.Empty(falsos.Descargas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-KPI-02")]
+    public async Task Logistica_NoVeLosIndicadoresDeUnaSucursal()
+    {
+        var falsos = new IndicadoresPantallaTests.IndicadoresFalsos();
+        var denegaciones = new DenegacionesDePrueba();
+        var logistica = new SesionesWebDePrueba().ConSesionValida(RolWeb.Logistica);
+        await using var anfitrion = await Iniciar(new PantallasFalsas(), denegaciones, logistica, mas: s => s.AddSingleton<IIndicadores>(falsos));
+
+        var (codigo, _, _) = await AnfitrionDeGestion.Pedir(anfitrion, "/sucursal/ayacucho/indicadores");
+
+        Assert.Equal(HttpStatusCode.Forbidden, codigo);
+        Assert.Single(denegaciones.Registradas);
+        Assert.Empty(falsos.Consultas);
+    }
+
+    [Theory]
     [Trait("Criterio", "AC-PNL-03")]
     [InlineData("/sucursal/ayacucho")]
     [InlineData("/logistica/traslados")]
     [InlineData("/administracion/rutas")]
+    [InlineData("/sucursal/ayacucho/indicadores")]
     public async Task UnVisitante_VaAlIngresoYQuedaUnAccesoDenegadoSinSesion(string ruta)
     {
         var pantallas = new PantallasFalsas();

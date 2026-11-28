@@ -690,6 +690,30 @@ body {
   padding: 1.1rem;
 }
 
+/* Indicadores: tarjeta de cada grupo y barras de adorno de sus tablas (ancho por atributo del SVG, sin estilos en línea). La cifra siempre está en texto. */
+.bh-grupo {
+  min-width: 0;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--bh-linea);
+  border-radius: var(--radius-box);
+  background: var(--color-base-100);
+}
+
+.bh-barra {
+  display: block;
+  width: 100%;
+  min-width: 4rem;
+  height: 0.5rem;
+  margin-top: 0.2rem;
+}
+
+.bh-serie-1 { fill: var(--color-secondary); }
+.bh-serie-2 { fill: var(--bh-coral-texto); }
+
+@media (forced-colors: active) {
+  .bh-serie-1, .bh-serie-2 { fill: CanvasText; }
+}
+
 /* Datos en pares: término y valor */
 .bh-datos {
   display: grid;

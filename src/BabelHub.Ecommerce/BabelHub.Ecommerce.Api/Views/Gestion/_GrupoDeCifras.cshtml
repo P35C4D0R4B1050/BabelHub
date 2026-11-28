@@ -1,0 +1,8 @@
+@model BabelHub.Ecommerce.Api.Gestion.CabeceraDeGrupo
+<div class="flex flex-wrap items-end justify-between gap-2">
+    <h2 id="@Model.Grupo" class="bh-subtitulo">@Model.Titulo</h2>
+    @if (Model.Descarga is not null)
+    {
+        <a class="btn btn-sm btn-outline" href="@Model.Descarga"><bh-icono nombre="descargar" clase="size-4" />Descargar CSV<span class="sr-only"> de @Model.Titulo</span></a>
+    }
+</div>

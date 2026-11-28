@@ -508,6 +508,9 @@ public static class AnfitrionDelEcommerce
         servicios.AgregarDoblesProvisionalesDePedidos(guardarProduccion);
         // Las pantallas de gestión (web-paneles-de-gestion), con lo que leen de Catálogo, Pedidos, Identidad y el Inventario ya compuesto.
         servicios.AgregarPantallasDeGestionDeLaWeb();
+        // Los indicadores (ecommerce-indicadores): la composición real antes del respaldo, que en producción no se compone nunca.
+        servicios.AgregarIndicadoresDeLaWeb();
+        servicios.AgregarContratosPendientesDeLosIndicadores(guardarProduccion);
         // El respaldo que falla cerrado solo completa lo que ningún módulo registró y en producción nunca se compone (falta una implementación real: el arranque falla).
         servicios.AgregarContratosPendientesDeLosPaneles(guardarProduccion);
 #if DEBUG
