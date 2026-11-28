@@ -2,6 +2,7 @@ using System.Globalization;
 using BabelHub.Ecommerce.Api.Controllers;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
@@ -129,6 +130,18 @@ public abstract class ControladorDeGestion(ContextoDePagina pagina, OpcionesDeEr
 
     protected Task<IActionResult> DatoInvalido(string campo, string rutaDeReintento, CancellationToken cancelacion) =>
         SolicitudMalHecha(new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campo, "formato-invalido")]), rutaDeReintento, cancelacion);
+
+    /// <summary>Una búsqueda que no se hace (BUS-15): se explica con el buscador sin ese valor y sin resultados. El alcance se comprueba primero, como con todo dato mal escrito.</summary>
+    protected async Task<IActionResult> BusquedaRechazada(BuscadorVista buscador, string mensaje, string titulo, CancellationToken cancelacion)
+    {
+        if (await AlcanceDeLaPantalla(cancelacion) is { } negado)
+        {
+            return await Falla(negado, buscador.Ruta, cancelacion);
+        }
+
+        var vista = new BusquedaRechazadaVista { Encabezado = titulo, Buscador = buscador with { Error = mensaje } };
+        return await Pantalla("~/Views/Shared/Busqueda/Rechazada.cshtml", vista, titulo, cancelacion, StatusCodes.Status400BadRequest);
+    }
 
     /// <summary>Antes de decir que algo está mal escrito o no existe se comprueba el alcance (PNL-03): pedir lo ajeno con un dato de más sigue siendo un acceso denegado.</summary>
     protected async Task<IActionResult> SolicitudMalHecha(ErrorDeAplicacion error, string rutaDeReintento, CancellationToken cancelacion) =>

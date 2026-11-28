@@ -97,6 +97,87 @@ public sealed class InventarioPantallaTests
         Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
     }
 
+    // ---------- El buscador común (web-busqueda-en-listas T15) ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-04")]
+    [Trait("Criterio", "AC-BUS-05")]
+    public async Task ElEmbudo_DiceCuantosFiltrosHay_YPermiteQuitarlosSinPerderElTexto()
+    {
+        var pantallas = new PantallasFalsas
+        {
+            Inventario = c => Con(EstadoDeLaBusqueda.Completa, Muestras.Con(Muestras.Pagina<FilaDeInventario>([Fila("La catedral", 3, 0, 0, EstadoDeStockDeGestion.Bajo)]))),
+        };
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(pantallas);
+
+        var (_, html, _) = await AnfitrionDeGestion.Pedir(anfitrion, "/sucursal/ayacucho/inventario?q=catedral&estado=bajo");
+        var principal = AnfitrionDeGestion.Principal(html);
+
+        Assert.Contains("<details class=\"bh-embudo\">", principal, StringComparison.Ordinal);
+        Assert.Contains("1 aplicado", principal, StringComparison.Ordinal);
+        Assert.Contains("href=\"/sucursal/ayacucho/inventario?q=catedral\">Quitar todos los filtros</a>", principal, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"bajo\" selected>", principal, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">1 edición</p>", principal, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"pagina\"", principal, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-09")]
+    public async Task SinGuiones_EsUnFormularioNormal_SinControlesDeSugerencias()
+    {
+        var pantallas = new PantallasFalsas { Inventario = _ => Con(EstadoDeLaBusqueda.SinTexto, Muestras.Con(Muestras.Pagina<FilaDeInventario>([]))) };
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(pantallas);
+
+        var (_, html, _) = await AnfitrionDeGestion.Pedir(anfitrion, "/sucursal/ayacucho/inventario");
+        var principal = AnfitrionDeGestion.Principal(html);
+
+        Assert.Contains("<form method=\"get\" action=\"/sucursal/ayacucho/inventario\" role=\"search\"", principal, StringComparison.Ordinal);
+        Assert.Contains("data-bh-sugerencias=\"/sugerencias?lista=inventario-de-sucursal&sucursal=ayacucho\"", principal, StringComparison.Ordinal);
+        Assert.DoesNotContain("role=\"combobox\"", principal, StringComparison.Ordinal);
+        Assert.DoesNotContain("role=\"listbox\"", principal, StringComparison.Ordinal);
+        Assert.Contains("ninguno aplicado", principal, StringComparison.Ordinal);
+        // La lista sin registros conserva su estado vacío de siempre (AC-BUS-06).
+        Assert.DoesNotContain("Sin coincidencias", principal, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task SinCoincidencias_SeDistingueDeLaListaVacia_YOfreceQuitarLaBusquedaYLosFiltros()
+    {
+        var pantallas = new PantallasFalsas { Inventario = _ => Con(EstadoDeLaBusqueda.SinCoincidencias, Muestras.Con(Muestras.Pagina<FilaDeInventario>([]))) };
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(pantallas);
+
+        var (_, html, _) = await AnfitrionDeGestion.Pedir(anfitrion, "/sucursal/ayacucho/inventario?q=zzz&estado=bajo");
+        var principal = AnfitrionDeGestion.Principal(html);
+
+        Assert.Contains("Sin coincidencias", principal, StringComparison.Ordinal);
+        Assert.Contains("Quitar la búsqueda y los filtros", principal, StringComparison.Ordinal);
+        Assert.Contains("href=\"/sucursal/ayacucho/inventario\"", principal, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-15")]
+    public async Task UnTextoDemasiadoLargoOUnFiltroDesconocido_SeExplicanSinBuscarNiRepetirElValor()
+    {
+        var pantallas = new PantallasFalsas
+        {
+            Inventario = _ => Resultado<InventarioEnPantalla>.Fallo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo)),
+        };
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(pantallas);
+        var largo = new string('z', 101);
+
+        var (estadoDelLargo, htmlDelLargo, _) = await AnfitrionDeGestion.Pedir(anfitrion, "/sucursal/ayacucho/inventario?q=" + largo);
+        pantallas.Llamadas.Clear();
+        var (estadoDelFiltro, htmlDelFiltro, _) = await AnfitrionDeGestion.Pedir(anfitrion, "/sucursal/ayacucho/inventario?estado=rarisimo");
+
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (estadoDelLargo, estadoDelFiltro));
+        Assert.Contains("demasiado largo", htmlDelLargo, StringComparison.Ordinal);
+        Assert.DoesNotContain(largo, htmlDelLargo, StringComparison.Ordinal);
+        Assert.Contains("no existe en esta lista", htmlDelFiltro, StringComparison.Ordinal);
+        Assert.DoesNotContain("rarisimo", htmlDelFiltro, StringComparison.Ordinal);
+        Assert.Empty(pantallas.Llamadas);
+    }
+
     [Theory]
     [InlineData("estado=otro")]
     [InlineData("pagina=0")]

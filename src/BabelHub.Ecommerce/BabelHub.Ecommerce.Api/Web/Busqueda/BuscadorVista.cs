@@ -1,0 +1,98 @@
+using System.Globalization;
+using BabelHub.Ecommerce.Application.Plataforma;
+
+namespace BabelHub.Ecommerce.Api.Web.Busqueda;
+
+public sealed record OpcionDeFiltro(string Valor, string Texto);
+
+/// <summary>Un filtro del embudo: una lista de opciones, con «sin elegir» primero, o una casilla (<see cref="EsCasilla"/>). <see cref="Valor"/> nulo: no está aplicado.</summary>
+public sealed record FiltroDeLista(string Nombre, string Titulo, string? Valor, IReadOnlyList<OpcionDeFiltro> Opciones, string SinElegir = "Todos", bool EsCasilla = false)
+{
+    public const string Marcada = "si";
+
+    /// <summary>La casilla aparte (por ejemplo «Solo demorados»).</summary>
+    public static FiltroDeLista Casilla(string nombre, string titulo, bool marcada, string valor = Marcada) =>
+        new(nombre, titulo, marcada ? valor : null, [new OpcionDeFiltro(valor, titulo)], EsCasilla: true);
+
+    /// <summary>Lo elegido, como se lee en la ficha del filtro activo.</summary>
+    public string? TextoElegido => Valor is null ? null : EsCasilla ? Titulo : $"{Titulo}: {Opciones.FirstOrDefault(o => o.Valor == Valor)?.Texto ?? Valor}";
+}
+
+/// <summary>
+/// El campo de texto de una lista. <see cref="Sugerencias"/> es la dirección de sus sugerencias (nulo si la lista no sugiere): solo la usa el guion, sin él no aparece ningún control (BUS-09).
+/// </summary>
+public sealed record CampoDeBusquedaEnPantalla(string Etiqueta, string? Valor, string? Sugerencias = null, int Maximo = ReglasDeBusqueda.MaximoDeCaracteres, string Nombre = "q");
+
+/// <summary>
+/// El buscador común de las tablas y listas (<c>web-busqueda-en-listas</c> T15; BUS-04 a BUS-06, BUS-09): el campo de texto, los filtros reunidos en un embudo con su contador, y las direcciones para quitarlos. Es un formulario normal: al
+/// enviarlo se empieza en la primera página, porque la página no es un campo suyo. No decide qué se encuentra: eso es de la Aplicación.
+/// </summary>
+public sealed record BuscadorVista(string Ruta, string Nombre, CampoDeBusquedaEnPantalla? Campo, IReadOnlyList<FiltroDeLista> Filtros)
+{
+    /// <summary>Parámetros de la pantalla que no son búsqueda ni filtro (el orden, la pestaña) y viajan con el formulario.</summary>
+    public IReadOnlyList<KeyValuePair<string, string?>> Conservar { get; init; } = [];
+
+    /// <summary>Por qué no se buscó (BUS-15); nunca repite el valor rechazado.</summary>
+    public string? Error { get; init; }
+
+    /// <summary>La región que htmx reemplaza al enviar, si la lista la tiene (el catálogo de la tienda).</summary>
+    public string? DestinoHtmx { get; init; }
+
+    public int Aplicados => Filtros.Count(f => f.Valor is not null);
+
+    public bool HayCriterio => !string.IsNullOrEmpty(Campo?.Valor) || Aplicados > 0;
+
+    public string ResumenDeFiltros => Aplicados switch
+    {
+        0 => "ninguno aplicado",
+        1 => "1 aplicado",
+        var n => n.ToString(CultureInfo.InvariantCulture) + " aplicados",
+    };
+
+    /// <summary>Lo buscado y filtrado, para que la paginación lo conserve (BUS-05).</summary>
+    public IReadOnlyList<KeyValuePair<string, string?>> Parametros =>
+        [.. Conservar, .. Campo is null ? [] : new[] { new KeyValuePair<string, string?>(Campo.Nombre, Campo.Valor) }, .. Filtros.Select(f => new KeyValuePair<string, string?>(f.Nombre, f.Valor))];
+
+    public string RutaSinFiltros => Direccion(Parametros.Where(p => Filtros.All(f => f.Nombre != p.Key)));
+
+    public string RutaSinNada => Direccion(Conservar);
+
+    public string RutaSin(FiltroDeLista filtro) => Direccion(Parametros.Where(p => p.Key != filtro.Nombre));
+
+    /// <summary>La dirección de las sugerencias de una lista; <paramref name="sucursal"/> o <paramref name="cuenta"/> cuando la pantalla es de una.</summary>
+    public static string SugerenciasDe(string lista, string? sucursal = null, Guid? cuenta = null) =>
+        "/sugerencias?lista=" + Uri.EscapeDataString(lista)
+        + (sucursal is null ? string.Empty : "&sucursal=" + Uri.EscapeDataString(sucursal))
+        + (cuenta is { } c ? "&cuenta=" + c.ToString("D") : string.Empty);
+
+    /// <summary>Cuántos resultados hay, con su palabra (BUS-18).</summary>
+    public static string Conteo(int total, string uno, string varios) => total.ToString(CultureInfo.InvariantCulture) + " " + (total == 1 ? uno : varios);
+
+    private string Direccion(IEnumerable<KeyValuePair<string, string?>> parametros)
+    {
+        var consulta = string.Join('&', parametros.Where(p => !string.IsNullOrEmpty(p.Value)).Select(p => $"{p.Key}={Uri.EscapeDataString(p.Value!)}"));
+        return consulta.Length == 0 ? Ruta : Ruta + "?" + consulta;
+    }
+}
+
+/// <summary>La pantalla de una búsqueda rechazada: el título de la lista, su buscador con la explicación y ningún resultado.</summary>
+public sealed class BusquedaRechazadaVista : ModeloBaseDePagina
+{
+    public required string Encabezado { get; init; }
+
+    public required BuscadorVista Buscador { get; init; }
+}
+
+/// <summary>Cómo se explica una búsqueda que la Aplicación no hace (BUS-15), sin repetir lo escrito.</summary>
+public static class RechazoDeBusquedaEnPantalla
+{
+    public const string FiltroDesconocido = "Un filtro trae un valor que no existe en esta lista. Elige otro y vuelve a buscar.";
+
+    public static string? Mensaje(ErrorDeAplicacion error)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        return error.Categoria != CategoriaDeError.Validacion || error.Errores.Count == 0
+            ? null
+            : error.Errores.Any(e => e.Clave == ConstructorDeValidacion.DemasiadoLargo) ? "El texto es demasiado largo: admite hasta 100 caracteres." : FiltroDesconocido;
+    }
+}

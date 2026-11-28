@@ -35,7 +35,7 @@ spec: web-busqueda-en-listas
 
 ## Interfaz (carril P)
 
-- [ ] T15 [Web] Componente común sin guiones: campo, embudo, contador, quitar, vacío y paginación (cubre: AC-BUS-04, AC-BUS-05, AC-BUS-06, AC-BUS-09, BUS-04, BUS-05, BUS-06, BUS-09)
+- [x] T15 [Web] Componente común sin guiones: campo, embudo, contador, quitar, vacío y paginación (cubre: AC-BUS-04, AC-BUS-05, AC-BUS-06, AC-BUS-09, BUS-04, BUS-05, BUS-06, BUS-09)
 - [ ] T16 [Web] Ruta de sugerencias: límite propio exacto, sesión vencida, sin caché, y guion con teclado (cubre: AC-BUS-07, AC-BUS-10, AC-BUS-19, AC-BUS-22, AC-BUS-26, BUS-07, BUS-10, BUS-26)
 - [ ] T17 [Web] Registro sin consulta en la aplicación y en Nginx, con prueba sobre la configuración (cubre: AC-BUS-23, BUS-23)
 - [ ] T18 [Web] Listas de la tienda y de la cuenta (cubre: AC-BUS-01, AC-BUS-17)
