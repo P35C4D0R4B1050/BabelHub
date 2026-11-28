@@ -69,6 +69,12 @@ internal sealed class RepositorioDePedidosFalso : IRepositorioDePedidos
         return Task.FromResult<IReadOnlyList<Pedido>>([.. _pedidos.Values.Where(p => p.Lineas.Any(l => lineaIds.Contains(l.Id)))]);
     }
 
+    public Task<IReadOnlyList<Pedido>> ListarCreadosEntre(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancelacion = default)
+    {
+        Llamadas.Add("creados-entre");
+        return Task.FromResult<IReadOnlyList<Pedido>>([.. _pedidos.Values.Where(p => p.CreadoEn >= desde && p.CreadoEn < hasta)]);
+    }
+
     public Task<bool> Agregar(Pedido pedido, CancellationToken cancelacion = default)
     {
         Llamadas.Add("agregar");

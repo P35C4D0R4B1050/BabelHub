@@ -310,6 +310,19 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
             cancelacion);
     }
 
+    public Task<IReadOnlyList<Pedido>> ListarCreadosEntre(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancelacion = default) =>
+        acceso.Ejecutar(
+            (conexion, transaccion, token) => LeerPedidos(
+                conexion,
+                transaccion,
+                "creado_en >= @desde AND creado_en < @hasta",
+                [new NpgsqlParameter("desde", NpgsqlDbType.TimestampTz) { Value = desde.ToUniversalTime() }, new NpgsqlParameter("hasta", NpgsqlDbType.TimestampTz) { Value = hasta.ToUniversalTime() }],
+                " ORDER BY id",
+                conBloqueo: false,
+                conContacto: false,
+                token),
+            cancelacion);
+
     public Task<IReadOnlyList<Pedido>> ListarDeLaCuentaConBloqueo(Guid cuentaId, CancellationToken cancelacion = default) =>
         acceso.Ejecutar(
             (conexion, transaccion, token) => LeerPedidos(conexion, transaccion, "cuenta_id = @valor", [new NpgsqlParameter("valor", cuentaId)], " ORDER BY id", conBloqueo: true, conContacto: true, token),

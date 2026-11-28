@@ -100,6 +100,28 @@ public sealed class CifrasDeVentasDeLaAplicacionTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-KPI-07")]
+    public async Task LosPedidosPorEstadoSonLosCreadosEnElPeriodo_ParaUnaSucursalSegunSusLineas()
+    {
+        Sembrar("AAAA222222", "AYA", "CUS");
+        Sembrar("BBBB333333", "CUS");
+
+        var red = (await Caso(ActorDePrueba.DeAdministradorCentral()).PedidosPorEstado(Ahora.AddDays(-7), Ahora.AddTicks(1), null)).Valor;
+        var sucursal = (await Caso(DeAyacucho()).PedidosPorEstado(Ahora.AddDays(-7), Ahora.AddTicks(1), "AYA")).Valor;
+        // El final del periodo no se incluye.
+        var antes = (await Caso(ActorDePrueba.DeAdministradorCentral()).PedidosPorEstado(Ahora.AddDays(-7), Ahora, null)).Valor;
+        var largo = await Caso(ActorDePrueba.DeAdministradorCentral()).PedidosPorEstado(Ahora.AddDays(-92), Ahora, null);
+        var ajeno = await Caso(DeAyacucho()).PedidosPorEstado(Ahora.AddDays(-7), Ahora, "CUS");
+
+        Assert.Equal([new PedidosEnUnEstado(EstadoVisibleDelPedido.Confirmado, 2)], red);
+        Assert.Equal([new PedidosEnUnEstado(EstadoVisibleDelPedido.Confirmado, 1)], sucursal);
+        Assert.Empty(antes);
+        Assert.Equal(CategoriaDeError.Validacion, largo.Error!.Categoria);
+        Assert.Equal(CategoriaDeError.Prohibido, ajeno.Error!.Categoria);
+        Assert.Single(_denegaciones.Eventos);
+    }
+
+    [Fact]
     public async Task SeClasificanHasta500LineasPorLote()
     {
         var resultado = await Caso(ActorDePrueba.DeAdministradorCentral()).ClasificarLineas([.. Enumerable.Range(0, 501).Select(_ => Guid.NewGuid())], null);

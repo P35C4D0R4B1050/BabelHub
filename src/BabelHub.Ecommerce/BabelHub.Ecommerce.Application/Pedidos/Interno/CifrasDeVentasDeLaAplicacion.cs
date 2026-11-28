@@ -14,6 +14,9 @@ internal sealed class CifrasDeVentasDeLaAplicacion(AutorizadorDePedidos autoriza
 
     private const int PedidosPorLectura = 1_000;
 
+    /// <summary>El periodo más largo de los indicadores son 90 días; uno más cubre los extremos.</summary>
+    private const int MaximoDeDias = 91;
+
     public async Task<Resultado<VentasDeLosCobros>> Ventas(IReadOnlyCollection<CobroDeUnPedido> cobros, string? codigoDeSucursal, CancellationToken cancelacion = default)
     {
         if (await Admitir(codigoDeSucursal, cancelacion).ConfigureAwait(false) is { } rechazo)
@@ -41,8 +44,37 @@ internal sealed class CifrasDeVentasDeLaAplicacion(AutorizadorDePedidos autoriza
             [.. sumas.PorEdicion.Select(e => new VentaDeUnaEdicion(e.EdicionId, e.EsDigital, e.Unidades, e.Importe, e.Titulo, e.VentaMasReciente))]));
     }
 
-    public Task<Resultado<IReadOnlyList<PedidosEnUnEstado>>> PedidosPorEstado(DateTimeOffset desde, DateTimeOffset hasta, string? codigoDeSucursal, CancellationToken cancelacion = default) =>
-        Task.FromResult(Resultado<IReadOnlyList<PedidosEnUnEstado>>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, ClavesDePedidos.ServicioNoDisponible)));
+    public async Task<Resultado<IReadOnlyList<PedidosEnUnEstado>>> PedidosPorEstado(DateTimeOffset desde, DateTimeOffset hasta, string? codigoDeSucursal, CancellationToken cancelacion = default)
+    {
+        if (await Admitir(codigoDeSucursal, cancelacion).ConfigureAwait(false) is { } rechazo)
+        {
+            return Resultado<IReadOnlyList<PedidosEnUnEstado>>.Fallo(rechazo);
+        }
+
+        if (hasta <= desde || hasta - desde > TimeSpan.FromDays(MaximoDeDias))
+        {
+            return Resultado<IReadOnlyList<PedidosEnUnEstado>>.Fallo(
+                new ErrorDeAplicacion(CategoriaDeError.Validacion, ClavesDePedidos.ValidacionFallida, [new ErrorDeCampo("hasta", ConstructorDeValidacion.FueraDeRango)]));
+        }
+
+        var creados = await pedidos.ListarCreadosEntre(desde, hasta, cancelacion).ConfigureAwait(false);
+        return Resultado<IReadOnlyList<PedidosEnUnEstado>>.Exito(
+            [.. CifrasDeVentas.PorEstado(creados, codigoDeSucursal).Select(e => new PedidosEnUnEstado(Visible(e.Estado), e.Pedidos))]);
+    }
+
+    private static EstadoVisibleDelPedido Visible(EstadoDePedido estado) => estado switch
+    {
+        EstadoDePedido.Confirmado => EstadoVisibleDelPedido.Confirmado,
+        EstadoDePedido.EnTransito => EstadoVisibleDelPedido.EnTransito,
+        EstadoDePedido.Recibido => EstadoVisibleDelPedido.Recibido,
+        EstadoDePedido.EnPreparacion => EstadoVisibleDelPedido.EnPreparacion,
+        EstadoDePedido.ListoParaRecojo => EstadoVisibleDelPedido.ListoParaRecojo,
+        EstadoDePedido.Despachado => EstadoVisibleDelPedido.Despachado,
+        EstadoDePedido.Entregado => EstadoVisibleDelPedido.Entregado,
+        EstadoDePedido.NoRecogido => EstadoVisibleDelPedido.NoRecogido,
+        EstadoDePedido.Anulado => EstadoVisibleDelPedido.Anulado,
+        _ => throw new ArgumentOutOfRangeException(nameof(estado)),
+    };
 
     public async Task<Resultado<IReadOnlyList<LineaClasificada>>> ClasificarLineas(IReadOnlyCollection<Guid> lineaIds, string? codigoDeSucursal, CancellationToken cancelacion = default)
     {

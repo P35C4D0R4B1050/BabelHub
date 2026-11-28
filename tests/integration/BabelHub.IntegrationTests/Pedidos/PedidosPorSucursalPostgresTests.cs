@@ -75,6 +75,21 @@ public sealed class PedidosPorSucursalPostgresTests(PostgresDePedidosFixture bd)
     }
 
     [Fact]
+    [Trait("Criterio", "AC-KPI-07")]
+    public async Task Las_cifras_leen_los_pedidos_creados_en_el_periodo_sin_incluir_su_final()
+    {
+        var dentro = Crear(TipoDeEntregaDelPedido.Domicilio, null, Impresa("ayacucho"));
+        await Guardar(dentro);
+
+        var creados = await bd.Pedidos.ListarCreadosEntre(Ahora, Ahora.AddSeconds(1));
+        var antes = await bd.Pedidos.ListarCreadosEntre(Ahora.AddDays(-1), Ahora);
+
+        Assert.Equal(dentro.Id, Assert.Single(creados).Id);
+        Assert.Null(creados[0].Contacto);
+        Assert.Empty(antes);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-PNL-04")]
     [Trait("Criterio", "AC-PNL-28")]
     public async Task Los_paneles_cuentan_los_recojos_por_preparar_y_numeran_solo_lo_visible_de_la_sucursal()

@@ -21,7 +21,7 @@ spec: ecommerce-indicadores
 - [x] T06 [Dominio] Archivo de cifras con filas de encabezado, neutralización y nombre seguro (cubre: AC-KPI-14, AC-KPI-15, KPI-14, KPI-15)
 - [x] T07 [Infraestructura] `ICifrasDeCobros` e `ICifrasDeReembolsos` con rol en la Aplicación de Pagos, prueba directa de un solo evento, consultas con la marca de compensación (incluido un cobro sobrante), índices e integración (cubre: AC-KPI-02, AC-KPI-04, AC-KPI-11, KPI-02)
 - [x] T08 [Infraestructura] `ICifrasDeVentas`: ventas y ediciones de los cobros, y clasificación de líneas, con alcance en la Aplicación de Pedidos, prueba directa, índices e integración (cubre: AC-KPI-02, AC-KPI-04, AC-KPI-05, AC-KPI-08, KPI-02)
-- [ ] T09 [Infraestructura] Pedidos por estado del periodo con alcance e integración (cubre: AC-KPI-02, AC-KPI-07)
+- [x] T09 [Infraestructura] Pedidos por estado del periodo con alcance e integración (cubre: AC-KPI-02, AC-KPI-07)
 - [ ] T10 [Infraestructura] El adaptador del Inventario implementa el resumen de traslados, con integración (cubre: AC-KPI-10)
 - [ ] T11 [Aplicación] Composición de los seis grupos: alcance con un solo evento, plazo, fallas por grupo, lista de sucursales ausente, ceros, datos inválidos, títulos por lotes con más de 50 ediciones, cobros del encargado solo hacia las ventas de su sucursal, stock y traslados, sin contacto de notificación (cubre: AC-KPI-02, AC-KPI-08, AC-KPI-09, AC-KPI-10, AC-KPI-12, AC-KPI-13, AC-KPI-21, AC-KPI-22, AC-KPI-23, KPI-12, KPI-13, KPI-21, KPI-22, KPI-23)
 - [ ] T12 [Aplicación] Descarga con auditoría previa, acción en el catálogo de auditoría y sin datos personales (cubre: AC-KPI-16, AC-KPI-17, AC-KPI-18, KPI-16, KPI-17, KPI-18)

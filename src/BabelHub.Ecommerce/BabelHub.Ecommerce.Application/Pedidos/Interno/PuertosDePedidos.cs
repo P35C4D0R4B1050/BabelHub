@@ -59,6 +59,9 @@ public interface IRepositorioDePedidos
     /// <summary>Los pedidos que tienen alguna de esas líneas, enteros, sin contacto y sin bloquear.</summary>
     Task<IReadOnlyList<Pedido>> ListarConLineas(IReadOnlyCollection<Guid> lineaIds, CancellationToken cancelacion = default);
 
+    /// <summary>Los pedidos creados en [<paramref name="desde"/>, <paramref name="hasta"/>), con sus líneas, sin contacto y sin bloquear.</summary>
+    Task<IReadOnlyList<Pedido>> ListarCreadosEntre(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancelacion = default);
+
     /// <summary>Inserta el pedido con sus líneas; <see langword="false"/> si ya existía por <c>id</c> o por <c>numero</c>.</summary>
     Task<bool> Agregar(Pedido pedido, CancellationToken cancelacion = default);
 
