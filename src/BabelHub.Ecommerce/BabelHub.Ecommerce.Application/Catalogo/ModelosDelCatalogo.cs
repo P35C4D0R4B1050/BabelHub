@@ -101,7 +101,11 @@ public sealed record BusquedaDeObras(
     decimal? PrecioMaximo = null,
     bool SoloDisponibles = false,
     int Pagina = 1,
-    int Tamano = 20);
+    int Tamano = 20)
+{
+    /// <summary>Nunca imprime lo buscado (BUS-23).</summary>
+    public override string ToString() => $"BusquedaDeObras {{ Pagina = {Pagina} }}";
+}
 
 /// <summary>Una edición como la ve un cliente: su ISBN-13, su precio (el de una digital se muestra sin IGV, referencial) y su disponibilidad.</summary>
 public sealed record EdicionDeObra(Guid EdicionId, FormatoDeEdicion Formato, string Isbn, decimal Precio, DisponibilidadDeEdicion Disponibilidad);
@@ -241,7 +245,11 @@ public sealed record ObraDeAdministracion(
     IReadOnlyList<EdicionDeAdministracion> Ediciones,
     string? Descripcion = null);
 
-public sealed record ListarObrasDeAdministracionEntrada(string? Texto = null, bool IncluirDadasDeBaja = false, int Pagina = 1, int Tamano = 20);
+public sealed record ListarObrasDeAdministracionEntrada(string? Texto = null, bool IncluirDadasDeBaja = false, int Pagina = 1, int Tamano = 20, string? Categoria = null, FormatoDeEdicion? Formato = null)
+{
+    /// <summary>Nunca imprime lo buscado (BUS-23).</summary>
+    public override string ToString() => $"ListarObrasDeAdministracionEntrada {{ Pagina = {Pagina} }}";
+}
 
 public sealed record PaginaDeObrasDeAdministracion(IReadOnlyList<ObraDeAdministracion> Obras, int Pagina, int Tamano, int Total);
 
@@ -304,7 +312,7 @@ public enum ResolucionDeIngreso
 /// </summary>
 public sealed record ConciliarIngresoEntrada(Guid IngresoSolicitadoId, ResolucionDeIngreso Resolucion, bool ConfirmaFallido, Guid? EdicionId = null);
 
-public sealed record ListarIngresosEntrada(Guid EdicionId);
+public sealed record ListarIngresosEntrada(Guid EdicionId, EstadoDeIngresoSolicitado? Estado = null);
 
 /// <summary>Un ingreso de la lista de una edición: el del Inventario (con su fecha y su usuario) y los solicitados aquí que aún no constan, con el aviso «ingreso pendiente de …».</summary>
 public sealed record IngresoDeLaLista(

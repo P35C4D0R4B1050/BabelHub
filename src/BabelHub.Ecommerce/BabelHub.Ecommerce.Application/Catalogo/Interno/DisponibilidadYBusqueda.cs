@@ -7,7 +7,11 @@ namespace BabelHub.Ecommerce.Application.Catalogo.Interno;
 public sealed record EdicionConObra(Obra Obra, Edicion Edicion);
 
 /// <summary>Los filtros de la búsqueda que decide la base (CAT-09): texto, autor, editorial, categoría, formato y rango de precio. La disponibilidad no la decide la base (D08).</summary>
-public sealed record FiltrosDeObras(string? Texto, string? Autor, string? Editorial, string? Categoria, FormatoDeEdicion? Formato, decimal? PrecioMinimo, decimal? PrecioMaximo);
+public sealed record FiltrosDeObras(string? Texto, string? Autor, string? Editorial, string? Categoria, FormatoDeEdicion? Formato, decimal? PrecioMinimo, decimal? PrecioMaximo)
+{
+    /// <summary>Nunca imprime lo buscado (BUS-23).</summary>
+    public override string ToString() => nameof(FiltrosDeObras);
+}
 
 /// <summary>Una página de obras de la búsqueda por la base.</summary>
 public sealed record PaginaDeObrasDeLaBase(IReadOnlyList<Obra> Obras, int Total);
@@ -31,8 +35,11 @@ public interface ILecturasDelCatalogo
     /// <summary>La portada de una obra por su huella: solo se busca entre las portadas de obras (también la de una obra dada de baja), nunca entre las huellas de los libros.</summary>
     Task<PortadaDeObra?> PortadaPorHuella(HuellaDeArchivo huella, CancellationToken cancelacion = default);
 
-    /// <summary>La lista de la administración: obras con todas sus ediciones (también las dadas de baja si <paramref name="incluirDadasDeBaja"/>), por título e identificador y con el texto opcional sobre título, autor y editorial.</summary>
-    Task<PaginaDeObrasDeLaBase> BuscarParaAdministracion(string? texto, bool incluirDadasDeBaja, int pagina, int tamano, CancellationToken cancelacion = default);
+    /// <summary>La lista de la administración: obras con todas sus ediciones (también las dadas de baja si se piden), por título e identificador, con el texto sobre título, autor e ISBN y los filtros de categoría y formato.</summary>
+    Task<PaginaDeObrasDeLaBase> BuscarParaAdministracion(FiltrosDeAdministracionDeObras filtros, int pagina, int tamano, CancellationToken cancelacion = default);
+
+    /// <summary>Hasta <paramref name="maximo"/> ediciones <b>impresas</b>, también las dadas de baja, que coinciden en alguno de los <paramref name="campos"/> (título o autor por una parte, ISBN por su comienzo), por título (BUS-03).</summary>
+    Task<IReadOnlyList<EdicionConObra>> BuscarImpresasPorCampos(TextoBuscado texto, CamposDeEdicion campos, int maximo, CancellationToken cancelacion = default);
 
     /// <summary>Una obra con todas sus ediciones por su identificador, también dada de baja; <see langword="null"/> si no existe.</summary>
     Task<Obra?> ObraPorId(Guid obraId, CancellationToken cancelacion = default);

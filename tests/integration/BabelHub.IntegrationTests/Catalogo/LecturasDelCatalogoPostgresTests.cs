@@ -190,15 +190,15 @@ public sealed class LecturasDelCatalogoPostgresTests(PostgresDelCatalogoFixture 
 
     [Fact]
     [Trait("Criterio", "AC-CAT-11")]
-    public async Task La_busqueda_de_administracion_incluye_las_dadas_de_baja_si_se_pide_y_busca_en_titulo_autor_y_editorial()
+    public async Task La_busqueda_de_administracion_incluye_las_dadas_de_baja_si_se_pide_y_busca_por_autor()
     {
         await Guardar("Visible", "Técnico", "Ana");
         var baja = await Guardar("Retirada del todo", "Técnico", "Beto");
         await DarDeBaja(baja);
 
-        var visibles = await _lecturas.BuscarParaAdministracion(null, false, 1, 20);
-        var todas = await _lecturas.BuscarParaAdministracion(null, true, 1, 20);
-        var porAutor = await _lecturas.BuscarParaAdministracion("BETO", true, 1, 20);
+        var visibles = await _lecturas.BuscarParaAdministracion(new FiltrosDeAdministracionDeObras(null, false), 1, 20);
+        var todas = await _lecturas.BuscarParaAdministracion(new FiltrosDeAdministracionDeObras(null, true), 1, 20);
+        var porAutor = await _lecturas.BuscarParaAdministracion(new FiltrosDeAdministracionDeObras("BETO", true), 1, 20);
 
         Assert.Equal(1, visibles.Total);
         Assert.Equal(2, todas.Total);

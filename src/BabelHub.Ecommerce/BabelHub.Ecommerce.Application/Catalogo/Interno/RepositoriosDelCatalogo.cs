@@ -76,7 +76,7 @@ public interface IRepositorioDeIngresos
     Task<bool> GuardarTransicion(IngresoSolicitado ingreso, CancellationToken cancelacion = default);
 
     /// <summary>Los ingresos solicitados de la edición, del más reciente al más antiguo.</summary>
-    Task<IReadOnlyList<IngresoSolicitado>> DeLaEdicion(Guid edicionId, int maximo, CancellationToken cancelacion = default);
+    Task<IReadOnlyList<IngresoSolicitado>> DeLaEdicion(Guid edicionId, int maximo, EstadoDeIngreso? soloEnEstado = null, CancellationToken cancelacion = default);
 
     /// <summary>Los identificadores del Inventario que ya constan en otras filas <c>Registrado</c> (para no constatar dos veces el mismo ingreso).</summary>
     Task<IReadOnlySet<Guid>> IngresosYaConstatados(IReadOnlyCollection<Guid> ingresoIds, CancellationToken cancelacion = default);

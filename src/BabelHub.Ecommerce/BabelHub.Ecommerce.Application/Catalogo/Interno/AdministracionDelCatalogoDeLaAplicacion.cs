@@ -28,7 +28,8 @@ internal sealed class LecturasDeAdministracion(
             return FallosDelCatalogo.Validacion<PaginaDeObrasDeAdministracion>(validacion);
         }
 
-        var pagina = await lecturas.BuscarParaAdministracion(entrada.Texto?.Trim(), entrada.IncluirDadasDeBaja, entrada.Pagina, entrada.Tamano, cancelacion).ConfigureAwait(false);
+        var filtros = new FiltrosDeAdministracionDeObras(TextoBuscado.Leer(entrada.Texto).Texto?.Valor, entrada.IncluirDadasDeBaja, string.IsNullOrWhiteSpace(entrada.Categoria) ? null : entrada.Categoria.Trim(), entrada.Formato);
+        var pagina = await lecturas.BuscarParaAdministracion(filtros, entrada.Pagina, entrada.Tamano, cancelacion).ConfigureAwait(false);
         return Resultado<PaginaDeObrasDeAdministracion>.Exito(new PaginaDeObrasDeAdministracion(pagina.Obras.Select(o => Mapear(o)).ToList(), entrada.Pagina, entrada.Tamano, pagina.Total));
     }
 

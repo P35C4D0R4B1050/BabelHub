@@ -272,9 +272,9 @@ public sealed class AutorizacionYValidacionTests
     }
 
     [Fact]
-    public void La_busqueda_valida_el_texto_de_2_a_100_el_rango_de_precio_y_la_pagina()
+    public void La_busqueda_valida_el_texto_hasta_100_el_rango_de_precio_y_la_pagina()
     {
-        var invalida = new BusquedaDeObras("a", new string('x', 201), null, null, (FormatoDeEdicion)5, -1m, 0m, false, 0, 51);
+        var invalida = new BusquedaDeObras(new string('a', 101), new string('x', 201), null, null, (FormatoDeEdicion)5, -1m, 0m, false, 0, 51);
         var rangoInvertido = new BusquedaDeObras(null, null, null, null, null, 100m, 50m);
 
         Assert.Equal(["q", "autor", "formato", "precioMin", "pagina", "tamano"], Campos(new ValidadorDeBusquedaDeObras().Validar(invalida)));
