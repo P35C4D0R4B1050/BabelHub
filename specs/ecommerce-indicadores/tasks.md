@@ -10,7 +10,7 @@ spec: ecommerce-indicadores
 
 ## Inventario (carril I)
 
-- [ ] T01 [Dominio] Agrupación de traslados por estado, origen y destino (cubre: AC-KPI-10, KPI-10)
+- [x] T01 [Dominio] Agrupación de traslados por estado, origen y destino (cubre: AC-KPI-10, KPI-10)
 - [ ] T02 [Api] `inventario.traslados.resumen`: contrato en `Shared` y `docs/03`, caso de uso con roles y rango, consulta, índice si hace falta, ruta publicada e integración; stock por fuente comprobado para ambos roles (cubre: AC-KPI-02, AC-KPI-09, AC-KPI-10, KPI-02, KPI-09)
 
 ## E-commerce (carril E)
