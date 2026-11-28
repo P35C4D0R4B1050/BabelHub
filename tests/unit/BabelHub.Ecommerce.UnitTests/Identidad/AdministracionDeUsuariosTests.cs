@@ -723,7 +723,6 @@ public sealed class AdministracionDeUsuariosTests
         new FiltroDeUsuarios(Correo: " Cliente@Example.com "),
         new FiltroDeUsuarios(Correo: "cliente@example.com", Rol: RolDeCuenta.Logistica),
         new FiltroDeUsuarios(Correo: "cliente@example.com", Activo: false),
-        new FiltroDeUsuarios(Correo: "cliente@example.com", Despues: "cliente@example.com"),
     };
 
     [Theory]
@@ -821,7 +820,9 @@ public sealed class AdministracionDeUsuariosTests
         var inactivos = (await administracion.Listar(admin.Usuario.Id, new FiltroDeUsuarios(Activo: false))).Valor;
 
         Assert.Equal(["a@example.com", "b@example.com"], primera.Usuarios.Select(u => u.Correo));
-        Assert.Equal("b@example.com", primera.Siguiente);
+        // El cursor es opaco: no lleva el correo legible (D06).
+        Assert.NotNull(primera.Siguiente);
+        Assert.DoesNotContain("example", primera.Siguiente, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(["c@example.com"], segunda.Usuarios.Select(u => u.Correo));
         Assert.Null(segunda.Siguiente);
         Assert.Equal(["c@example.com"], inactivos.Usuarios.Select(u => u.Correo));

@@ -212,18 +212,38 @@ internal sealed class RepositorioDeCuentasEnMemoria(BdIdentidad bd) : IRepositor
         return Task.FromResult<EncargadoDeSucursal?>(encargado is null ? null : new EncargadoDeSucursal(encargado.Usuario.Id, sucursal));
     }
 
-    public Task<IReadOnlyList<CuentaDeIdentidad>> Listar(RolDeUsuario? rol, bool? activo, string? correo, string? despuesDelCorreo, bool soloPersonal, int tamano, CancellationToken cancelacion = default)
+    public Task<IReadOnlyList<CuentaDeIdentidad>> Listar(BusquedaDeCuentas busqueda, int tamano, CancellationToken cancelacion = default)
     {
-        var normalizado = correo is null ? null : Usuario.NormalizarCorreo(correo);
+        bool Quien(CuentaDeIdentidad c) =>
+            busqueda.CorreoExacto is { } exacto
+                ? c.Usuario.Correo == Usuario.NormalizarCorreo(exacto)
+                : (c.Usuario.Rol != RolDeUsuario.Cliente && (busqueda.Parte is null || Contiene(c.Nombre, busqueda.Parte) || Contiene(c.Usuario.Correo, busqueda.Parte)))
+                    || (c.Usuario.Rol == RolDeUsuario.Cliente && c.Usuario.Correo == busqueda.CorreoDeCliente);
+
         return Task.FromResult<IReadOnlyList<CuentaDeIdentidad>>([.. bd.Cuentas.Values
             .Where(c => c.CanceladaEn is null
-                && (rol is null || c.Usuario.Rol == rol)
-                && (activo is null || c.Usuario.Activo == activo)
-                && (!soloPersonal || c.Usuario.Rol != RolDeUsuario.Cliente)
-                && (normalizado is null || c.Usuario.Correo == normalizado)
-                && (despuesDelCorreo is null || string.CompareOrdinal(c.Usuario.Correo, despuesDelCorreo) > 0))
+                && Quien(c)
+                && (busqueda.Rol is null || c.Usuario.Rol == busqueda.Rol)
+                && (busqueda.Activo is null || c.Usuario.Activo == busqueda.Activo)
+                && (busqueda.Sucursal is null || c.Usuario.Sucursal == busqueda.Sucursal)
+                && (busqueda.DespuesDelCorreo is null || string.CompareOrdinal(c.Usuario.Correo, busqueda.DespuesDelCorreo) > 0))
             .OrderBy(c => c.Usuario.Correo, StringComparer.Ordinal)
             .Take(tamano)]);
+    }
+
+    private static bool Contiene(string dato, string parte) =>
+        Application.Plataforma.TextoBuscado.Comparar(dato).Contains(Application.Plataforma.TextoBuscado.Comparar(parte), StringComparison.Ordinal);
+}
+
+/// <summary>Un cursor reversible solo para la prueba: el correo al revés, ligado a quien lo pidió.</summary>
+internal sealed class CursorDeUsuariosDePrueba : ICursorDeUsuarios
+{
+    public string Cifrar(string ultimoCorreo, Guid administradorId) => $"c-{administradorId:N}-{Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes(ultimoCorreo))}";
+
+    public string? Descifrar(string cursor, Guid administradorId)
+    {
+        var prefijo = $"c-{administradorId:N}-";
+        return cursor.StartsWith(prefijo, StringComparison.Ordinal) ? System.Text.Encoding.UTF8.GetString(Convert.FromHexString(cursor[prefijo.Length..])) : null;
     }
 }
 

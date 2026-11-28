@@ -185,6 +185,7 @@ public sealed class RepositorioDeHojasPostgresTests(PostgresDeReclamacionesFixtu
 
     [Fact]
     [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-11")]
     public async Task Las_hojas_se_buscan_por_el_comienzo_del_numero_el_tipo_y_el_estado_sin_comodines()
     {
         var a = Hoja(1, "clave-a");
@@ -201,6 +202,9 @@ public sealed class RepositorioDeHojasPostgresTests(PostgresDeReclamacionesFixtu
             Assert.Equal(new[] { b.Id, a.Id }, await buscar(new BusquedaDeHojas(ComienzoDeNumero: "2026-0000")));
             Assert.Equal(new[] { a.Id }, await buscar(new BusquedaDeHojas(ComienzoDeNumero: a.Numero.ToString())));
             Assert.Empty(await buscar(new BusquedaDeHojas(ComienzoDeNumero: "000001")));
+            // Los datos del consumidor no encuentran nada (BUS-11).
+            Assert.Empty(await buscar(new BusquedaDeHojas(ComienzoDeNumero: "ana@example.com")));
+            Assert.Empty(await buscar(new BusquedaDeHojas(ComienzoDeNumero: "Ana")));
             Assert.Empty(await buscar(new BusquedaDeHojas(ComienzoDeNumero: "%")));
             Assert.Empty(await buscar(new BusquedaDeHojas(ComienzoDeNumero: "2026_")));
             Assert.Equal(new[] { b.Id, a.Id }, await buscar(new BusquedaDeHojas(Tipo: a.Tipo)));

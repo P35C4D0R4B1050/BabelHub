@@ -269,7 +269,8 @@ internal static class EntornoDeLaAdministracionExtensiones
         e.Inventario,
         e.Unidad,
         e.Auditoria,
-        e.Reloj);
+        e.Reloj,
+        new CursorDeUsuariosDePrueba());
 
     /// <summary>Siembra un administrador central activo y hace que sea el actor de la prueba.</summary>
     public static CuentaDeIdentidad ActuarComoAdministrador(this EntornoDeIdentidad e, string correo = "admin@example.com")

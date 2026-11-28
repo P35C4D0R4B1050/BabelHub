@@ -94,7 +94,9 @@ public sealed class AtencionDeSolicitudesDeDatos(
             cancelacion).ConfigureAwait(false);
     }
 
-    public async Task<Resultado<IReadOnlyList<SolicitudDelCliente>>> ListarLasDelCliente(Guid usuarioId, CancellationToken cancelacion = default)
+    public Task<Resultado<IReadOnlyList<SolicitudDelCliente>>> ListarLasDelCliente(Guid usuarioId, CancellationToken cancelacion = default) => FiltrarLasDelCliente(usuarioId, new FiltroDeSolicitudes(), cancelacion);
+
+    public async Task<Resultado<IReadOnlyList<SolicitudDelCliente>>> FiltrarLasDelCliente(Guid usuarioId, FiltroDeSolicitudes filtro, CancellationToken cancelacion = default)
     {
         if (await alcance.Comprobar(usuarioId, cancelacion).ConfigureAwait(false) is { } prohibido)
         {
@@ -106,13 +108,20 @@ public sealed class AtencionDeSolicitudesDeDatos(
             return Resultado<IReadOnlyList<SolicitudDelCliente>>.Fallo(AlcanceDeLaCuenta.CuentaNoEncontrada);
         }
 
+        if (Invalido(filtro) is { } invalido)
+        {
+            return Resultado<IReadOnlyList<SolicitudDelCliente>>.Fallo(invalido);
+        }
+
         var hoy = reloj.HoyEnLima;
         var propias = await solicitudes.DelUsuario(usuarioId, cancelacion).ConfigureAwait(false);
         return Resultado<IReadOnlyList<SolicitudDelCliente>>.Exito(
-            [.. SolicitudDeDatos.Ordenar(propias, hoy).Select(s => new SolicitudDelCliente(Modelo(s.Solicitud, hoy, s.Vencida), s.Solicitud.Respuesta, s.Solicitud.Motivo))]);
+            [.. SolicitudDeDatos.Ordenar(propias, hoy).Where(s => Cumple(s.Solicitud, filtro)).Select(s => new SolicitudDelCliente(Modelo(s.Solicitud, hoy, s.Vencida), s.Solicitud.Respuesta, s.Solicitud.Motivo))]);
     }
 
-    public async Task<Resultado<IReadOnlyList<SolicitudSobreDatos>>> Listar(Guid administradorId, CancellationToken cancelacion = default)
+    public Task<Resultado<IReadOnlyList<SolicitudSobreDatos>>> Listar(Guid administradorId, CancellationToken cancelacion = default) => Filtrar(administradorId, new FiltroDeSolicitudes(), cancelacion);
+
+    public async Task<Resultado<IReadOnlyList<SolicitudSobreDatos>>> Filtrar(Guid administradorId, FiltroDeSolicitudes filtro, CancellationToken cancelacion = default)
     {
         var (error, _) = await administracion.Exigir(administradorId, cancelacion).ConfigureAwait(false);
         if (error is not null)
@@ -120,9 +129,14 @@ public sealed class AtencionDeSolicitudesDeDatos(
             return Resultado<IReadOnlyList<SolicitudSobreDatos>>.Fallo(error);
         }
 
+        if (Invalido(filtro) is { } invalido)
+        {
+            return Resultado<IReadOnlyList<SolicitudSobreDatos>>.Fallo(invalido);
+        }
+
         var hoy = reloj.HoyEnLima;
         var todas = await solicitudes.Todas(cancelacion).ConfigureAwait(false);
-        return Resultado<IReadOnlyList<SolicitudSobreDatos>>.Exito([.. SolicitudDeDatos.Ordenar(todas, hoy).Select(s => Modelo(s.Solicitud, hoy, s.Vencida))]);
+        return Resultado<IReadOnlyList<SolicitudSobreDatos>>.Exito([.. SolicitudDeDatos.Ordenar(todas, hoy).Where(s => Cumple(s.Solicitud, filtro)).Select(s => Modelo(s.Solicitud, hoy, s.Vencida))]);
     }
 
     public async Task<Resultado<DetalleDeSolicitud>> Consultar(Guid administradorId, Guid solicitudId, CancellationToken cancelacion = default)
@@ -249,6 +263,20 @@ public sealed class AtencionDeSolicitudesDeDatos(
         ResolucionDeSolicitud.Rechazada => "rechazada",
         _ => "en-atencion",
     };
+
+    private static ErrorDeAplicacion? Invalido(FiltroDeSolicitudes filtro)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        if (filtro.Tipo is { } tipo && !Enum.IsDefined(tipo))
+        {
+            return FallosDeIdentidad.Validacion("tipo", "invalido");
+        }
+
+        return string.IsNullOrWhiteSpace(filtro.Estado) || Enum.GetValues<DominioEstado>().Any(e => ClaveDelEstado(e) == filtro.Estado) ? null : FallosDeIdentidad.Validacion("estado", "invalido");
+    }
+
+    private static bool Cumple(SolicitudDeDatos solicitud, FiltroDeSolicitudes filtro) =>
+        (filtro.Tipo is null || (TipoDelContrato)solicitud.Tipo == filtro.Tipo) && (string.IsNullOrWhiteSpace(filtro.Estado) || ClaveDelEstado(solicitud.Estado) == filtro.Estado);
 
     private static string ClaveDelEstado(DominioEstado estado) => estado switch
     {

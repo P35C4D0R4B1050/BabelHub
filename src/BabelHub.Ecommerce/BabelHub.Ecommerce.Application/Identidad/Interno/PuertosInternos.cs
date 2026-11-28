@@ -69,7 +69,7 @@ public interface IRepositorioDeCuentas
     /// Una página de cuentas no canceladas para la administración, ordenada por correo (clave única, paginación por cursor sobre el último correo): sin <paramref name="correo"/> solo el personal (nunca la lista de clientes); con el correo exacto,
     /// esa cuenta de cualquier rol. Pide <paramref name="tamano"/> + 1 filas para saber si hay otra página.
     /// </summary>
-    Task<IReadOnlyList<CuentaDeIdentidad>> Listar(RolDeUsuario? rol, bool? activo, string? correo, string? despuesDelCorreo, bool soloPersonal, int tamano, CancellationToken cancelacion = default);
+    Task<IReadOnlyList<CuentaDeIdentidad>> Listar(BusquedaDeCuentas busqueda, int tamano, CancellationToken cancelacion = default);
 }
 
 /// <summary>Argon2id (T31): el resumen y la verificación, con el semáforo global de concurrencia y el cálculo señuelo para cuentas inexistentes (D03, IDE-03).</summary>
@@ -355,6 +355,32 @@ public interface ICifradorDeSecretos
     byte[] Cifrar(ReadOnlySpan<byte> secreto, Guid usuarioId);
 
     byte[] Descifrar(ReadOnlySpan<byte> cifrado, Guid usuarioId);
+}
+
+/// <summary>
+/// Lo que se busca en la lista de usuarios (<c>web-busqueda-en-listas</c> BUS-12), ordenado por correo y sin las cuentas canceladas. Con <paramref name="CorreoExacto"/>, esa cuenta; sin él, el personal (por <paramref name="Parte"/> de su nombre o correo, si la hay)
+/// y, solo con <paramref name="CorreoDeCliente"/>, además el cliente de ese correo exacto. Ningún filtro ni página trae otros clientes.
+/// </summary>
+public sealed record BusquedaDeCuentas(
+    RolDeUsuario? Rol = null,
+    bool? Activo = null,
+    Guid? Sucursal = null,
+    string? CorreoExacto = null,
+    string? Parte = null,
+    string? CorreoDeCliente = null,
+    string? DespuesDelCorreo = null)
+{
+    /// <summary>Nunca imprime lo buscado (BUS-23).</summary>
+    public override string ToString() => nameof(BusquedaDeCuentas);
+}
+
+/// <summary>El cursor opaco de la lista de usuarios (D06): cifrado y ligado a quien lo pidió, para que ni el correo ni el nombre vayan legibles en la página siguiente.</summary>
+public interface ICursorDeUsuarios
+{
+    string Cifrar(string ultimoCorreo, Guid administradorId);
+
+    /// <summary>El correo del cursor, o nulo si no es un cursor de esa persona.</summary>
+    string? Descifrar(string cursor, Guid administradorId);
 }
 
 /// <summary>Las versiones vigentes de los términos, la privacidad y el reembolso (<c>identidad.versiones_de_textos</c>, IDE-34, IDE-43, IDE-57).</summary>
