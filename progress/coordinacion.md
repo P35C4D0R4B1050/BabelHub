@@ -94,3 +94,16 @@ Rama de integración: `claude/v014` (local). Alcance y decisiones: `decisiones-d
 Después de las specs, los carriles de servidor y pantallas nuevas ocupan los puestos que se liberen.
 
 **Relevo en modo automático (DD-199, desde las 05:08 del 2026-11-28).** Orden de trabajo: paneles, muestrario, indicadores, búsqueda y comprobantes. Cada carril, al terminar, recibe de la coordinación su siguiente encargo (el servidor sigue con el E-commerce de paneles y el servidor de indicadores; las pantallas, con las de indicadores). Máximo tres a la vez (DD-181). Con el uso semanal en 92 % no se encarga nada nuevo: se deja cada rama compilando, se integra y se anota lo pendiente.
+
+**Pausa (2026-11-28, por la mañana), pedida por la persona.** Termina el modo automático (DD-199). Los tres carriles de código reciben la orden de detenerse sin descartar trabajo y no se encarga nada nuevo hasta que la persona lo pida.
+
+| Parte | Integrado en `claude/v014` | En su rama, sin integrar |
+| :--- | :--- | :--- |
+| Identidad visual, prototipo y las cinco specs | Sí | — |
+| Paneles: Inventario (T01–T08), contratos (T09) y separación del carrito | Sí | — |
+| Paneles: E-commerce (T10 en adelante) | No | `claude/sleepy-haslett-3c1587`, con una corrección pendiente de dos fallos |
+| Paneles: pantallas (T17 en adelante) | No | `claude/pantallas-paneles-8432b2` |
+| Muestrario (T01–T05) | No | `claude/great-davinci-62299a`, falta confirmar la batería completa y `spec-verify` |
+| Indicadores, búsqueda y comprobantes | Sin programar | — |
+
+Para retomar: leer el informe de cada carril; fundir primero el muestrario, luego el E-commerce de paneles y al final sus pantallas (las implementaciones reales se registran antes de `AgregarContratosPendientesDeLosPaneles`); compilar y correr `dotnet test BabelHub.sln --filter "Categoria!=Lanzamiento&Categoria!=Guiones"`.
