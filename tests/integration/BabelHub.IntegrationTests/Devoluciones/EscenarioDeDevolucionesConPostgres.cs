@@ -345,6 +345,9 @@ internal sealed class RepositorioQueFallaAlGuardar(IRepositorioDeDevoluciones in
     public Task<PaginaDeDevolucionesDelDominio> ListarDeLaSucursal(string codigoDeSucursal, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default) =>
         interno.ListarDeLaSucursal(codigoDeSucursal, pagina, tamano, busqueda, cancelacion);
 
+    public Task<IReadOnlyList<Guid>> LineasDevueltas(IReadOnlyCollection<Guid>? pedidoIds, string? codigoDeSucursal, CancellationToken cancelacion = default) =>
+        interno.LineasDevueltas(pedidoIds, codigoDeSucursal, cancelacion);
+
     public Task<PaginaDeDevolucionesDelDominio> ListarDeLaAdministracion(
         FiltroDeLaAdministracion filtro, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default) =>
         interno.ListarDeLaAdministracion(filtro, pagina, tamano, busqueda, cancelacion);

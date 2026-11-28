@@ -64,8 +64,8 @@ public interface IRepositorioDePedidos
     /// <summary>El número de los pedidos de esa lista que existen; con <paramref name="deRecojoEnLaSucursal"/>, solo los de recojo con alguna línea impresa de esa sucursal (lo que ve su encargado, PED-08). Nunca carga contacto ni cuenta.</summary>
     Task<IReadOnlyDictionary<Guid, string>> NumerosDe(IReadOnlyCollection<Guid> pedidoIds, string? deRecojoEnLaSucursal, CancellationToken cancelacion = default);
 
-    /// <summary>Las líneas cuyo título contiene <paramref name="parte"/> como texto literal, sin tildes ni mayúsculas.</summary>
-    Task<IReadOnlyList<Guid>> LineasPorTitulo(string parte, CancellationToken cancelacion = default);
+    /// <summary>De <paramref name="entreEstasLineas"/> (nulo, todas), las líneas cuyo título contiene <paramref name="parte"/> como texto literal, sin tildes ni mayúsculas.</summary>
+    Task<IReadOnlyList<Guid>> LineasPorTitulo(string parte, IReadOnlyCollection<Guid>? entreEstasLineas, CancellationToken cancelacion = default);
 
     /// <summary>Los pedidos cuyo número empieza por <paramref name="comienzo"/> como texto literal, sin distinguir mayúsculas.</summary>
     Task<IReadOnlyList<Guid>> PedidosPorNumero(string comienzo, CancellationToken cancelacion = default);

@@ -116,7 +116,10 @@ public sealed record FilaDelResumenPorSucursal(string CodigoDeFuente, string Est
 public sealed record ResumenDeTrasladosConsultado(IReadOnlyList<FilaDelResumenPorSucursal> Filas);
 
 /// <summary>Lo escrito al pedir sugerencias de número de traslado (<c>web-busqueda-en-listas</c> BUS-21).</summary>
-public sealed record SugerirNumerosDeTrasladoEntrada(string? Numero);
+public sealed record SugerirNumerosDeTrasladoEntrada(string? Numero)
+{
+    public override string ToString() => nameof(SugerirNumerosDeTrasladoEntrada);
+}
 
 /// <summary>Hasta 8 números visibles en la lista de traslados de quien pregunta.</summary>
 public sealed record NumerosDeTrasladoSugeridos(IReadOnlyList<string> Numeros);

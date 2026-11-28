@@ -38,7 +38,10 @@ public interface IResumenDeSucursal
 
 // ---------- Inventario de una sucursal (PNL-07, PNL-08) ----------
 
-public sealed record ConsultaDeInventarioEnPantalla(string CodigoDeSucursal, string? Texto = null, EstadoDeStockDeGestion? Estado = null, int Pagina = 1);
+public sealed record ConsultaDeInventarioEnPantalla(string CodigoDeSucursal, string? Texto = null, EstadoDeStockDeGestion? Estado = null, int Pagina = 1)
+{
+    public override string ToString() => $"{nameof(ConsultaDeInventarioEnPantalla)} {{ CodigoDeSucursal = {CodigoDeSucursal}, Pagina = {Pagina} }}";
+}
 
 /// <summary>Una edición impresa con registro de stock en la sucursal.</summary>
 public sealed record FilaDeInventario(LibroEnPantalla Libro, int Fisico, int Reservado, int Vendible, int? UnidadesVendidas30, EstadoDeStockDeGestion Estado);

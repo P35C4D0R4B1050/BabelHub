@@ -99,7 +99,10 @@ public sealed class TextoDeBusqueda
         return sin.ToString();
     }
 
-    /// <summary>Lo que la base de datos no admite como texto: un carácter de control pasa a espacio y un sustituto suelto, al carácter de reemplazo.</summary>
+    /// <summary>Los puntos de código que Unicode reserva como «no carácter»: la normalización de .NET los rechaza.</summary>
+    private static bool EsNoCaracter(int punto) => (punto & 0xFFFE) == 0xFFFE || punto is >= 0xFDD0 and <= 0xFDEF;
+
+    /// <summary>Lo que no se puede comparar ni guardar: un carácter de control pasa a espacio y un sustituto suelto o un no carácter, al carácter de reemplazo.</summary>
     private static string Limpiar(string texto)
     {
         var limpio = new StringBuilder(texto.Length);
@@ -108,7 +111,19 @@ public sealed class TextoDeBusqueda
             var caracter = texto[i];
             if (char.IsHighSurrogate(caracter) && i + 1 < texto.Length && char.IsLowSurrogate(texto[i + 1]))
             {
-                limpio.Append(caracter).Append(texto[++i]);
+                var bajo = texto[++i];
+                if (EsNoCaracter(char.ConvertToUtf32(caracter, bajo)))
+                {
+                    limpio.Append((char)0xFFFD);
+                }
+                else
+                {
+                    limpio.Append(caracter).Append(bajo);
+                }
+            }
+            else if (EsNoCaracter(caracter))
+            {
+                limpio.Append((char)0xFFFD);
             }
             else
             {
