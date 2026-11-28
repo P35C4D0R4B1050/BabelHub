@@ -189,13 +189,13 @@ function cabeceraGestion(rol) {
   <div class="max-w-[90rem] mx-auto px-4 py-3 flex items-center gap-3">
     ${marca(rol === 'admin' ? 'admin-catalogo.html' : rol === 'logistica' ? 'logistica-envios.html' : 'sucursal-pedidos-de-recojo.html')}
     <span class="bh-insignia">${insignia}</span>
-    <span class="hidden md:inline text-sm bh-suave">${quien}</span>
+    <span class="hidden xl:inline text-sm bh-suave">${quien}</span>
     <div class="ml-auto flex items-center gap-2">
-      ${formTema()}
+      <div class="hidden sm:block">${formTema()}</div>
       <div class="hidden lg:flex items-center gap-2"><a href="comun-cuenta-resumen.html?area=gestion" class="btn btn-ghost btn-sm">${ic('usuario', 'size-5')}Mi cuenta</a><form method="get" action="comun-ingreso.html"><button class="btn btn-outline btn-sm" type="submit">${ic('salir', 'size-4')}Cerrar sesión</button></form></div>
       <details class="bh-menu-movil lg:hidden">
         <summary class="btn btn-ghost btn-square" aria-label="Abrir el menú">${ic('menu', 'size-6')}</summary>
-        <div><nav aria-label="Principal (menú)" class="bh-lateral flex flex-col gap-0.5">${items.map(([, t, h, i]) => `<a href="${h}">${ic(i)}${t}</a>`).join('')}</nav><div class="flex flex-wrap gap-2 border-t border-[var(--bh-linea)] mt-2 pt-3"><a href="comun-cuenta-resumen.html" class="btn btn-ghost btn-sm">${ic('usuario', 'size-5')}Mi cuenta</a><form method="get" action="comun-ingreso.html"><button class="btn btn-outline btn-sm" type="submit">Cerrar sesión</button></form></div></div>
+        <div><nav aria-label="Principal (menú)" class="bh-lateral flex flex-col gap-0.5">${items.map(([, t, h, i]) => `<a href="${h}">${ic(i)}${t}</a>`).join('')}</nav><div class="flex flex-wrap items-center gap-2 border-t border-[var(--bh-linea)] mt-2 pt-3"><span class="sm:hidden">${formTema()}</span><a href="comun-cuenta-resumen.html" class="btn btn-ghost btn-sm">${ic('usuario', 'size-5')}Mi cuenta</a><form method="get" action="comun-ingreso.html"><button class="btn btn-outline btn-sm" type="submit">Cerrar sesión</button></form></div></div>
       </details>
     </div>
   </div>

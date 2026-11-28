@@ -55,7 +55,7 @@ await evaluar('1');
 for (const id of ids) {
   for (const [ancho, oscuro] of [[1280, false], [1280, true], [375, false], [375, true]]) {
     await abrir(id, ancho, oscuro);
-    const desborde = await evaluar('document.documentElement.scrollWidth - innerWidth');
+    const desborde = await evaluar(`Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('body *')].filter((e) => !e.closest('.bh-tabla, .overflow-x-auto, .bh-greca, .sr-only, details:not([open])') && e.getClientRects().length).map((e) => Math.ceil(e.getBoundingClientRect().right - innerWidth)), 0)`);
     let violaciones = [];
     if (ancho === 1280 || !oscuro) {
       await evaluar(AXE);

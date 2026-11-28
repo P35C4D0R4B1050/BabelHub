@@ -9,6 +9,7 @@
 @source "../componentes.html";
 @source "../pantallas/*.html";
 @source "../js/prototipo.js";
+@source "../js/contrasenas.js";
 
 @plugin "../../../.herramientas/daisyui/daisyui.mjs" {
   themes: false;

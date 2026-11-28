@@ -131,8 +131,8 @@ export const adminOperacionesFallidas = () => g('admin-operaciones-fallidas', 'O
 ${cabeza('Operaciones fallidas', 'Anulaciones y entregas que quedaron a medias, con los pasos que alcanzaron a hacer. Para reintentar, repite la operación desde el pedido: no se repiten los pasos ya hechos.')}
 <p class="text-sm mb-2">2 operaciones fallidas</p>
 ${tabla({ aria: 'Operaciones fallidas (se desplaza horizontalmente)', caption: 'Operaciones fallidas', cols: ['Operación', 'Pedido', 'Motivo', 'Pasos hechos', 'Cuándo'], filas: [
-  `<tr><td>${chip('error', 'error', 'Anulación')}</td><td><a class="link font-mono" href="admin-pedido-detalle.html" aria-label="Ver el pedido BH-2026-000123">7c1e09ab</a></td><td>El servicio no respondió</td><td><ul class="list-disc pl-4 text-sm"><li>Reservas liberadas</li></ul></td><td>28/11/2026 09:12</td></tr>`,
-  `<tr><td>${chip('error', 'error', 'Entrega')}</td><td><a class="link font-mono" href="admin-pedido-detalle.html" aria-label="Ver el pedido BH-2026-000118">a40f7d22</a></td><td>—</td><td>Ninguno</td><td>27/11/2026 16:40</td></tr>`] })}`, [
+  `<tr><td>${chip('error', 'error', 'Anulación')}</td><td><a class="link font-mono" href="admin-pedido-detalle.html" aria-label="Ver el pedido 7c1e09ab">7c1e09ab</a></td><td>El servicio no respondió</td><td><ul class="list-disc pl-4 text-sm"><li>Reservas liberadas</li></ul></td><td>28/11/2026 09:12</td></tr>`,
+  `<tr><td>${chip('error', 'error', 'Entrega')}</td><td><a class="link font-mono" href="admin-pedido-detalle.html" aria-label="Ver el pedido a40f7d22">a40f7d22</a></td><td>—</td><td>Ninguno</td><td>27/11/2026 16:40</td></tr>`] })}`, [
   ['Vacío', estado({ titulo: 'No hay operaciones fallidas', mensaje: 'Cuando una anulación o una entrega quede a medias, aparecerá aquí con los pasos que alcanzó a hacer.' })]]);
 
 // ---------- Devoluciones y reembolsos ----------
