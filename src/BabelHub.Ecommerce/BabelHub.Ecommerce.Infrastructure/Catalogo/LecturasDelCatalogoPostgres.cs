@@ -83,6 +83,42 @@ public sealed class LecturasDelCatalogoPostgres(AccesoAlEsquemaDelCatalogo acces
             cancelacion);
     }
 
+    public Task<IReadOnlyList<EdicionConObra>> BuscarImpresas(string texto, string? digitosDeIsbn, int maximo, CancellationToken cancelacion = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(texto);
+        return acceso.Ejecutar(
+            async (conexion, transaccion, token) =>
+            {
+                // Sin filtro de estado: las pantallas de gestión muestran también las dadas de baja que aún tienen stock. Los comodines del texto se escapan; todo valor va como parámetro.
+                var ids = await Identificadores(
+                    conexion,
+                    transaccion,
+                    """
+                    SELECT e.id FROM catalogo.ediciones e JOIN catalogo.obras o ON o.id = e.obra_id
+                    WHERE e.tipo = 'impresa'
+                      AND (catalogo.normalizar(o.titulo) LIKE catalogo.normalizar(@patron) ESCAPE '\'
+                           OR catalogo.normalizar(o.autor) LIKE catalogo.normalizar(@patron) ESCAPE '\'
+                           OR (@isbn::text IS NOT NULL AND e.isbn13 LIKE @isbn))
+                    ORDER BY o.titulo, o.id, e.id LIMIT @maximo
+                    """,
+                    [
+                        new NpgsqlParameter("patron", Patron(texto)),
+                        new NpgsqlParameter("isbn", NpgsqlTypes.NpgsqlDbType.Text) { Value = digitosDeIsbn is null ? DBNull.Value : Patron(digitosDeIsbn) },
+                        new NpgsqlParameter("maximo", maximo),
+                    ],
+                    token).ConfigureAwait(false);
+                if (ids.Count == 0)
+                {
+                    return (IReadOnlyList<EdicionConObra>)[];
+                }
+
+                var obraIds = await Identificadores(conexion, transaccion, "SELECT DISTINCT e.obra_id FROM catalogo.ediciones e WHERE e.id = ANY(@ids)", [new NpgsqlParameter("ids", ids.ToArray())], token).ConfigureAwait(false);
+                var obras = await Cargar(conexion, transaccion, obraIds, token).ConfigureAwait(false);
+                return [.. ids.Select(id => obras.FirstOrDefault(o => o.BuscarEdicion(id) is not null) is { } obra ? new EdicionConObra(obra, obra.BuscarEdicion(id)!) : null).OfType<EdicionConObra>()];
+            },
+            cancelacion);
+    }
+
     public Task<IReadOnlyList<Obra>> ObrasAlAzar(int cantidad, IReadOnlyCollection<Guid> excluidas, CancellationToken cancelacion = default) =>
         acceso.Ejecutar(
             async (conexion, transaccion, token) =>

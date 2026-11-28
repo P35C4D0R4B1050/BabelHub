@@ -53,6 +53,48 @@ public sealed class BorradorDePantallaTests
         Assert.Equal(ResultadoDeEntrega.Entregado, propio.Resultado);
     }
 
+    public static TheoryData<string, string[]> PlantillasDeGestion() => new()
+    {
+        { "/sucursal/{codigo}/ajustes/nuevo", ["recurso", "edicion", "motivo", "cantidad", "conteo", "nota", "envio"] },
+        { "/administracion/sucursales/{codigo}/ajustes/nuevo", ["recurso", "edicion", "motivo", "cantidad", "conteo", "nota", "envio"] },
+        { "/sucursal/{codigo}/traslados/nuevo", ["recurso", "edicion", "origen", "destino", "cantidad", "motivo"] },
+        { "/administracion/traslados/nuevo", ["recurso", "edicion", "origen", "destino", "cantidad", "motivo"] },
+        { "/sucursal/{codigo}/traslados/{id}/{accion}", ["recurso", "accion", "motivo"] },
+        { "/logistica/traslados/{id}/guia", ["recurso", "guia"] },
+        { "/administracion/traslados/{id}/{accion}", ["recurso", "accion", "motivo", "guia"] },
+        { "/administracion/sucursales/nueva", ["identificador", "nombre", "region"] },
+        { "/administracion/sucursales/editar", ["recurso", "nombre", "region"] },
+        { "/administracion/sucursales/recepcion", ["recurso"] },
+        { "/administracion/rutas", ["origen", "destino", "dias"] },
+    };
+
+    [Theory]
+    [Trait("Criterio", "AC-PNL-26")]
+    [MemberData(nameof(PlantillasDeGestion))]
+    public void Las_pantallas_de_gestion_conservan_solo_los_campos_de_su_plantilla_y_nunca_el_contacto(string plantilla, string[] permitidos)
+    {
+        var todos = permitidos.ToDictionary(c => c, _ => "valor");
+
+        var borrador = Crear(todos, plantilla);
+
+        Assert.Equal(permitidos.Order(), borrador.CamposGuardados.Keys.Order());
+        foreach (var ajeno in new[] { "contacto", "contactoDeNotificacion", "usuario", "cliente" })
+        {
+            Assert.Throws<ArgumentException>(() => Crear(new Dictionary<string, string>(todos) { [ajeno] = "valor" }, plantilla));
+        }
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PNL-26")]
+    [InlineData("/sucursal/{codigo}")]
+    [InlineData("/sucursal/{codigo}/inventario")]
+    [InlineData("/sucursal/{codigo:regex(^a$)}/ajustes/nuevo")]
+    [InlineData("/sucursal/lima/ajustes/nuevo")]
+    [InlineData("/logistica/traslados")]
+    [InlineData("/administracion/sucursales")]
+    public void Solo_las_rutas_de_envio_de_la_lista_cerrada_de_gestion_conservan_algo(string plantilla) =>
+        Assert.False(PlantillasDeBorrador.EsConservable(plantilla));
+
     [Theory]
     [InlineData("/ingreso")]
     [InlineData("/recuperacion")]

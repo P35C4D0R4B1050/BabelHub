@@ -63,6 +63,8 @@ public static class ComposicionDePedidos
         servicios.TryAddScoped<OperacionesFallidasDePedidos>();
         servicios.TryAddScoped<IPedidosDelCliente, PedidosDelClienteDeLaAplicacion>();
         servicios.TryAddScoped<IGestionDeRecojo, GestionDeRecojoDeLaAplicacion>();
+        // Las cifras y los números de pedido de las pantallas de gestión (web-paneles-de-gestion T12).
+        servicios.TryAddScoped<IPedidosParaPanelesDeSucursal, PanelesDeSucursalDePedidos>();
         servicios.TryAddScoped<IGestionDeDespacho, GestionDeDespachoDeLaAplicacion>();
         servicios.TryAddScoped<IAdministracionDePedidos, AdministracionDePedidosDeLaAplicacion>();
         servicios.TryAddScoped<IPedidosParaEnvios, PedidosParaEnviosDeLaAplicacion>();

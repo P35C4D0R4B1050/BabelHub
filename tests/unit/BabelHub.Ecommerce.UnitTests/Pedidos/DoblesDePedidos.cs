@@ -40,6 +40,23 @@ internal sealed class RepositorioDePedidosFalso : IRepositorioDePedidos
         return Task.FromResult(_pedidos.ContainsKey(pedidoId));
     }
 
+    private static IEnumerable<LineaDePedido> DeLaSucursal(Pedido pedido, string codigoDeSucursal) =>
+        pedido.Tipo == TipoDeEntregaDelPedido.Recojo ? pedido.Lineas.Where(l => !l.EsDigital && pedido.SucursalDeLaLinea(l) == codigoDeSucursal) : [];
+
+    public Task<int> ContarDeRecojoPorPreparar(string codigoDeSucursal, CancellationToken cancelacion = default)
+    {
+        Llamadas.Add("contar-por-preparar");
+        return Task.FromResult(_pedidos.Values.Count(p => DeLaSucursal(p, codigoDeSucursal).Any(l => l.EstadoImpreso!.Value.EstaPorPreparar(l.RequiereTraslado))));
+    }
+
+    public Task<IReadOnlyDictionary<Guid, string>> NumerosDe(IReadOnlyCollection<Guid> pedidoIds, string? deRecojoEnLaSucursal, CancellationToken cancelacion = default)
+    {
+        Llamadas.Add("numeros");
+        return Task.FromResult<IReadOnlyDictionary<Guid, string>>(_pedidos.Values
+            .Where(p => pedidoIds.Contains(p.Id) && (deRecojoEnLaSucursal is null || DeLaSucursal(p, deRecojoEnLaSucursal).Any()))
+            .ToDictionary(p => p.Id, p => p.Numero.Valor));
+    }
+
     public Task<bool> Agregar(Pedido pedido, CancellationToken cancelacion = default)
     {
         Llamadas.Add("agregar");
@@ -384,9 +401,11 @@ internal sealed class LimitesPermisivosDePedidos : ILimitadorDePedidos
 {
     public ResultadoDeLimiteDePedidos Contacto { get; set; } = ResultadoDeLimiteDePedidos.Permitido;
 
+    public ResultadoDeLimiteDePedidos Consultas { get; set; } = ResultadoDeLimiteDePedidos.Permitido;
+
     public ResultadoDeLimiteDePedidos Gestion { get; set; } = ResultadoDeLimiteDePedidos.Permitido;
 
-    public Task<ResultadoDeLimiteDePedidos> Consultar(Guid usuarioId, CancellationToken cancelacion = default) => Task.FromResult(ResultadoDeLimiteDePedidos.Permitido);
+    public Task<ResultadoDeLimiteDePedidos> Consultar(Guid usuarioId, CancellationToken cancelacion = default) => Task.FromResult(Consultas);
 
     public Task<ResultadoDeLimiteDePedidos> Gestionar(Guid usuarioId, CancellationToken cancelacion = default) => Task.FromResult(Gestion);
 
