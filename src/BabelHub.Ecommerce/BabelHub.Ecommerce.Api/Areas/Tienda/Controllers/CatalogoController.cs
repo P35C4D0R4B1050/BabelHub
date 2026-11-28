@@ -273,7 +273,7 @@ public sealed class CatalogoController(IConsultaDeCatalogo catalogo, ContextoDeP
 
     // ---------- Del contrato a la vista ----------
 
-    private static TarjetaDeObra ATarjeta(ResumenDeObra obra)
+    internal static TarjetaDeObra ATarjeta(ResumenDeObra obra)
     {
         var ediciones = obra.Ediciones.Select(AEdicion).ToList();
         var desde = ediciones.Count == 0 ? string.Empty : "Desde " + FormatoPeruano.Soles(ediciones.Min(e => e.Precio));

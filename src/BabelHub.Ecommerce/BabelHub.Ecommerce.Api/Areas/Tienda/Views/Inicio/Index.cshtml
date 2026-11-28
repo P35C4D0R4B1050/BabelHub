@@ -1,17 +1,125 @@
 @model BabelHub.Ecommerce.Api.Areas.Tienda.Controllers.InicioVista
-@* Portada v3 (prototype/ui-v3, tienda-inicio): héroe con la greca, «¿No sabes qué leer?» y la tarjeta del índice infinito. El libro destacado, el estante y el muestrario necesitan una consulta al catálogo que la portada no hace: los trae la spec del muestrario (DD-178). *@
+@* Portada v3 (prototype/ui-v3, tienda-inicio): héroe con la greca, el libro destacado y el estante, «Nuevos y destacados», «Disponibles al instante», «Colecciones» (web-muestrario-de-portada) y,
+   al final, los accesos fijos. Una sección sin libros no se pinta; sin libros que mostrar, un solo estado en su lugar. Funciona sin JavaScript. *@
+@{
+    var hayDestacado = Model.Destacado is not null;
+}
 <section class="bh-con-greca pb-6 pt-4 sm:pt-8" aria-labelledby="titulo-inicio">
     <partial name="_Greca" />
-    <h1 id="titulo-inicio" class="bh-display max-w-4xl">Cada libro abre <em>otra puerta</em></h1>
-    <p class="bh-suave mt-6 max-w-xl text-lg">Vendemos libros impresos y libros digitales, con la disponibilidad real de cada sucursal. Sin stock inventado.</p>
-    <div class="mt-7 flex flex-wrap items-center gap-3">
-        <a class="btn btn-primary btn-lg" href="/catalogo"><bh-icono nombre="libro" />Explorar el catálogo</a>
-        <a class="btn btn-outline btn-lg" href="/sorprendeme"><bh-icono nombre="sorpresa" />Sorpréndeme</a>
-        <a class="link font-medium" href="/indice-infinito" rel="nofollow">El índice infinito</a>
+    <div class="grid items-start gap-x-5 gap-y-8 lg:gap-x-12 @(hayDestacado ? "grid-cols-[minmax(0,1fr)_38%] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]" : null)">
+        <div class="min-w-0 self-center">
+            <h1 id="titulo-inicio" class="bh-display max-w-4xl">Cada libro abre <em>otra puerta</em></h1>
+        </div>
+        @if (Model.Destacado is { } destacado)
+        {
+            <a class="bh-libro bh-libro-grande lg:row-span-3 lg:mt-4 lg:w-full lg:max-w-[23rem] lg:justify-self-center" href="/catalogo/obras/@destacado.ObraId" aria-label="Destacado: @destacado.Titulo, de @destacado.Autor">
+                <div class="bh-portada">
+                    <img src="/portadas/@destacado.PortadaHuella" alt="Portada de @destacado.Titulo" width="300" height="450" fetchpriority="high" decoding="async" />
+                </div>
+            </a>
+        }
+        <div class="min-w-0 @(hayDestacado ? "col-span-2 lg:col-span-1" : null)">
+            <p class="bh-suave max-w-xl text-lg">Vendemos libros impresos y libros digitales, con la disponibilidad real de cada sucursal. Sin stock inventado.</p>
+            <div class="mt-7 flex flex-wrap items-center gap-3">
+                <a class="btn btn-primary sm:btn-lg" href="/catalogo"><bh-icono nombre="libro" />Explorar el catálogo</a>
+                <a class="btn btn-outline sm:btn-lg" href="/sorprendeme"><bh-icono nombre="sorpresa" />Sorpréndeme</a>
+                <a class="link font-medium" href="/indice-infinito" rel="nofollow">El índice infinito</a>
+            </div>
+        </div>
+        @if (Model.Estante.Count > 0)
+        {
+            <section class="min-w-0 @(hayDestacado ? "col-span-2 lg:col-span-1" : null)" aria-labelledby="portada-ultimos">
+                <h2 id="portada-ultimos" class="bh-subtitulo bh-regla mb-6">Últimos libros</h2>
+                <div class="bh-estante">
+                    @foreach (var libro in Model.Estante)
+                    {
+                        <a href="/catalogo/obras/@libro.ObraId" aria-label="@libro.Titulo, de @libro.Autor">
+                            <div class="bh-portada">
+                                <img src="/portadas/@libro.PortadaHuella" alt="Portada de @libro.Titulo" width="300" height="450" loading="lazy" decoding="async" />
+                            </div>
+                        </a>
+                    }
+                </div>
+            </section>
+        }
     </div>
 </section>
 
-<section class="mt-10 grid gap-4 lg:grid-cols-2" aria-label="Para cuando no sabes qué leer">
+@if (Model.Estado is not null)
+{
+    <div class="mt-8"><vc:bh-estado modelo="@Model.Estado" /></div>
+}
+
+@if (Model.DisponibilidadDudosa)
+{
+    <div class="alert alert-warning alert-soft mt-6 items-start" role="status">
+        <bh-icono nombre="aviso" clase="size-5 mt-0.5" />
+        <span>No podemos confirmar el stock de algunos títulos en este momento: la disponibilidad que ves puede estar desactualizada.</span>
+    </div>
+}
+
+@if (Model.NuevosYDestacados.Count > 0)
+{
+    <section class="pt-8" aria-labelledby="portada-nuevos">
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+            <h2 id="portada-nuevos" class="bh-subtitulo">Nuevos y destacados</h2>
+            <a class="link text-sm" href="/catalogo">Ver todo el catálogo</a>
+        </div>
+        <ul class="bh-grid grid-cols-2 lg:grid-cols-4">
+            @foreach (var obra in Model.NuevosYDestacados)
+            {
+                <partial name="_CeldaDeObra" model="obra" view-data='new ViewDataDictionary(ViewData) { { "NivelDeTitulo", 3 } }' />
+            }
+        </ul>
+    </section>
+}
+
+@if (Model.DisponiblesAlInstante.Count > 0)
+{
+    <section class="pt-14" aria-labelledby="portada-al-instante">
+        <div class="mb-1 flex flex-wrap items-end justify-between gap-4">
+            <h2 id="portada-al-instante" class="bh-subtitulo">Disponibles al instante</h2>
+            <a class="link text-sm" href="/catalogo?formato=digital">Todos los digitales</a>
+        </div>
+        <p class="bh-suave mb-4 text-sm">Libros digitales en venta e impresos con stock confirmado.</p>
+        <ul class="bh-grid grid-cols-2 lg:grid-cols-4">
+            @foreach (var obra in Model.DisponiblesAlInstante)
+            {
+                <partial name="_CeldaDeObra" model="obra" view-data='new ViewDataDictionary(ViewData) { { "NivelDeTitulo", 3 } }' />
+            }
+        </ul>
+    </section>
+}
+
+@if (Model.Colecciones.Count > 0)
+{
+    <section class="pt-14" aria-labelledby="portada-colecciones">
+        <h2 id="portada-colecciones" class="bh-subtitulo mb-4">Colecciones</h2>
+        <ul class="grid gap-4 md:grid-cols-3">
+            @for (var i = 0; i < Model.Colecciones.Count; i++)
+            {
+                var coleccion = Model.Colecciones[i];
+                var tono = (i % 3) switch
+                {
+                    0 => "bh-laberinto bg-secondary text-secondary-content",
+                    1 => "bg-accent text-accent-content",
+                    _ => "bg-primary text-primary-content",
+                };
+                <li class="flex">
+                    <a href="@coleccion.Ruta" class="bh-sube card w-full @tono">
+                        <div class="card-body">
+                            <h3 class="font-display text-2xl break-words">@coleccion.Categoria</h3>
+                            <p>@coleccion.Cantidad</p>
+                            <span class="inline-flex items-center gap-1 text-sm font-semibold">Explorar</span>
+                        </div>
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+<section class="mt-14 grid gap-4 lg:grid-cols-2" aria-label="Para cuando no sabes qué leer">
     <div class="bh-laberinto flex flex-col justify-between gap-5 rounded-[var(--radius-box)] border border-[var(--bh-linea)] bg-base-200 p-6 sm:p-8">
         <div>
             <h2 class="bh-subtitulo">¿No sabes qué leer?</h2>
