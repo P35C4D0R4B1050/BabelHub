@@ -5,7 +5,7 @@
 @{
     var informativo = Model.Pantalla == PantallaDelRegistro.Listo || Model.MensajeInformativo;
 }
-<section class="mx-auto max-w-md" aria-labelledby="titulo-del-registro">
+<section class="bh-caja mx-auto max-w-md p-6 sm:p-8" aria-labelledby="titulo-del-registro">
     <h1 id="titulo-del-registro" class="bh-titulo">@Model.Titulo</h1>
     @if (Model.Mensaje is not null)
     {
@@ -21,8 +21,8 @@
             <p class="mt-2">¿Ya tienes cuenta? <a class="link" href="/ingreso">Ingresa</a>.</p>
             <form method="post" action="/registro" class="mt-6 flex flex-col gap-4" id="formulario-de-registro">
                 <partial name="_TokenAntifalsificacion" />
-                <label class="form-control"><span class="label-text">Nombre completo</span><input type="text" name="nombre" class="input input-bordered w-full" required maxlength="120" autocomplete="name" /></label>
-                <label class="form-control"><span class="label-text">Correo electrónico</span><input type="email" name="correo" class="input input-bordered w-full" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
+                <label class="flex flex-col gap-1"><span class="font-medium">Nombre completo</span><input type="text" name="nombre" class="input w-full" required maxlength="120" autocomplete="name" /></label>
+                <label class="flex flex-col gap-1"><span class="font-medium">Correo electrónico</span><input type="email" name="correo" class="input w-full" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
                 <partial name="_CampoDeContrasena" model='CampoDeContrasena.Nueva("contrasena", $"Contraseña (mínimo {BabelHub.Ecommerce.Application.Identidad.ReglasDeContrasena.LongitudMinima} caracteres)", "la contraseña")' />
                 @if (Model.Textos is { } textos)
                 {
@@ -57,8 +57,8 @@
             <p class="mt-2">Escribe el código de 6 dígitos que enviamos a tu correo. Vence en pocos minutos.</p>
             <form method="post" action="/verificacion" class="mt-6 flex flex-col gap-4">
                 <partial name="_TokenAntifalsificacion" />
-                <label class="form-control"><span class="label-text">Correo electrónico</span><input type="email" name="correo" value="@Model.Correo" class="input input-bordered w-full" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
-                <label class="form-control"><span class="label-text">Código</span><input type="text" name="codigo" class="input input-bordered w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" spellcheck="false" /></label>
+                <label class="flex flex-col gap-1"><span class="font-medium">Correo electrónico</span><input type="email" name="correo" value="@Model.Correo" class="input w-full" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
+                <label class="flex flex-col gap-1"><span class="font-medium">Código</span><input type="text" name="codigo" class="input w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" spellcheck="false" /></label>
                 <button type="submit" class="btn btn-primary">Verificar</button>
             </form>
             <form method="post" action="/verificacion/reenviar" class="mt-4">
@@ -72,7 +72,7 @@
             <p class="mt-2">Escribe tu correo y te enviaremos un código para elegir una contraseña nueva.</p>
             <form method="post" action="/recuperacion" class="mt-6 flex flex-col gap-4">
                 <partial name="_TokenAntifalsificacion" />
-                <label class="form-control"><span class="label-text">Correo electrónico</span><input type="email" name="correo" value="@Model.Correo" class="input input-bordered w-full" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
+                <label class="flex flex-col gap-1"><span class="font-medium">Correo electrónico</span><input type="email" name="correo" value="@Model.Correo" class="input w-full" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
                 <button type="submit" class="btn btn-primary">Enviarme el código</button>
             </form>
             <p class="mt-4 text-sm"><a class="link" href="/ingreso">Volver a ingresar</a></p>
@@ -81,8 +81,8 @@
         case PantallaDelRegistro.ConfirmarRecuperacion:
             <form method="post" action="/recuperacion/confirmar" class="mt-6 flex flex-col gap-4">
                 <partial name="_TokenAntifalsificacion" />
-                <label class="form-control"><span class="label-text">Correo electrónico</span><input type="email" name="correo" value="@Model.Correo" class="input input-bordered w-full" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
-                <label class="form-control"><span class="label-text">Código</span><input type="text" name="codigo" class="input input-bordered w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" spellcheck="false" /></label>
+                <label class="flex flex-col gap-1"><span class="font-medium">Correo electrónico</span><input type="email" name="correo" value="@Model.Correo" class="input w-full" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
+                <label class="flex flex-col gap-1"><span class="font-medium">Código</span><input type="text" name="codigo" class="input w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" spellcheck="false" /></label>
                 <partial name="_CampoDeContrasena" model='CampoDeContrasena.Nueva("contrasenaNueva", $"Contraseña nueva (mínimo {BabelHub.Ecommerce.Application.Identidad.ReglasDeContrasena.LongitudMinima} caracteres)")' />
                 <partial name="_CampoDeContrasena" model='CampoDeContrasena.Repeticion("confirmacion", "contrasenaNueva")' />
                 <button type="submit" class="btn btn-primary">Cambiar mi contraseña</button>

@@ -5,13 +5,13 @@
 
 @if (Model.Guardada is { } guardada)
 {
-    <div class="alert alert-success mt-6" role="status" tabindex="-1" data-bh-foco-inicial>
+    <div class="alert alert-success alert-soft mt-6" role="status" tabindex="-1" data-bh-foco-inicial>
         <bh-icono nombre="exito" />
         <span>Guardamos el costo de @guardada.Nombre: @FormatoPeruano.Soles(guardada.Importe).</span>
     </div>
 }
 
-<div class="my-6 overflow-x-auto" tabindex="0" role="region" aria-label="Costos de envío por sucursal (se desplaza en horizontal)">
+<div class="my-6 bh-tabla" tabindex="0" role="region" aria-label="Costos de envío por sucursal (se desplaza en horizontal)">
     <table class="table">
         <caption class="sr-only">Costo de envío vigente de cada sucursal</caption>
         <thead>

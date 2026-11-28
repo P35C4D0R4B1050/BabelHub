@@ -17,7 +17,7 @@
     }
     else
     {
-        <div class="mt-6 overflow-x-auto rounded-box border border-base-300 bg-base-100" tabindex="0" role="region" aria-label="Solicitudes sobre datos personales (se desplaza en horizontal)">
+        <div class="mt-6 bh-tabla" tabindex="0" role="region" aria-label="Solicitudes sobre datos personales (se desplaza en horizontal)">
             <table class="table">
                 <caption class="sr-only">Solicitudes sobre datos personales, por fecha límite</caption>
                 <thead><tr><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Recibida</th><th scope="col">Fecha límite</th><th scope="col"><span class="sr-only">Abrir</span></th></tr></thead>
@@ -48,18 +48,18 @@ else if (Model.Pantalla == PantallaDeSolicitudes.Detalle && Model.Detalle is { }
         <dt class="font-semibold">Respuesta</dt><dd class="whitespace-pre-line">@(d.Respuesta ?? "—")</dd>
         <dt class="font-semibold">Motivo</dt><dd class="whitespace-pre-line">@(d.Motivo ?? "—")</dd>
     </dl>
-    <h2 class="mt-8 font-display text-2xl">Responder</h2>
+    <h2 class="mt-8 bh-subtitulo">Responder</h2>
     <form method="post" action="/administracion/solicitudes/@d.Solicitud.Id.ToString("D")/responder" class="mt-3 flex max-w-xl flex-col gap-4">
         <partial name="_TokenAntifalsificacion" />
-        <label class="form-control"><span class="label-text">Resolución</span>
-            <select name="resolucion" class="select select-bordered w-full" required>
+        <label class="flex flex-col gap-1"><span class="font-medium">Resolución</span>
+            <select name="resolucion" class="select w-full" required>
                 <option value="EnAtencion">En atención</option>
                 <option value="Atendida">Atendida</option>
                 <option value="Rechazada">Rechazada (indica el motivo)</option>
             </select>
         </label>
-        <label class="form-control"><span class="label-text">Respuesta al titular</span><textarea name="respuesta" class="textarea textarea-bordered" rows="5" maxlength="2000"></textarea></label>
-        <label class="form-control"><span class="label-text">Motivo del rechazo</span><textarea name="motivo" class="textarea textarea-bordered" rows="3" maxlength="500"></textarea></label>
+        <label class="flex flex-col gap-1"><span class="font-medium">Respuesta al titular</span><textarea name="respuesta" class="textarea" rows="5" maxlength="2000"></textarea></label>
+        <label class="flex flex-col gap-1"><span class="font-medium">Motivo del rechazo</span><textarea name="motivo" class="textarea" rows="3" maxlength="500"></textarea></label>
         <div class="flex gap-3"><button type="submit" class="btn btn-primary">Registrar la respuesta</button><a class="btn btn-ghost" href="/administracion/solicitudes">Volver a la lista</a></div>
     </form>
 }

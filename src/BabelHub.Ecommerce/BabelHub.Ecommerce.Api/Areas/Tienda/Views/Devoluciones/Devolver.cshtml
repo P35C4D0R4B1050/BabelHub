@@ -16,7 +16,7 @@
     {
         @if (Model.Impresos.Count > 0)
         {
-            <section aria-labelledby="dev-impresos" class="rounded-box border border-base-300 bg-base-100 p-4">
+            <section aria-labelledby="dev-impresos" class="bh-caja">
                 <h2 id="dev-impresos" class="text-lg font-semibold">Libros impresos</h2>
                 <p class="mt-1 text-sm opacity-80">Los llevas a la sucursal que elijas. El plazo es de 15 días desde la entrega.</p>
                 <bh-accion-de-cambio>
@@ -26,15 +26,15 @@
                         <legend class="font-semibold">Cantidad a devolver de cada libro</legend>
                         @foreach (var l in Model.Impresos)
                         {
-                            <label class="form-control">
-                                <span class="label-text">@l.Titulo@(l.Sucursal is null ? null : $" · Atiende: {l.Sucursal}") <span class="text-xs opacity-70">(hasta @l.Cantidad; plazo hasta el @l.PlazoTexto, hora de Lima)</span></span>
-                                <input type="number" inputmode="numeric" name="cantidad.@l.LineaId.ToString("D")" class="input input-bordered w-28" min="0" max="@l.Cantidad" value="0" />
+                            <label class="flex flex-col gap-1">
+                                <span class="font-medium">@l.Titulo@(l.Sucursal is null ? null : $" · Atiende: {l.Sucursal}") <span class="text-xs opacity-70">(hasta @l.Cantidad; plazo hasta el @l.PlazoTexto, hora de Lima)</span></span>
+                                <input type="number" inputmode="numeric" name="cantidad.@l.LineaId.ToString("D")" class="input w-28" min="0" max="@l.Cantidad" value="0" />
                             </label>
                         }
                     </fieldset>
-                    <label class="form-control">
-                        <span class="label-text">Sucursal donde entregarás los libros</span>
-                        <select name="sucursalReceptora" class="select select-bordered" required>
+                    <label class="flex flex-col gap-1">
+                        <span class="font-medium">Sucursal donde entregarás los libros</span>
+                        <select name="sucursalReceptora" class="select" required>
                             <option value="">Elige una sucursal</option>
                             @foreach (var s in Model.Sucursales)
                             {
@@ -42,9 +42,9 @@
                             }
                         </select>
                     </label>
-                    <label class="form-control">
-                        <span class="label-text">Motivo (hasta 300 caracteres)</span>
-                        <textarea name="motivo" class="textarea textarea-bordered" rows="3" required maxlength="300"></textarea>
+                    <label class="flex flex-col gap-1">
+                        <span class="font-medium">Motivo (hasta 300 caracteres)</span>
+                        <textarea name="motivo" class="textarea" rows="3" required maxlength="300"></textarea>
                     </label>
                     <div><button type="submit" class="btn btn-primary">Solicitar la devolución</button></div>
                 </form>
@@ -54,7 +54,7 @@
 
         @if (Model.Digitales.Count > 0)
         {
-            <section aria-labelledby="dev-digitales" class="mt-6 rounded-box border border-base-300 bg-base-100 p-4">
+            <section aria-labelledby="dev-digitales" class="mt-6 bh-caja">
                 <h2 id="dev-digitales" class="text-lg font-semibold">Libros digitales</h2>
                 <p class="mt-1 text-sm opacity-80">Puedes pedir el reembolso dentro de los 14 días de la compra si aún no descargaste el libro. Si el archivo no se abre o está dañado, repórtalo dentro de los 30 días: lo revisamos y, si procede, te lo reembolsamos.</p>
                 @foreach (var l in Model.Digitales)
@@ -67,7 +67,7 @@
                                 <partial name="_TokenAntifalsificacion" />
                                 <input type="hidden" name="lineaId" value="@l.LineaId.ToString("D")" />
                                 <p class="text-xs opacity-70">Reembolso (hasta el @l.PlazoDelReembolsoTexto, hora de Lima)</p>
-                                <label class="form-control"><span class="label-text">Motivo</span><textarea name="motivo" class="textarea textarea-bordered" rows="2" required maxlength="300"></textarea></label>
+                                <label class="flex flex-col gap-1"><span class="font-medium">Motivo</span><textarea name="motivo" class="textarea" rows="2" required maxlength="300"></textarea></label>
                                 <div><button type="submit" class="btn btn-sm btn-outline">Pedir el reembolso</button></div>
                             </form>
                             </bh-accion-de-cambio>
@@ -76,8 +76,8 @@
                                 <partial name="_TokenAntifalsificacion" />
                                 <input type="hidden" name="lineaId" value="@l.LineaId.ToString("D")" />
                                 <p class="text-xs opacity-70">Archivo defectuoso (hasta el @l.PlazoDelReporteTexto, hora de Lima)</p>
-                                <label class="form-control"><span class="label-text">Motivo</span><input type="text" name="motivo" class="input input-bordered" required maxlength="300" /></label>
-                                <label class="form-control"><span class="label-text">Qué le pasa al archivo (hasta 2000 caracteres)</span><textarea name="texto" class="textarea textarea-bordered" rows="3" required maxlength="2000"></textarea></label>
+                                <label class="flex flex-col gap-1"><span class="font-medium">Motivo</span><input type="text" name="motivo" class="input" required maxlength="300" /></label>
+                                <label class="flex flex-col gap-1"><span class="font-medium">Qué le pasa al archivo (hasta 2000 caracteres)</span><textarea name="texto" class="textarea" rows="3" required maxlength="2000"></textarea></label>
                                 <div><button type="submit" class="btn btn-sm btn-outline">Reportar el archivo</button></div>
                             </form>
                             </bh-accion-de-cambio>

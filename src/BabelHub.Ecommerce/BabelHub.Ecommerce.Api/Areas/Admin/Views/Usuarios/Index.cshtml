@@ -31,7 +31,7 @@
         </dl>
         @if (Model.ContrasenaTemporal is not null)
         {
-            <div class="alert alert-warning mt-4" role="alert">
+            <div class="alert alert-warning alert-soft mt-4" role="alert">
                 <bh-icono nombre="aviso" />
                 <span>Contraseña temporal (solo se muestra ahora, vence el @(Model.ContrasenaVenceEn is { } vence ? FormatoPeruano.FechaYHora(vence) : "—")): <strong class="font-mono text-lg">@Model.ContrasenaTemporal</strong></span>
             </div>
@@ -39,7 +39,7 @@
     </section>
 }
 
-<h2 class="mt-10 font-display text-2xl">Personal registrado</h2>
+<h2 class="mt-10 bh-subtitulo">Personal registrado</h2>
 @if (Model.ListaNoDisponible)
 {
     <div class="alert alert-warning alert-soft mt-3" role="status"><bh-icono nombre="aviso" /><span>No pudimos leer la lista ahora. Puedes seguir usando las acciones con el identificador del usuario.</span></div>
@@ -74,42 +74,42 @@ else if (Model.Lista is { } lista)
     }
 }
 
-<h2 class="mt-10 font-display text-2xl">Crear un usuario del personal</h2>
+<h2 class="mt-10 bh-subtitulo">Crear un usuario del personal</h2>
 <form method="post" action="/administracion/usuarios/crear" class="mt-3 flex max-w-lg flex-col gap-4">
     <partial name="_TokenAntifalsificacion" />
-    <label class="form-control"><span class="label-text">Nombre completo</span><input type="text" name="nombre" class="input input-bordered w-full" required maxlength="120" /></label>
-    <label class="form-control"><span class="label-text">Correo electrónico</span><input type="email" name="correo" class="input input-bordered w-full" required maxlength="254" autocomplete="off" /></label>
-    <label class="form-control"><span class="label-text">Rol</span>
-        <select name="rol" class="select select-bordered w-full" required>
+    <label class="flex flex-col gap-1"><span class="font-medium">Nombre completo</span><input type="text" name="nombre" class="input w-full" required maxlength="120" /></label>
+    <label class="flex flex-col gap-1"><span class="font-medium">Correo electrónico</span><input type="email" name="correo" class="input w-full" required maxlength="254" autocomplete="off" /></label>
+    <label class="flex flex-col gap-1"><span class="font-medium">Rol</span>
+        <select name="rol" class="select w-full" required>
             <option value="EncargadoDeSucursal">Encargado de sucursal</option>
             <option value="Logistica">Personal de logística</option>
             <option value="AdministradorCentral">Administración central</option>
         </select>
     </label>
-    <label class="form-control"><span class="label-text">Sucursal (código, solo para encargados)</span><input type="text" name="sucursal" class="input input-bordered w-full" maxlength="40" /></label>
+    <label class="flex flex-col gap-1"><span class="font-medium">Sucursal (código, solo para encargados)</span><input type="text" name="sucursal" class="input w-full" maxlength="40" /></label>
     <button type="submit" class="btn btn-primary">Crear y mostrar la contraseña temporal</button>
 </form>
 
-<h2 class="mt-10 font-display text-2xl">Cambiar el rol de un usuario</h2>
+<h2 class="mt-10 bh-subtitulo">Cambiar el rol de un usuario</h2>
 <form method="post" action="/administracion/usuarios/rol" class="mt-3 flex max-w-lg flex-col gap-4">
     <partial name="_TokenAntifalsificacion" />
-    <label class="form-control"><span class="label-text">Identificador del usuario</span><input type="text" name="usuarioId" class="input input-bordered w-full" required maxlength="36" /></label>
-    <label class="form-control"><span class="label-text">Rol nuevo</span>
-        <select name="rol" class="select select-bordered w-full" required>
+    <label class="flex flex-col gap-1"><span class="font-medium">Identificador del usuario</span><input type="text" name="usuarioId" class="input w-full" required maxlength="36" /></label>
+    <label class="flex flex-col gap-1"><span class="font-medium">Rol nuevo</span>
+        <select name="rol" class="select w-full" required>
             <option value="Cliente">Cliente</option>
             <option value="EncargadoDeSucursal">Encargado de sucursal</option>
             <option value="Logistica">Personal de logística</option>
             <option value="AdministradorCentral">Administración central</option>
         </select>
     </label>
-    <label class="form-control"><span class="label-text">Sucursal (código, solo para encargados)</span><input type="text" name="sucursal" class="input input-bordered w-full" maxlength="40" /></label>
+    <label class="flex flex-col gap-1"><span class="font-medium">Sucursal (código, solo para encargados)</span><input type="text" name="sucursal" class="input w-full" maxlength="40" /></label>
     <button type="submit" class="btn btn-outline">Cambiar el rol</button>
 </form>
 
-<h2 class="mt-10 font-display text-2xl">Otras acciones sobre un usuario</h2>
+<h2 class="mt-10 bh-subtitulo">Otras acciones sobre un usuario</h2>
 <form method="post" class="mt-3 flex max-w-lg flex-col gap-4" asp-antiforgery="false">
     <partial name="_TokenAntifalsificacion" />
-    <label class="form-control"><span class="label-text">Identificador del usuario</span><input type="text" name="usuarioId" class="input input-bordered w-full" required maxlength="36" /></label>
+    <label class="flex flex-col gap-1"><span class="font-medium">Identificador del usuario</span><input type="text" name="usuarioId" class="input w-full" required maxlength="36" /></label>
     <div class="flex flex-wrap gap-3">
         <button type="submit" class="btn btn-outline" formaction="/administracion/usuarios/desactivar">Desactivar</button>
         <button type="submit" class="btn btn-outline" formaction="/administracion/usuarios/reactivar">Reactivar</button>

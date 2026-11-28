@@ -16,7 +16,7 @@
 
 @if (Model.Aviso is not null)
 {
-    <div class="alert alert-success mt-4" role="status"><bh-icono nombre="exito" /><span>@Model.Aviso</span></div>
+    <div class="alert alert-success alert-soft mt-4" role="status"><bh-icono nombre="exito" /><span>@Model.Aviso</span></div>
 }
 
 <div class="mt-4" aria-live="polite">
@@ -27,7 +27,7 @@
     else
     {
         <p class="mb-2 text-sm opacity-80">@Model.Total @(Model.Total == 1 ? "envío" : "envíos")</p>
-        <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" tabindex="0" role="region" aria-label="Envíos (se desplaza en horizontal)">
+        <div class="bh-tabla" tabindex="0" role="region" aria-label="Envíos (se desplaza en horizontal)">
             <table class="table">
                 <caption class="sr-only">Envíos con su estado, su guía, su operador y la acción que sigue</caption>
                 <thead>

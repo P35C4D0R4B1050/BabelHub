@@ -12,10 +12,10 @@
 
 @if (Model.Aviso is not null)
 {
-    <div class="alert alert-success mt-4" role="status"><bh-icono nombre="exito" /><span>@Model.Aviso</span></div>
+    <div class="alert alert-success alert-soft mt-4" role="status"><bh-icono nombre="exito" /><span>@Model.Aviso</span></div>
 }
 
-<section class="mt-6 rounded-box border border-base-300 bg-base-100 p-4" aria-labelledby="dev-motivo">
+<section class="mt-6 bh-caja" aria-labelledby="dev-motivo">
     <h2 id="dev-motivo" class="text-lg font-semibold">Motivo</h2>
     @if (d.Redactada)
     {
@@ -38,7 +38,7 @@
     <ul class="mt-2 grid gap-3">
         @foreach (var l in d.Lineas)
         {
-            <li class="rounded-box border border-base-300 bg-base-100 p-4">
+            <li class="bh-caja">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="bh-chip"><bh-icono nombre="@l.EstadoIcono" clase="size-3.5" />@l.EstadoTexto</span>
                     <span class="text-sm">@l.Cantidad × @l.MontoTexto</span>
