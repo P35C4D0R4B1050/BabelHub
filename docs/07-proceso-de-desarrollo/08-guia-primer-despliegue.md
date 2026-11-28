@@ -1099,6 +1099,40 @@ La primera debe dar `200` y la segunda un número mayor que `0`. En el navegador
 
 **Para volver atrás** solo antes de la primera compra por sucursal, restaurando el respaldo del paso 2 (se pierde lo escrito después). Con compras ya hechas, se corrige hacia adelante.
 
+### 15.6 Actualizar a `v0.1.4`: las conexiones de la tienda y la gestión a la base
+
+La tienda (VM-VENTAS) y la gestión (VM-INVENTARIO) son dos procesos que entran a la base con la misma cuenta, `ecommerce_acceso`, limitada a 20 conexiones. Hasta `v0.1.3` cada uno podía abrir 16 y, con los dos ocupados, la base rechazaba conexiones y una pantalla respondía «servicio no disponible». Desde `v0.1.4` la tienda abre como máximo 12 y la gestión 6.
+
+**No hay que cambiar secretos, bases ni migraciones:** basta desplegar las dos VMs, una enseguida de la otra (mientras solo una esté actualizada, las dos juntas todavía pueden pasar de 20; deteniéndolas antes, como en el paso 4 de §15.5, no ocurre).
+
+Comprueba antes que ninguna cadena de conexión fije su propio tope, porque mandaría sobre el nuevo reparto. En **VM-VENTAS**:
+
+```bash
+sudo grep -ciE "Maximum Pool Size|MaxPoolSize" /etc/babelhub/secretos/ecommerce.env
+```
+
+En **VM-INVENTARIO**:
+
+```bash
+sudo grep -ciE "Maximum Pool Size|MaxPoolSize" /etc/babelhub/secretos/ecommerce-gestion.env
+```
+
+Las dos deben decir `0`. Si alguna no, quita ese parámetro de la cadena (o deja que la suma de la tienda y la gestión no pase de 18).
+
+Después de desplegar, **[VM-INVENTARIO]** mira cuántas conexiones usa la cuenta (la orden solo lee):
+
+```bash
+sudo docker exec babelhub-inventario-postgres-1 psql -U postgres -d postgres -Atc "select count(*) from pg_stat_activity where usename = 'ecommerce_acceso'"
+```
+
+Debe ser 18 o menos. Y que la base ya no rechace a nadie:
+
+```bash
+sudo docker logs --since 1h babelhub-inventario-postgres-1 2>&1 | grep -c "too many connections"
+```
+
+Debe decir `0`.
+
 ## 16. Si algo sale mal: tabla de rescate
 
 | Síntoma | Causa probable | Qué hacer |

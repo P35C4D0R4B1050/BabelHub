@@ -1,6 +1,7 @@
 using BabelHub.Ecommerce.Api.Gestion;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,4 +13,6 @@ public sealed class InventarioDeSucursalController(IInventarioEnPantalla inventa
 {
     [HttpGet("/sucursal/" + RestriccionDeCodigo + "/inventario")]
     public Task<IActionResult> Index(string codigo, CancellationToken cancelacion) => Inventario(codigo, $"/sucursal/{Uri.EscapeDataString(codigo)}", cancelacion);
+
+    protected override Task<ErrorDeAplicacion?> AlcanceDeLaPantalla(CancellationToken cancelacion) => Alcance(PantallaDeGestion.InventarioYAjustes, cancelacion);
 }

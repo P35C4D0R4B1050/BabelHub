@@ -1,6 +1,7 @@
 using BabelHub.Ecommerce.Api.Gestion;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
@@ -32,4 +33,6 @@ public sealed class ResumenDeSucursalController(IResumenDeSucursal resumen, Cont
             ? await Pantalla("~/Areas/Sucursal/Views/ResumenDeSucursal/Index.cshtml", new ResumenDeSucursalVista { Datos = resultado.Valor }, "Resumen de la sucursal", cancelacion)
             : await Falla(resultado.Error!, ruta, cancelacion);
     }
+
+    protected override Task<ErrorDeAplicacion?> AlcanceDeLaPantalla(CancellationToken cancelacion) => Alcance(PantallaDeGestion.Resumen, cancelacion);
 }

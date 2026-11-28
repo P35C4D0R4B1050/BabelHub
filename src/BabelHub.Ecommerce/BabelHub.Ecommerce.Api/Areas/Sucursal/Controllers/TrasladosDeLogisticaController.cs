@@ -1,6 +1,7 @@
 using BabelHub.Ecommerce.Api.Gestion;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,4 +21,6 @@ public sealed class TrasladosDeLogisticaController(ITrasladosEnPantalla traslado
 
     [HttpPost(PlantillaDeLaGuia)]
     public Task<IActionResult> Guia(string id, [FromForm] FormularioDeGuia? formulario, CancellationToken cancelacion) => Actuar(null, id, "guia", Lista, cancelacion);
+
+    protected override Task<ErrorDeAplicacion?> AlcanceDeLaPantalla(CancellationToken cancelacion) => Alcance(PantallaDeGestion.TrasladosDeLaRed, cancelacion);
 }

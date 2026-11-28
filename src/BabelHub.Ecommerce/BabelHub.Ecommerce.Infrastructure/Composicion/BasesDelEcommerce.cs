@@ -1,3 +1,4 @@
+using BabelHub.Ecommerce.Application.Web;
 using BabelHub.Ecommerce.Infrastructure.Plataforma;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -68,14 +69,29 @@ public static class BasesDelEcommerce
     /// <summary>Máximo de conexiones del grupo de una cuenta cuando la cadena no fija uno: la cuenta tiene <c>CONNECTION LIMIT 20</c> (migrador y aprovisionamiento) y el grupo por omisión de Npgsql abre hasta 100, lo que con más de 20 consultas simultáneas daba «too many connections» y un 500 (hallazgo de K6-1). Por debajo del límite, el exceso espera un turno.</summary>
     public const int MaximoDeConexionesPorOmision = 16;
 
-    public static NpgsqlDataSource Abrir(string cadena)
+    /// <summary>
+    /// La parte del límite de la cuenta que toma cada proceso web: la tienda y la réplica de gestión son <b>dos procesos con las mismas cuentas</b> (cada uno en su VM), así que la suma de los dos grupos debe quedar por debajo de
+    /// <c>CONNECTION LIMIT 20</c>, con sitio para los comandos de consola. Con 16 cada uno la base rechazaba «too many connections for role» y una pantalla respondía 503.
+    /// </summary>
+    public const int MaximoDeConexionesDeLaTienda = 12;
+
+    public const int MaximoDeConexionesDeLaGestion = 6;
+
+    /// <summary>El grupo de una cuenta en un proceso web, según su rol; un tope escrito en la cadena manda.</summary>
+    public static NpgsqlDataSource Abrir(string cadena, HostWeb host) =>
+        Abrir(cadena, host == HostWeb.Gestion ? MaximoDeConexionesDeLaGestion : MaximoDeConexionesDeLaTienda);
+
+    /// <summary>El grupo de un proceso que usa la cuenta solo (el migrador).</summary>
+    public static NpgsqlDataSource Abrir(string cadena) => Abrir(cadena, MaximoDeConexionesPorOmision);
+
+    private static NpgsqlDataSource Abrir(string cadena, int maximoSiLaCadenaNoLoFija)
     {
         // El constructor de Npgsql responde «sí» a toda palabra clave conocida: lo que el operador fijó se lee en la cadena tal cual.
         var escrito = new System.Data.Common.DbConnectionStringBuilder { ConnectionString = cadena };
         var constructor = new NpgsqlConnectionStringBuilder(cadena);
         if (!escrito.ContainsKey("Maximum Pool Size") && !escrito.ContainsKey("MaxPoolSize"))
         {
-            constructor.MaxPoolSize = MaximoDeConexionesPorOmision;
+            constructor.MaxPoolSize = maximoSiLaCadenaNoLoFija;
         }
 
         return NpgsqlDataSource.Create(constructor.ConnectionString);

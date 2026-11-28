@@ -403,7 +403,8 @@ public static class AnfitrionDelEcommerce
             // La entrada de avisos de la pasarela no cuenta en el tope previo ni en el límite sin sesión (SEG-18): su único límite es la ráfaga por origen, antes de verificar la firma.
             RutasExentas = ["/health", AvisosDeLaPasarelaEnLaApi.Ruta, EstadosDeEntregaDeN8nEnLaApi.Ruta],
         });
-        var aplicacion = BasesDelEcommerce.Abrir(opciones.BaseDeLaAplicacion);
+        // La tienda y la réplica de gestión comparten las cuentas de la base: cada proceso abre solo su parte del límite.
+        var aplicacion = BasesDelEcommerce.Abrir(opciones.BaseDeLaAplicacion, opciones.Host.Host);
         // La superficie de servicio del E-commerce declara las operaciones que atiende hoy: la solicitud de aviso del Inventario (alcance solicitar-aviso).
         (OperacionDeServicio Operacion, AlcanceDeServicio Alcance)[] declaraciones =
         [
@@ -425,7 +426,7 @@ public static class AnfitrionDelEcommerce
         // ---------- Auditoría ----------
         servicios.AddSingleton<IPlantillasDeRuta>(sp => new PlantillasDeRutaDeLaApi(sp.GetRequiredService<EndpointDataSource>()));
         servicios.AddScoped<IRutaDeLaSolicitud, RutaDeLaSolicitudHttp>();
-        servicios.AgregarModuloAuditoria(new OpcionesDelModuloDeAuditoria(BasesDelEcommerce.Abrir(opciones.BaseDeDepuracionDeAuditoria), new ClavesDeCursorDelEntorno(opciones.ClaveDelCursor, opciones.VersionDelCursor)));
+        servicios.AgregarModuloAuditoria(new OpcionesDelModuloDeAuditoria(BasesDelEcommerce.Abrir(opciones.BaseDeDepuracionDeAuditoria, opciones.Host.Host), new ClavesDeCursorDelEntorno(opciones.ClaveDelCursor, opciones.VersionDelCursor)));
         servicios.AgregarRegistroDeDenegaciones();
         servicios.AgregarTrabajosDeAuditoria(soloEnModoNormal);
 
@@ -445,7 +446,7 @@ public static class AnfitrionDelEcommerce
         servicios.AddSingleton<IAdaptadorSaliente>(new AdaptadorSalienteDeLaInstancia("notificador", esNulo: opciones.Notificaciones.Envio == ModoDelEnvioDeAvisos.Nulo));
         // El trabajo de envío corre solo en la réplica de la tienda (VM-VENTAS, que alcanza a n8n): la de gestión (VM-INVENTARIO) no tiene ruta al puerto 5678 y competiría por los avisos fallándolos.
         servicios.AgregarTrabajosDeNotificacionesEnLaApi(soloEnModoNormal && opciones.Host.Host == HostWeb.Tienda);
-        var depuracionDeRegistros = BasesDelEcommerce.Abrir(opciones.BaseDeDepuracionDeRegistros);
+        var depuracionDeRegistros = BasesDelEcommerce.Abrir(opciones.BaseDeDepuracionDeRegistros, opciones.Host.Host);
         servicios.AgregarIdentidad(opciones.Identidad, soloEnModoNormal, AlcanceDelSistemaDeIdentidad, _ => depuracionDeRegistros);
         servicios.AgregarTrabajosDeIdentidad(soloEnModoNormal, AlcanceDelSistemaDeIdentidad);
 

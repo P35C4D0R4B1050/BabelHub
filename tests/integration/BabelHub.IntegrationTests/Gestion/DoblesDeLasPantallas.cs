@@ -69,6 +69,7 @@ internal sealed partial class PantallasFalsas : IResumenDeSucursal, IInventarioE
         servicios.AddSingleton<ITrasladosEnPantalla>(this);
         servicios.AddSingleton<ISucursalesEnPantalla>(this);
         servicios.AddSingleton<IRutasEnPantalla>(this);
+        servicios.AddSingleton<IAlcanceDeGestion>(this);
     }
 }
 

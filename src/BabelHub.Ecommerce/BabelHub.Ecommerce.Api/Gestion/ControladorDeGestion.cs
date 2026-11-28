@@ -128,7 +128,18 @@ public abstract class ControladorDeGestion(ContextoDePagina pagina, OpcionesDeEr
     }
 
     protected Task<IActionResult> DatoInvalido(string campo, string rutaDeReintento, CancellationToken cancelacion) =>
-        Falla(new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campo, "formato-invalido")]), rutaDeReintento, cancelacion);
+        SolicitudMalHecha(new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campo, "formato-invalido")]), rutaDeReintento, cancelacion);
+
+    /// <summary>Antes de decir que algo está mal escrito o no existe se comprueba el alcance (PNL-03): pedir lo ajeno con un dato de más sigue siendo un acceso denegado.</summary>
+    protected async Task<IActionResult> SolicitudMalHecha(ErrorDeAplicacion error, string rutaDeReintento, CancellationToken cancelacion) =>
+        await Falla(await AlcanceDeLaPantalla(cancelacion) ?? error, rutaDeReintento, cancelacion);
+
+    /// <summary>El alcance de esta pantalla; nulo donde el filtro de área ya lo decide por completo (la administración).</summary>
+    protected virtual Task<ErrorDeAplicacion?> AlcanceDeLaPantalla(CancellationToken cancelacion) => Task.FromResult<ErrorDeAplicacion?>(null);
+
+    /// <summary>El alcance de una pantalla de sucursal o de logística, con la sucursal de la ruta.</summary>
+    protected Task<ErrorDeAplicacion?> Alcance(PantallaDeGestion pantallaPedida, CancellationToken cancelacion, string? destino = null) =>
+        HttpContext.RequestServices.GetRequiredService<IAlcanceDeGestion>().Comprobar(pantallaPedida, RouteData.Values["codigo"] as string, destino, cancelacion);
 
     /// <summary>Cuando no se debe mostrar ningún dato: sin sesión, sin permiso, un recurso que no existe, una consulta inválida o la pantalla entera sin responder.</summary>
     protected async Task<IActionResult> Falla(ErrorDeAplicacion error, string rutaDeReintento, CancellationToken cancelacion)

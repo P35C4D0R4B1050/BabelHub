@@ -3,8 +3,19 @@ using BabelHub.Ecommerce.Application.Web;
 
 namespace BabelHub.IntegrationTests.Gestion;
 
-internal sealed partial class PantallasFalsas : ISucursalesEnPantalla, IRutasEnPantalla
+internal sealed partial class PantallasFalsas : ISucursalesEnPantalla, IRutasEnPantalla, IAlcanceDeGestion
 {
+    /// <summary>Lo que responde la comprobación de alcance (nulo: permitido). No cuenta como llamada de datos.</summary>
+    public ErrorDeAplicacion? Negado { get; set; }
+
+    public List<(PantallaDeGestion Pantalla, string? Codigo, string? Destino)> Alcances { get; } = [];
+
+    Task<ErrorDeAplicacion?> IAlcanceDeGestion.Comprobar(PantallaDeGestion pantalla, string? codigoDeSucursal, string? destino, CancellationToken cancelacion)
+    {
+        Alcances.Add((pantalla, codigoDeSucursal, destino));
+        return Task.FromResult(Negado);
+    }
+
     public Func<Resultado<ListadoDeSucursales>> Sucursales { get; set; } = Pendiente<ListadoDeSucursales>;
 
     public Func<string, Resultado<BloqueDePantalla<SucursalParaEditar>>> ParaEditar { get; set; } = _ => Pendiente<BloqueDePantalla<SucursalParaEditar>>();
