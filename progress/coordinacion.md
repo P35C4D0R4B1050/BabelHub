@@ -92,3 +92,5 @@ Rama de integración: `claude/v014` (local). Alcance y decisiones: `decisiones-d
 | Specs de 0.1.4 (Sonnet) | Specs, planes y tareas de paneles, búsqueda en tablas, indicadores, muestrario y comprobantes de demostración (DD-182 a DD-184) | `specs/` nuevas o reabiertas (salvo `web-base`) y el resto de `docs/` |
 
 Después de las specs, los carriles de servidor y pantallas nuevas ocupan los puestos que se liberen.
+
+**Relevo en modo automático (DD-199, desde las 05:08 del 2026-11-28).** Orden de trabajo: paneles, muestrario, indicadores, búsqueda y comprobantes. Cada carril, al terminar, recibe de la coordinación su siguiente encargo (el servidor sigue con el E-commerce de paneles y el servidor de indicadores; las pantallas, con las de indicadores). Máximo tres a la vez (DD-181). Con el uso semanal en 92 % no se encarga nada nuevo: se deja cada rama compilando, se integra y se anota lo pendiente.
