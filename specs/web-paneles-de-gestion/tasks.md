@@ -16,7 +16,7 @@ spec: web-paneles-de-gestion
 ## Inventario (carril I)
 
 - [x] T01 [Aplicación] Contrato aditivo en `BabelHub.Shared` y `docs/03` (campos con valor por omisión, todos los parámetros de la tabla de `plan.md` §4 y altas de `ajustes.historial` y `traslados.origenes-posibles` en el catálogo v1) (cubre: PNL-09, PNL-12, PNL-17, PNL-19, PNL-28)
-- [ ] T02 [Dominio] Calculadora de unidades vendidas por fuente y edición usada por la cifra de sucursal y la de edición, con anulados, devueltos y reparto (cubre: AC-PNL-09, PNL-09)
+- [x] T02 [Dominio] Calculadora de unidades vendidas por fuente y edición usada por la cifra de sucursal y la de edición, con anulados, devueltos y reparto (cubre: AC-PNL-09, PNL-09)
 - [ ] T03 [Aplicación] Totales de la propia sucursal para el encargado, sin contacto, y rechazo con evento de las ajenas (cubre: AC-PNL-05, PNL-05)
 - [ ] T04 [Aplicación] Existencias con unidades vendidas por edición y filtro «con físico» (cubre: AC-PNL-06, AC-PNL-07, PNL-06, PNL-07)
 - [ ] T05 [Aplicación] Historial de ajustes por motivo, nota solo para la administración central y total de pedidos en el rechazo por conteo (cubre: AC-PNL-12, AC-PNL-28, PNL-12, PNL-28)
