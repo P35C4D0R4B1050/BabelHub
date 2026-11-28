@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../css/estilos.css">
 <script src="../js/prototipo.js"></script>
 <script src="../js/contrasenas.js" defer></script>
+<script src="../js/buscador.js" defer></script>
 </head>
 <body class="min-h-screen flex flex-col" data-pantalla="tienda-biblioteca">
 <a class="bh-saltar" href="#contenido">Saltar al contenido</a>
@@ -36,7 +37,29 @@
 <h1 class="bh-titulo">Mi biblioteca</h1>
 <p class="mt-2 max-w-3xl">Tus libros digitales. Puedes descargar cada uno hasta 5 veces; cada descarga usa un enlace seguro que dura 5 minutos. Son para tu uso personal.</p>
 <p class="text-sm bh-suave mt-1 max-w-3xl">Si el enlace vence antes de que termine la descarga, vuelve aquí y pide uno nuevo. Repetir la solicitud dentro de los 5 minutos no gasta otra descarga.</p>
-<div class="grid md:grid-cols-2 gap-4 mt-6"><article id="libro-trilce" class="bh-caja grid grid-cols-[5rem_minmax(0,1fr)] gap-4">
+<div class="mt-6"><div class="bh-buscador-zona">
+<form id="buscar-biblioteca" method="get" action="" role="search" aria-label="Buscar en mi biblioteca" class="bh-buscador" data-bh-buscador data-bh-objetivo="buscar-biblioteca-lista" data-bh-por-pagina="6" data-bh-items="libros" data-bh-item="libro">
+  <div class="bh-buscador-barra">
+    <div class="bh-combo">
+      <label for="buscar-biblioteca-q" class="sr-only">Buscar en mi biblioteca</label><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5 bh-combo-icono"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+      <input id="buscar-biblioteca-q" name="q" type="search" class="input w-full" placeholder="Título o autor" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="buscar-biblioteca-sugerencias">
+      <ul id="buscar-biblioteca-sugerencias" role="listbox" aria-label="Sugerencias" class="bh-sugerencias" hidden></ul>
+      <p class="sr-only" aria-live="polite" data-bh-anuncio-sugerencias></p>
+    </div>
+    <button class="btn btn-primary" type="submit">Buscar</button>
+    <details class="bh-embudo">
+      <summary class="btn btn-outline"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z"/></svg>Filtros<span class="badge badge-sm badge-secondary" aria-hidden="true" data-bh-num-filtros hidden>0</span><span class="sr-only">, <span data-bh-embudo-resumen>sin filtros</span></span></summary>
+      <div class="bh-embudo-panel">
+        <fieldset data-bh-grupo="Estado"><legend class="font-semibold text-sm mb-1.5">Estado</legend><div class="grid grid-cols-1 gap-1"><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="estado" value="disponible" class="checkbox checkbox-sm">Disponible</label><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="estado" value="revision" class="checkbox checkbox-sm">En revisión</label><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="estado" value="revocado" class="checkbox checkbox-sm">Revocado</label></div></fieldset><fieldset data-bh-grupo="Formato"><legend class="font-semibold text-sm mb-1.5">Formato</legend><div class="grid grid-cols-1 gap-1"><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="formato" value="epub" class="checkbox checkbox-sm">EPUB</label><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="formato" value="pdf" class="checkbox checkbox-sm">PDF</label></div></fieldset><fieldset data-bh-grupo="Descargas"><legend class="font-semibold text-sm mb-1.5">Descargas</legend><div class="grid grid-cols-1 gap-1"><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="descargas" value="quedan" class="checkbox checkbox-sm">Me quedan descargas</label><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="descargas" value="agotadas" class="checkbox checkbox-sm">Sin descargas</label></div></fieldset>
+        <div class="flex gap-2 pt-1"><button type="submit" class="btn btn-primary btn-sm">Aplicar</button><a class="btn btn-ghost btn-sm" href="?" data-bh-limpiar="buscar-biblioteca">Limpiar</a></div>
+      </div>
+    </details>
+    
+  </div>
+  <div class="bh-activos" data-bh-activos hidden><span class="text-sm font-medium">Filtros activos:</span><ul class="contents" data-bh-activos-lista></ul><a class="link text-sm" href="?" data-bh-limpiar="buscar-biblioteca">Limpiar</a></div>
+</form>
+<p class="text-sm mt-4 mb-2" role="status" data-bh-conteo="buscar-biblioteca">4 libros</p>
+<div id="buscar-biblioteca-lista"><div data-bh-contenedor><div class="grid md:grid-cols-2 gap-4"><article id="libro-trilce" class="bh-caja grid grid-cols-[5rem_minmax(0,1fr)] gap-4" data-bh-fila data-bh-f-estado="disponible" data-bh-f-formato="epub" data-bh-f-descargas="quedan" data-bh-sugerir="Trilce|César Vallejo">
       <div class="bh-portada "><img src="../img/portadas/trilce.svg" alt="Portada de Trilce" width="300" height="450" loading="lazy" decoding="async"></div>
       <div class="space-y-2 min-w-0">
         <h3 class="font-display text-xl leading-tight">Trilce</h3>
@@ -48,7 +71,7 @@
         <p class="text-sm">Te quedan 4 descargas.</p></div>
         <form method="get" action=""><input type="hidden" name="clave" value="k-trilce"><button class="btn btn-primary btn-sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>Descargar</button></form>
         <details class="text-sm"><summary class="cursor-pointer link">Pedir ayuda con este libro</summary><form method="get" action="" class="mt-2 space-y-2"><label class="flex flex-col gap-1">¿Qué pasó?<select name="motivo" class="select select-sm w-full"><option>El archivo no abre</option><option>El archivo no está disponible</option><option>Se agotaron mis descargas</option><option>Otro problema</option></select></label><button class="btn btn-sm">Enviar solicitud</button></form></details>
-      </div></article><article id="libro-aprende-csharp" class="bh-caja grid grid-cols-[5rem_minmax(0,1fr)] gap-4">
+      </div></article><article id="libro-aprende-csharp" class="bh-caja grid grid-cols-[5rem_minmax(0,1fr)] gap-4" data-bh-fila data-bh-f-estado="disponible" data-bh-f-formato="pdf" data-bh-f-descargas="agotadas" data-bh-sugerir="Aprende C# con .NET|A. Quispe (ficticio)">
       <div class="bh-portada "><img src="../img/portadas/aprende-csharp.svg" alt="Portada de Aprende C# con .NET" width="300" height="450" loading="lazy" decoding="async"></div>
       <div class="space-y-2 min-w-0">
         <h3 class="font-display text-xl leading-tight">Aprende C# con .NET</h3>
@@ -60,7 +83,7 @@
         <p class="text-sm">Alcanzaste el límite de descargas. Si perdiste el archivo, pide ayuda.</p></div>
         <button class="btn btn-sm" disabled>Descarga no disponible</button>
         <details class="text-sm"><summary class="cursor-pointer link">Pedir ayuda con este libro</summary><form method="get" action="" class="mt-2 space-y-2"><label class="flex flex-col gap-1">¿Qué pasó?<select name="motivo" class="select select-sm w-full"><option>El archivo no abre</option><option>El archivo no está disponible</option><option>Se agotaron mis descargas</option><option>Otro problema</option></select></label><button class="btn btn-sm">Enviar solicitud</button></form></details>
-      </div></article><article id="libro-aves-sin-nido" class="bh-caja grid grid-cols-[5rem_minmax(0,1fr)] gap-4">
+      </div></article><article id="libro-aves-sin-nido" class="bh-caja grid grid-cols-[5rem_minmax(0,1fr)] gap-4" data-bh-fila data-bh-f-estado="revision" data-bh-f-formato="pdf" data-bh-f-descargas="quedan" data-bh-sugerir="Aves sin nido|Clorinda Matto de Turner">
       <div class="bh-portada "><img src="../img/portadas/aves-sin-nido.svg" alt="Portada de Aves sin nido" width="300" height="450" loading="lazy" decoding="async"></div>
       <div class="space-y-2 min-w-0">
         <h3 class="font-display text-xl leading-tight">Aves sin nido</h3>
@@ -72,7 +95,7 @@
         <p class="text-sm">Te quedan 3 descargas.</p></div>
         <button class="btn btn-sm" disabled>Descarga no disponible</button>
         <details class="text-sm"><summary class="cursor-pointer link">Pedir ayuda con este libro</summary><form method="get" action="" class="mt-2 space-y-2"><label class="flex flex-col gap-1">¿Qué pasó?<select name="motivo" class="select select-sm w-full"><option>El archivo no abre</option><option>El archivo no está disponible</option><option>Se agotaron mis descargas</option><option>Otro problema</option></select></label><button class="btn btn-sm">Enviar solicitud</button></form></details>
-      </div></article><article id="libro-los-heraldos-negros" class="bh-caja grid grid-cols-[5rem_minmax(0,1fr)] gap-4">
+      </div></article><article id="libro-los-heraldos-negros" class="bh-caja grid grid-cols-[5rem_minmax(0,1fr)] gap-4" data-bh-fila data-bh-f-estado="revocado" data-bh-f-formato="epub" data-bh-f-descargas="quedan" data-bh-sugerir="Los heraldos negros|César Vallejo">
       <div class="bh-portada "><img src="../img/portadas/los-heraldos-negros.svg" alt="Portada de Los heraldos negros" width="300" height="450" loading="lazy" decoding="async"></div>
       <div class="space-y-2 min-w-0">
         <h3 class="font-display text-xl leading-tight">Los heraldos negros</h3>
@@ -84,15 +107,15 @@
         <p class="text-sm">Te quedan 5 descargas.</p></div>
         <button class="btn btn-sm" disabled>Descarga no disponible</button>
         
-      </div></article></div>
-<nav aria-label="Paginación de tu biblioteca" class="join mt-6"><a class="join-item btn btn-sm btn-disabled" href="" aria-disabled="true">Anterior</a><span class="join-item btn btn-sm btn-ghost pointer-events-none">Página 1</span><a class="join-item btn btn-sm" href="" rel="next">Siguiente</a></nav>
+      </div></article></div></div></div>
+<div data-bh-vacio="buscar-biblioteca" hidden><div class="bh-estado bh-laberinto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg><h2 class="bh-subtitulo">No encontramos libros</h2><p class="max-w-md bh-suave">Prueba con otra búsqueda o quita algunos filtros.</p><div class="flex flex-wrap justify-center gap-2"><a class="btn btn-sm" href="?" data-bh-limpiar="buscar-biblioteca">Limpiar la búsqueda y los filtros</a></div></div></div>
+<nav aria-label="Paginación de libros" class="join mt-6" data-bh-paginacion="buscar-biblioteca" hidden><a class="join-item btn btn-sm btn-disabled" aria-disabled="true" data-bh-anterior data-bh-ir="0">Anterior</a><span class="join-item btn btn-sm btn-ghost pointer-events-none" data-bh-pagina-texto>Página 1 de 1</span><a class="join-item btn btn-sm" href="?pagina=2" data-bh-siguiente data-bh-ir="2">Siguiente</a></nav>
+</div></div>
 <section class="bh-variantes mt-14 pt-8" aria-labelledby="titulo-variantes">
   <h2 id="titulo-variantes" class="bh-subtitulo">Otros estados de esta pantalla</h2>
   <p class="text-sm bh-suave mt-1 mb-5">Prototipo: aquí se ven juntos; en la aplicación aparece uno a la vez, en el lugar del contenido.</p>
   <div class="grid gap-5 lg:grid-cols-2"><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Vacía</p><div class="bh-estado bh-laberinto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg><h2 class="bh-subtitulo">Aún no tienes libros digitales</h2><p class="max-w-md bh-suave">Cuando compres uno, aparecerá aquí al instante.</p><div class="flex flex-wrap justify-center gap-2"><a class="btn btn-primary btn-sm" href="tienda-catalogo.html?formato=digital">Ver libros digitales</a></div></div></div><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Ayuda ya pedida</p><p class="text-sm">Ya pediste ayuda sobre este libro. La administración la revisará.</p></div><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Error de descarga</p><div role="alert" class="alert alert-error alert-soft items-start"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5 mt-0.5"><path d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg><div><p class="font-semibold">No pudimos preparar tu archivo</p><p>No podemos preparar tu descarga ahora.</p></div></div></div></div>
 </section></main>
-<aside class="bh-aviso-simulado bg-warning text-warning-content" aria-label="Aviso: pagos simulados" data-bh-pagos-simulados><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg><span>Pagos simulados: no se realiza ningún cobro</span></aside>
-<aside class="bh-aviso-simulado bg-info text-info-content" aria-label="Aviso: envíos simulados" data-bh-envios-simulados><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/></svg><span>Los envíos son simulados: proyecto académico</span></aside>
 <footer class="bh-pie bh-laberinto bg-neutral text-neutral-content">
   <div class="max-w-7xl mx-auto px-4 py-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
     <div class="space-y-3">

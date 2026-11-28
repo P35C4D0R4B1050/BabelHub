@@ -1,6 +1,6 @@
 // Tienda: después de comprar, Libro de Reclamaciones y cuenta nueva.
 import { libro } from './datos.mjs';
-import { ic, chip, esc, soles, portada, pagina, estado, noDisponible, alerta, tabla, paginacion, campoContrasena } from './base.mjs';
+import { ic, chip, esc, soles, portada, pagina, estado, noDisponible, alerta, tabla, paginacion, campoContrasena, buscador, fila, tablaBuscable } from './base.mjs';
 import { listaPedidos, detallePedido, seguimiento, listaDevoluciones, detalleDevolucion, avisosDevolucion } from './compartidas.mjs';
 
 export const misPedidos = () => pagina({ id: 'tienda-mis-pedidos', titulo: 'Mis pedidos', activo: 'pedidos', cuerpo: `
@@ -90,7 +90,7 @@ export function biblioteca() {
     const boton = est === 'disponible' && quedan > 0
       ? `<form method="get" action=""><input type="hidden" name="clave" value="k-${id}"><button class="btn btn-primary btn-sm">${ic('descargar', 'size-4')}Descargar</button></form>`
       : `<button class="btn btn-sm" disabled>Descarga no disponible</button>`;
-    return `<article id="libro-${id}" class="bh-caja grid grid-cols-[5rem_minmax(0,1fr)] gap-4">
+    return `<article id="libro-${id}" class="bh-caja grid grid-cols-[5rem_minmax(0,1fr)] gap-4"${fila({ estado: est, formato: f.toLowerCase(), descargas: quedan > 0 ? "quedan" : "agotadas" }, [l.titulo, l.autor])}>
       ${portada(l)}
       <div class="space-y-2 min-w-0">
         <h3 class="font-display text-xl leading-tight">${esc(l.titulo)}</h3>
@@ -108,8 +108,7 @@ export function biblioteca() {
 <h1 class="bh-titulo">Mi biblioteca</h1>
 <p class="mt-2 max-w-3xl">Tus libros digitales. Puedes descargar cada uno hasta 5 veces; cada descarga usa un enlace seguro que dura 5 minutos. Son para tu uso personal.</p>
 <p class="text-sm bh-suave mt-1 max-w-3xl">Si el enlace vence antes de que termine la descarga, vuelve aquí y pide uno nuevo. Repetir la solicitud dentro de los 5 minutos no gasta otra descarga.</p>
-<div class="grid md:grid-cols-2 gap-4 mt-6">${items.map(tarjeta).join('')}</div>
-${paginacion(1, 1, 'Paginación de tu biblioteca').replace(/<span class="join-item[^]*?<\/span>/, '<span class="join-item btn btn-sm btn-ghost pointer-events-none">Página 1</span>')}`;
+<div class="mt-6">${buscador({ id: 'buscar-biblioteca', etiqueta: 'Buscar en mi biblioteca', placeholder: 'Título o autor', total: items.length, items: 'libros', item: 'libro', porPagina: 6, filtros: [{ campo: 'estado', titulo: 'Estado', opciones: [['disponible', 'Disponible'], ['revision', 'En revisión'], ['revocado', 'Revocado']] }, { campo: 'formato', titulo: 'Formato', opciones: [['epub', 'EPUB'], ['pdf', 'PDF']] }, { campo: 'descargas', titulo: 'Descargas', opciones: [['quedan', 'Me quedan descargas'], ['agotadas', 'Sin descargas']] }], contenido: `<div class="grid md:grid-cols-2 gap-4">${items.map(tarjeta).join('')}</div>` })}</div>`;
   return pagina({ id: 'tienda-biblioteca', titulo: 'Mi biblioteca', activo: 'biblioteca', cuerpo, variantes: [
     ['Vacía', estado({ icono: 'libro', titulo: 'Aún no tienes libros digitales', mensaje: 'Cuando compres uno, aparecerá aquí al instante.', acciones: '<a class="btn btn-primary btn-sm" href="tienda-catalogo.html?formato=digital">Ver libros digitales</a>' })],
     ['Ayuda ya pedida', `<p class="text-sm">Ya pediste ayuda sobre este libro. La administración la revisará.</p>`],
@@ -169,8 +168,7 @@ export const constancia = () => pagina({ id: 'tienda-reclamacion-constancia', ti
 export const misHojas = () => pagina({ id: 'tienda-mis-hojas', titulo: 'Mis hojas de reclamación', ancho: 'max-w-5xl', cuerpo: `
 <h1 class="bh-titulo mb-6">Mis hojas de reclamación</h1>
 ${alerta('info', '', 'Verifica tu correo para ver también las hojas que registraste sin sesión…')}
-<div class="mt-4">${tabla({ aria: 'Tus hojas de reclamación (se desplaza en horizontal)', caption: 'Tus hojas de reclamación', cols: ['Número', 'Fecha', 'Tipo', 'Estado'], filas: [['2026-000042', '28/11/2026', 'Reclamo', chip('info', 'reloj', 'Pendiente de respuesta')], ['2026-000031', '05/11/2026', 'Queja', chip('exito', 'exito', 'Respondida')]].map(([n, f, t, e]) => `<tr><td><a class="link font-mono" href="tienda-mi-hoja.html">${n}</a></td><td>${f}</td><td>${t}</td><td>${e}</td></tr>`) })}</div>
-${paginacion(1, 1, 'Páginas de hojas', false)}`, variantes: [['Vacío', '<p>No tienes hojas vinculadas a tu cuenta.</p>']] });
+<div class="mt-4">${tablaBuscable({ buscar: { id: 'buscar-mis-hojas', etiqueta: 'Buscar mis hojas', placeholder: 'Número de hoja', items: 'hojas', item: 'hoja', filtros: [{ campo: 'estado', titulo: 'Estado', opciones: [['pendiente', 'Pendiente de respuesta'], ['respondida', 'Respondida']] }, { campo: 'tipo', titulo: 'Tipo', opciones: [['reclamo', 'Reclamo'], ['queja', 'Queja']] }] }, aria: 'Tus hojas de reclamación (se desplaza en horizontal)', caption: 'Tus hojas de reclamación', cols: ['Número', 'Fecha', 'Tipo', 'Estado'], filas: [['2026-000042', '28/11/2026', 'Reclamo', chip('info', 'reloj', 'Pendiente de respuesta')], ['2026-000031', '05/11/2026', 'Queja', chip('exito', 'exito', 'Respondida')]].map(([n, f, t, e]) => `<tr><td><a class="link font-mono" href="tienda-mi-hoja.html">${n}</a></td><td>${f}</td><td>${t}</td><td>${e}</td></tr>`) })}</div>`, variantes: [['Vacío', '<p>No tienes hojas vinculadas a tu cuenta.</p>']] });
 
 export const miHoja = () => pagina({ id: 'tienda-mi-hoja', titulo: 'Hoja 2026-000031', ancho: 'max-w-3xl', cuerpo: `
 <h1 class="bh-titulo">Hoja 2026-000031</h1>

@@ -13,12 +13,12 @@ export const registrar = (m) => modulos.push(m);
 // [grupo, identificador, título, descripción, función]
 export const ENTRADAS = [
   ['Tienda: descubrir', 'tienda-inicio', 'Inicio', 'Portada con libro destacado, estante «Últimos libros», greca y muestrario de secciones.', descubrir.inicio],
-  ['Tienda: descubrir', 'tienda-catalogo', 'Catálogo', 'Filtros a la izquierda y cuadrícula de celdas, como v2.', descubrir.catalogo],
+  ['Tienda: descubrir', 'tienda-catalogo', 'Catálogo', 'Cuadrícula de celdas como v2, con búsqueda, embudo de filtros y paginación que funcionan.', descubrir.catalogo],
   ['Tienda: descubrir', 'tienda-ficha', 'Ficha del libro', 'Sucursal que atenderá tu pedido, cantidad con máximo y disponibilidad por sucursal.', descubrir.ficha],
   ['Tienda: descubrir', 'tienda-indice-infinito', 'El índice infinito', 'Experimento literario con la greca.', descubrir.indice],
   ['Tienda: comprar', 'tienda-carrito', 'Carrito', '«Lo atiende …», cantidad que se actualiza sola y líneas de lotes.', comprar.carrito],
   ['Tienda: comprar', 'tienda-checkout', 'Finalizar compra', 'Envío por sucursal (S/ 30,00 cada una), recojo gratis y desglose.', comprar.checkout],
-  ['Tienda: comprar', 'tienda-pago', 'Pagar tu compra', 'Cuenta regresiva, medio de pago y avisos de pagos simulados.', comprar.pago],
+  ['Tienda: comprar', 'tienda-pago', 'El pago de tu compra', 'Como en la tienda desplegada sin pasarela: pago no disponible; el formulario de pago queda como otro estado.', comprar.pago],
   ['Tienda: comprar', 'tienda-pago-estado', 'Estado de tu pago', 'Confirmación y estados intermedios.', comprar.pagoEstado],
   ['Tienda: después de comprar', 'tienda-mis-pedidos', 'Mis pedidos', 'Filtros por estado y sucursales que atienden.', despues.misPedidos],
   ['Tienda: después de comprar', 'tienda-pedido-detalle', 'Detalle del pedido', 'Sucursal por línea, línea anulada y seguimiento.', despues.pedidoDetalle],
@@ -104,6 +104,7 @@ const doc = (titulo, cuerpo, raiz = '.') => `<!doctype html>
 <link rel="stylesheet" href="${raiz}/css/estilos.css">
 <script src="${raiz}/js/prototipo.js"></script>
 <script src="${raiz}/js/contrasenas.js" defer></script>
+<script src="${raiz}/js/buscador.js" defer></script>
 </head>
 <body class="min-h-screen">
 <a class="bh-saltar" href="#contenido">Saltar al contenido</a>

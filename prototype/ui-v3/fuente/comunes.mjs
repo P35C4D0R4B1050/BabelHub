@@ -33,11 +33,11 @@ export const configurarSegundoFactor = () => pagina({ id: 'comun-ingreso-configu
 <div class="bh-caja p-6 sm:p-8">
   <h1 class="bh-titulo">Configura tu segundo factor</h1>
   <p class="mt-2">Para proteger tu cuenta necesitas una aplicación de autenticación (Google Authenticator, Microsoft Authenticator, Aegis u otra). Agrega esta cuenta escaneando el código QR o escribiendo la clave y escribe el código de 6 dígitos que te muestre.</p>
-  <div class="grid sm:grid-cols-[auto_minmax(0,1fr)] gap-6 mt-6 items-start">
-    ${qrSvg()}
+  <div class="bh-caja bh-qr-bloque mt-6">
+    <figure>${qrSvg()}<figcaption class="text-sm bh-suave text-center">Escanéalo con tu aplicación</figcaption></figure>
     <div class="space-y-3 min-w-0">
       <p class="font-medium">Clave para tu aplicación (se muestra solo ahora)</p>
-      <p class="font-mono bh-caja-suave bh-partir text-lg tracking-wider" data-bh-secreto>JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP</p>
+      <p class="font-mono bh-caja-suave tracking-wider" data-bh-secreto>JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP</p>
       <a class="btn btn-outline btn-sm" href="otpauth://totp/BabelHub:lectora@ejemplo.test?secret=EJEMPLO">${ic('enlace', 'size-4')}Abrir en mi aplicación de autenticación</a>
       <form method="get" action="comun-ingreso-codigos-de-respaldo.html" class="space-y-3 pt-2"><label class="flex flex-col gap-1"><span class="font-medium">Código de 6 dígitos</span><input name="codigo" class="input w-full max-w-48 font-mono tracking-[0.3em] text-lg" inputmode="numeric" autocomplete="one-time-code" required></label><button class="btn btn-primary">Confirmar y entrar</button></form>
     </div>
@@ -103,7 +103,7 @@ export const cuentaSegundoFactor = () => cuenta('comun-cuenta-segundo-factor', '
   <form method="get" action="" class="bh-caja space-y-3"><label class="flex flex-col gap-1"><span class="font-medium">Código de tu aplicación</span><input name="codigo" class="input w-full font-mono" inputmode="numeric" autocomplete="one-time-code"></label><button class="btn btn-error btn-sm">Desactivar el segundo factor</button></form>
 </div>`, [
   ['Inactivo', `<form method="get" class="space-y-3">${campoContrasena({ etiqueta: 'Contraseña actual', nombre: 'actual', nombreAccesible: 'la contraseña actual' })}<button class="btn btn-primary btn-sm">Activar el segundo factor</button></form>`],
-  ['Configurando (con QR)', `<p class="mb-3">Escanea el código QR con tu aplicación de autenticación o escribe la clave.</p><div class="flex flex-wrap gap-5 items-start">${qrSvg()}<div class="space-y-2 min-w-0"><p class="font-mono bh-partir" data-bh-secreto>JBSW Y3DP EHPK 3PXP JBSW Y3DP</p><a class="btn btn-outline btn-sm" href="otpauth://totp/BabelHub?secret=EJEMPLO">Abrir en mi aplicación de autenticación</a><label class="flex flex-col gap-1"><span class="font-medium">Código de 6 dígitos</span><input class="input w-40 font-mono" inputmode="numeric"></label><button class="btn btn-primary btn-sm">Activar</button></div></div>`],
+  ['Configurando (con QR)', `<p class="mb-3">Escanea el código QR con tu aplicación de autenticación o escribe la clave.</p><div class="bh-qr-bloque"><figure>${qrSvg()}<figcaption class="text-sm bh-suave text-center">Escanéalo con tu aplicación</figcaption></figure><div class="space-y-2 min-w-0"><p class="font-mono bh-partir" data-bh-secreto>JBSW Y3DP EHPK 3PXP JBSW Y3DP</p><a class="btn btn-outline btn-sm" href="otpauth://totp/BabelHub?secret=EJEMPLO">Abrir en mi aplicación de autenticación</a><label class="flex flex-col gap-1"><span class="font-medium">Código de 6 dígitos</span><input class="input w-40 font-mono" inputmode="numeric"></label><button class="btn btn-primary btn-sm">Activar</button></div></div>`],
   ['Desactivado', alerta('success', '', 'Desactivamos tu segundo factor.')]
 ]);
 

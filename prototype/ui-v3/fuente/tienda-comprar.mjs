@@ -16,11 +16,6 @@ export const ENVIO = 30;
 const SUCURSALES_COMPRA = [...new Set(COMPRA.filter((x) => x.suc).map((x) => x.suc))];
 export const TOTAL = SUBTOTAL + ENVIO * SUCURSALES_COMPRA.length;
 
-const simulados = (envios = true) => `<div class="space-y-2">
-  <aside class="alert alert-warning alert-soft items-start" aria-label="Aviso: pagos simulados" data-bh-pagos-simulados>${ic('aviso', 'size-5 mt-0.5')}<div><p class="font-semibold">Pagos simulados: no se realiza ningún cobro</p><p class="text-sm">Esta tienda está en revisión: puedes recorrer la compra completa, pero ningún medio de pago es real y a nadie se le cobra.</p></div></aside>
-  ${envios ? `<aside class="alert alert-info alert-soft items-start" aria-label="Aviso: envíos simulados" data-bh-envios-simulados>${ic('camion', 'size-5 mt-0.5')}<div><p class="font-semibold">Los envíos son simulados: proyecto académico</p><p class="text-sm">Esta tienda es un proyecto académico: las guías de envío a domicilio las genera un operador simulado y ningún paquete sale realmente.</p></div></aside>` : ''}
-</div>`;
-
 // ---------- tienda-carrito ----------
 function lineaCarrito(x, { aviso = '' } = {}) {
   const l = libro(x.libro), p = precio(x), imp = x.formato === 'impreso';
@@ -114,7 +109,6 @@ export function checkout() {
   const cuerpo = `
 <h1 class="bh-titulo">Finalizar compra</h1>
 ${pasos(1)}
-<div class="mt-5">${simulados()}</div>
 <div class="grid lg:grid-cols-[minmax(0,1fr)_22rem] gap-8 mt-6">
   <div class="space-y-10 min-w-0" role="region" aria-label="Estado de tu compra">
     <section aria-labelledby="h-revisa"><h2 id="h-revisa" class="bh-subtitulo mb-3">Revisa tus libros</h2><ul class="space-y-3">${porSucursal}</ul></section>
@@ -167,13 +161,8 @@ ${pasos(1)}
 }
 
 // ---------- tienda-pago ----------
-export function pago() {
-  const cuerpo = `
-<h1 class="bh-titulo">Pagar tu compra</h1>
-${pasos(3)}
-<div class="grid lg:grid-cols-[minmax(0,1fr)_22rem] gap-8 mt-6">
-  <div class="space-y-5 min-w-0">
-    ${simulados(false)}
+// La tienda desplegada no tiene pasarela (DD-110): sin formulario, sin campo del medio de pago y sin botón de pagar.
+const formularioDePago = `<div class="space-y-5">
     <div class="bh-caja-suave flex flex-wrap items-center justify-between gap-4">
       <p class="text-lg">Total a pagar: <span class="font-display text-3xl">${soles(TOTAL)}</span></p>
       <p role="timer" data-bh-cuenta-regresiva data-bh-restante="872" class="inline-flex items-center gap-2 font-medium">${ic('reloj')}Tienes hasta las 18:52 para pagar (te quedan 14:32).</p>
@@ -187,19 +176,34 @@ ${pasos(3)}
           <label class="bh-caja-suave flex items-center gap-3 cursor-pointer has-[:checked]:border-[var(--color-base-content)] has-[:checked]:border-2"><input type="radio" name="medio" value="tarjeta" class="radio">Tarjeta</label>
         </div></fieldset>
       <label class="flex flex-col gap-1 max-w-md"><span class="font-medium">Identificador del medio de pago</span><input name="tokenDelMedio" class="input w-full font-mono" value="tkn_ejemplo_000" aria-describedby="ayuda-token"><span id="ayuda-token" class="text-sm">Es el código que genera la pasarela; BabelHub nunca ve ni guarda el número de tu tarjeta.</span></label>
-      <p class="hidden" data-bh-vencido>Se acabó el tiempo para pagar.</p>
-      <button class="btn btn-primary btn-lg" data-bh-deshabilitar-al-vencer>${ic('candado')}Pagar ${soles(TOTAL)}</button>
+      <button class="btn btn-primary btn-lg">${ic('candado')}Pagar ${soles(TOTAL)}</button>
     </form>
+  </div>`;
+
+export function pago() {
+  const cuerpo = `
+<h1 class="bh-titulo">El pago de tu compra</h1>
+${pasos(3)}
+<div class="grid lg:grid-cols-[minmax(0,1fr)_22rem] gap-8 mt-6">
+  <div class="space-y-5 min-w-0">
+    <div class="alert alert-info alert-soft items-start" role="status" data-bh-pago-no-disponible>${ic('info', 'size-5 mt-0.5')}<div>
+      <h2 class="font-semibold">El pago en línea estará disponible pronto</h2>
+      <p>Todavía no recibimos pagos en la tienda. No se te cobró nada y no se creó ningún pedido; tus libros siguen en tu carrito.</p>
+      <p class="text-sm mt-1">Tus libros impresos quedan separados hasta las 18:52; al volver al carrito se liberan antes.</p>
+    </div></div>
+    <div class="flex flex-wrap items-center gap-3">
+      <form method="get" action="tienda-carrito.html"><input type="hidden" name="pedidoId" value="p-000123"><button type="submit" class="btn btn-primary">Volver al carrito</button></form>
+      <a class="btn btn-ghost" href="tienda-inicio.html">Seguir mirando el catálogo</a>
+    </div>
   </div>
   ${resumenPedido()}
 </div>`;
-  return pagina({ id: 'tienda-pago', titulo: 'Pagar tu compra', activo: 'carrito', cuerpo, variantes: [
-    ['Sin pasarela', `<div data-bh-pago-no-disponible><p class="text-sm font-semibold">El pago de tu compra</p><h3 class="bh-subtitulo mt-1">El pago en línea estará disponible pronto</h3><p class="mt-2">Todavía no recibimos pagos en la tienda. No se te cobró nada y no se creó ningún pedido; tus libros siguen en tu carrito.</p><p class="mt-2 text-sm">Tus libros impresos quedan separados hasta las 18:52; al volver al carrito se liberan antes.</p><div class="flex flex-wrap gap-2 mt-4"><a class="btn btn-primary btn-sm" href="tienda-carrito.html">Volver al carrito</a><a class="btn btn-ghost btn-sm" href="tienda-catalogo.html">Seguir mirando el catálogo</a></div></div>`],
+  return pagina({ id: 'tienda-pago', titulo: 'El pago de tu compra', activo: 'carrito', cuerpo, variantes: [
+    ['Con pasarela («Pagar tu compra»)', formularioDePago],
     ['Rechazo', alerta('error', 'No se pudo completar el pago', 'Tu tarjeta fue rechazada. Prueba con otra tarjeta o con Yape.', { extra: '<p class="text-sm mt-1">No se te cobró nada. Puedes intentarlo de nuevo con el mismo medio u otro.</p>' })],
     ['Vencido', `<p class="font-semibold">Se acabó el tiempo para pagar.</p><div class="flex flex-wrap gap-2 mt-3"><a class="btn btn-sm" href="tienda-checkout.html">Volver a mi compra</a><button class="btn btn-primary btn-sm" disabled>Pagar ${soles(TOTAL)}</button></div>`]
   ] });
 }
-
 // ---------- tienda-pago-estado ----------
 export function pagoEstado() {
   const cuerpo = `

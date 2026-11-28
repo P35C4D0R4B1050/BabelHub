@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../css/estilos.css">
 <script src="../js/prototipo.js"></script>
 <script src="../js/contrasenas.js" defer></script>
+<script src="../js/buscador.js" defer></script>
 </head>
 <body class="min-h-screen flex flex-col" data-pantalla="tienda-catalogo">
 <a class="bh-saltar" href="#contenido">Saltar al contenido</a>
@@ -35,48 +36,30 @@
 <main id="contenido" tabindex="-1" class="max-w-7xl mx-auto w-full px-4 py-8 flex-1">
 <h1 class="bh-titulo">Catálogo</h1>
 <p class="bh-suave mt-2 max-w-2xl">Solo mostramos lo que realmente hay: stock por sucursal en los impresos y disponibilidad inmediata en los digitales.</p>
-<div class="grid lg:grid-cols-[16.5rem_minmax(0,1fr)] gap-8 mt-8">
-  <aside aria-label="Filtros del catálogo">
-    <details class="lg:hidden bh-caja"><summary class="font-semibold cursor-pointer">Filtros</summary><div class="mt-4"><form method="get" action="tienda-catalogo.html" class="space-y-5" hx-get="/catalogo" hx-target="#resultados" hx-push-url="true" hx-indicator="#cargando">
-    <label class="input w-full"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4 opacity-70"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg><input type="search" name="q" placeholder="Buscar por título" aria-label="Buscar por título (filtros)"></label>
-    <fieldset><legend class="font-semibold mb-2">Formato</legend>
-      <div class="join w-full">
-        <input class="join-item btn btn-sm flex-1" type="radio" name="formato" value="" aria-label="Todos" checked>
-        <input class="join-item btn btn-sm flex-1" type="radio" name="formato" value="impreso" aria-label="Impreso">
-        <input class="join-item btn btn-sm flex-1" type="radio" name="formato" value="digital" aria-label="Digital">
-      </div></fieldset>
-    <label class="flex flex-col gap-1"><span class="font-semibold">Categoría</span><select name="categoria" class="select w-full"><option value="">Todas</option><option>Narrativa</option><option>Poesía</option><option>Crónica</option><option>Escolar</option><option>Técnico</option></select></label>
-    <label class="flex flex-col gap-1"><span class="font-semibold">Autor</span><input name="autor" class="input w-full"></label>
-    <label class="flex flex-col gap-1"><span class="font-semibold">Editorial</span><input name="editorial" class="input w-full"></label>
-    <fieldset><legend class="font-semibold mb-1">Precio (S/)</legend><div class="grid grid-cols-2 gap-2">
-      <label class="flex flex-col gap-1 text-sm">Desde<input name="precioMin" inputmode="decimal" class="input w-full"></label>
-      <label class="flex flex-col gap-1 text-sm">Hasta<input name="precioMax" inputmode="decimal" class="input w-full"></label></div></fieldset>
-    <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="disponible" value="1" class="checkbox checkbox-sm mt-0.5">Solo con stock en la red o digitales vigentes</label>
-    <div class="flex gap-2"><button class="btn btn-primary flex-1" type="submit"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>Buscar</button><a class="btn btn-ghost" href="tienda-catalogo.html">Limpiar filtros</a></div>
-  </form></div></details>
-    <div class="hidden lg:block bh-caja lg:sticky lg:top-4"><form method="get" action="tienda-catalogo.html" class="space-y-5" hx-get="/catalogo" hx-target="#resultados" hx-push-url="true" hx-indicator="#cargando">
-    <label class="input w-full"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4 opacity-70"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg><input type="search" name="q" placeholder="Buscar por título" aria-label="Buscar por título"></label>
-    <fieldset><legend class="font-semibold mb-2">Formato</legend>
-      <div class="join w-full">
-        <input class="join-item btn btn-sm flex-1" type="radio" name="formato" value="" aria-label="Todos" checked>
-        <input class="join-item btn btn-sm flex-1" type="radio" name="formato" value="impreso" aria-label="Impreso">
-        <input class="join-item btn btn-sm flex-1" type="radio" name="formato" value="digital" aria-label="Digital">
-      </div></fieldset>
-    <label class="flex flex-col gap-1"><span class="font-semibold">Categoría</span><select name="categoria" class="select w-full"><option value="">Todas</option><option>Narrativa</option><option>Poesía</option><option>Crónica</option><option>Escolar</option><option>Técnico</option></select></label>
-    <label class="flex flex-col gap-1"><span class="font-semibold">Autor</span><input name="autor" class="input w-full"></label>
-    <label class="flex flex-col gap-1"><span class="font-semibold">Editorial</span><input name="editorial" class="input w-full"></label>
-    <fieldset><legend class="font-semibold mb-1">Precio (S/)</legend><div class="grid grid-cols-2 gap-2">
-      <label class="flex flex-col gap-1 text-sm">Desde<input name="precioMin" inputmode="decimal" class="input w-full"></label>
-      <label class="flex flex-col gap-1 text-sm">Hasta<input name="precioMax" inputmode="decimal" class="input w-full"></label></div></fieldset>
-    <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="disponible" value="1" class="checkbox checkbox-sm mt-0.5">Solo con stock en la red o digitales vigentes</label>
-    <div class="flex gap-2"><button class="btn btn-primary flex-1" type="submit"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>Buscar</button><a class="btn btn-ghost" href="tienda-catalogo.html">Limpiar filtros</a></div>
-  </form></div>
-  </aside>
-  <section>
-    <div id="cargando" class="htmx-indicator" hidden><div role="status" aria-live="polite" aria-busy="true" class="bh-grid grid-cols-2 lg:grid-cols-4"><span class="sr-only">Cargando…</span><div class="bh-celda"><div class="bh-esqueleto aspect-[2/3] w-full"></div><div class="bh-esqueleto h-4 w-3/4"></div><div class="bh-esqueleto h-3 w-1/2"></div></div><div class="bh-celda"><div class="bh-esqueleto aspect-[2/3] w-full"></div><div class="bh-esqueleto h-4 w-3/4"></div><div class="bh-esqueleto h-3 w-1/2"></div></div><div class="bh-celda"><div class="bh-esqueleto aspect-[2/3] w-full"></div><div class="bh-esqueleto h-4 w-3/4"></div><div class="bh-esqueleto h-3 w-1/2"></div></div><div class="bh-celda"><div class="bh-esqueleto aspect-[2/3] w-full"></div><div class="bh-esqueleto h-4 w-3/4"></div><div class="bh-esqueleto h-3 w-1/2"></div></div></div></div>
-    <div id="resultados" aria-live="polite">
-      <p class="text-sm mb-3">12 títulos</p>
-      <div class="bh-grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4"><article class="bh-celda">
+<div class="mt-6">
+<div class="bh-buscador-zona">
+<form id="buscar-libros" method="get" action="" role="search" aria-label="Buscar libros" class="bh-buscador" data-bh-buscador data-bh-objetivo="buscar-libros-lista" data-bh-por-pagina="8" data-bh-items="títulos" data-bh-item="título">
+  <div class="bh-buscador-barra">
+    <div class="bh-combo">
+      <label for="buscar-libros-q" class="sr-only">Buscar libros</label><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5 bh-combo-icono"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg>
+      <input id="buscar-libros-q" name="q" type="search" class="input w-full" placeholder="Título, autor o editorial" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="buscar-libros-sugerencias">
+      <ul id="buscar-libros-sugerencias" role="listbox" aria-label="Sugerencias" class="bh-sugerencias" hidden></ul>
+      <p class="sr-only" aria-live="polite" data-bh-anuncio-sugerencias></p>
+    </div>
+    <button class="btn btn-primary" type="submit">Buscar</button>
+    <details class="bh-embudo">
+      <summary class="btn btn-outline"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3Z"/></svg>Filtros<span class="badge badge-sm badge-secondary" aria-hidden="true" data-bh-num-filtros hidden>0</span><span class="sr-only">, <span data-bh-embudo-resumen>sin filtros</span></span></summary>
+      <div class="bh-embudo-panel">
+        <fieldset data-bh-grupo="Formato"><legend class="font-semibold text-sm mb-1.5">Formato</legend><div class="grid grid-cols-1 gap-1"><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="formato" value="impreso" class="checkbox checkbox-sm">Impreso</label><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="formato" value="digital" class="checkbox checkbox-sm">Digital</label></div></fieldset><fieldset data-bh-grupo="Disponibilidad"><legend class="font-semibold text-sm mb-1.5">Disponibilidad</legend><div class="grid grid-cols-1 gap-1"><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="disponibilidad" value="stock" class="checkbox checkbox-sm">Con stock en alguna sucursal</label><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="disponibilidad" value="instante" class="checkbox checkbox-sm">Disponible al instante (digital)</label><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="disponibilidad" value="agotado" class="checkbox checkbox-sm">Impreso agotado</label></div></fieldset><fieldset data-bh-grupo="Precio"><legend class="font-semibold text-sm mb-1.5">Precio</legend><div class="grid grid-cols-1 gap-1"><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="precio" value="menos40" class="checkbox checkbox-sm">Menos de S/ 40,00</label><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="precio" value="de40a60" class="checkbox checkbox-sm">De S/ 40,00 a S/ 60,00</label><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="precio" value="mas60" class="checkbox checkbox-sm">Más de S/ 60,00</label></div></fieldset><label class="flex flex-col gap-1" data-bh-grupo="Categoría"><span class="font-semibold text-sm">Categoría</span><select name="categoria" class="select select-sm w-full"><option value="">Todas</option><option value="cronica">Crónica</option><option value="escolar">Escolar</option><option value="narrativa">Narrativa</option><option value="poesia">Poesía</option><option value="tecnico">Técnico</option></select></label><label class="flex flex-col gap-1" data-bh-grupo="Con stock en"><span class="font-semibold text-sm">Con stock en</span><select name="sucursal" class="select select-sm w-full"><option value="">Todas</option><option value="LIM">Lima Centro</option><option value="AQP">Arequipa</option><option value="CUS">Cusco</option><option value="AYA">Ayacucho</option><option value="TRU">Trujillo</option><option value="PIU">Piura</option></select></label>
+        <div class="flex gap-2 pt-1"><button type="submit" class="btn btn-primary btn-sm">Aplicar</button><a class="btn btn-ghost btn-sm" href="?" data-bh-limpiar="buscar-libros">Limpiar</a></div>
+      </div>
+    </details>
+    
+  </div>
+  <div class="bh-activos" data-bh-activos hidden><span class="text-sm font-medium">Filtros activos:</span><ul class="contents" data-bh-activos-lista></ul><a class="link text-sm" href="?" data-bh-limpiar="buscar-libros">Limpiar</a></div>
+</form>
+<p class="text-sm mt-4 mb-2" role="status" data-bh-conteo="buscar-libros">Mostrando 1–8 de 12 títulos</p>
+<div id="buscar-libros-lista"><div data-bh-contenedor><div class="bh-grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4"><article class="bh-celda" data-bh-fila data-bh-f-formato="impreso digital" data-bh-f-categoria="narrativa" data-bh-f-disponibilidad="stock instante" data-bh-f-sucursal="LIM AQP CUS AYA TRU" data-bh-f-precio="menos40" data-bh-sugerir="Los ríos profundos|José María Arguedas|Horizonte">
   <div class="bh-portada "><img src="../img/portadas/los-rios-profundos.svg" alt="Portada de Los ríos profundos" width="300" height="450" loading="lazy" decoding="async"></div>
   <h2 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="tienda-ficha.html" aria-label="Ver Los ríos profundos">Los ríos profundos</a></h2>
   <p class="text-sm opacity-85 -mt-1">José María Arguedas</p>
@@ -85,7 +68,7 @@
     <li class="flex flex-wrap items-center gap-1.5"><span class="font-medium">Digital</span><span class="bh-chip bh-chip-exito"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>Disponible al instante</span></li>
   </ul>
   <p class="mt-auto pt-1 flex items-baseline justify-between gap-2"><span class="text-sm">Desde</span><span class="font-display text-xl">S/ 24,90</span></p>
-</article><article class="bh-celda">
+</article><article class="bh-celda" data-bh-fila data-bh-f-formato="impreso digital" data-bh-f-categoria="poesia" data-bh-f-disponibilidad="stock instante" data-bh-f-sucursal="LIM AQP AYA TRU PIU" data-bh-f-precio="menos40" data-bh-sugerir="Trilce|César Vallejo|Peisa">
   <div class="bh-portada "><img src="../img/portadas/trilce.svg" alt="Portada de Trilce" width="300" height="450" loading="lazy" decoding="async"></div>
   <h2 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="tienda-ficha.html" aria-label="Ver Trilce">Trilce</a></h2>
   <p class="text-sm opacity-85 -mt-1">César Vallejo</p>
@@ -94,7 +77,7 @@
     <li class="flex flex-wrap items-center gap-1.5"><span class="font-medium">Digital</span><span class="bh-chip bh-chip-exito"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>Disponible al instante</span></li>
   </ul>
   <p class="mt-auto pt-1 flex items-baseline justify-between gap-2"><span class="text-sm">Desde</span><span class="font-display text-xl">S/ 14,90</span></p>
-</article><article class="bh-celda">
+</article><article class="bh-celda" data-bh-fila data-bh-f-formato="impreso digital" data-bh-f-categoria="escolar" data-bh-f-disponibilidad="stock instante" data-bh-f-sucursal="LIM AQP CUS AYA TRU PIU" data-bh-f-precio="menos40" data-bh-sugerir="Aves sin nido|Clorinda Matto de Turner|Escolar Andina">
   <div class="bh-portada "><img src="../img/portadas/aves-sin-nido.svg" alt="Portada de Aves sin nido" width="300" height="450" loading="lazy" decoding="async"></div>
   <h2 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="tienda-ficha.html" aria-label="Ver Aves sin nido">Aves sin nido</a></h2>
   <p class="text-sm opacity-85 -mt-1">Clorinda Matto de Turner</p>
@@ -103,7 +86,7 @@
     <li class="flex flex-wrap items-center gap-1.5"><span class="font-medium">Digital</span><span class="bh-chip bh-chip-exito"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>Disponible al instante</span></li>
   </ul>
   <p class="mt-auto pt-1 flex items-baseline justify-between gap-2"><span class="text-sm">Desde</span><span class="font-display text-xl">S/ 9,90</span></p>
-</article><article class="bh-celda">
+</article><article class="bh-celda" data-bh-fila data-bh-f-formato="impreso digital" data-bh-f-categoria="narrativa" data-bh-f-disponibilidad="stock instante" data-bh-f-sucursal="LIM AQP CUS TRU PIU" data-bh-f-precio="menos40" data-bh-sugerir="La ciudad y los perros|Mario Vargas Llosa|Alfaguara">
   <div class="bh-portada "><img src="../img/portadas/la-ciudad-y-los-perros.svg" alt="Portada de La ciudad y los perros" width="300" height="450" loading="lazy" decoding="async"></div>
   <h2 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="tienda-ficha.html" aria-label="Ver La ciudad y los perros">La ciudad y los perros</a></h2>
   <p class="text-sm opacity-85 -mt-1">Mario Vargas Llosa</p>
@@ -112,7 +95,7 @@
     <li class="flex flex-wrap items-center gap-1.5"><span class="font-medium">Digital</span><span class="bh-chip bh-chip-exito"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>Disponible al instante</span></li>
   </ul>
   <p class="mt-auto pt-1 flex items-baseline justify-between gap-2"><span class="text-sm">Desde</span><span class="font-display text-xl">S/ 36,90</span></p>
-</article><article class="bh-celda">
+</article><article class="bh-celda" data-bh-fila data-bh-f-formato="impreso digital" data-bh-f-categoria="cronica" data-bh-f-disponibilidad="stock instante" data-bh-f-sucursal="LIM CUS" data-bh-f-precio="menos40" data-bh-sugerir="Tradiciones peruanas|Ricardo Palma|Peisa">
   <div class="bh-portada "><img src="../img/portadas/tradiciones-peruanas.svg" alt="Portada de Tradiciones peruanas" width="300" height="450" loading="lazy" decoding="async"></div>
   <h2 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="tienda-ficha.html" aria-label="Ver Tradiciones peruanas">Tradiciones peruanas</a></h2>
   <p class="text-sm opacity-85 -mt-1">Ricardo Palma</p>
@@ -121,7 +104,7 @@
     <li class="flex flex-wrap items-center gap-1.5"><span class="font-medium">Digital</span><span class="bh-chip bh-chip-exito"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>Disponible al instante</span></li>
   </ul>
   <p class="mt-auto pt-1 flex items-baseline justify-between gap-2"><span class="text-sm">Desde</span><span class="font-display text-xl">S/ 19,90</span></p>
-</article><article class="bh-celda">
+</article><article class="bh-celda" data-bh-fila data-bh-f-formato="impreso" data-bh-f-categoria="narrativa" data-bh-f-disponibilidad="stock" data-bh-f-sucursal="LIM AQP CUS AYA TRU PIU" data-bh-f-precio="de40a60" data-bh-sugerir="El zorro de arriba y el zorro de abajo|José María Arguedas|Horizonte">
   <div class="bh-portada "><img src="../img/portadas/el-zorro-de-arriba.svg" alt="Portada de El zorro de arriba y el zorro de abajo" width="300" height="450" loading="lazy" decoding="async"></div>
   <h2 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="tienda-ficha.html" aria-label="Ver El zorro de arriba y el zorro de abajo">El zorro de arriba y el zorro de abajo</a></h2>
   <p class="text-sm opacity-85 -mt-1">José María Arguedas</p>
@@ -130,7 +113,7 @@
     
   </ul>
   <p class="mt-auto pt-1 flex items-baseline justify-between gap-2"><span class="text-sm">Desde</span><span class="font-display text-xl">S/ 59,00</span></p>
-</article><article class="bh-celda">
+</article><article class="bh-celda" data-bh-fila data-bh-f-formato="impreso digital" data-bh-f-categoria="narrativa" data-bh-f-disponibilidad="stock instante" data-bh-f-sucursal="LIM AQP CUS AYA TRU PIU" data-bh-f-precio="menos40" data-bh-sugerir="Pantaleón y las visitadoras|Mario Vargas Llosa|Alfaguara">
   <div class="bh-portada "><img src="../img/portadas/pantaleon-y-las-visitadoras.svg" alt="Portada de Pantaleón y las visitadoras" width="300" height="450" loading="lazy" decoding="async"></div>
   <h2 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="tienda-ficha.html" aria-label="Ver Pantaleón y las visitadoras">Pantaleón y las visitadoras</a></h2>
   <p class="text-sm opacity-85 -mt-1">Mario Vargas Llosa</p>
@@ -139,7 +122,7 @@
     <li class="flex flex-wrap items-center gap-1.5"><span class="font-medium">Digital</span><span class="bh-chip bh-chip-exito"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>Disponible al instante</span></li>
   </ul>
   <p class="mt-auto pt-1 flex items-baseline justify-between gap-2"><span class="text-sm">Desde</span><span class="font-display text-xl">S/ 32,90</span></p>
-</article><article class="bh-celda">
+</article><article class="bh-celda" data-bh-fila data-bh-f-formato="impreso digital" data-bh-f-categoria="poesia" data-bh-f-disponibilidad="stock instante" data-bh-f-sucursal="LIM AQP CUS AYA TRU PIU" data-bh-f-precio="menos40" data-bh-sugerir="Los heraldos negros|César Vallejo|Peisa">
   <div class="bh-portada "><img src="../img/portadas/los-heraldos-negros.svg" alt="Portada de Los heraldos negros" width="300" height="450" loading="lazy" decoding="async"></div>
   <h2 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="tienda-ficha.html" aria-label="Ver Los heraldos negros">Los heraldos negros</a></h2>
   <p class="text-sm opacity-85 -mt-1">César Vallejo</p>
@@ -148,7 +131,7 @@
     <li class="flex flex-wrap items-center gap-1.5"><span class="font-medium">Digital</span><span class="bh-chip bh-chip-exito"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>Disponible al instante</span></li>
   </ul>
   <p class="mt-auto pt-1 flex items-baseline justify-between gap-2"><span class="text-sm">Desde</span><span class="font-display text-xl">S/ 12,90</span></p>
-</article><article class="bh-celda">
+</article><article class="bh-celda" hidden data-bh-fila data-bh-f-formato="impreso" data-bh-f-categoria="narrativa" data-bh-f-disponibilidad="stock" data-bh-f-sucursal="LIM AQP AYA TRU PIU" data-bh-f-precio="de40a60" data-bh-sugerir="Matalaché|Enrique López Albújar|Peisa">
   <div class="bh-portada "><img src="../img/portadas/matalache.svg" alt="Portada de Matalaché" width="300" height="450" loading="lazy" decoding="async"></div>
   <h2 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="tienda-ficha.html" aria-label="Ver Matalaché">Matalaché</a></h2>
   <p class="text-sm opacity-85 -mt-1">Enrique López Albújar</p>
@@ -157,7 +140,7 @@
     
   </ul>
   <p class="mt-auto pt-1 flex items-baseline justify-between gap-2"><span class="text-sm">Desde</span><span class="font-display text-xl">S/ 49,00</span></p>
-</article><article class="bh-celda">
+</article><article class="bh-celda" hidden data-bh-fila data-bh-f-formato="impreso digital" data-bh-f-categoria="narrativa" data-bh-f-disponibilidad="stock instante" data-bh-f-sucursal="LIM AQP CUS AYA TRU PIU" data-bh-f-precio="menos40" data-bh-sugerir="Conversación en La Catedral|Mario Vargas Llosa|Alfaguara">
   <div class="bh-portada "><img src="../img/portadas/conversacion-en-la-catedral.svg" alt="Portada de Conversación en La Catedral" width="300" height="450" loading="lazy" decoding="async"></div>
   <h2 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="tienda-ficha.html" aria-label="Ver Conversación en La Catedral">Conversación en La Catedral</a></h2>
   <p class="text-sm opacity-85 -mt-1">Mario Vargas Llosa</p>
@@ -166,7 +149,7 @@
     <li class="flex flex-wrap items-center gap-1.5"><span class="font-medium">Digital</span><span class="bh-chip bh-chip-exito"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>Disponible al instante</span></li>
   </ul>
   <p class="mt-auto pt-1 flex items-baseline justify-between gap-2"><span class="text-sm">Desde</span><span class="font-display text-xl">S/ 39,90</span></p>
-</article><article class="bh-celda">
+</article><article class="bh-celda" hidden data-bh-fila data-bh-f-formato="impreso digital" data-bh-f-categoria="narrativa" data-bh-f-disponibilidad="instante agotado" data-bh-f-sucursal="" data-bh-f-precio="menos40" data-bh-sugerir="El mundo es ancho y ajeno|Ciro Alegría|Peisa">
   <div class="bh-portada "><img src="../img/portadas/el-mundo-es-ancho-y-ajeno.svg" alt="Portada de El mundo es ancho y ajeno" width="300" height="450" loading="lazy" decoding="async"></div>
   <h2 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="tienda-ficha.html" aria-label="Ver El mundo es ancho y ajeno">El mundo es ancho y ajeno</a></h2>
   <p class="text-sm opacity-85 -mt-1">Ciro Alegría</p>
@@ -175,7 +158,7 @@
     <li class="flex flex-wrap items-center gap-1.5"><span class="font-medium">Digital</span><span class="bh-chip bh-chip-exito"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>Disponible al instante</span></li>
   </ul>
   <p class="mt-auto pt-1 flex items-baseline justify-between gap-2"><span class="text-sm">Desde</span><span class="font-display text-xl">S/ 34,90</span></p>
-</article><article class="bh-celda">
+</article><article class="bh-celda" hidden data-bh-fila data-bh-f-formato="impreso digital" data-bh-f-categoria="tecnico" data-bh-f-disponibilidad="stock instante" data-bh-f-sucursal="LIM AQP CUS AYA TRU PIU" data-bh-f-precio="de40a60" data-bh-sugerir="Aprende C# con .NET|A. Quispe (ficticio)|Andes Tech">
   <div class="bh-portada "><img src="../img/portadas/aprende-csharp.svg" alt="Portada de Aprende C# con .NET" width="300" height="450" loading="lazy" decoding="async"></div>
   <h2 class="font-display text-lg leading-tight"><a class="bh-celda-enlace" href="tienda-ficha.html" aria-label="Ver Aprende C# con .NET">Aprende C# con .NET</a></h2>
   <p class="text-sm opacity-85 -mt-1">A. Quispe (ficticio)</p>
@@ -184,18 +167,16 @@
     <li class="flex flex-wrap items-center gap-1.5"><span class="font-medium">Digital</span><span class="bh-chip bh-chip-exito"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/></svg>Disponible al instante</span></li>
   </ul>
   <p class="mt-auto pt-1 flex items-baseline justify-between gap-2"><span class="text-sm">Desde</span><span class="font-display text-xl">S/ 59,00</span></p>
-</article></div>
-      <nav aria-label="Paginación" class="join mt-6"><a class="join-item btn btn-sm btn-disabled" href="" aria-disabled="true">Anterior</a><span class="join-item btn btn-sm btn-ghost pointer-events-none">Página 1 de 2</span><a class="join-item btn btn-sm" href="" rel="next">Siguiente</a></nav>
-    </div>
-  </section>
+</article></div></div></div>
+<div data-bh-vacio="buscar-libros" hidden><div class="bh-estado bh-laberinto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg><h2 class="bh-subtitulo">No encontramos libros</h2><p class="max-w-md bh-suave">Prueba con otra búsqueda o quita algunos filtros.</p><div class="flex flex-wrap justify-center gap-2"><a class="btn btn-sm" href="tienda-catalogo.html" data-bh-limpiar="buscar-libros">Limpiar filtros</a></div></div></div>
+<nav aria-label="Paginación de títulos" class="join mt-6" data-bh-paginacion="buscar-libros"><a class="join-item btn btn-sm btn-disabled" aria-disabled="true" data-bh-anterior data-bh-ir="0">Anterior</a><span class="join-item btn btn-sm btn-ghost pointer-events-none" data-bh-pagina-texto>Página 1 de 2</span><a class="join-item btn btn-sm" href="?pagina=2" data-bh-siguiente data-bh-ir="2">Siguiente</a></nav>
+</div>
 </div>
 <section class="bh-variantes mt-14 pt-8" aria-labelledby="titulo-variantes">
   <h2 id="titulo-variantes" class="bh-subtitulo">Otros estados de esta pantalla</h2>
   <p class="text-sm bh-suave mt-1 mb-5">Prototipo: aquí se ven juntos; en la aplicación aparece uno a la vez, en el lugar del contenido.</p>
   <div class="grid gap-5 lg:grid-cols-2"><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Cargando</p><div role="status" aria-live="polite" aria-busy="true" class="bh-grid grid-cols-2 lg:grid-cols-4"><span class="sr-only">Cargando…</span><div class="bh-celda"><div class="bh-esqueleto aspect-[2/3] w-full"></div><div class="bh-esqueleto h-4 w-3/4"></div><div class="bh-esqueleto h-3 w-1/2"></div></div><div class="bh-celda"><div class="bh-esqueleto aspect-[2/3] w-full"></div><div class="bh-esqueleto h-4 w-3/4"></div><div class="bh-esqueleto h-3 w-1/2"></div></div><div class="bh-celda"><div class="bh-esqueleto aspect-[2/3] w-full"></div><div class="bh-esqueleto h-4 w-3/4"></div><div class="bh-esqueleto h-3 w-1/2"></div></div><div class="bh-celda"><div class="bh-esqueleto aspect-[2/3] w-full"></div><div class="bh-esqueleto h-4 w-3/4"></div><div class="bh-esqueleto h-3 w-1/2"></div></div></div></div><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Sin resultados</p><div class="bh-estado bh-laberinto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg><h2 class="bh-subtitulo">No encontramos libros</h2><p class="max-w-md bh-suave">Prueba con otra búsqueda o quita algunos filtros.</p><div class="flex flex-wrap justify-center gap-2"><a class="btn btn-sm" href="tienda-catalogo.html">Limpiar filtros</a></div></div></div><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Filtro inválido</p><div role="alert" class="alert alert-error alert-soft items-start"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5 mt-0.5"><path d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg><div><p class="font-semibold">Revisa los filtros</p><p>El precio mínimo no puede ser mayor que el máximo.</p></div></div></div><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Búsqueda muy amplia</p><div class="bh-estado bh-laberinto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg><h2 class="bh-subtitulo">Tu búsqueda es muy amplia</h2><p class="max-w-md bh-suave">Agrega un filtro (formato, categoría o precio) o escribe parte del título para acotarla.</p></div></div><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">Disponibilidad dudosa</p><div role="status" class="alert alert-warning alert-soft items-start"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5 mt-0.5"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg><div><p>No podemos confirmar el stock de algunos títulos en este momento: la disponibilidad que ves puede estar desactualizada.</p></div></div></div><div class="bh-variante"><p class="text-xs font-bold uppercase tracking-wider bh-texto-coral mb-3">No disponible</p><div role="alert" class="alert alert-warning alert-soft items-start my-4" data-bh-foco-inicial tabindex="-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5 mt-0.5"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg><div class="space-y-2"><p class="font-semibold">No podemos mostrar esto ahora</p><p>No podemos mostrar el catálogo ahora.</p><a class="btn btn-sm" href=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-4"><path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>Reintentar</a><details class="text-sm"><summary class="cursor-pointer">Soporte</summary><p>Código: <code>servicio-no-disponible</code></p><p>Seguimiento: <code>0HN8F2A1B3C4D</code></p></details></div></div></div></div>
 </section></main>
-<aside class="bh-aviso-simulado bg-warning text-warning-content" aria-label="Aviso: pagos simulados" data-bh-pagos-simulados><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg><span>Pagos simulados: no se realiza ningún cobro</span></aside>
-<aside class="bh-aviso-simulado bg-info text-info-content" aria-label="Aviso: envíos simulados" data-bh-envios-simulados><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/></svg><span>Los envíos son simulados: proyecto académico</span></aside>
 <footer class="bh-pie bh-laberinto bg-neutral text-neutral-content">
   <div class="max-w-7xl mx-auto px-4 py-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
     <div class="space-y-3">
