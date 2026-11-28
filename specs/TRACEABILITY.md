@@ -69,4 +69,4 @@
 | web-indice-infinito | E-commerce | Done | 9 | 7 | web-base, transversal-seguridad |
 | web-informacion-del-comercio | E-commerce | Planned | 17 | 14 | web-base, ecommerce-devoluciones, identidad-seguridad, ecommerce-libro-reclamaciones, ecommerce-carrito-checkout |
 | web-muestrario-de-portada | E-commerce | Planned | 17 | 15 | web-base, ecommerce-catalogo, inventario-fuentes, transversal-seguridad |
-| web-paneles-de-gestion | Transversal | Planned | 30 | 28 | web-base, identidad-seguridad, inventario-fuentes, inventario-seleccion-fuente, inventario-ajustes, inventario-traslados, ecommerce-catalogo, ecommerce-pedidos, transversal-seguridad, transversal-auditoria |
+| web-paneles-de-gestion | Transversal | InProgress | 30 | 28 | web-base, identidad-seguridad, inventario-fuentes, inventario-seleccion-fuente, inventario-ajustes, inventario-traslados, ecommerce-catalogo, ecommerce-pedidos, transversal-seguridad, transversal-auditoria |
