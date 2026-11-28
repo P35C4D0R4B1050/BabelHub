@@ -16,7 +16,7 @@ internal sealed class PedidosParaPanelesDeSucursalPendiente : IPedidosParaPanele
 }
 
 /// <summary>El respaldo del contrato de gestión de Pedidos; no pisa a una implementación ya registrada.</summary>
-public static class PedidosParaPanelesDeSucursalPendienteExtensiones
+internal static class PedidosParaPanelesDeSucursalPendienteExtensiones
 {
     public static IServiceCollection AgregarPedidosParaPanelesDeSucursalPendientes(this IServiceCollection servicios)
     {

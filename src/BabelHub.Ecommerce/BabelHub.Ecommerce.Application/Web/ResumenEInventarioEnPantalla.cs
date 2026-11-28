@@ -28,13 +28,10 @@ public sealed record ResumenDeSucursalEnPantalla(
     BloqueDePantalla<GrupoDeAlertas<AlertaDeStock>> SinVendible,
     BloqueDePantalla<GrupoDeAlertas<AlertaDeStock>> StockBajo);
 
-/// <summary>El resumen de la sucursal del encargado. Solo el encargado de esa sucursal.</summary>
+/// <summary>El resumen de la sucursal del encargado. Solo el encargado de esa sucursal. El código de su sucursal para <c>GET /sucursal</c> (PNL-01) lo da <see cref="ISucursalDelPersonal"/>.</summary>
 public interface IResumenDeSucursal
 {
     public const int AlertasPorTipo = 20;
-
-    /// <summary>El código de la sucursal del encargado que mira (<c>GET /sucursal</c>, PNL-01); sin sucursal asignada, sin permiso.</summary>
-    Task<Resultado<string>> ObtenerSucursalPropia(CancellationToken cancelacion = default);
 
     Task<Resultado<ResumenDeSucursalEnPantalla>> Consultar(string codigoDeSucursal, CancellationToken cancelacion = default);
 }
