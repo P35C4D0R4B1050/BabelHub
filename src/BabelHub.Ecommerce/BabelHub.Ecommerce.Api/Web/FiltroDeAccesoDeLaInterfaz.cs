@@ -126,7 +126,7 @@ public sealed class FiltroDeAccesoDeLaInterfaz(
         if (HttpMethods.IsGet(contexto.Request.Method))
         {
             // Las pantallas de gestión exigen un solo evento por intento (web-paneles-de-gestion PNL-03): se pintan aquí, en la solicitud que ya lo anotó.
-            return accion is ControllerActionDescriptor { ControllerTypeInfo: var controlador } && typeof(ControladorDeGestion).IsAssignableFrom(controlador)
+            return SinPermisoDeGestion.EsDeGestion(accion)
                 ? await SinPermisoDeGestion.Pantalla(contexto, StatusCodes.Status403Forbidden).ConfigureAwait(false)
                 : new LocalRedirectResult(RespuestasDeSesion.RutaSinPermiso);
         }

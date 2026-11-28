@@ -28,7 +28,7 @@
                 <label class="flex flex-col gap-1">
                     <span class="font-medium">Código</span>
                     <input type="text" name="identificador" class="input w-full" required maxlength="20" autocomplete="off" value="@Valor("identificador", null)" aria-describedby="ayuda-del-identificador" />
-                    <span id="ayuda-del-identificador" class="text-sm bh-suave">Corto y único, por ejemplo «piura». No se puede cambiar después.</span>
+                    <span id="ayuda-del-identificador" class="text-sm bh-suave">Único, de 2 a 20 letras minúsculas, números o guiones, por ejemplo «piura». No se puede cambiar después.</span>
                 </label>
             }
             else
@@ -42,12 +42,13 @@
             </label>
             <label class="flex flex-col gap-1">
                 <span class="font-medium">Región</span>
-                <input type="text" name="region" class="input w-full" required maxlength="40" value="@Valor("region", actual?.Region)" />
+                <input type="text" name="region" class="input w-full" required maxlength="40" value="@Valor("region", actual?.Region)" aria-describedby="ayuda-de-la-region" />
+                <span id="ayuda-de-la-region" class="text-sm bh-suave">El departamento en minúsculas, sin tildes y con guion entre palabras, por ejemplo «cusco» o «la-libertad».</span>
             </label>
             <label class="flex flex-col gap-1">
                 <span class="font-medium">Contacto de notificación (opcional)</span>
                 <input type="tel" name="contacto" class="input w-full" maxlength="20" value="@Valor("contacto", actual?.ContactoDeNotificacion)" autocomplete="off" />
-                <span class="text-sm bh-suave">El número de la sucursal para sus avisos. Solo lo ve la administración central.</span>
+                <span class="text-sm bh-suave">El número de la sucursal para sus avisos, con dígitos y los signos habituales. Solo lo ve la administración central.</span>
             </label>
             <div class="flex flex-wrap gap-2">
                 <bh-accion-de-cambio><button type="submit" class="btn btn-primary">@(Model.EsAlta ? "Registrar sucursal" : "Guardar cambios")</button></bh-accion-de-cambio>

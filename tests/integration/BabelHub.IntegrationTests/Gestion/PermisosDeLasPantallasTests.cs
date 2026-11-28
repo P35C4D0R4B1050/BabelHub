@@ -1,8 +1,12 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Application.Auditoria;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
+using BabelHub.Ecommerce.Application.Web.Interno;
+using BabelHub.Ecommerce.Infrastructure.Plataforma;
+using BabelHub.Ecommerce.Infrastructure.Web;
 using BabelHub.IntegrationTests.Web;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -88,6 +92,45 @@ public sealed class PermisosDeLasPantallasTests
             Assert.Equal(++intentos, denegaciones.Registradas.Count);
         }
 
+        Assert.Empty(pantallas.Llamadas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-03")]
+    public async Task ConLaPoliticaDeTextosMontada_ElAccesoFueraDeRolSePintaEnLaMismaRespuestaYSeAnotaUnaVez()
+    {
+        var pantallas = new PantallasFalsas();
+        var denegaciones = new DenegacionesDePrueba();
+        var sesiones = new SesionesWebDePrueba().ConSesionValida(RolWeb.Encargado, IdentificadorDeSucursal.DesdeCodigo("ayacucho"));
+        var estado = new EstadoDeCuentaDePrueba { Estado = EstadoDeAceptacionDeTextos.Aceptados };
+        var flujo = new ActorDelFlujo();
+        sesiones.LeerActor = () => flujo.Actual;
+        await using var anfitrion = await AnfitrionConSesion.IniciarCon(
+            sesiones,
+            flujo,
+            HostWeb.Gestion,
+            servicios: s =>
+            {
+                s.AgregarPoliticaDeTextosPendientes();
+                s.AddSingleton<IDenegacionDeAcceso>(denegaciones);
+                s.AddSingleton<IEstadoDeCuentaDeLaWeb>(estado);
+                s.AddSingleton<IAceptacionDeTextosEnIdentidad>(new AceptacionDePrueba(estado));
+                s.AddSingleton<IAlmacenDeSesionesWeb>(new AlmacenSoloDeRetornos());
+                s.AddSingleton<IRegistroDeSeguridadDeLaWeb>(new RegistroDeSeguridadEspiaSeguro());
+                s.AddSingleton<IPublicadorDeAlertasTecnicas>(new AlertasEspiaSeguras());
+                s.AddSingleton<IReloj>(new RelojDePrueba(EntornoDeSesiones.Inicio));
+                s.AddSingleton<IDesafioDelIngreso>(new DesafioDePrueba());
+                pantallas.Registrar(s);
+            },
+            despuesDelHandler: app => app.UsarPoliticaDeTextosPendientes());
+
+        var (codigo, html, respuesta) = await AnfitrionDeGestion.Pedir(anfitrion, "/administracion/sucursales");
+
+        Assert.Equal(HttpStatusCode.Forbidden, codigo);
+        Assert.Null(respuesta.Headers.Location);
+        Assert.Contains("No tienes acceso", html, StringComparison.Ordinal);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        Assert.Single(denegaciones.Registradas);
         Assert.Empty(pantallas.Llamadas);
     }
 
