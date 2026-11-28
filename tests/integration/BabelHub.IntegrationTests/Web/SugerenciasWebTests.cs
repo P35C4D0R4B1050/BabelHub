@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Claims;
 using BabelHub.Ecommerce.Api.Plataforma;
@@ -12,6 +13,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace BabelHub.IntegrationTests.Web;
 
@@ -52,7 +54,7 @@ public sealed class SugerenciasWebTests
         public Task Fallar(ReservaDeLimite reserva, CancellationToken cancelacion = default) => Task.CompletedTask;
     }
 
-    private static Task<AnfitrionWeb> Iniciar(SugerenciasFalsas sugerencias, SesionesWebDePrueba sesiones, DenegacionesDePrueba? denegaciones = null)
+    private static Task<AnfitrionWeb> Iniciar(SugerenciasFalsas sugerencias, SesionesWebDePrueba sesiones, DenegacionesDePrueba? denegaciones = null, ILoggerProvider? registroTecnico = null)
     {
         var registro = denegaciones ?? new DenegacionesDePrueba();
         return AnfitrionConSesion.IniciarCon(
@@ -63,6 +65,10 @@ public sealed class SugerenciasWebTests
                 s.AddSingleton<ISugerenciasDeBusqueda>(sugerencias);
                 s.AddSingleton<IDenegacionDeAcceso>(registro);
                 s.AgregarRegistroDeDenegaciones();
+                if (registroTecnico is not null)
+                {
+                    s.AddLogging(r => r.SetMinimumLevel(LogLevel.Trace).AddProvider(registroTecnico));
+                }
             },
             antesDeLasRutas: app => app.UsarRegistroDeDenegaciones());
     }
@@ -169,6 +175,50 @@ public sealed class SugerenciasWebTests
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         Assert.Empty(sugerencias.Consultas);
+    }
+
+    private sealed class RegistroEnMemoria : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Mensajes { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull
+        {
+            Mensajes.Enqueue(state.ToString() ?? string.Empty);
+            return null;
+        }
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Mensajes.Enqueue(formatter(state, exception) + exception);
+
+        public void Dispose()
+        {
+        }
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-23")]
+    public async Task LoBuscadoYSugerido_NoLlegaALosRegistrosDeLaAplicacion_TampocoCuandoAlgoFalla()
+    {
+        var registro = new RegistroEnMemoria();
+        var denegaciones = new DenegacionesDePrueba();
+        var sugerencias = new SugerenciasFalsas();
+        await using var anfitrion = await Iniciar(sugerencias, new SesionesWebDePrueba().ConSesionValida(), denegaciones, registro);
+
+        using var bien = await Pedir(anfitrion, "?lista=mis-pedidos&q=texto-unico-5821");
+        sugerencias.Respuesta = _ => Resultado<IReadOnlyList<Sugerencia>>.Fallo(new ErrorDeAplicacion(CategoriaDeError.Prohibido, "rechazo"));
+        using var negada = await Pedir(anfitrion, "?lista=pedidos&q=texto-unico-5822");
+        sugerencias.Respuesta = _ => throw new InvalidOperationException("falla inesperada");
+        using var falla = await Pedir(anfitrion, "?lista=mis-pedidos&q=texto-unico-5823");
+
+        Assert.Equal(HttpStatusCode.InternalServerError, falla.StatusCode);
+        Assert.NotEmpty(registro.Mensajes);
+        Assert.DoesNotContain(registro.Mensajes, m => m.Contains("texto-unico", StringComparison.Ordinal));
+        Assert.DoesNotContain("texto-unico", string.Join(' ', denegaciones.Registradas.Select(r => r.ToString())), StringComparison.Ordinal);
     }
 
     [Fact]
