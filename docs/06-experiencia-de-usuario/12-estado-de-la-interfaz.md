@@ -53,7 +53,17 @@ Punto de partida para rediseñar la interfaz. Describe la aplicación **desde `v
 5. Recorridos con Playwright y axe, en escritorio y teléfono, para lo que toques. Revisa también el teléfono: ahí aparecieron fallos que en escritorio no se ven.
 6. `dotnet run --project tools/SpecCheck`.
 
-## 5. Qué queda por mejorar en la interfaz
+## 5. Identidad visual v3 en las pantallas existentes (`v0.1.4`, DD-177)
 
-- La persona ve la interfaz **«muy estática»** (animaciones, por detallar) y el panel de la gestión distinto del [prototipo](../../prototype/ui-v2/): títulos gigantes y menú superior que se parte en dos filas.
-- Las pantallas nuevas (venta por sucursal, costos de envío, ayudas de contraseña, QR) son funcionales y **no tienen diseño fino**.
+La identidad de [`prototype/ui-v3/`](../../prototype/ui-v3/) está en las pantallas que ya existían (rama `claude/identidad-v3-eced43`). Sin datos, reglas ni textos nuevos; los formularios, los `data-bh-*` y los textos de la sección 3 se conservan.
+
+- **Base:** `Api/Web/Estilos/app.css` suma las variables y los componentes de v3 (tokens sin cambios); logotipo vectorizado como `<symbol>` (`Views/Shared/_SpriteDeLaMarca.cshtml`) e icono del sitio (`wwwroot/img/`); iconos nuevos en `<bh-icono>`; cabecera con el selector de tema de tres botones (mismos valores, `POST /preferencias/tema`, ahora servido también en la gestión); gestión con insignia y barra lateral; greca (`_Greca.cshtml`); estados, disponibilidad y avisos simulados con el estilo v3; títulos `bh-titulo`.
+- **Tienda:** portada con la greca (sin libro destacado, estante ni muestrario: son de la spec del muestrario, DD-178), catálogo con celdas como libros, ficha con el libro grande y la caja de compra, índice infinito como tarjeta.
+- **Compra, cuenta e ingreso:** avisos suaves, tablas `bh-tabla`, cajas con la línea del tema y campos de daisyUI 5 en todas las vistas; pasos `bh-pasos` en el checkout; secciones de Mi cuenta en columna lateral (propuesta 5); QR compacto de 11 rem en una caja con la clave.
+- **Gestión:** el encargado entra a sus pedidos de recojo (`GET /sucursal`), su menú no ofrece «Envíos» (AC-ENV-08), la administración conserva su menú en logística, la opción activa se marca y los errores muestran el área y un texto de la gestión.
+
+**Pendiente:**
+
+- **Miniatura de portada en el carrito** (propuesta 2): la línea del carrito no trae la obra ni la portada a la vista; queda un libro decorativo hasta que la línea las traiga.
+- **«Ver el pedido»** en lugar de «Ver detalle» (propuesta 7 del prototipo): cambia un texto visible y no está entre las aprobadas.
+- Enlace a la biblioteca de un cliente y filtro `tipo` de devoluciones sin enlace; formularios de escritura del catálogo de la administración que requieren JavaScript (hallazgo del 2026-11-28, puntos 5 y 6).

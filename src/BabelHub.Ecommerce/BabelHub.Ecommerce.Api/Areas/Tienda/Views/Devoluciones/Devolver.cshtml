@@ -2,7 +2,7 @@
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
         <h1 class="bh-titulo">Devolver un pedido</h1>
-        <p class="mt-2 max-w-2xl opacity-80">Elige qué libros devolver y cuéntanos el motivo. No escribas datos innecesarios (teléfonos, direcciones, documentos): el motivo solo se usa para atender tu devolución. No se pueden adjuntar archivos.</p>
+        <p class="mt-2 max-w-2xl bh-suave">Elige qué libros devolver y cuéntanos el motivo. No escribas datos innecesarios (teléfonos, direcciones, documentos): el motivo solo se usa para atender tu devolución. No se pueden adjuntar archivos.</p>
     </div>
     <a class="btn btn-sm btn-ghost" href="@Model.RutaDelPedido">Volver al pedido</a>
 </div>
@@ -18,7 +18,7 @@
         {
             <section aria-labelledby="dev-impresos" class="bh-caja">
                 <h2 id="dev-impresos" class="text-lg font-semibold">Libros impresos</h2>
-                <p class="mt-1 text-sm opacity-80">Los llevas a la sucursal que elijas. El plazo es de 15 días desde la entrega.</p>
+                <p class="mt-1 text-sm bh-suave">Los llevas a la sucursal que elijas. El plazo es de 15 días desde la entrega.</p>
                 <bh-accion-de-cambio>
                 <form method="post" action="/cuenta/pedidos/@Model.PedidoId.ToString("D")/devoluciones" class="mt-4 grid gap-4">
                     <partial name="_TokenAntifalsificacion" />
@@ -56,7 +56,7 @@
         {
             <section aria-labelledby="dev-digitales" class="mt-6 bh-caja">
                 <h2 id="dev-digitales" class="text-lg font-semibold">Libros digitales</h2>
-                <p class="mt-1 text-sm opacity-80">Puedes pedir el reembolso dentro de los 14 días de la compra si aún no descargaste el libro. Si el archivo no se abre o está dañado, repórtalo dentro de los 30 días: lo revisamos y, si procede, te lo reembolsamos.</p>
+                <p class="mt-1 text-sm bh-suave">Puedes pedir el reembolso dentro de los 14 días de la compra si aún no descargaste el libro. Si el archivo no se abre o está dañado, repórtalo dentro de los 30 días: lo revisamos y, si procede, te lo reembolsamos.</p>
                 @foreach (var l in Model.Digitales)
                 {
                     <article class="mt-4 rounded-box border border-base-300 p-4" aria-label="@l.Titulo">

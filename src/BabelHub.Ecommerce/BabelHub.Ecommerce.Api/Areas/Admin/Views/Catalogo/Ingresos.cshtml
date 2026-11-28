@@ -15,8 +15,8 @@
         <span class="bh-chip"><bh-icono nombre="agotado" clase="size-3.5" />Agotado en la red</span>
     }
 </div>
-<p class="mt-1 opacity-80">@Model.TituloDeLaObra · ISBN <span class="font-mono">@Model.Isbn</span>@(Model.VendibleEnLaRed is { } v ? $" · vendible en la red: {v}" : string.Empty)</p>
-<p class="mt-1 max-w-2xl text-sm opacity-80">Cada lote suma al stock de la fuente de recepción; desde ahí se reparte por traslados. Queda en la auditoría del Inventario.</p>
+<p class="mt-1 bh-suave">@Model.TituloDeLaObra · ISBN <span class="font-mono">@Model.Isbn</span>@(Model.VendibleEnLaRed is { } v ? $" · vendible en la red: {v}" : string.Empty)</p>
+<p class="mt-1 max-w-2xl text-sm bh-suave">Cada lote suma al stock de la fuente de recepción; desde ahí se reparte por traslados. Queda en la auditoría del Inventario.</p>
 
 @if (aviso == "registrado")
 {
@@ -67,7 +67,7 @@ else
     }
     @if (Model.Ingresos.Count == 0)
     {
-        <p class="mt-2 opacity-80">Aún no hay ingresos de esta edición.</p>
+        <p class="mt-2 bh-suave">Aún no hay ingresos de esta edición.</p>
     }
     else
     {

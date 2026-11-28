@@ -1,7 +1,7 @@
 @using BabelHub.Ecommerce.Api.Biblioteca
 @model BabelHub.Ecommerce.Api.Areas.Tienda.Controllers.MiBibliotecaVista
 <h1 class="bh-titulo">Mi biblioteca</h1>
-<p class="mt-2 max-w-2xl opacity-80">Tus libros digitales. Puedes descargar cada uno hasta 5 veces; cada descarga usa un enlace seguro que dura <b>5 minutos</b>. Son para tu uso personal.</p>
+<p class="mt-2 max-w-2xl bh-suave">Tus libros digitales. Puedes descargar cada uno hasta 5 veces; cada descarga usa un enlace seguro que dura <b>5 minutos</b>. Son para tu uso personal.</p>
 <div class="alert alert-info alert-soft mt-4 max-w-2xl" role="note">
     <bh-icono nombre="reloj" />
     <span>Si el enlace vence antes de que termine la descarga, vuelve aquí y pide uno nuevo. Repetir la solicitud dentro de los 5 minutos no gasta otra descarga.</span>
@@ -20,7 +20,7 @@
             {
                 <li class="bh-celda" id="libro-@libro.IdCorto">
                     <h3 class="font-display text-lg leading-tight">@libro.Titulo</h3>
-                    <p class="text-xs opacity-80">@libro.Formato · comprado el @libro.CompradoTexto (hora de Lima)</p>
+                    <p class="text-xs bh-suave">@libro.Formato · comprado el @libro.CompradoTexto (hora de Lima)</p>
                     <p>
                         <span class="bh-chip"><bh-icono nombre="@libro.EstadoIcono" clase="size-3.5" />@libro.EstadoTexto</span>
                     </p>

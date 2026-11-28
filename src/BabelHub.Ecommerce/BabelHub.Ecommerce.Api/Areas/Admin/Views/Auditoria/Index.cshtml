@@ -4,7 +4,7 @@
     string F(string clave) => Model.Filtros.GetValueOrDefault(clave) ?? string.Empty;
 }
 <h1 class="bh-titulo">Auditoría</h1>
-<p class="mt-2 max-w-2xl opacity-80">Registros del E-commerce y del Inventario, de lo más reciente a lo más antiguo. Las horas son de Lima.</p>
+<p class="mt-2 max-w-2xl bh-suave">Registros del E-commerce y del Inventario, de lo más reciente a lo más antiguo. Las horas son de Lima.</p>
 
 <form method="get" action="/administracion/auditoria" class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="search" aria-label="Filtrar la auditoría">
     <div><label class="block text-sm font-semibold" for="f-accion">Acción</label><input id="f-accion" name="accion" type="text" class="input w-full" maxlength="64" value="@F("accion")" /></div>

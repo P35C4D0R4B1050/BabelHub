@@ -2,7 +2,7 @@
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
         <h1 class="bh-titulo">Envíos</h1>
-        <p class="mt-2 max-w-2xl opacity-80">Pide la guía al operador, pasa el envío a reparto cuando el Inventario descuenta los libros y márcalo entregado. Aquí no se muestran los datos de contacto del cliente.</p>
+        <p class="mt-2 max-w-2xl bh-suave">Pide la guía al operador, pasa el envío a reparto cuando el Inventario descuenta los libros y márcalo entregado. Aquí no se muestran los datos de contacto del cliente.</p>
     </div>
 </div>
 
@@ -26,7 +26,7 @@
     }
     else
     {
-        <p class="mb-2 text-sm opacity-80">@Model.Total @(Model.Total == 1 ? "envío" : "envíos")</p>
+        <p class="mb-2 text-sm bh-suave">@Model.Total @(Model.Total == 1 ? "envío" : "envíos")</p>
         <div class="bh-tabla" tabindex="0" role="region" aria-label="Envíos (se desplaza en horizontal)">
             <table class="table">
                 <caption class="sr-only">Envíos con su estado, su guía, su operador y la acción que sigue</caption>
