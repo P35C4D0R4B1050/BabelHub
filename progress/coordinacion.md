@@ -89,6 +89,6 @@ Rama de integración: `claude/v014` (local). Alcance y decisiones: `decisiones-d
 | :--- | :--- | :--- |
 | Prototipo v3 (Opus) | Ajustes de las observaciones del 2026-11-28 | `prototype/ui-v3/` |
 | Identidad visual (Opus) | Lleva el prototipo a las pantallas existentes (spec `web-base`) y corrige los hallazgos de pantallas del 2026-11-28 | Vistas existentes, `wwwroot/`, estilos, `docs/06-experiencia-de-usuario/01` y `12` |
-| Specs de 0.1.4 (Sonnet) | Specs, planes y tareas de paneles, búsqueda en tablas, indicadores y muestrario | `specs/` nuevas o reabiertas (salvo `web-base`) y el resto de `docs/` |
+| Specs de 0.1.4 (Sonnet) | Specs, planes y tareas de paneles, búsqueda en tablas, indicadores, muestrario y comprobantes de demostración (DD-182 a DD-184) | `specs/` nuevas o reabiertas (salvo `web-base`) y el resto de `docs/` |
 
 Después de las specs, los carriles de servidor y pantallas nuevas ocupan los puestos que se liberen.
