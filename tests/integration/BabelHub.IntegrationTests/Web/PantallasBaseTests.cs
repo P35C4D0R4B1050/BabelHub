@@ -263,6 +263,26 @@ public sealed partial class PantallasBaseTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-WEB-06")]
+    public async Task En_la_gestion_el_selector_de_tema_funciona_y_el_pie_no_ofrece_rutas_que_solo_sirve_la_tienda()
+    {
+        await using var anfitrion = await AnfitrionWeb.Iniciar(s => s.AddSingleton(new BabelHub.Ecommerce.Api.Web.OpcionesDelHostWeb(HostWeb.Gestion, [])));
+        using var pagina = await anfitrion.Cliente.GetAsync("/contacto");
+        var html = await pagina.Content.ReadAsStringAsync();
+        var token = TokenDelFormulario().Match(html).Groups["token"].Value;
+        using var solicitud = new HttpRequestMessage(HttpMethod.Post, "/preferencias/tema") { Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["tema"] = "babelhub-dark", ["__RequestVerificationToken"] = token }) };
+        solicitud.Headers.Add("Cookie", string.Join("; ", pagina.Headers.GetValues("Set-Cookie").Select(c => c.Split(';')[0])));
+
+        using var respuesta = await anfitrion.Cliente.SendAsync(solicitud);
+
+        Assert.Contains("action=\"/preferencias/tema\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("href=\"/reclamaciones\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/contacto\"", html, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+        Assert.StartsWith("bh-tema=babelhub-dark", respuesta.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("bh-tema=", StringComparison.Ordinal)), StringComparison.Ordinal);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-WEB-03")]
     public async Task Las_preferencias_sin_token_antifalsificacion_se_rechazan_y_no_guardan_nada()
     {

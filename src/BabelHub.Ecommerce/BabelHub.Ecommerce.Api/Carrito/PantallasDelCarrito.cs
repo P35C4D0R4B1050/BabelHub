@@ -145,7 +145,7 @@ public static class PantallasDelCarrito
         return solicitud.GetTypedHeaders().Accept.Any(a => a.MediaType.HasValue && string.Equals(a.MediaType.Value, "text/html", StringComparison.OrdinalIgnoreCase));
     }
 
-    public static RespuestaDePantalla Traducir(ProblemaDto problema, string rutaDeReintento, DetalleDelStock? detalle = null)
+    public static RespuestaDePantalla Traducir(ProblemaDto problema, string rutaDeReintento, DetalleDelStock? detalle = null, AreaDeLaPagina area = AreaDeLaPagina.Tienda)
     {
         ArgumentNullException.ThrowIfNull(problema);
         if (problema.Errores.Any(e => e.Campo == ProblemasDelCarrito.CampoRegistrarSinSesion))
@@ -165,6 +165,12 @@ public static class PantallasDelCarrito
                 null,
                 true,
                 []);
+        }
+
+        // En la gestión (costos de envío, reembolsos, reclamaciones) el fallo no habla de la compra ni del carrito: es el texto genérico de la pantalla (hallazgo del 2026-11-28).
+        if (area != AreaDeLaPagina.Tienda)
+        {
+            return TraductorDeErrores.Traducir(problema, rutaDeReintento: rutaDeReintento, parteAfectada: "No podemos mostrar esta pantalla ahora. Inténtalo de nuevo en unos minutos.");
         }
 
         if (PorCodigo.TryGetValue(problema.Code, out var texto))
@@ -191,7 +197,7 @@ public static class PantallasDelCarrito
     /// <summary>
     /// Escribe el fallo como pantalla completa (el estado dentro del layout) con el código HTTP del módulo (<c>200</c> con htmx, que no reemplaza un fragmento con un 4xx), la cabecera <c>Retry-After</c> en un límite y <c>no-store</c>; una solicitud no autenticada va al ingreso.
     /// </summary>
-    public static async Task<IActionResult> Escribir(Controller controlador, ContextoDePagina pagina, OpcionesDeErrores errores, ErrorDeAplicacion error, string rutaDeReintento, CancellationToken cancelacion, DetalleDelStock? detalle = null)
+    public static async Task<IActionResult> Escribir(Controller controlador, ContextoDePagina pagina, OpcionesDeErrores errores, ErrorDeAplicacion error, string rutaDeReintento, CancellationToken cancelacion, DetalleDelStock? detalle = null, AreaDeLaPagina area = AreaDeLaPagina.Tienda)
     {
         ArgumentNullException.ThrowIfNull(controlador);
         var contexto = controlador.HttpContext;
@@ -204,13 +210,13 @@ public static class PantallasDelCarrito
             detalle = conocidas.FirstOrDefault(s => s.Codigo == campo.Clave) is { } sucursal ? new DetalleDelStock(sucursal.Nombre, null) : null;
         }
 
-        var respuesta = Traducir(problema, rutaDeReintento, detalle);
+        var respuesta = Traducir(problema, rutaDeReintento, detalle, area);
         if (respuesta.RedirigirA is { } destino)
         {
             return controlador.Request.EsHtmx() ? new HxRedirectResult(destino) : new LocalRedirectResult(destino);
         }
 
-        var modelo = await pagina.Completar(new PantallaDeEstadoVista { Estado = respuesta.Vista }, respuesta.Vista.Titulo, cancelacion: cancelacion).ConfigureAwait(false);
+        var modelo = await pagina.Completar(new PantallaDeEstadoVista { Estado = respuesta.Vista }, respuesta.Vista.Titulo, area, cancelacion).ConfigureAwait(false);
         if (error.Categoria == CategoriaDeError.Limite && ProblemasDelCarrito.ReintentarEn(error) is { } hasta)
         {
             controlador.Response.Headers["Retry-After"] = Math.Max(1, (int)Math.Ceiling((hasta - DateTimeOffset.UtcNow).TotalSeconds)).ToString(CultureInfo.InvariantCulture);

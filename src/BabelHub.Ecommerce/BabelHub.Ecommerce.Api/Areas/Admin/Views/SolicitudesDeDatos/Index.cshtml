@@ -25,8 +25,8 @@
                     @foreach (var s in Model.Solicitudes)
                     {
                         <tr>
-                            <td>@s.Tipo</td>
-                            <td>@s.Estado @(s.Vencida ? "· VENCIDA sin atender" : string.Empty)</td>
+                            <td>@TextosDeSolicitudes.Tipo(s.Tipo)</td>
+                            <td>@TextosDeSolicitudes.Estado(s.Estado) @(s.Vencida ? "· VENCIDA sin atender" : string.Empty)</td>
                             <td>@FormatoPeruano.Fecha(s.Recibida)</td>
                             <td>@FormatoPeruano.Fecha(s.FechaLimite)</td>
                             <td><a class="btn btn-sm btn-outline" href="/administracion/solicitudes/@s.Id.ToString("D")">Abrir</a></td>
@@ -40,8 +40,8 @@
 else if (Model.Pantalla == PantallaDeSolicitudes.Detalle && Model.Detalle is { } d)
 {
     <dl class="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-[12rem_1fr]">
-        <dt class="font-semibold">Tipo</dt><dd>@d.Solicitud.Tipo</dd>
-        <dt class="font-semibold">Estado</dt><dd>@d.Solicitud.Estado @(d.Solicitud.Vencida ? "· VENCIDA sin atender" : string.Empty)</dd>
+        <dt class="font-semibold">Tipo</dt><dd>@TextosDeSolicitudes.Tipo(d.Solicitud.Tipo)</dd>
+        <dt class="font-semibold">Estado</dt><dd>@TextosDeSolicitudes.Estado(d.Solicitud.Estado) @(d.Solicitud.Vencida ? "· VENCIDA sin atender" : string.Empty)</dd>
         <dt class="font-semibold">Recibida</dt><dd>@FormatoPeruano.Fecha(d.Solicitud.Recibida)</dd>
         <dt class="font-semibold">Fecha límite</dt><dd>@FormatoPeruano.Fecha(d.Solicitud.FechaLimite)</dd>
         <dt class="font-semibold">Titular</dt><dd>@d.UsuarioId.ToString("D")</dd>

@@ -182,6 +182,21 @@ public sealed class PantallaDeCostosDeEnvioTests : IAsyncLifetime
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CAR-41")]
+    public async Task Un_fallo_se_pinta_como_pantalla_de_la_administracion_y_no_habla_de_la_compra()
+    {
+        _envios.Costos = Resultado<CostosDeEnvio>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "servicio-no-disponible"));
+
+        var (estado, html) = await Ver();
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, estado);
+        Assert.Contains("Administración", html, StringComparison.Ordinal);
+        Assert.Contains("No podemos mostrar esta pantalla ahora", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("compra", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("cobro", html, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Una_consulta_desconocida_es_validacion()
     {
         var (estado, _) = await Ver(Ruta + "?cuentaId=1");

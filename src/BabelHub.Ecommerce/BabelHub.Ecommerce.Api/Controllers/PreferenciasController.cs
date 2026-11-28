@@ -1,13 +1,12 @@
 using BabelHub.Ecommerce.Api.Web;
 using Microsoft.AspNetCore.Mvc;
 
-namespace BabelHub.Ecommerce.Api.Areas.Tienda.Controllers;
+namespace BabelHub.Ecommerce.Api.Controllers;
 
 /// <summary>
 /// El tema (WEB-09, D16): una cookie persistente sin datos sensibles. El valor se valida contra la lista de dos
-/// temas antes de guardarse y el retorno es siempre una ruta local sin parámetros. La sucursal preferida no tiene ruta propia: la escribe el alta de un impreso en el carrito (WEB-16).
+/// temas antes de guardarse y el retorno es siempre una ruta local sin parámetros. No pertenece a un área: existe en los dos hosts, porque la gestión también ofrece el selector (hallazgo del 2026-11-28). La sucursal preferida no tiene ruta propia: la escribe el alta de un impreso en el carrito (WEB-16).
 /// </summary>
-[Area("Tienda")]
 public sealed class PreferenciasController : Controller
 {
     [HttpPost("/preferencias/tema")]

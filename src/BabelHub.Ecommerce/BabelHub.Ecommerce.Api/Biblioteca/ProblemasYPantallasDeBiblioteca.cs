@@ -132,11 +132,11 @@ public static class PantallasDeBiblioteca
         return solicitud.GetTypedHeaders().Accept.Any(a => a.MediaType.HasValue && string.Equals(a.MediaType.Value, "text/html", StringComparison.OrdinalIgnoreCase));
     }
 
-    public static RespuestaDePantalla Traducir(ProblemaDto problema, ErrorDeAplicacion error, string? rutaDeReintento, string parteAfectada = "No podemos mostrar tu biblioteca ahora. Inténtalo de nuevo en unos minutos.")
+    public static RespuestaDePantalla Traducir(ProblemaDto problema, ErrorDeAplicacion error, string? rutaDeReintento, string parteAfectada = "No podemos mostrar tu biblioteca ahora. Inténtalo de nuevo en unos minutos.", bool textosDelCliente = true)
     {
         ArgumentNullException.ThrowIfNull(problema);
         ArgumentNullException.ThrowIfNull(error);
-        if (PorCodigo.TryGetValue(problema.Code, out var texto))
+        if (textosDelCliente && PorCodigo.TryGetValue(problema.Code, out var texto))
         {
             return new RespuestaDePantalla(
                 new EstadoVista
@@ -167,7 +167,10 @@ public static class PantallasDeBiblioteca
         var contexto = controlador.HttpContext;
         var problema = ProblemasDeBiblioteca.Crear(contexto, errores, error);
         await DenegacionesHttp.Registrar(contexto, error.Categoria, error.Clave, problema.Code).ConfigureAwait(false);
-        var respuesta = Traducir(problema, error, rutaDeReintento);
+        // En la administración el fallo no habla de «tu biblioteca»: los textos por código son los del cliente (hallazgo del 2026-11-28).
+        var respuesta = area == AreaDeLaPagina.Tienda
+            ? Traducir(problema, error, rutaDeReintento)
+            : Traducir(problema, error, rutaDeReintento, "No podemos mostrar esta pantalla de la biblioteca ahora. Inténtalo de nuevo en unos minutos.", textosDelCliente: false);
         if (respuesta.RedirigirA is { } destino)
         {
             return controlador.Request.EsHtmx() ? new HxRedirectResult(destino) : new LocalRedirectResult(destino);

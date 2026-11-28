@@ -44,11 +44,11 @@ public sealed class MenuDeNavegacionTests
 
     [Fact]
     [Trait("Criterio", "AC-WEB-02")]
-    public void El_encargado_ve_lo_de_su_sucursal_con_su_codigo_y_sin_pedidos_a_domicilio_y_logistica_ve_envios_y_domicilios()
+    public void El_encargado_ve_lo_de_su_sucursal_con_su_codigo_sin_envios_ni_pedidos_a_domicilio_y_logistica_ve_envios_y_domicilios()
     {
         var encargado = Menu.Resolver(RolWeb.Encargado, AreaWeb.Sucursal, "ayacucho");
 
-        Assert.Equal(["Pedidos de recojo", "Devoluciones", "Envíos"], encargado.Select(o => o.Texto));
+        Assert.Equal(["Pedidos de recojo", "Devoluciones"], encargado.Select(o => o.Texto));
         Assert.Contains(encargado, o => o.Ruta == "/sucursal/ayacucho/pedidos");
         Assert.Contains(encargado, o => o.Ruta == "/sucursal/ayacucho/devoluciones");
         Assert.Equal(["Envíos", "Pedidos a domicilio"], Textos(RolWeb.Logistica, AreaWeb.Sucursal));
@@ -64,7 +64,7 @@ public sealed class MenuDeNavegacionTests
     {
         var menu = Menu.Resolver(RolWeb.Encargado, AreaWeb.Sucursal, codigo);
 
-        Assert.Equal(["Envíos"], menu.Select(o => o.Texto));
+        Assert.Empty(menu);
         Assert.DoesNotContain(menu, o => o.Ruta.Contains('{', StringComparison.Ordinal) || o.Ruta.Contains('<', StringComparison.Ordinal));
     }
 

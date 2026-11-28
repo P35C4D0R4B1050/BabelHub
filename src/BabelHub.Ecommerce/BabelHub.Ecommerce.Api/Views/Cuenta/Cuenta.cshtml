@@ -269,8 +269,8 @@
                                 @foreach (var s in Model.Solicitudes)
                                 {
                                     <tr>
-                                        <td>@s.Solicitud.Tipo</td>
-                                        <td>@s.Solicitud.Estado @(s.Solicitud.Vencida ? "(fuera de plazo)" : string.Empty)</td>
+                                        <td>@BabelHub.Ecommerce.Api.Web.Formato.TextosDeSolicitudes.Tipo(s.Solicitud.Tipo)</td>
+                                        <td>@BabelHub.Ecommerce.Api.Web.Formato.TextosDeSolicitudes.Estado(s.Solicitud.Estado) @(s.Solicitud.Vencida ? "(fuera de plazo)" : string.Empty)</td>
                                         <td>@FormatoPeruano.Fecha(s.Solicitud.Recibida)</td>
                                         <td>@FormatoPeruano.Fecha(s.Solicitud.FechaLimite)</td>
                                         <td>@(s.Respuesta ?? s.Motivo ?? "—")</td>
