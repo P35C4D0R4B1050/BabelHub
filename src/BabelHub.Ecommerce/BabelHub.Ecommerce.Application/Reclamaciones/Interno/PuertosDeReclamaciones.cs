@@ -12,6 +12,12 @@ internal enum ResultadoDeAgregado
 
 internal sealed record ListadoDeHojas(IReadOnlyList<HojaDeReclamacion> Hojas, int Total);
 
+/// <summary>Lo que se busca en una lista de hojas (<c>web-busqueda-en-listas</c> spec §5): el comienzo del número, el tipo y el estado.</summary>
+internal sealed record BusquedaDeHojas(EstadoDeHoja? Estado = null, TipoDeHoja? Tipo = null, string? ComienzoDeNumero = null)
+{
+    public override string ToString() => nameof(BusquedaDeHojas);
+}
+
 /// <summary>El almacén (Infraestructura) no pudo atender a tiempo (un <c>lock_timeout</c> de la secuencia, una conexión caída): se responde «servicio no disponible» sin dejar nada a medias.</summary>
 internal sealed class HojasNoDisponiblesException : Exception
 {
@@ -64,8 +70,8 @@ internal interface IRepositorioDeHojas
     /// <summary>Guarda solo lo que cambia: la respuesta, el estado, el aviso y la marca de cuenta cancelada. <b>No toca <c>cuenta_id</c></b>: el vínculo solo cambia por las sentencias de <see cref="IVinculosDeHojas"/>.</summary>
     Task Guardar(HojaDeReclamacion hoja, CancellationToken cancelacion = default);
 
-    /// <summary>Lista por fecha de registro descendente. Sin estado, las pendientes y las respondidas; con un estado, solo ese.</summary>
-    Task<ListadoDeHojas> Listar(EstadoDeHoja? estado, int pagina, int tamano, CancellationToken cancelacion = default);
+    /// <summary>Lista por fecha de registro descendente lo que cumple la búsqueda. Sin estado, las pendientes y las respondidas; con un estado, solo ese.</summary>
+    Task<ListadoDeHojas> Listar(BusquedaDeHojas busqueda, int pagina, int tamano, CancellationToken cancelacion = default);
 
     /// <summary>Una hoja por su número (sin bloqueo): el consumidor consulta por número y la Aplicación comprueba el correo y la marca de cuenta cancelada.</summary>
     Task<HojaDeReclamacion?> ObtenerPorNumero(NumeroDeHoja numero, CancellationToken cancelacion = default);

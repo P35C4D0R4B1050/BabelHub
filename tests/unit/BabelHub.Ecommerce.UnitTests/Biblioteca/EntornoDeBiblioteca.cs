@@ -33,9 +33,9 @@ internal sealed class EntornoDeBiblioteca
 
         Autorizador = new AutorizadorDeBiblioteca(Actor, Denegaciones, Cuentas);
         Proyector = new ProyectorDeAccesos(Catalogo, Referencias, Descargas);
-        Listar = new ListarMiBiblioteca(Autorizador, Accesos, Proyector);
+        Listar = new ListarMiBiblioteca(Autorizador, Accesos, Proyector, new BuscadorEnLaBiblioteca(Accesos, Proyector));
         Obtener = new ObtenerAcceso(Autorizador, Accesos, Proyector);
-        ConsultarDeUnCliente = new ConsultarBibliotecaDeUnCliente(Autorizador, Accesos, Proyector, Auditoria, Unidad);
+        ConsultarDeUnCliente = new ConsultarBibliotecaDeUnCliente(Autorizador, Accesos, Proyector, new BuscadorEnLaBiblioteca(Accesos, Proyector), Auditoria, Unidad);
         Consumir = new ConsumirDescarga(Accesos, Descargas, Entrega, Unidad);
         Descarga = new OrquestadorDeDescargas(Autorizador, Limites, Accesos, Descargas, Referencias, Catalogo, Entrega, Consumir, Alertas, Reloj);
         PedirAyuda = new PedirAyuda(Autorizador, Accesos, Descargas, Unidad, Reloj);

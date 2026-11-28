@@ -126,11 +126,14 @@ internal sealed class RepositorioDeHojasEnMemoria : IRepositorioDeHojas, IVincul
         return Task.CompletedTask;
     }
 
-    public Task<ListadoDeHojas> Listar(EstadoDeHoja? estado, int pagina, int tamano, CancellationToken cancelacion = default)
+    private static bool Cumple(HojaDeReclamacion h, BusquedaDeHojas b) =>
+        (b.Tipo is null || h.Tipo == b.Tipo) && (b.ComienzoDeNumero is null || h.Numero.ToString().StartsWith(b.ComienzoDeNumero, StringComparison.Ordinal));
+
+    public Task<ListadoDeHojas> Listar(BusquedaDeHojas busqueda, int pagina, int tamano, CancellationToken cancelacion = default)
     {
         Operaciones++;
         var filtradas = _hojas.Values
-            .Where(h => estado is null ? h.Estado != EstadoDeHoja.Descartado : h.Estado == estado)
+            .Where(h => (busqueda.Estado is null ? h.Estado != EstadoDeHoja.Descartado : h.Estado == busqueda.Estado) && Cumple(h, busqueda))
             .OrderByDescending(h => h.FechaRegistro)
             .ThenByDescending(h => h.Numero.Secuencia)
             .ToList();
@@ -180,11 +183,11 @@ internal sealed class RepositorioDeHojasEnMemoria : IRepositorioDeHojas, IVincul
         return Task.FromResult(vinculadas);
     }
 
-    public Task<ListadoDeHojas> ListarDeLaCuenta(Guid cuentaId, int pagina, int tamano, CancellationToken cancelacion = default)
+    public Task<ListadoDeHojas> ListarDeLaCuenta(Guid cuentaId, BusquedaDeHojas busqueda, int pagina, int tamano, CancellationToken cancelacion = default)
     {
         Operaciones++;
         var filtradas = _hojas.Values
-            .Where(h => h.CuentaId == cuentaId && !h.DeCuentaCancelada)
+            .Where(h => h.CuentaId == cuentaId && !h.DeCuentaCancelada && (busqueda.Estado is null || h.Estado == busqueda.Estado) && Cumple(h, busqueda))
             .OrderByDescending(h => h.FechaRegistro)
             .ThenByDescending(h => h.Numero.Secuencia)
             .ToList();

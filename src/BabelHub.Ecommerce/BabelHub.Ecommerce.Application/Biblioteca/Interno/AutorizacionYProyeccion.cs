@@ -122,6 +122,8 @@ internal sealed class ProyectorDeAccesos(IConsultaDeCatalogo catalogo, IReferenc
 {
     public const string TituloPorOmision = "Libro digital";
 
+    private const int MaximoDeEdicionesPorConsulta = 50;
+
     public async Task<Resultado<IReadOnlyList<AccesoDeBiblioteca>>> Proyectar(IReadOnlyList<Acceso> accesos, CancellationToken cancelacion)
     {
         if (accesos.Count == 0)
@@ -133,14 +135,20 @@ internal sealed class ProyectorDeAccesos(IConsultaDeCatalogo catalogo, IReferenc
         IReadOnlyList<Guid> conAyuda;
         try
         {
-            var edicionIds = accesos.Select(a => a.EdicionId).Distinct().ToList();
-            var consultadas = await catalogo.ObtenerEdiciones(edicionIds, cancelacion).ConfigureAwait(false);
-            if (!consultadas.EsExito)
+            // El Catálogo describe hasta 50 ediciones por llamada: una biblioteca grande se describe por lotes, sin recortarla.
+            var descritas = new List<EdicionConsultada>();
+            foreach (var lote in accesos.Select(a => a.EdicionId).Distinct().Chunk(MaximoDeEdicionesPorConsulta))
             {
-                return FallosDeBiblioteca.NoDisponible<IReadOnlyList<AccesoDeBiblioteca>>();
+                var consultadas = await catalogo.ObtenerEdiciones(lote, cancelacion).ConfigureAwait(false);
+                if (!consultadas.EsExito)
+                {
+                    return FallosDeBiblioteca.NoDisponible<IReadOnlyList<AccesoDeBiblioteca>>();
+                }
+
+                descritas.AddRange(consultadas.Valor);
             }
 
-            ediciones = consultadas.Valor;
+            ediciones = descritas;
             conAyuda = await descargas.AccesosConAyudaAbierta([.. accesos.Select(a => a.Id)], cancelacion).ConfigureAwait(false);
         }
         catch (BibliotecaNoDisponibleException)

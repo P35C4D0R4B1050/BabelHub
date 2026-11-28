@@ -29,6 +29,12 @@ public sealed record AccesoDeBiblioteca(
 
 public sealed record PaginaDeAccesos(IReadOnlyList<AccesoDeBiblioteca> Accesos, int Pagina, int Tamano, int Total);
 
+/// <summary>La búsqueda en una biblioteca (<c>web-busqueda-en-listas</c> spec §5): una parte del título, el formato y, en la de un cliente que ve la administración, el estado. Nunca imprime lo buscado.</summary>
+public sealed record FiltroDeBiblioteca(string? Texto = null, FormatoDeArchivoDigital? Formato = null, EstadoDelAccesoDigital? Estado = null)
+{
+    public override string ToString() => nameof(FiltroDeBiblioteca);
+}
+
 public enum EstadoDeLaAyudaDeBiblioteca
 {
     Abierta,
@@ -55,6 +61,10 @@ public interface IBibliotecaDelCliente
 {
     Task<Resultado<PaginaDeAccesos>> Listar(int pagina, int tamano, CancellationToken cancelacion = default);
 
+    /// <summary>Como la anterior, sobre los libros propios que coinciden con el filtro, antes de paginar (BUS-02).</summary>
+    Task<Resultado<PaginaDeAccesos>> Listar(int pagina, int tamano, FiltroDeBiblioteca filtro, CancellationToken cancelacion = default) =>
+        Task.FromResult(Resultado<PaginaDeAccesos>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "contrato-pendiente")));
+
     /// <summary>Un acceso propio; uno ajeno o inexistente responde lo mismo (<c>ECO-NO-ENCONTRADO</c>) con un acceso denegado registrado.</summary>
     Task<Resultado<AccesoDeBiblioteca>> Obtener(Guid accesoId, CancellationToken cancelacion = default);
 }
@@ -71,7 +81,15 @@ public interface IAdministracionDeLaBiblioteca
     /// <summary>La biblioteca de un cliente; <b>cada consulta se audita</b> en la misma transacción y, si no se puede auditar, no se muestra (D07).</summary>
     Task<Resultado<IReadOnlyList<AccesoDeBiblioteca>>> ConsultarBibliotecaDeUnCliente(Guid cuentaId, CancellationToken cancelacion = default);
 
+    /// <summary>La misma consulta, auditada igual (BIB-12, BUS-25), con búsqueda por título y filtros.</summary>
+    Task<Resultado<IReadOnlyList<AccesoDeBiblioteca>>> ConsultarBibliotecaDeUnCliente(Guid cuentaId, FiltroDeBiblioteca filtro, CancellationToken cancelacion = default) =>
+        Task.FromResult(Resultado<IReadOnlyList<AccesoDeBiblioteca>>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "contrato-pendiente")));
+
     Task<Resultado<PaginaDeAyudas>> ListarAyudas(EstadoDeLaAyudaDeBiblioteca? estado, int pagina, int tamano, CancellationToken cancelacion = default);
+
+    /// <summary>Como la anterior, además por el comienzo del número de acceso que muestra la lista.</summary>
+    Task<Resultado<PaginaDeAyudas>> ListarAyudas(EstadoDeLaAyudaDeBiblioteca? estado, string? numeroDeAcceso, int pagina, int tamano, CancellationToken cancelacion = default) =>
+        Task.FromResult(Resultado<PaginaDeAyudas>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "contrato-pendiente")));
 
     /// <summary>Devuelve de 1 hasta las usadas, con motivo de lista cerrada, y audita en la misma transacción (BIB-08). Si trae <c>AyudaId</c>, comprueba que sea del mismo acceso antes de cerrarla.</summary>
     Task<Resultado<AccesoDeBiblioteca>> RestituirDescargas(RestituirDescargasEntrada entrada, CancellationToken cancelacion = default);

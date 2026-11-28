@@ -125,8 +125,8 @@ public sealed class CuentaYMatrizDeHojasConPostgresTests(PostgresDeReclamaciones
         Assert.Equal("Ana Pérez Quispe", detalle.Valor.Nombre);
         Assert.Contains((await e.Administracion.Listar(new ListarHojasEntrada())).Valor.Hojas, h => h.Id == hojaDeAna);
         // Otra persona que se registre después con el mismo correo no ve la hoja; la del otro consumidor sigue visible para su dueño.
-        Assert.Equal(0, await bd.Unidad.Ejecutar(async token => (await e.Vinculador.Reclamar(CuentaNuevaConElCorreoDeAna, CorreoDeAna, "consulta", token), (await e.Vinculos.ListarDeLaCuenta(CuentaNuevaConElCorreoDeAna, 1, 10, token)).Total).Total));
-        Assert.Equal(1, await bd.Unidad.Ejecutar(async token => (await e.Vinculador.Reclamar(CuentaDeLuis, CorreoDeLuis, "consulta", token), (await e.Vinculos.ListarDeLaCuenta(CuentaDeLuis, 1, 10, token)).Total).Total));
+        Assert.Equal(0, await bd.Unidad.Ejecutar(async token => (await e.Vinculador.Reclamar(CuentaNuevaConElCorreoDeAna, CorreoDeAna, "consulta", token), (await e.Vinculos.ListarDeLaCuenta(CuentaNuevaConElCorreoDeAna, new BusquedaDeHojas(), 1, 10, token)).Total).Total));
+        Assert.Equal(1, await bd.Unidad.Ejecutar(async token => (await e.Vinculador.Reclamar(CuentaDeLuis, CorreoDeLuis, "consulta", token), (await e.Vinculos.ListarDeLaCuenta(CuentaDeLuis, new BusquedaDeHojas(), 1, 10, token)).Total).Total));
         Assert.Equal(0, await bd.Unidad.Ejecutar(token => new ContarHojasPendientesDeUnCorreo(Correos(), e.Vinculador, e.Vinculos).Contar(CuentaNuevaConElCorreoDeAna, token)));
         Assert.NotEqual(hojaDeAna, hojaDeLuis);
     }

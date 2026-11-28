@@ -3,10 +3,10 @@ using BabelHub.Ecommerce.Application.Plataforma;
 
 namespace BabelHub.Ecommerce.Application.Biblioteca.Interno;
 
-internal sealed record ListarMiBibliotecaEntrada(int Pagina, int Tamano);
+internal sealed record ListarMiBibliotecaEntrada(int Pagina, int Tamano, FiltroDeBiblioteca? Filtro = null);
 
 /// <summary><c>IBibliotecaDelCliente.Listar</c> (T05; BIB-02, BIB-12): solo lo del actor, paginado (tope de 50), sin transacción.</summary>
-internal sealed class ListarMiBiblioteca(AutorizadorDeBiblioteca autorizador, IRepositorioDeAccesos accesos, ProyectorDeAccesos proyector) : ICasoDeUso<ListarMiBibliotecaEntrada, PaginaDeAccesos>
+internal sealed class ListarMiBiblioteca(AutorizadorDeBiblioteca autorizador, IRepositorioDeAccesos accesos, ProyectorDeAccesos proyector, BuscadorEnLaBiblioteca buscador) : ICasoDeUso<ListarMiBibliotecaEntrada, PaginaDeAccesos>
 {
     public async Task<Resultado<PaginaDeAccesos>> Ejecutar(ListarMiBibliotecaEntrada entrada, CancellationToken cancelacion = default)
     {
@@ -26,6 +26,19 @@ internal sealed class ListarMiBiblioteca(AutorizadorDeBiblioteca autorizador, IR
         if (!PaginacionDeBiblioteca.EsValida(entrada.Pagina, entrada.Tamano))
         {
             return FallosDeBiblioteca.Validacion<PaginaDeAccesos>();
+        }
+
+        if (!BuscadorEnLaBiblioteca.EsValido(entrada.Filtro))
+        {
+            return FallosDeBiblioteca.Validacion<PaginaDeAccesos>();
+        }
+
+        if (BuscadorEnLaBiblioteca.Filtra(entrada.Filtro))
+        {
+            var encontrados = await buscador.Buscar(cuenta, entrada.Filtro!, cancelacion).ConfigureAwait(false);
+            return encontrados.EsExito
+                ? Resultado<PaginaDeAccesos>.Exito(new PaginaDeAccesos([.. encontrados.Valor.Skip((entrada.Pagina - 1) * entrada.Tamano).Take(entrada.Tamano)], entrada.Pagina, entrada.Tamano, encontrados.Valor.Count))
+                : FallosDeBiblioteca.Fallo<PaginaDeAccesos>(encontrados.Error!);
         }
 
         IReadOnlyList<Domain.Biblioteca.Acceso> pagina;
@@ -93,20 +106,24 @@ internal sealed class ConsultarBibliotecaDeUnCliente(
     AutorizadorDeBiblioteca autorizador,
     IRepositorioDeAccesos accesos,
     ProyectorDeAccesos proyector,
+    BuscadorEnLaBiblioteca buscador,
     IAuditoria auditoria,
     IUnidadDeTrabajo unidad) : ICasoDeUso<Guid, IReadOnlyList<AccesoDeBiblioteca>>
 {
     /// <summary>La biblioteca de un cliente se entrega completa hasta este tope (un cliente real tiene decenas de libros).</summary>
     public const int Tope = 200;
 
-    public async Task<Resultado<IReadOnlyList<AccesoDeBiblioteca>>> Ejecutar(Guid cuentaId, CancellationToken cancelacion = default)
+    public Task<Resultado<IReadOnlyList<AccesoDeBiblioteca>>> Ejecutar(Guid cuentaId, CancellationToken cancelacion = default) => Consultar(cuentaId, filtro: null, cancelacion);
+
+    /// <summary>La consulta de la biblioteca, con o sin búsqueda: ambas se auditan igual y fallan igual (BUS-25).</summary>
+    public async Task<Resultado<IReadOnlyList<AccesoDeBiblioteca>>> Consultar(Guid cuentaId, FiltroDeBiblioteca? filtro, CancellationToken cancelacion = default)
     {
         if (await autorizador.ExigirAdministradorCentral(cancelacion).ConfigureAwait(false) is { } rechazo)
         {
             return FallosDeBiblioteca.Fallo<IReadOnlyList<AccesoDeBiblioteca>>(rechazo);
         }
 
-        if (cuentaId == Guid.Empty)
+        if (cuentaId == Guid.Empty || !BuscadorEnLaBiblioteca.EsValido(filtro))
         {
             return FallosDeBiblioteca.Validacion<IReadOnlyList<AccesoDeBiblioteca>>();
         }
@@ -122,17 +139,28 @@ internal sealed class ConsultarBibliotecaDeUnCliente(
             return FallosDeBiblioteca.NoEncontrado<IReadOnlyList<AccesoDeBiblioteca>>();
         }
 
-        IReadOnlyList<Domain.Biblioteca.Acceso> delCliente;
-        try
+        Resultado<IReadOnlyList<AccesoDeBiblioteca>> proyectados;
+        if (BuscadorEnLaBiblioteca.Filtra(filtro))
         {
-            delCliente = await accesos.ListarDeLaCuenta(cuentaId, 0, Tope, cancelacion).ConfigureAwait(false);
+            // Se busca sobre todos sus libros y después se aplica el tope (BUS-02).
+            var encontrados = await buscador.Buscar(cuentaId, filtro!, cancelacion).ConfigureAwait(false);
+            proyectados = encontrados.EsExito ? Resultado<IReadOnlyList<AccesoDeBiblioteca>>.Exito([.. encontrados.Valor.Take(Tope)]) : encontrados;
         }
-        catch (BibliotecaNoDisponibleException)
+        else
         {
-            return FallosDeBiblioteca.NoDisponible<IReadOnlyList<AccesoDeBiblioteca>>();
+            IReadOnlyList<Domain.Biblioteca.Acceso> delCliente;
+            try
+            {
+                delCliente = await accesos.ListarDeLaCuenta(cuentaId, 0, Tope, cancelacion).ConfigureAwait(false);
+            }
+            catch (BibliotecaNoDisponibleException)
+            {
+                return FallosDeBiblioteca.NoDisponible<IReadOnlyList<AccesoDeBiblioteca>>();
+            }
+
+            proyectados = await proyector.Proyectar(delCliente, cancelacion).ConfigureAwait(false);
         }
 
-        var proyectados = await proyector.Proyectar(delCliente, cancelacion).ConfigureAwait(false);
         if (!proyectados.EsExito)
         {
             return proyectados;
@@ -163,6 +191,8 @@ internal sealed class ConsultarBibliotecaDeUnCliente(
 internal sealed class BibliotecaDelClienteDeLaAplicacion(ListarMiBiblioteca listar, ObtenerAcceso obtener) : IBibliotecaDelCliente
 {
     public Task<Resultado<PaginaDeAccesos>> Listar(int pagina, int tamano, CancellationToken cancelacion = default) => listar.Ejecutar(new ListarMiBibliotecaEntrada(pagina, tamano), cancelacion);
+
+    public Task<Resultado<PaginaDeAccesos>> Listar(int pagina, int tamano, FiltroDeBiblioteca filtro, CancellationToken cancelacion = default) => listar.Ejecutar(new ListarMiBibliotecaEntrada(pagina, tamano, filtro), cancelacion);
 
     public Task<Resultado<AccesoDeBiblioteca>> Obtener(Guid accesoId, CancellationToken cancelacion = default) => obtener.Ejecutar(accesoId, cancelacion);
 }

@@ -37,6 +37,12 @@ internal sealed class ListarMisHojas(AutorizadorDeReclamaciones autorizador, ICo
             return FallosDeReclamaciones.De<PaginaDeMisHojas>(CategoriaDeError.Validacion, ClavesDeReclamaciones.ValidacionFallida, [new ErrorDeCampo(entrada.Pagina is < 1 or > PaginaMaxima ? "pagina" : "tamano", "invalido")]);
         }
 
+        var (busqueda, errores) = BusquedaDeLaLista.Leer(entrada.Texto, entrada.Tipo, entrada.Estado);
+        if (errores.Count > 0)
+        {
+            return FallosDeReclamaciones.De<PaginaDeMisHojas>(CategoriaDeError.Validacion, ClavesDeReclamaciones.ValidacionFallida, errores);
+        }
+
         try
         {
             var correo = CorreosDeSesion.Normalizar(await correos.De(cuenta, cancelacion).ConfigureAwait(false));
@@ -45,7 +51,7 @@ internal sealed class ListarMisHojas(AutorizadorDeReclamaciones autorizador, ICo
                 _ = await vinculador.Reclamar(cuenta, correo, DisparadoresDeVinculo.Consulta, cancelacion).ConfigureAwait(false);
             }
 
-            var listado = await unidad.Ejecutar(token => vinculos.ListarDeLaCuenta(cuenta, entrada.Pagina, entrada.Tamano, token), cancelacion).ConfigureAwait(false);
+            var listado = await unidad.Ejecutar(token => vinculos.ListarDeLaCuenta(cuenta, busqueda, entrada.Pagina, entrada.Tamano, token), cancelacion).ConfigureAwait(false);
             return Resultado<PaginaDeMisHojas>.Exito(new PaginaDeMisHojas(listado.Hojas.Select(MapeoDeHojas.MiHojaDe).ToList(), entrada.Pagina, entrada.Tamano, listado.Total, CorreoSinVerificar: correo is null));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -156,5 +162,40 @@ internal sealed class LimiteDeConsultaDeHojas(IControlDeLimites limites)
             default:
                 return new ErrorDeAplicacion(CategoriaDeError.NoDisponible, ClavesDeReclamaciones.ServicioNoDisponible);
         }
+    }
+}
+
+/// <summary>Lee y valida la búsqueda de una lista de hojas (BUS-15): un valor inexistente o un texto demasiado largo se explican sin buscar y sin repetirlos.</summary>
+internal static class BusquedaDeLaLista
+{
+    public static (BusquedaDeHojas Busqueda, List<ErrorDeCampo> Errores) Leer(string? texto, string? tipo, EstadoDeLaHoja? estado)
+    {
+        var errores = new List<ErrorDeCampo>();
+        var lectura = TextoBuscado.Leer(texto);
+        if (lectura.DemasiadoLargo)
+        {
+            errores.Add(new ErrorDeCampo("q", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        TipoDeHoja? tipoPedido = null;
+        if (!string.IsNullOrWhiteSpace(tipo))
+        {
+            if (TipoDeHojaExtensiones.TryDesdeTexto(tipo, out var leido))
+            {
+                tipoPedido = leido;
+            }
+            else
+            {
+                errores.Add(new ErrorDeCampo("tipo", "invalido"));
+            }
+        }
+
+        if (estado is { } pedido && !Enum.IsDefined(pedido))
+        {
+            errores.Add(new ErrorDeCampo("estado", "invalido"));
+            estado = null;
+        }
+
+        return (new BusquedaDeHojas(estado is { } e ? MapeoDeHojas.EstadoDeDominio(e) : null, tipoPedido, lectura.Texto?.Valor), errores);
     }
 }

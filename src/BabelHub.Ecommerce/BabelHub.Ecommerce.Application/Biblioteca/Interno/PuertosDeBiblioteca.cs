@@ -64,6 +64,9 @@ internal interface IRepositorioDeAccesos
 
     Task<int> ContarDeLaCuenta(Guid cuentaId, CancellationToken cancelacion = default);
 
+    /// <summary>Todos los accesos de la cuenta, en el orden de la lista y sin tope: para buscar sobre la biblioteca completa (<c>web-busqueda-en-listas</c> BUS-02).</summary>
+    Task<IReadOnlyList<Acceso>> TodosDeLaCuenta(Guid cuentaId, CancellationToken cancelacion = default);
+
     /// <summary>Las ediciones, de las pedidas, de las que la cuenta tiene un acceso vigente o suspendido (CAR-20, D10).</summary>
     Task<IReadOnlyList<Guid>> EdicionesPoseidas(Guid cuentaId, IReadOnlyCollection<Guid> edicionIds, CancellationToken cancelacion = default);
 
@@ -119,7 +122,8 @@ internal interface IRepositorioDeDescargas
     /// <summary>Cierra la ayuda solo si está abierta; devuelve falso si no afectó filas.</summary>
     Task<bool> CerrarAyuda(Guid ayudaId, DateTimeOffset ahora, CancellationToken cancelacion = default);
 
-    Task<(IReadOnlyList<SolicitudDeAyuda> Ayudas, int Total)> ListarAyudas(EstadoDeAyuda? estado, int salto, int tomar, CancellationToken cancelacion = default);
+    /// <param name="comienzoDeAcceso">Hasta 8 hexadecimales en minúsculas con los que empieza el identificador del acceso; nulo para no filtrar.</param>
+    Task<(IReadOnlyList<SolicitudDeAyuda> Ayudas, int Total)> ListarAyudas(EstadoDeAyuda? estado, string? comienzoDeAcceso, int salto, int tomar, CancellationToken cancelacion = default);
 
     /// <summary>Los accesos de la lista que tienen una ayuda abierta.</summary>
     Task<IReadOnlyList<Guid>> AccesosConAyudaAbierta(IReadOnlyCollection<Guid> accesoIds, CancellationToken cancelacion = default);

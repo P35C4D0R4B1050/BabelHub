@@ -301,18 +301,14 @@ internal sealed class ListarHojas(AutorizadorDeReclamaciones autorizador, IRepos
             errores.Add(new ErrorDeCampo("tamano", "invalido"));
         }
 
-        if (entrada.Estado is { } estado && !Enum.IsDefined(estado))
-        {
-            errores.Add(new ErrorDeCampo("estado", "invalido"));
-        }
-
+        var (busqueda, deLaBusqueda) = BusquedaDeLaLista.Leer(entrada.Texto, entrada.Tipo, entrada.Estado);
+        errores.AddRange(deLaBusqueda);
         if (errores.Count > 0)
         {
             return FallosDeReclamaciones.De<PaginaDeHojas>(CategoriaDeError.Validacion, ClavesDeReclamaciones.ValidacionFallida, errores);
         }
 
-        var filtro = entrada.Estado is { } e ? MapeoDeHojas.EstadoDeDominio(e) : (EstadoDeHoja?)null;
-        var listado = await unidad.Ejecutar(token => hojas.Listar(filtro, entrada.Pagina, entrada.Tamano, token), cancelacion).ConfigureAwait(false);
+        var listado = await unidad.Ejecutar(token => hojas.Listar(busqueda, entrada.Pagina, entrada.Tamano, token), cancelacion).ConfigureAwait(false);
         return Resultado<PaginaDeHojas>.Exito(new PaginaDeHojas(listado.Hojas.Select(MapeoDeHojas.ResumenDe).ToList(), entrada.Pagina, entrada.Tamano, listado.Total));
     }
 }

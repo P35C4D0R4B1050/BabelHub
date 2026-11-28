@@ -441,9 +441,17 @@ public sealed class RepositoriosDeBibliotecaPostgresTests(PostgresDeBibliotecaFi
         Assert.Equal(EstadoDeAyuda.Cerrada, (await En(token => bd.Descargas.ObtenerAyuda(primera.Id, token)))!.Estado);
         Assert.Equal(ResultadoDeAgregarAyuda.Agregada, await En(token => bd.Descargas.AgregarAyuda(SolicitudDeAyuda.Abrir(id, MotivoDeAyuda.Otro, Ahora.AddDays(1)), token)));
 
-        var (todas, total) = await En(token => bd.Descargas.ListarAyudas(null, 0, 10, token));
+        var (todas, total) = await En(token => bd.Descargas.ListarAyudas(null, null, 0, 10, token));
         Assert.Equal((2, 2), (todas.Count, total));
-        Assert.Equal(1, (await En(token => bd.Descargas.ListarAyudas(EstadoDeAyuda.Abierta, 0, 10, token))).Total);
+        Assert.Equal(1, (await En(token => bd.Descargas.ListarAyudas(EstadoDeAyuda.Abierta, null, 0, 10, token))).Total);
+
+        // web-busqueda-en-listas: por el comienzo del número de acceso que muestra la lista.
+        var numero = id.ToString("N")[..8];
+        var otroNumero = (numero[0] == 'f' ? "e" : "f") + numero[1..];
+        Assert.Equal(2, (await En(token => bd.Descargas.ListarAyudas(null, numero, 0, 10, token))).Total);
+        Assert.Equal(1, (await En(token => bd.Descargas.ListarAyudas(EstadoDeAyuda.Abierta, numero[..3], 0, 10, token))).Total);
+        Assert.Empty((await En(token => bd.Descargas.ListarAyudas(null, otroNumero, 0, 10, token))).Ayudas);
+        Assert.Equal([id], (await En(token => bd.Accesos.TodosDeLaCuenta(cuenta, token))).Select(a => a.Id));
     }
 
     [Fact]
@@ -481,7 +489,7 @@ public sealed class RepositoriosDeBibliotecaPostgresTests(PostgresDeBibliotecaFi
 
         Assert.Equal(1, await En(token => bd.Descargas.DepurarAyudas(PoliticaDeRetencion.UltimoDiaVencido(new DateOnly(2026, 11, 20)), token)));
 
-        Assert.Equal(cerradaReciente.Id, Assert.Single((await En(token => bd.Descargas.ListarAyudas(null, 0, 10, token))).Ayudas).Id);
+        Assert.Equal(cerradaReciente.Id, Assert.Single((await En(token => bd.Descargas.ListarAyudas(null, null, 0, 10, token))).Ayudas).Id);
     }
 
     [Fact]

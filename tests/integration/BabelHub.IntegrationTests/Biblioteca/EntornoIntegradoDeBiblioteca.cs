@@ -196,8 +196,8 @@ internal sealed class EntornoIntegradoDeBiblioteca
         Revocar = new RevocarAcceso(bd.Accesos, Auditoria, Reloj);
         ParaDevoluciones = new AccesosParaDevolucionesDeLaAplicacion(bd.Accesos, Auditoria, Reloj);
         Cancelacion = new EliminarBibliotecaDeUnaCuenta(bd.Accesos);
-        Listar = new ListarMiBiblioteca(Autorizador, bd.Accesos, Proyector);
-        Consulta = new ConsultarBibliotecaDeUnCliente(Autorizador, bd.Accesos, Proyector, Auditoria, bd.Unidad);
+        Listar = new ListarMiBiblioteca(Autorizador, bd.Accesos, Proyector, new BuscadorEnLaBiblioteca(bd.Accesos, Proyector));
+        Consulta = new ConsultarBibliotecaDeUnCliente(Autorizador, bd.Accesos, Proyector, new BuscadorEnLaBiblioteca(bd.Accesos, Proyector), Auditoria, bd.Unidad);
         PedirAyuda = new PedirAyuda(Autorizador, bd.Accesos, bd.Descargas, bd.Unidad, Reloj);
         ListarAyudas = new ListarAyudas(Autorizador, bd.Descargas);
         Restituir = new RestituirDescargas(Autorizador, bd.Accesos, bd.Descargas, Proyector, Auditoria, bd.Unidad, Reloj);

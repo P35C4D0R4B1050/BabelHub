@@ -33,17 +33,26 @@ internal sealed class VinculosDeHojasPostgres(AccesoAlEsquemaDeReclamaciones acc
             cancelacion);
     }
 
-    public Task<ListadoDeHojas> ListarDeLaCuenta(Guid cuentaId, int pagina, int tamano, CancellationToken cancelacion = default) =>
+    public Task<ListadoDeHojas> ListarDeLaCuenta(Guid cuentaId, BusquedaDeHojas busqueda, int pagina, int tamano, CancellationToken cancelacion = default) =>
         acceso.Ejecutar(
             async (conexion, transaccion, token) =>
-                await RepositorioDeHojasPostgres.Paginar(
+            {
+                var (extra, parametros) = RepositorioDeHojasPostgres.Condiciones(busqueda);
+                if (busqueda.Estado is { } estado)
+                {
+                    extra += " AND estado = @estado";
+                    parametros.Add(new NpgsqlParameter("estado", RepositorioDeHojasPostgres.EstadoATexto(estado)));
+                }
+
+                return await RepositorioDeHojasPostgres.Paginar(
                     conexion,
                     transaccion,
-                    "cuenta_id = @cuenta AND NOT de_cuenta_cancelada AND anonimizada_en IS NULL",
-                    [new NpgsqlParameter("cuenta", NpgsqlDbType.Uuid) { Value = cuentaId }],
+                    "cuenta_id = @cuenta AND NOT de_cuenta_cancelada AND anonimizada_en IS NULL" + extra,
+                    [new NpgsqlParameter("cuenta", NpgsqlDbType.Uuid) { Value = cuentaId }, .. parametros],
                     pagina,
                     tamano,
-                    token).ConfigureAwait(false),
+                    token).ConfigureAwait(false);
+            },
             cancelacion);
 
     public Task<int> ContarPendientesDeLaCuenta(Guid cuentaId, CancellationToken cancelacion = default) =>

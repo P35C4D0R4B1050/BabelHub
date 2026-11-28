@@ -1,3 +1,4 @@
+using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Reclamaciones.Interno;
 using BabelHub.Ecommerce.Domain.Reclamaciones;
 using Npgsql;
@@ -129,15 +130,43 @@ internal sealed class RepositorioDeHojasPostgres(AccesoAlEsquemaDeReclamaciones 
             cancelacion);
     }
 
-    public Task<ListadoDeHojas> Listar(EstadoDeHoja? estado, int pagina, int tamano, CancellationToken cancelacion = default) =>
-        acceso.Ejecutar(
+    public Task<ListadoDeHojas> Listar(BusquedaDeHojas busqueda, int pagina, int tamano, CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(busqueda);
+        return acceso.Ejecutar(
             async (conexion, transaccion, token) =>
             {
-                var filtro = estado is { } e ? "estado = @estado" : "estado IN ('pendiente', 'respondido')";
-                NpgsqlParameter[] parametros = estado is { } s ? [new NpgsqlParameter("estado", EstadoATexto(s))] : [];
-                return await Paginar(conexion, transaccion, filtro, parametros, pagina, tamano, token).ConfigureAwait(false);
+                var (extra, parametros) = Condiciones(busqueda);
+                var filtro = busqueda.Estado is { } estado ? "estado = @estado" : "estado IN ('pendiente', 'respondido')";
+                if (busqueda.Estado is { } pedido)
+                {
+                    parametros.Add(new NpgsqlParameter("estado", EstadoATexto(pedido)));
+                }
+
+                return await Paginar(conexion, transaccion, filtro + extra, [.. parametros], pagina, tamano, token).ConfigureAwait(false);
             },
             cancelacion);
+    }
+
+    /// <summary>Las condiciones del tipo y del comienzo del número (literal y como parámetro, BUS-20); el estado lo pone cada lista.</summary>
+    internal static (string Condicion, List<NpgsqlParameter> Parametros) Condiciones(BusquedaDeHojas busqueda)
+    {
+        var condicion = string.Empty;
+        var parametros = new List<NpgsqlParameter>();
+        if (busqueda.Tipo is { } tipo)
+        {
+            condicion += " AND tipo = @tipo";
+            parametros.Add(new NpgsqlParameter("tipo", tipo.ATexto()));
+        }
+
+        if (busqueda.ComienzoDeNumero is { } numero)
+        {
+            condicion += " AND numero LIKE @numero";
+            parametros.Add(new NpgsqlParameter("numero", TextoBuscado.EscaparComodines(numero) + "%"));
+        }
+
+        return (condicion, parametros);
+    }
 
     public Task<HojaDeReclamacion?> ObtenerPorNumero(NumeroDeHoja numero, CancellationToken cancelacion = default) =>
         acceso.Ejecutar<HojaDeReclamacion?>(
