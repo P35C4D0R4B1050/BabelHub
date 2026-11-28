@@ -10,5 +10,7 @@ internal sealed partial class EntornoDeTraslados
 
     public ListarTraslados Lista() => new(Autorizador, new ValidadorDeListarTraslados(), Directorio, Traslados, Base.Reloj);
 
+    public ConsultarResumenDeTraslados Resumen() => new(Autorizador, new ValidadorDeConsultarResumenDeTraslados(), Directorio, Traslados);
+
     public ConsultarTrasladosDeUnPedido DelPedido() => new(Autorizador, new ValidadorDeConsultarTrasladosDeUnPedido(), Directorio, Traslados);
 }

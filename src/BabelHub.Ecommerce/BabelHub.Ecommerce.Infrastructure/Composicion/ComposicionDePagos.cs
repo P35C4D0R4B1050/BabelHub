@@ -61,6 +61,10 @@ public static class ComposicionDePagos
         servicios.TryAddScoped<AccesoAlEsquemaDePagos>();
         servicios.TryAddScoped<IRepositorioDePagos, RepositorioDePagosPostgres>();
         servicios.TryAddScoped<IRepositorioDeReembolsos, RepositorioDeReembolsosPostgres>();
+        // Las cifras para los indicadores (ecommerce-indicadores T07).
+        servicios.TryAddScoped<ILecturasDeCifrasDePagos, LecturasDeCifrasDePagosPostgres>();
+        servicios.TryAddScoped<ICifrasDeCobros, CifrasDePagosDeLaAplicacion>();
+        servicios.TryAddScoped<ICifrasDeReembolsos, CifrasDePagosDeLaAplicacion>();
         servicios.TryAddScoped<IReservasDelPago, RestReservasDelPago>();
         // La cuenta del pagador sale de Identidad cuando esta ya está compuesta (sin ella el doble provisional falla cerrado y ninguna compra se cobra; en producción su guarda lo exige).
         if (servicios.Any(d => d.ServiceType == typeof(IEstadoDeCuenta)) && servicios.Any(d => d.ServiceType == typeof(IMarcaDeCancelacionDeCuenta)) && servicios.Any(d => d.ServiceType == typeof(ICorreoVerificadoDeSistema)))

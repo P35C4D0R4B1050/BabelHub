@@ -57,6 +57,24 @@ internal sealed class RepositorioDePedidosFalso : IRepositorioDePedidos
             .ToDictionary(p => p.Id, p => p.Numero.Valor));
     }
 
+    public Task<IReadOnlyList<Pedido>> ListarPorIds(IReadOnlyCollection<Guid> pedidoIds, CancellationToken cancelacion = default)
+    {
+        Llamadas.Add("por-ids");
+        return Task.FromResult<IReadOnlyList<Pedido>>([.. _pedidos.Values.Where(p => pedidoIds.Contains(p.Id))]);
+    }
+
+    public Task<IReadOnlyList<Pedido>> ListarConLineas(IReadOnlyCollection<Guid> lineaIds, CancellationToken cancelacion = default)
+    {
+        Llamadas.Add("con-lineas");
+        return Task.FromResult<IReadOnlyList<Pedido>>([.. _pedidos.Values.Where(p => p.Lineas.Any(l => lineaIds.Contains(l.Id)))]);
+    }
+
+    public Task<IReadOnlyList<Pedido>> ListarCreadosEntre(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancelacion = default)
+    {
+        Llamadas.Add("creados-entre");
+        return Task.FromResult<IReadOnlyList<Pedido>>([.. _pedidos.Values.Where(p => p.CreadoEn >= desde && p.CreadoEn < hasta)]);
+    }
+
     public Task<bool> Agregar(Pedido pedido, CancellationToken cancelacion = default)
     {
         Llamadas.Add("agregar");

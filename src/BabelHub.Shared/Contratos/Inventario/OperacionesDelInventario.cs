@@ -27,6 +27,7 @@ public static class OperacionesDelInventario
         ["inventario.traslados.listar"] =
             ["estado:texto", "codigoDeFuente:texto", "codigoDeOrigen:texto", "codigoDeDestino:texto", "vinculado:bool", "demoraMinimaHoras:int(1-8760)", "orden:texto", "pagina:int(>=1)", "tamano:int(1-100)"],
         ["inventario.traslados.origenes-posibles"] = ["codigoDeDestino:texto"],
+        ["inventario.traslados.resumen"] = ["desde:instante", "hasta:instante", "codigoDeFuente:texto"],
         ["inventario.ingresos.listar"] = ["edicionId:guid", "limite:int(1-50)"],
         ["inventario.unidades-vendidas.consultar"] = ["codigoDeFuente:texto"],
         ["inventario.historial.consultar"] = ["pagina:int(>=1)", "tamano:int(1-100)"],
@@ -205,6 +206,10 @@ public static class OperacionesDelInventario
             "inventario.traslados.listar", Get, "/traslados", Usuario, true, false, true, 200, null, typeof(PaginaDto<TrasladoDto>),
             CodigosDeErrorDelInventario.NoAutenticado, CodigosDeErrorDelInventario.Prohibido, CodigosDeErrorDelInventario.ValidacionInvalida,
             CodigosDeErrorDelInventario.ServicioNoDisponible),
+        Op(
+            "inventario.traslados.resumen", Get, "/traslados/resumen", Usuario, true, false, true, 200, null, typeof(ResumenDeTrasladosDto),
+            CodigosDeErrorDelInventario.NoAutenticado, CodigosDeErrorDelInventario.Prohibido, CodigosDeErrorDelInventario.ValidacionInvalida,
+            CodigosDeErrorDelInventario.LimiteExcedido, CodigosDeErrorDelInventario.ServicioNoDisponible),
         Op(
             "inventario.traslados.origenes-posibles", Get, "/ediciones/{edicionId}/origenes-posibles", Usuario, true, false, true, 200, null, typeof(OrigenesPosiblesDto),
             CodigosDeErrorDelInventario.NoAutenticado, CodigosDeErrorDelInventario.Prohibido, CodigosDeErrorDelInventario.NoEncontrado,

@@ -129,6 +129,9 @@ public sealed record SolicitudDeTraslado(Guid EdicionId, int Cantidad, string Co
     public override string ToString() => nameof(SolicitudDeTraslado);
 }
 
+/// <summary>Una sucursal y un estado en el resumen de traslados de un periodo: cuántos la tienen como origen y como destino (<c>ecommerce-indicadores</c> KPI-10).</summary>
+public sealed record FilaDeResumenDeTraslados(string CodigoDeFuente, EstadoDeTrasladoDeGestion Estado, int ComoOrigen, int ComoDestino);
+
 /// <summary>
 /// El puerto con el que las pantallas de gestión llaman al Inventario (contratos v1), <b>una operación por llamada</b> y siempre con el token del usuario de la sesión (D10): el permiso lo decide el Inventario. Los nombres de las sucursales
 /// para filtros y selectores salen de <see cref="IClienteDelInventario.ListarSucursales"/>. <b>Una falla nunca es una excepción</b> y el resultado distingue:
@@ -189,4 +192,10 @@ public interface IClienteDeGestionDelInventario
     Task<ResultadoDelInventario<TrasladoDeGestion>> RecibirTraslado(Guid trasladoId, CancellationToken cancelacion = default);
 
     Task<ResultadoDelInventario<TrasladoDeGestion>> RegistrarGuiaDeTraslado(Guid trasladoId, string guia, CancellationToken cancelacion = default);
+
+    /// <summary>
+    /// <c>inventario.traslados.resumen</c>: los traslados solicitados desde <paramref name="desde"/> (incluido) hasta <paramref name="hasta"/> (excluido), a lo sumo 91 días; sin código, la red (solo la administración central). Solo trae las
+    /// filas con algún traslado (<c>ecommerce-indicadores</c> T10).
+    /// </summary>
+    Task<ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>> ConsultarResumenDeTraslados(DateTimeOffset desde, DateTimeOffset hasta, string? codigoDeFuente, CancellationToken cancelacion = default);
 }

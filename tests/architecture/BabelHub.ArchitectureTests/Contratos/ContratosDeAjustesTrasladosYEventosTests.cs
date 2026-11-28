@@ -26,6 +26,7 @@ public sealed class ContratosDeAjustesTrasladosYEventosTests
         { "inventario.devoluciones.reingresar", "POST", "/api/inventario/v1/devoluciones/{devolucionId}/reingreso", Usuario, true, false, 200, typeof(ReingresarDevolucionDto), typeof(ReingresoDeDevolucionDto), false },
         { "inventario.traslados.solicitar", "POST", "/api/inventario/v1/traslados", Usuario, true, false, 201, typeof(SolicitarTrasladoDto), typeof(TrasladoDto), false },
         { "inventario.traslados.listar", "GET", "/api/inventario/v1/traslados", Usuario, true, false, 200, null, typeof(PaginaDto<TrasladoDto>), true },
+        { "inventario.traslados.resumen", "GET", "/api/inventario/v1/traslados/resumen", Usuario, true, false, 200, null, typeof(ResumenDeTrasladosDto), true },
         { "inventario.traslados.consultar", "GET", "/api/inventario/v1/traslados/{trasladoId}", Usuario, true, false, 200, null, typeof(TrasladoDto), true },
         { "inventario.traslados.aprobar", "POST", "/api/inventario/v1/traslados/{trasladoId}/aprobar", Usuario, true, false, 200, null, typeof(TrasladoDto), false },
         { "inventario.traslados.rechazar", "POST", "/api/inventario/v1/traslados/{trasladoId}/rechazar", Usuario, true, false, 200, typeof(MotivoDeTrasladoDto), typeof(TrasladoDto), false },
@@ -106,6 +107,7 @@ public sealed class ContratosDeAjustesTrasladosYEventosTests
             ["estado:texto", "codigoDeFuente:texto", "codigoDeOrigen:texto", "codigoDeDestino:texto", "vinculado:bool", "demoraMinimaHoras:int(1-8760)", "orden:texto", "pagina:int(>=1)", "tamano:int(1-100)"],
             De("inventario.traslados.listar"));
         Assert.Equal(["codigoDeDestino:texto"], De("inventario.traslados.origenes-posibles"));
+        Assert.Equal(["desde:instante", "hasta:instante", "codigoDeFuente:texto"], De("inventario.traslados.resumen"));
         Assert.Equal("antiguos", OrdenesDeTraslados.Antiguos);
     }
 
@@ -129,6 +131,8 @@ public sealed class ContratosDeAjustesTrasladosYEventosTests
     {
         Assert.Equal(["codigo", "nombre"], NombresJson(typeof(OrigenPosibleDto)));
         Assert.Equal(["origenes"], NombresJson(typeof(OrigenesPosiblesDto)));
+        Assert.Equal(["filas"], NombresJson(typeof(ResumenDeTrasladosDto)));
+        Assert.Equal(["codigoDeFuente", "estado", "comoOrigen", "comoDestino"], NombresJson(typeof(FilaDeResumenDeTrasladosDto)));
     }
 
     [Fact]

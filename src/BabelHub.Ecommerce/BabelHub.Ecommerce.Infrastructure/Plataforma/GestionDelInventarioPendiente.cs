@@ -50,4 +50,7 @@ internal sealed class GestionDelInventarioPendiente : IClienteDeGestionDelInvent
     public Task<ResultadoDelInventario<TrasladoDeGestion>> RecibirTraslado(Guid trasladoId, CancellationToken cancelacion = default) => Sin<TrasladoDeGestion>();
 
     public Task<ResultadoDelInventario<TrasladoDeGestion>> RegistrarGuiaDeTraslado(Guid trasladoId, string guia, CancellationToken cancelacion = default) => Sin<TrasladoDeGestion>();
+
+    public Task<ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>> ConsultarResumenDeTraslados(DateTimeOffset desde, DateTimeOffset hasta, string? codigoDeFuente, CancellationToken cancelacion = default) =>
+        Task.FromResult(ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>.SinRespuesta);
 }

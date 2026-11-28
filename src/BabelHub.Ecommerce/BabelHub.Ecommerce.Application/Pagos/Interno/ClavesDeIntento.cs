@@ -219,7 +219,30 @@ internal sealed class AutorizadorDePagos(IActorActual actores, IDenegacionDeAcce
         return new ErrorDeAplicacion(CategoriaDeError.Prohibido, ClavesDePagos.Prohibido);
     }
 
+    /// <summary>Las cifras de los indicadores (<c>ecommerce-indicadores</c> KPI-02): la administración central o un encargado que tenga sucursal; cualquier otro recibe el rechazo con su acceso denegado.</summary>
+    public async Task<ErrorDeAplicacion?> ExigirCifras(CancellationToken cancelacion)
+    {
+        if (actores.Actual is { Tipo: TipoDeActor.Usuario, UsuarioId: not null } actor
+            && (string.Equals(actor.Rol, RolDeAdministracionCentral, StringComparison.Ordinal)
+                || (string.Equals(actor.Rol, RolDeEncargadoDeSucursal, StringComparison.Ordinal) && actor.SucursalId is { } sucursal && sucursal != Guid.Empty)))
+        {
+            return null;
+        }
+
+        if (actores.Actual is not { Tipo: not TipoDeActor.Anonimo })
+        {
+            await Denegar("sin-sesion", "ECO-NO-AUTENTICADO", cancelacion).ConfigureAwait(false);
+            return new ErrorDeAplicacion(CategoriaDeError.NoAutenticado, ClavesDePagos.NoAutenticado);
+        }
+
+        var motivo = string.Equals(actores.Actual.Rol, RolDeEncargadoDeSucursal, StringComparison.Ordinal) ? "fuera-de-sucursal" : "fuera-de-rol";
+        await Denegar(motivo, "ECO-PROHIBIDO", cancelacion).ConfigureAwait(false);
+        return new ErrorDeAplicacion(CategoriaDeError.Prohibido, ClavesDePagos.Prohibido);
+    }
+
     private const string RolDeAdministracionCentral = "administrador-central";
+
+    private const string RolDeEncargadoDeSucursal = "encargado-de-sucursal";
 
     /// <summary>Un token firmado por el servidor para otra cuenta u otro pedido, o un intento ajeno: la respuesta es uniforme pero queda el acceso denegado (SEG-09).</summary>
     public Task RegistrarClaveAjena(CancellationToken cancelacion) => Denegar("clave-ajena", "ECO-PAGO-CLAVE-INVALIDA", cancelacion);

@@ -21,6 +21,9 @@ public enum OperacionDeTraslado
     Recibir,
     RegistrarGuia,
     Consultar,
+
+    /// <summary>El resumen de los traslados de un periodo (<c>ecommerce-indicadores</c> KPI-02): la administración central, o el encargado el de su sucursal; logística no.</summary>
+    Resumir,
 }
 
 /// <summary>Por qué se deniega una operación: el rol no la tiene o la sucursal no es la que corresponde (AUD-05).</summary>
@@ -101,6 +104,8 @@ public static class PermisosDeTraslado
             OperacionDeTraslado.Aprobar or OperacionDeTraslado.Rechazar or OperacionDeTraslado.Cancelar or OperacionDeTraslado.Despachar => propia == origenId,
             OperacionDeTraslado.Recibir => propia == destinoId,
             OperacionDeTraslado.Consultar => propia == origenId || propia == destinoId,
+            // El resumen se pide de una sucursal, que llega como origen y como destino.
+            OperacionDeTraslado.Resumir => propia == origenId && propia == destinoId,
             _ => false,
         };
 

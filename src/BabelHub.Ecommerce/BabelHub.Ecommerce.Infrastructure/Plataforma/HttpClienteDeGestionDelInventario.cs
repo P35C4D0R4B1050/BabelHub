@@ -263,6 +263,29 @@ public sealed class HttpClienteDeGestionDelInventario(IHttpClientFactory fabrica
             cancelacion);
     }
 
+    public Task<ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>> ConsultarResumenDeTraslados(DateTimeOffset desde, DateTimeOffset hasta, string? codigoDeFuente, CancellationToken cancelacion = default)
+    {
+        var codigo = codigoDeFuente is null ? null : EnLaRuta(codigoDeFuente);
+        // En UTC y con la forma ISO 8601 exacta que el Inventario admite.
+        var consulta = $"desde={desde.UtcDateTime.ToString("O", CultureInfo.InvariantCulture)}&hasta={hasta.UtcDateTime.ToString("O", CultureInfo.InvariantCulture)}"
+            + (codigo is null ? string.Empty : $"&codigoDeFuente={codigo}");
+        return Leer<IReadOnlyList<FilaDeResumenDeTraslados>>(
+            $"/traslados/resumen?{consulta}",
+            texto =>
+            {
+                var filas = Deserializar<ResumenDeTrasladosDto>(texto).Filas
+                    .Select(f =>
+                    {
+                        Exigir(f is { ComoOrigen: >= 0, ComoDestino: >= 0 } && (codigo is null || Iguales(f.CodigoDeFuente, codigo)));
+                        return new FilaDeResumenDeTraslados(Texto(f.CodigoDeFuente), DelContrato(EstadosDeTrasladoDelContrato, f.Estado), f.ComoOrigen, f.ComoDestino);
+                    })
+                    .ToList();
+                Exigir(filas.Select(f => (f.CodigoDeFuente, f.Estado)).Distinct().Count() == filas.Count);
+                return filas;
+            },
+            cancelacion);
+    }
+
     public Task<ResultadoDelInventario<TrasladoDeGestion>> ConsultarTraslado(Guid trasladoId, CancellationToken cancelacion = default)
     {
         ExigirId(trasladoId);

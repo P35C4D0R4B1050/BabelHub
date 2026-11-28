@@ -48,6 +48,7 @@ public static class DefinicionDePedidos
         CREATE INDEX IF NOT EXISTS pedidos_por_sucursal ON pedidos.pedidos (codigo_de_sucursal_de_recojo, estado);
         CREATE INDEX IF NOT EXISTS pedidos_por_tipo_y_estado ON pedidos.pedidos (tipo_de_entrega, estado);
         CREATE INDEX IF NOT EXISTS pedidos_por_estado ON pedidos.pedidos (estado, creado_en);
+        CREATE INDEX IF NOT EXISTS pedidos_por_creacion ON pedidos.pedidos (creado_en);
         -- Venta por sucursal: un recojo puede no tener sucursal común (cada línea es de la sucursal de su fuente). Repetible sobre una base anterior, que exigía la sucursal en todo recojo.
         ALTER TABLE pedidos.pedidos DROP CONSTRAINT IF EXISTS pedidos_recojo_con_sucursal;
         ALTER TABLE pedidos.pedidos ADD CONSTRAINT pedidos_recojo_con_sucursal CHECK (tipo_de_entrega = 'recojo' OR codigo_de_sucursal_de_recojo IS NULL);

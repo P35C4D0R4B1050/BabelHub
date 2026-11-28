@@ -55,6 +55,7 @@ public static class ComposicionDeTraslados
         servicios.AddSingleton<IValidador<RegistrarGuiaDeTrasladoEntrada>, ValidadorDeRegistrarGuiaDeTraslado>();
         servicios.AddSingleton<IValidador<ConsultarTrasladoEntrada>>(new ValidadorDeTrasladoPorId<ConsultarTrasladoEntrada>(e => e.TrasladoId));
         servicios.AddSingleton<IValidador<ListarTrasladosEntrada>, ValidadorDeListarTraslados>();
+        servicios.AddSingleton<IValidador<ConsultarResumenDeTrasladosEntrada>, ValidadorDeConsultarResumenDeTraslados>();
         servicios.AddSingleton<IValidador<ConsultarTrasladosDeUnPedidoEntrada>, ValidadorDeConsultarTrasladosDeUnPedido>();
 
         servicios.Escritura<SolicitarTrasladoEntrada, TrasladoRegistrado, SolicitarTraslado>(opcionesDeReintento);
@@ -69,6 +70,7 @@ public static class ComposicionDeTraslados
         servicios.Lectura<ConsultarOrigenesPosiblesEntrada, OrigenesPosibles, ConsultarOrigenesPosibles>();
         servicios.Lectura<ConsultarTrasladoEntrada, TrasladoRegistrado, ConsultarTraslado>();
         servicios.Lectura<ListarTrasladosEntrada, PaginaDeTraslados, ListarTraslados>();
+        servicios.Lectura<ConsultarResumenDeTrasladosEntrada, ResumenDeTrasladosConsultado, ConsultarResumenDeTraslados>();
         servicios.Lectura<ConsultarTrasladosDeUnPedidoEntrada, TrasladosDeUnPedido, ConsultarTrasladosDeUnPedido>();
 
         // Los casos de uso del sistema: la entrega del buzón maneja sus propias transacciones cortas (reclamar y registrar) y envía fuera de toda transacción, así que no lleva el decorador; la revisión de plazos y la depuración sí.

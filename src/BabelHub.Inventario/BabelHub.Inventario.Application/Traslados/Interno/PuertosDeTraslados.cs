@@ -100,6 +100,9 @@ internal interface IRepositorioDeTraslados
     /// <summary>Los traslados vinculados a un pedido (cualquier estado), del más reciente al más antiguo.</summary>
     Task<IReadOnlyList<Traslado>> DelPedido(Guid pedidoId, CancellationToken cancelacion = default);
 
+    /// <summary>Cuántos traslados solicitados en [<paramref name="desde"/>, <paramref name="hasta"/>) hay por estado, origen y destino; con <paramref name="fuenteId"/>, solo los que la tienen como origen o destino.</summary>
+    Task<IReadOnlyList<ConteoDeTraslados>> ContarSolicitados(DateTimeOffset desde, DateTimeOffset hasta, Guid? fuenteId, CancellationToken cancelacion = default);
+
     /// <summary>
     /// Los identificadores de los vinculados <c>solicitado</c> solicitados antes de <paramref name="solicitadosAntesDe"/> y sin alerta de demora previa (TRA-22), <b>bloqueados</b> con <c>FOR UPDATE SKIP LOCKED</c> y por
     /// <c>ORDER BY id</c>: dos instancias del trabajo no toman el mismo traslado.

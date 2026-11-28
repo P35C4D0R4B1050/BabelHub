@@ -92,6 +92,18 @@ public sealed record ListarTrasladosEntrada(
 /// <summary>Una página de traslados y el total que cumple los filtros.</summary>
 public sealed record PaginaDeTraslados(IReadOnlyList<TrasladoRegistrado> Elementos, int Total, int Pagina, int Tamano);
 
+/// <summary>
+/// Pide el resumen de los traslados solicitados desde <see cref="Desde"/> (incluido) hasta <see cref="Hasta"/> (excluido), a lo sumo 91 días (<c>ecommerce-indicadores</c> KPI-10): la administración central, de toda la red o de una
+/// sucursal; el encargado, solo nombrando la suya.
+/// </summary>
+public sealed record ConsultarResumenDeTrasladosEntrada(DateTimeOffset? Desde, DateTimeOffset? Hasta, string? CodigoDeFuente);
+
+/// <summary>Una sucursal y un estado (<c>solicitado</c>…): cuántos traslados la tienen como origen y cuántos como destino.</summary>
+public sealed record FilaDelResumenPorSucursal(string CodigoDeFuente, string Estado, int ComoOrigen, int ComoDestino);
+
+/// <summary>Las filas con algún traslado, por código y estado; el total de un estado es la suma de «como origen».</summary>
+public sealed record ResumenDeTrasladosConsultado(IReadOnlyList<FilaDelResumenPorSucursal> Filas);
+
 /// <summary>Pide los traslados vinculados a un pedido (TRA-11): el personal con el mismo alcance; la consulta del cliente la hace Pedidos con una credencial de servicio de solo lectura.</summary>
 public sealed record ConsultarTrasladosDeUnPedidoEntrada(Guid PedidoId);
 

@@ -83,6 +83,7 @@ public static class DefinicionDeTraslados
         -- Una confirmación repetida no crea otro traslado del pedido (TRA-21): único por pedido, edición y origen mientras no esté cancelado.
         CREATE UNIQUE INDEX IF NOT EXISTS ux_traslados_pedido_edicion_origen ON traslados.traslados (pedido_id, edicion_id, origen_id) WHERE pedido_id IS NOT NULL AND estado <> 'cancelado';
         CREATE INDEX IF NOT EXISTS ix_traslados_estado ON traslados.traslados (estado);
+        CREATE INDEX IF NOT EXISTS ix_traslados_solicitado ON traslados.traslados (solicitado_en);
         CREATE INDEX IF NOT EXISTS ix_traslados_origen ON traslados.traslados (origen_id, estado);
         CREATE INDEX IF NOT EXISTS ix_traslados_destino ON traslados.traslados (destino_id, estado);
         CREATE INDEX IF NOT EXISTS ix_traslados_pedido ON traslados.traslados (pedido_id) WHERE pedido_id IS NOT NULL;

@@ -291,6 +291,38 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
             cancelacion);
     }
 
+    public Task<IReadOnlyList<Pedido>> ListarPorIds(IReadOnlyCollection<Guid> pedidoIds, CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(pedidoIds);
+        return acceso.Ejecutar(
+            (conexion, transaccion, token) => LeerPedidos(
+                conexion, transaccion, "id = ANY(@ids)", [Lista("ids", pedidoIds.ToArray())], " ORDER BY id", conBloqueo: false, conContacto: false, token),
+            cancelacion);
+    }
+
+    public Task<IReadOnlyList<Pedido>> ListarConLineas(IReadOnlyCollection<Guid> lineaIds, CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(lineaIds);
+        return acceso.Ejecutar(
+            (conexion, transaccion, token) => LeerPedidos(
+                conexion, transaccion, "id IN (SELECT pedido_id FROM pedidos.lineas_de_pedido WHERE id = ANY(@lineas))", [Lista("lineas", lineaIds.ToArray())], " ORDER BY id",
+                conBloqueo: false, conContacto: false, token),
+            cancelacion);
+    }
+
+    public Task<IReadOnlyList<Pedido>> ListarCreadosEntre(DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancelacion = default) =>
+        acceso.Ejecutar(
+            (conexion, transaccion, token) => LeerPedidos(
+                conexion,
+                transaccion,
+                "creado_en >= @desde AND creado_en < @hasta",
+                [new NpgsqlParameter("desde", NpgsqlDbType.TimestampTz) { Value = desde.ToUniversalTime() }, new NpgsqlParameter("hasta", NpgsqlDbType.TimestampTz) { Value = hasta.ToUniversalTime() }],
+                " ORDER BY id",
+                conBloqueo: false,
+                conContacto: false,
+                token),
+            cancelacion);
+
     public Task<IReadOnlyList<Pedido>> ListarDeLaCuentaConBloqueo(Guid cuentaId, CancellationToken cancelacion = default) =>
         acceso.Ejecutar(
             (conexion, transaccion, token) => LeerPedidos(conexion, transaccion, "cuenta_id = @valor", [new NpgsqlParameter("valor", cuentaId)], " ORDER BY id", conBloqueo: true, conContacto: true, token),

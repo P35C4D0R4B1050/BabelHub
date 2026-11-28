@@ -137,6 +137,9 @@ public static class AccionesDeAuditoria
     /// <summary>Una corrida de la carga inicial del catálogo o del inventario terminó (CIN-07): el identificador de la corrida, la huella SHA-256 del archivo de datos o del plan y los conteos; el autor es la identidad de operación «carga inicial», sin datos personales.</summary>
     public const string CargaInicialEjecutada = "CargaInicialEjecutada";
 
+    /// <summary>Se entregó el archivo de un grupo de indicadores: el grupo, la sucursal o la red y el periodo, sin cifras (KPI-16).</summary>
+    public const string IndicadoresDescargados = "IndicadoresDescargados";
+
     /// <summary>El trabajo de fondo desvinculó las intenciones de pago cerradas hace más de 2 años (cantidad, sin datos personales, PAG-26).</summary>
     public const string IntencionesDePagoDesvinculadas = "IntencionesDePagoDesvinculadas";
 
@@ -320,6 +323,7 @@ public static class AccionesDeAuditoria
         IngresoPendienteConciliado,
         IngresosSolicitadosAnonimizados,
         CargaInicialEjecutada,
+        IndicadoresDescargados,
         IntencionesDePagoDesvinculadas,
         ReembolsoResuelto,
         PasoDeCompensacionHecho,

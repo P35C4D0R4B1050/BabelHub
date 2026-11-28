@@ -65,6 +65,9 @@ internal enum OperacionDePedidos
 
     /// <summary>Las cifras y los números de pedido de las pantallas de gestión de una sucursal (PNL-04, PNL-28): su encargado o la administración central.</summary>
     PanelesDeSucursal,
+
+    /// <summary>Las cifras de ventas y pedidos de los indicadores (<c>ecommerce-indicadores</c> KPI-02): la administración central o el encargado de la sucursal que pide.</summary>
+    Indicadores,
 }
 
 internal sealed record SolicitanteDePedidos(string Rol, Guid UsuarioId, Guid? SucursalId)
@@ -231,6 +234,7 @@ internal sealed class AutorizadorDePedidos(IActorActual actores, IDenegacionDeAc
         OperacionDePedidos.GestionDeDespacho => rol is RolesDePedidos.PersonalDeLogistica or RolesDePedidos.AdministradorCentral,
         OperacionDePedidos.Administracion => rol == RolesDePedidos.AdministradorCentral,
         OperacionDePedidos.PanelesDeSucursal => rol is RolesDePedidos.EncargadoDeSucursal or RolesDePedidos.AdministradorCentral,
+        OperacionDePedidos.Indicadores => rol is RolesDePedidos.EncargadoDeSucursal or RolesDePedidos.AdministradorCentral,
         _ => false,
     };
 

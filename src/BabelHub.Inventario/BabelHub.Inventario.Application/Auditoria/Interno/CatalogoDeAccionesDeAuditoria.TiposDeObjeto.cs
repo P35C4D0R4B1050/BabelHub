@@ -41,6 +41,7 @@ public static partial class CatalogoDeAccionesDeAuditoria
         [nameof(AccionesAuditables.ReembolsoRegistrado)] = ["pedido"],
         [nameof(AccionesAuditables.EstadoDePedidoCambiado)] = ["pedido"],
         [nameof(AccionesAuditables.ContactoDePedidoConsultado)] = ["pedido"],
+        [nameof(AccionesAuditables.IndicadoresDescargados)] = [],
         [nameof(AccionesAuditables.OperacionDePedidoIniciada)] = ["pedido"],
         [nameof(AccionesAuditables.PedidoCanceladoPorElCliente)] = ["pedido"],
         [nameof(AccionesAuditables.ReembolsoDePedidoReintentado)] = ["pedido"],
