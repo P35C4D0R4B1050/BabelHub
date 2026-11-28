@@ -77,7 +77,8 @@ public static class MatrizDeTraslados
     public static IReadOnlyList<string> Operaciones { get; } =
     [
         "inventario.traslados.solicitar", OperacionDeOrigenesPosibles, "inventario.traslados.aprobar", "inventario.traslados.rechazar", "inventario.traslados.cancelar", "inventario.traslados.despachar",
-        "inventario.traslados.recibir", "inventario.traslados.registrar-guia", "inventario.traslados.consultar", "inventario.traslados.listar", "inventario.traslados.resumen", OperacionDeTrasladosDeUnPedido,
+        "inventario.traslados.recibir", "inventario.traslados.registrar-guia", "inventario.traslados.consultar", "inventario.traslados.listar", "inventario.traslados.resumen", "inventario.traslados.sugerir-numeros",
+        OperacionDeTrasladosDeUnPedido,
     ];
 
     public static IEnumerable<(OperacionDeServicio Operacion, AlcanceDeServicio Alcance)> Declaraciones() =>
@@ -128,6 +129,7 @@ public static class EndpointsDeTraslados
         api.MapGet("/traslados/{trasladoId:guid}", Consultar).Operacion("inventario.traslados.consultar");
         api.MapGet("/traslados", Listar).Operacion("inventario.traslados.listar");
         api.MapGet("/traslados/resumen", Resumen).Operacion("inventario.traslados.resumen");
+        api.MapGet("/traslados/sugerencias", Sugerencias).Operacion("inventario.traslados.sugerir-numeros");
         api.MapGet("/pedidos/{pedidoId:guid}/traslados", DeUnPedido).Operacion(MatrizDeTraslados.OperacionDeTrasladosDeUnPedido);
         return rutas;
     }
@@ -157,6 +159,15 @@ public static class EndpointsDeTraslados
         var resultado = await caso.Ejecutar(new ConsultarOrigenesPosiblesEntrada(edicionId, destinos[0]!), c.RequestAborted).ConfigureAwait(false);
         return resultado.EsExito
             ? Results.Json(new OrigenesPosiblesDto([.. resultado.Valor.Origenes.Select(o => new OrigenPosibleDto(o.Codigo, o.Nombre))]))
+            : await ErroresDeTraslados.Falla(c, e, resultado.Error!).ConfigureAwait(false);
+    }
+
+    private static async Task<IResult> Sugerencias(HttpContext c, OpcionesDeErrores e, ICasoDeUso<SugerirNumerosDeTrasladoEntrada, NumerosDeTrasladoSugeridos> caso)
+    {
+        var numero = c.Request.Query["numero"];
+        var resultado = await caso.Ejecutar(new SugerirNumerosDeTrasladoEntrada(numero.Count == 1 ? numero[0] : null), c.RequestAborted).ConfigureAwait(false);
+        return resultado.EsExito
+            ? Results.Json(new SugerenciasDeNumeroDto(resultado.Valor.Numeros))
             : await ErroresDeTraslados.Falla(c, e, resultado.Error!).ConfigureAwait(false);
     }
 
