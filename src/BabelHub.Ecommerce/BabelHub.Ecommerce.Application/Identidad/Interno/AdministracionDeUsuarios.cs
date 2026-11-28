@@ -22,8 +22,11 @@ public sealed class AdministracionDeUsuarios(
     ICatalogoDeSucursales sucursales,
     IUnidadDeTrabajo unidad,
     IAuditoria auditoria,
-    IReloj reloj) : IAdministracionDeUsuarios
+    IReloj reloj,
+    ICursorDeUsuarios cursores) : IAdministracionDeUsuarios
 {
+    private const int LargoMaximoDelCursor = 600;
+
     /// <summary>Cuánto dura una contraseña temporal (IDE-23).</summary>
     public static readonly TimeSpan VigenciaDeLaTemporal = TimeSpan.FromHours(24);
 
@@ -177,50 +180,87 @@ public sealed class AdministracionDeUsuarios(
             return Resultado<PaginaDeUsuarios>.Fallo(FallosDeIdentidad.Validacion("rol", "invalido"));
         }
 
-        string? correo = null;
-        if (!string.IsNullOrWhiteSpace(filtro.Correo))
+        var lectura = TextoBuscado.Leer(filtro.Texto, ReglasDeBusqueda.MaximoEnUsuarios);
+        if (lectura.DemasiadoLargo)
+        {
+            return Resultado<PaginaDeUsuarios>.Fallo(FallosDeIdentidad.Validacion("q", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        Guid? sucursal = null;
+        if (!string.IsNullOrWhiteSpace(filtro.Sucursal))
+        {
+            if (IdentificadorDeSucursal.DesdeCodigo(filtro.Sucursal) is not { } identificador)
+            {
+                return Resultado<PaginaDeUsuarios>.Fallo(FallosDeIdentidad.Validacion("sucursal", "invalida"));
+            }
+
+            sucursal = identificador;
+        }
+
+        // Un texto con la forma de un correo del registro busca además al cliente de ese correo exacto (spec §5); sin él, los clientes no se consultan (BUS-12).
+        string? correoExacto = null;
+        string? correoDeCliente = null;
+        if (lectura.Texto is { } texto)
+        {
+            correoDeCliente = EntradasDeIdentidad.TryNormalizarElCorreo(texto.Valor, out var escrito) ? escrito : null;
+        }
+        else if (!string.IsNullOrWhiteSpace(filtro.Correo))
         {
             if (!EntradasDeIdentidad.TryNormalizarElCorreo(filtro.Correo, out var normalizado))
             {
                 return Resultado<PaginaDeUsuarios>.Fallo(FallosDeIdentidad.Validacion("correo", "invalido"));
             }
 
-            correo = normalizado;
+            correoExacto = correoDeCliente = normalizado;
         }
 
         // La lista de clientes no se entrega: un cliente se encuentra solo por su correo exacto.
-        if (correo is null && filtro.Rol == RolDeCuenta.Cliente)
+        if (correoDeCliente is null && filtro.Rol == RolDeCuenta.Cliente)
         {
             return Resultado<PaginaDeUsuarios>.Fallo(FallosDeIdentidad.Validacion("rol", "cliente-solo-por-correo"));
         }
 
-        if (filtro.Despues is { Length: > 254 })
+        string? despuesDe = null;
+        if (!string.IsNullOrEmpty(filtro.Despues))
         {
-            return Resultado<PaginaDeUsuarios>.Fallo(FallosDeIdentidad.Validacion("despues", "invalido"));
+            despuesDe = filtro.Despues.Length <= LargoMaximoDelCursor ? cursores.Descifrar(filtro.Despues, administradorId) : null;
+            if (despuesDe is null)
+            {
+                return Resultado<PaginaDeUsuarios>.Fallo(FallosDeIdentidad.Validacion("despues", "invalido"));
+            }
         }
 
+        var busqueda = new BusquedaDeCuentas(
+            filtro.Rol is { } r ? RolDeUsuarioDe(r) : null,
+            filtro.Activo,
+            sucursal,
+            correoExacto,
+            lectura.Texto?.Valor,
+            correoDeCliente,
+            despuesDe);
         var tamano = filtro.Tamano <= 0 ? 20 : Math.Min(filtro.Tamano, FiltroDeUsuarios.TamanoMaximo);
-        if (correo is null)
+        if (correoDeCliente is null)
         {
-            return await Pagina(filtro, correo, tamano, cancelacion).ConfigureAwait(false);
+            return await Pagina(administradorId, busqueda, tamano, cancelacion).ConfigureAwait(false);
         }
 
         // BUS-27 y BUS-28 (D07): toda consulta que busca clientes por su correo se audita en su misma unidad de trabajo, aunque no coincida ninguno o los filtros lo oculten; si no se puede registrar, no se entrega nada.
         return await unidad.Ejecutar(
             async ct =>
             {
-                var pagina = await Pagina(filtro, correo, tamano, ct).ConfigureAwait(false);
-                await AuditarLaConsultaDeClientes(correo, ct).ConfigureAwait(false);
+                var pagina = await Pagina(administradorId, busqueda, tamano, ct).ConfigureAwait(false);
+                await AuditarLaConsultaDeClientes(correoDeCliente, ct).ConfigureAwait(false);
                 return pagina;
             },
             cancelacion).ConfigureAwait(false);
     }
 
-    private async Task<Resultado<PaginaDeUsuarios>> Pagina(FiltroDeUsuarios filtro, string? correo, int tamano, CancellationToken cancelacion)
+    private async Task<Resultado<PaginaDeUsuarios>> Pagina(Guid administradorId, BusquedaDeCuentas busqueda, int tamano, CancellationToken cancelacion)
     {
-        var encontradas = await cuentas.Listar(filtro.Rol is { } r ? RolDeUsuarioDe(r) : null, filtro.Activo, correo, filtro.Despues, soloPersonal: correo is null, tamano + 1, cancelacion).ConfigureAwait(false);
+        var encontradas = await cuentas.Listar(busqueda, tamano + 1, cancelacion).ConfigureAwait(false);
         var pagina = encontradas.Take(tamano).ToList();
-        return Resultado<PaginaDeUsuarios>.Exito(new PaginaDeUsuarios([.. pagina.Select(Modelo)], encontradas.Count > tamano ? pagina[^1].Usuario.Correo : null));
+        var siguiente = encontradas.Count > tamano ? cursores.Cifrar(pagina[^1].Usuario.Correo, administradorId) : null;
+        return Resultado<PaginaDeUsuarios>.Exito(new PaginaDeUsuarios([.. pagina.Select(Modelo)], siguiente));
     }
 
     public async Task<Resultado<UsuarioAdministrado>> Desactivar(Guid administradorId, Guid usuarioId, CancellationToken cancelacion = default)

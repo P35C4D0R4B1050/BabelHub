@@ -184,17 +184,47 @@ public sealed class RepositoriosDeIdentidadTests : IClassFixture<PostgresDeIdent
             Assert.True(await _cuentas.Insertar(cuenta));
         }
 
-        var personal = await _cuentas.Listar(null, null, null, null, true, 10);
-        var primera = await _cuentas.Listar(RolDeUsuario.Logistica, null, null, null, true, 2);
-        var segunda = await _cuentas.Listar(RolDeUsuario.Logistica, null, null, primera[^1].Usuario.Correo, true, 2);
-        var inactivas = await _cuentas.Listar(null, false, null, null, true, 10);
-        var exacta = await _cuentas.Listar(null, null, cliente.Usuario.Correo.ToUpperInvariant(), null, false, 10);
+        var personal = await _cuentas.Listar(new BusquedaDeCuentas(), 10);
+        var primera = await _cuentas.Listar(new BusquedaDeCuentas(RolDeUsuario.Logistica), 2);
+        var segunda = await _cuentas.Listar(new BusquedaDeCuentas(RolDeUsuario.Logistica, DespuesDelCorreo: primera[^1].Usuario.Correo), 2);
+        var inactivas = await _cuentas.Listar(new BusquedaDeCuentas(Activo: false), 10);
+        var exacta = await _cuentas.Listar(new BusquedaDeCuentas(CorreoExacto: cliente.Usuario.Correo.ToUpperInvariant()), 10);
 
         Assert.Equal([a.Usuario.Id, b.Usuario.Id, c.Usuario.Id], personal.Select(x => x.Usuario.Id));
         Assert.Equal([a.Usuario.Id, b.Usuario.Id], primera.Select(x => x.Usuario.Id));
         Assert.Equal([c.Usuario.Id], segunda.Select(x => x.Usuario.Id));
         Assert.Equal([c.Usuario.Id], inactivas.Select(x => x.Usuario.Id));
         Assert.Equal(cliente.Usuario.Id, Assert.Single(exacta).Usuario.Id);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-12")]
+    public async Task LaBusquedaDeUsuarios_EncuentraAlPersonalPorUnaParte_YAlClienteSoloPorSuCorreoExacto()
+    {
+        var etiqueta = Guid.NewGuid().ToString("N")[..8];
+        var sucursal = Guid.NewGuid();
+        var personal = Cuenta(rol: RolDeUsuario.Logistica, correo: $"p-{etiqueta}@busca.example");
+        personal.Nombre = $"Ángela {etiqueta} 100%";
+        var encargado = Cuenta(rol: RolDeUsuario.EncargadoDeSucursal, correo: $"q-{etiqueta}@busca.example", sucursal: sucursal);
+        encargado.Nombre = $"Ángela {etiqueta} 1000";
+        var cliente = Cuenta(correo: $"r-{etiqueta}@busca.example");
+        cliente.Nombre = $"Ángela {etiqueta}";
+        foreach (var cuenta in new[] { personal, encargado, cliente })
+        {
+            Assert.True(await _cuentas.Insertar(cuenta));
+        }
+
+        async Task<Guid[]> Buscar(BusquedaDeCuentas busqueda) => [.. (await _cuentas.Listar(busqueda, 10)).Select(c => c.Usuario.Id)];
+
+        Assert.Equal([personal.Usuario.Id, encargado.Usuario.Id], await Buscar(new BusquedaDeCuentas(Parte: $"ANGELA {etiqueta}")));
+        Assert.Equal([personal.Usuario.Id], await Buscar(new BusquedaDeCuentas(Parte: $"{etiqueta} 100%")));
+        Assert.Equal([personal.Usuario.Id, encargado.Usuario.Id], await Buscar(new BusquedaDeCuentas(Parte: $"{etiqueta}@busca")));
+        Assert.Empty(await Buscar(new BusquedaDeCuentas(Parte: $"_-{etiqueta}")));
+        Assert.Empty(await Buscar(new BusquedaDeCuentas(Parte: $"r-{etiqueta}")));
+        Assert.Equal([cliente.Usuario.Id], await Buscar(new BusquedaDeCuentas(Parte: cliente.Usuario.Correo, CorreoDeCliente: cliente.Usuario.Correo)));
+        Assert.Equal([encargado.Usuario.Id], await Buscar(new BusquedaDeCuentas(Sucursal: sucursal)));
+        Assert.Empty(await Buscar(new BusquedaDeCuentas(Sucursal: sucursal, Parte: cliente.Usuario.Correo, CorreoDeCliente: cliente.Usuario.Correo)));
+        Assert.Equal([encargado.Usuario.Id], await Buscar(new BusquedaDeCuentas(Parte: etiqueta, DespuesDelCorreo: personal.Usuario.Correo)));
     }
     [Fact]
     public async Task EliminarUnaCuenta_SeLlevaSusFilasDependientes_SinDejarHuerfanas()

@@ -126,6 +126,9 @@ public enum ResolucionDeSolicitud
 /// <summary>Una solicitud sobre datos personales con su plazo en días hábiles (IDE-12, IDE-26, IDE-32, IDE-63): la lista de la administración solo lleva identificador, tipo, estado, fecha y fecha límite, sin datos personales.</summary>
 public sealed record SolicitudSobreDatos(Guid Id, TipoDeSolicitudDeDatos Tipo, string Estado, DateOnly Recibida, DateOnly FechaLimite, bool Vencida);
 
+/// <summary>Los filtros de las listas de solicitudes: el tipo y el estado, con el mismo valor que muestra la lista (<c>recibida</c>, <c>en-atencion</c>, <c>atendida</c> o <c>rechazada</c>).</summary>
+public sealed record FiltroDeSolicitudes(TipoDeSolicitudDeDatos? Tipo = null, string? Estado = null);
+
 /// <summary>Una solicitud como la ve su titular en su cuenta (IDE-26): con la respuesta o el motivo del rechazo.</summary>
 public sealed record SolicitudDelCliente(SolicitudSobreDatos Solicitud, string? Respuesta, string? Motivo);
 
@@ -143,8 +146,16 @@ public interface ISolicitudesDeDatos
     /// <summary>Las solicitudes del propio titular con la respuesta o el motivo (IDE-26).</summary>
     Task<Resultado<IReadOnlyList<SolicitudDelCliente>>> ListarLasDelCliente(Guid usuarioId, CancellationToken cancelacion = default);
 
+    /// <summary>Como la anterior, solo con las del tipo y el estado pedidos (<c>web-busqueda-en-listas</c> BUS-01).</summary>
+    Task<Resultado<IReadOnlyList<SolicitudDelCliente>>> FiltrarLasDelCliente(Guid usuarioId, FiltroDeSolicitudes filtro, CancellationToken cancelacion = default) =>
+        Task.FromResult(Resultado<IReadOnlyList<SolicitudDelCliente>>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "contrato-pendiente")));
+
     /// <summary>La lista de la administración central ordenada por fecha límite, con las vencidas sin atender marcadas (IDE-32), sin datos personales (IDE-63).</summary>
     Task<Resultado<IReadOnlyList<SolicitudSobreDatos>>> Listar(Guid administradorId, CancellationToken cancelacion = default);
+
+    /// <summary>Como la anterior, solo con las del tipo y el estado pedidos.</summary>
+    Task<Resultado<IReadOnlyList<SolicitudSobreDatos>>> Filtrar(Guid administradorId, FiltroDeSolicitudes filtro, CancellationToken cancelacion = default) =>
+        Task.FromResult(Resultado<IReadOnlyList<SolicitudSobreDatos>>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "contrato-pendiente")));
 
     /// <summary>El detalle de una solicitud: la consulta se audita en la misma operación y, si no se puede auditar, no se muestra (IDE-63, AUD-04).</summary>
     Task<Resultado<DetalleDeSolicitud>> Consultar(Guid administradorId, Guid solicitudId, CancellationToken cancelacion = default);
@@ -221,13 +232,19 @@ public sealed record UsuarioAdministrado(Guid UsuarioId, string Nombre, string C
 public sealed record ContrasenaTemporalEntregada(UsuarioAdministrado Usuario, ValorSecreto ContrasenaTemporal, DateTimeOffset VenceEn);
 
 /// <summary>Lo que se pide al listar usuarios: filtros opcionales por rol y estado, el correo exacto (única forma de ver una cuenta de cliente), el cursor (el último correo de la página anterior) y el tamaño (1 a 50; 20 por omisión).</summary>
-public sealed record FiltroDeUsuarios(RolDeCuenta? Rol = null, bool? Activo = null, string? Correo = null, string? Despues = null, int Tamano = 20)
+/// <summary>
+/// El filtro de la lista de usuarios. <paramref name="Texto"/> busca al personal por una parte de su nombre o correo y a un cliente solo por su correo exacto (<c>web-busqueda-en-listas</c> BUS-12); <paramref name="Sucursal"/> es un código;
+/// <paramref name="Despues"/>, el cursor cifrado de la página anterior. Nunca imprime lo buscado (BUS-23).
+/// </summary>
+public sealed record FiltroDeUsuarios(RolDeCuenta? Rol = null, bool? Activo = null, string? Correo = null, string? Despues = null, int Tamano = 20, string? Texto = null, string? Sucursal = null)
 {
     /// <summary>El tamaño de página que pide la pantalla y el tope que aplica Identidad.</summary>
     public const int TamanoMaximo = 50;
+
+    public override string ToString() => $"FiltroDeUsuarios {{ Rol = {Rol}, Activo = {Activo}, Tamano = {Tamano} }}";
 }
 
-/// <summary>Una página de usuarios ordenada por correo; <paramref name="Siguiente"/> es el cursor de la página que sigue, o <see langword="null"/> si no hay más.</summary>
+/// <summary>Una página de usuarios ordenada por correo; <paramref name="Siguiente"/> es el cursor opaco de la página que sigue (sin correo ni nombre legibles, D06), o <see langword="null"/> si no hay más.</summary>
 public sealed record PaginaDeUsuarios(IReadOnlyList<UsuarioAdministrado> Usuarios, string? Siguiente);
 
 /// <summary>Administración de usuarios por el administrador central (IDE-04 a IDE-07, IDE-23, IDE-38, IDE-44, IDE-49, IDE-66, IDE-87).</summary>

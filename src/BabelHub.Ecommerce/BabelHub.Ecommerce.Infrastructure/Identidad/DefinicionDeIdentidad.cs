@@ -59,6 +59,13 @@ public static class DefinicionDeIdentidad
         CREATE UNIQUE INDEX IF NOT EXISTS usuarios_un_encargado_activo_por_sucursal ON identidad.usuarios (sucursal)
             WHERE rol = 'encargado-de-sucursal' AND activo AND cancelada_en IS NULL;
         CREATE INDEX IF NOT EXISTS usuarios_por_rol_activo ON identidad.usuarios (rol) WHERE activo AND cancelada_en IS NULL;
+        -- La lista de usuarios (web-busqueda-en-listas BUS-12): el personal sin recorrer los clientes, y el nombre y el correo comparados sin tildes ni mayúsculas.
+        CREATE INDEX IF NOT EXISTS usuarios_del_personal ON identidad.usuarios (correo) WHERE rol <> 'cliente' AND cancelada_en IS NULL;
+        CREATE EXTENSION IF NOT EXISTS unaccent;
+        CREATE OR REPLACE FUNCTION identidad.normalizar(texto text) RETURNS text
+            LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT
+            AS $$ SELECT lower(public.unaccent('public.unaccent', texto)) $$;
+        ALTER FUNCTION identidad.normalizar(text) OWNER TO auditoria_migraciones;
 
         -- Los textos legales vigentes (IDE-34, IDE-43, IDE-57): una sola fila.
         CREATE TABLE IF NOT EXISTS identidad.versiones_de_textos (

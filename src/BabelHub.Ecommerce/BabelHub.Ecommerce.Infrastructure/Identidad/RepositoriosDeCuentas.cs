@@ -228,31 +228,65 @@ public sealed class PostgresRepositorioDeCuentas(AccesoAlEsquemaDeIdentidad acce
             },
             cancelacion);
 
-    public Task<IReadOnlyList<CuentaDeIdentidad>> Listar(RolDeUsuario? rol, bool? activo, string? correo, string? despuesDelCorreo, bool soloPersonal, int tamano, CancellationToken cancelacion = default) =>
-        acceso.Ejecutar<IReadOnlyList<CuentaDeIdentidad>>(
+    public Task<IReadOnlyList<CuentaDeIdentidad>> Listar(BusquedaDeCuentas busqueda, int tamano, CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(busqueda);
+
+        // Sin correo exacto solo el personal: la lista de clientes no se entrega (privacidad); un cliente entra además solo por su correo exacto (BUS-12). Todo valor va como parámetro y los comodines del texto valen como texto.
+        string quienes;
+        if (busqueda.CorreoExacto is not null)
+        {
+            quienes = "correo = @exacto";
+        }
+        else
+        {
+            const string Patron = @"'%' || regexp_replace(identidad.normalizar(@parte), '([\\%_])', '\\\1', 'g') || '%'";
+            var personal = busqueda.Parte is null
+                ? "rol <> 'cliente'"
+                : $"rol <> 'cliente' AND (identidad.normalizar(nombre) LIKE {Patron} OR identidad.normalizar(correo) LIKE {Patron})";
+            quienes = busqueda.CorreoDeCliente is null ? personal : $"({personal}) OR (rol = 'cliente' AND correo = @cliente)";
+        }
+
+        return acceso.Ejecutar<IReadOnlyList<CuentaDeIdentidad>>(
             async (c, t, ct) =>
             {
-                // Sin correo exacto solo el personal: la lista de clientes no se entrega (privacidad); con el correo, esa cuenta. Los parámetros nulos no filtran.
+                // Los parámetros nulos no filtran.
                 await using var comando = AccesoAlEsquemaDeIdentidad.Comando(
                     c,
                     t,
                     $"""
                     SELECT {Columnas} FROM identidad.usuarios
                     WHERE cancelada_en IS NULL
+                      AND ({quienes})
                       AND (@rol::text IS NULL OR rol = @rol)
                       AND (@activo::boolean IS NULL OR activo = @activo)
-                      AND (@correo::text IS NULL OR correo = @correo)
-                      AND (NOT @solo_personal OR rol <> 'cliente')
+                      AND (@sucursal::uuid IS NULL OR sucursal = @sucursal)
                       AND (@despues::text IS NULL OR correo > @despues)
                     ORDER BY correo
                     LIMIT @limite
                     """,
-                    ("rol", rol is { } r ? AccesoAlEsquemaDeIdentidad.Rol(r) : null),
-                    ("activo", activo),
-                    ("correo", correo is null ? null : Usuario.NormalizarCorreo(correo)),
-                    ("despues", despuesDelCorreo),
-                    ("solo_personal", soloPersonal),
+                    ("rol", busqueda.Rol is { } r ? AccesoAlEsquemaDeIdentidad.Rol(r) : null),
+                    ("activo", busqueda.Activo),
+                    ("sucursal", busqueda.Sucursal),
+                    ("despues", busqueda.DespuesDelCorreo),
                     ("limite", tamano));
+                if (busqueda.CorreoExacto is { } exacto)
+                {
+                    comando.Parameters.AddWithValue("exacto", Usuario.NormalizarCorreo(exacto));
+                }
+                else
+                {
+                    if (busqueda.Parte is { } parte)
+                    {
+                        comando.Parameters.AddWithValue("parte", parte);
+                    }
+
+                    if (busqueda.CorreoDeCliente is { } cliente)
+                    {
+                        comando.Parameters.AddWithValue("cliente", Usuario.NormalizarCorreo(cliente));
+                    }
+                }
+
                 var cuentas = new List<CuentaDeIdentidad>();
                 await using var filas = await comando.ExecuteReaderAsync(ct).ConfigureAwait(false);
                 while (await filas.ReadAsync(ct).ConfigureAwait(false))
@@ -263,6 +297,7 @@ public sealed class PostgresRepositorioDeCuentas(AccesoAlEsquemaDeIdentidad acce
                 return cuentas;
             },
             cancelacion);
+    }
 
     private Task<CuentaDeIdentidad?> Leer(string sql, (string, object?)[] parametros, CancellationToken cancelacion) =>
         acceso.Ejecutar(

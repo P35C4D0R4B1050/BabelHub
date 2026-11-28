@@ -315,6 +315,33 @@ public sealed class AesGcmCifradorDeSecretos : ICifradorDeSecretos
         Encoding.UTF8.GetBytes($"babelhub/identidad/{proposito}/{contexto}/{Encoding.ASCII.GetString(version)}");
 }
 
+/// <summary>El cursor de la lista de usuarios (<c>web-busqueda-en-listas</c> D06): el último correo cifrado con AES-GCM, con clave derivada para este propósito y ligado a quien lo pidió, en Base64 apto para formularios.</summary>
+public sealed class CursorDeUsuariosCifrado(AesGcmCifradorDeSecretos cifrador) : ICursorDeUsuarios
+{
+    private const string Proposito = "cursor-de-usuarios";
+
+    public string Cifrar(string ultimoCorreo, Guid administradorId) =>
+        Base64Url.Codificar(cifrador.Cifrar(Proposito, administradorId.ToString("N"), Encoding.UTF8.GetBytes(ultimoCorreo)));
+
+    public string? Descifrar(string cursor, Guid administradorId)
+    {
+        ArgumentNullException.ThrowIfNull(cursor);
+        if (!Base64Url.TryDecodificar(cursor, out var cifrado))
+        {
+            return null;
+        }
+
+        try
+        {
+            return Encoding.UTF8.GetString(cifrador.Descifrar(Proposito, administradorId.ToString("N"), cifrado));
+        }
+        catch (CryptographicException)
+        {
+            return null;
+        }
+    }
+}
+
 /// <summary>
 /// Las huellas con clave de lo que no se guarda en claro (T31, IDE-40): HMAC-SHA256 con la pimienta del entorno y el propósito dentro del mensaje (un código de verificación no sirve para recuperar el acceso ni uno de respaldo
 /// para nada más); los valores opacos de renovaciones y desafíos (256 bits aleatorios) solo necesitan SHA-256. Salida en 64 caracteres hexadecimales. Rotar la pimienta invalida los códigos vigentes (10 minutos) y obliga a

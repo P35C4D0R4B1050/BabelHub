@@ -102,6 +102,7 @@ public static class ComposicionDeIdentidad
         // ---------- Criptografía (singletons: sin estado por solicitud; las claves salen del entorno) ----------
         servicios.TryAddSingleton(new AesGcmCifradorDeSecretos(opciones.ClaveDeCifrado, opciones.ClavesAnteriores));
         servicios.TryAddSingleton<ICifradorDeSecretos>(sp => sp.GetRequiredService<AesGcmCifradorDeSecretos>());
+        servicios.TryAddSingleton<ICursorDeUsuarios>(sp => new CursorDeUsuariosCifrado(sp.GetRequiredService<AesGcmCifradorDeSecretos>()));
         servicios.TryAddSingleton<IHuellasDeIdentidad>(new HmacHuellasDeIdentidad(opciones.Pimienta));
         servicios.TryAddSingleton<IGeneradorDeSecretos, CsprngGeneradorDeSecretos>();
         servicios.TryAddSingleton<IHasherDeContrasenas, Argon2idHasherDeContrasenas>();
