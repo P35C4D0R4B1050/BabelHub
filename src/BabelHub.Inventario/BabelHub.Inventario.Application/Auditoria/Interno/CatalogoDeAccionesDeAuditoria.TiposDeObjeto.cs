@@ -101,6 +101,7 @@ public static partial class CatalogoDeAccionesDeAuditoria
         [nameof(AccionesAuditables.CancelacionDiferidaDescartada)] = ["cuenta"],
         [nameof(AccionesAuditables.SolicitudDeDatosAtendida)] = ["solicitud-de-datos"],
         [nameof(AccionesAuditables.SolicitudDeDatosConsultada)] = ["solicitud-de-datos"],
+        [nameof(AccionesAuditables.ClienteConsultadoPorCorreo)] = ["usuario"],
         [nameof(AccionesAuditables.ClaveDeFirmaRotada)] = ["clave-de-firma"],
         [nameof(AccionesAuditables.ClaveDeFirmaDeclaradaComprometida)] = ["clave-de-firma"],
         [nameof(AccionesAuditables.DescargasRestituidas)] = ["acceso-digital"],

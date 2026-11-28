@@ -32,6 +32,11 @@ public static partial class AccionesAuditables
     /// <summary>La administración atendió una solicitud sobre datos personales.</summary>
     public static readonly AccionAuditable SolicitudDeDatosAtendida = new(nameof(SolicitudDeDatosAtendida), aislada: true);
 
+    /// <summary>
+    /// La administración consultó clientes con un correo en Usuarios (BUS-27): queda quién buscó y la cuenta de cliente que coincidió, o que ninguna, nunca el correo.
+    /// </summary>
+    public static readonly AccionAuditable ClienteConsultadoPorCorreo = new(nameof(ClienteConsultadoPorCorreo), aislada: true);
+
     /// <summary>La administración consultó una solicitud sobre datos personales (AUD-21).</summary>
     public static readonly AccionAuditable SolicitudDeDatosConsultada = new(nameof(SolicitudDeDatosConsultada), aislada: true);
 
