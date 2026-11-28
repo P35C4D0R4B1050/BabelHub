@@ -280,7 +280,7 @@ public sealed partial class PantallaDeInicioTests
                 await Task.Delay(Timeout.Infinite, cancelacion);
             }
 
-            return Caido ? throw new InvalidOperationException("Host=base-interna;Password=secreta") : Obras;
+            return Caido ? throw new InvalidOperationException("Host=base-interna;dato-interno=secreta") : Obras;
         }
 
         public Task<IReadOnlyList<CategoriaOfrecible>> CategoriasConObrasOfrecibles(DateOnly hoyEnLima, CancellationToken cancelacion = default) =>
