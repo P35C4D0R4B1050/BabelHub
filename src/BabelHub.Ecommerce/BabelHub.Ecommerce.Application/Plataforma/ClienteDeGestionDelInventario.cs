@@ -194,9 +194,8 @@ public interface IClienteDeGestionDelInventario
     Task<ResultadoDelInventario<TrasladoDeGestion>> RegistrarGuiaDeTraslado(Guid trasladoId, string guia, CancellationToken cancelacion = default);
 
     /// <summary>
-    /// <c>inventario.traslados.resumen</c>: los traslados solicitados desde <paramref name="desde"/> (incluido) hasta <paramref name="hasta"/> (excluido); sin código, la red (solo la administración central). Tiene una implementación por
-    /// omisión que <b>falla cerrado</b> hasta que el adaptador la implemente (<c>ecommerce-indicadores</c> T10).
+    /// <c>inventario.traslados.resumen</c>: los traslados solicitados desde <paramref name="desde"/> (incluido) hasta <paramref name="hasta"/> (excluido), a lo sumo 91 días; sin código, la red (solo la administración central). Solo trae las
+    /// filas con algún traslado (<c>ecommerce-indicadores</c> T10).
     /// </summary>
-    Task<ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>> ConsultarResumenDeTraslados(DateTimeOffset desde, DateTimeOffset hasta, string? codigoDeFuente, CancellationToken cancelacion = default) =>
-        Task.FromResult(ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>.SinRespuesta);
+    Task<ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>> ConsultarResumenDeTraslados(DateTimeOffset desde, DateTimeOffset hasta, string? codigoDeFuente, CancellationToken cancelacion = default);
 }

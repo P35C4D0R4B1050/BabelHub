@@ -1,8 +1,14 @@
 using System.Net;
 using System.Text.Json;
+using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Infrastructure.Plataforma;
+using BabelHub.IntegrationTests.Plataforma;
 using BabelHub.IntegrationTests.Reservas;
 using BabelHub.Shared.Contratos;
 using BabelHub.Shared.Contratos.Inventario;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BabelHub.IntegrationTests.Traslados;
 
@@ -142,6 +148,60 @@ public sealed class ApiDelResumenDeTrasladosTests(PostgresDeReservasFixture bd) 
 
         Assert.All(new[] { deLaAdministracion, delEncargado }, r => Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode));
         Assert.Empty(_api.Denegaciones.Registros);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-KPI-10")]
+    public async Task ElAdaptadorDelEcommerceLeeElResumenDelInventarioReal()
+    {
+        var (_, cusco, _) = await Escenario();
+        var servicios = new ServiceCollection();
+        servicios.AddLogging();
+        servicios.AddSingleton(new OpcionesDeCredencialesDeSalida([new(AlcanceDeServicio.OperacionDeUsuario, new ValorSecreto(ApiDeReservasHost.CredencialDeUsuario))]));
+        servicios.AddSingleton<IOrigenDeSolicitud>(new SinOrigen());
+        servicios.AddSingleton<ITokenDelUsuarioDeLaSesion>(new TokenFijo());
+        servicios.TryAddTransientDelToken();
+        servicios.AgregarClienteDelInventario(new Uri("http://localhost/"));
+        servicios.AddHttpClient(HttpClienteDelInventario.NombreDelCliente)
+            .ConfigurePrimaryHttpMessageHandler(() => ((TestServer)_api.Servicios.GetRequiredService<IServer>()).CreateHandler())
+            .AddHttpMessageHandler(() => new ComoEncargado(cusco));
+        await using var proveedor = servicios.BuildServiceProvider();
+        var cliente = proveedor.GetRequiredService<IClienteDeGestionDelInventario>();
+        var desde = new DateTimeOffset(2026, 10, 29, 0, 0, 0, TimeSpan.FromHours(-5));
+
+        var resumen = await cliente.ConsultarResumenDeTraslados(desde, desde.AddDays(30), "cusco");
+        var ajeno = await cliente.ConsultarResumenDeTraslados(desde, desde.AddDays(30), "lima");
+
+        Assert.Equal(
+            [
+                new FilaDeResumenDeTraslados("cusco", EstadoDeTrasladoDeGestion.Solicitado, 1, 0),
+                new FilaDeResumenDeTraslados("cusco", EstadoDeTrasladoDeGestion.Aprobado, 0, 1),
+                new FilaDeResumenDeTraslados("cusco", EstadoDeTrasladoDeGestion.Recibido, 2, 0),
+            ],
+            resumen.Valor);
+        Assert.Equal((EstadoDeLlamadaAlInventario.Rechazada, 403), (ajeno.Estado, ajeno.EstadoHttp));
+    }
+
+    private sealed class SinOrigen : IOrigenDeSolicitud
+    {
+        public OrigenDeSolicitud Actual => OrigenDeSolicitud.Desconocido;
+    }
+
+    private sealed class TokenFijo : ITokenDelUsuarioDeLaSesion
+    {
+        public Task<ValorSecreto?> Actual(CancellationToken cancelacion = default) => Task.FromResult<ValorSecreto?>(new ValorSecreto("token-de-prueba"));
+    }
+
+    /// <summary>El host de pruebas del Inventario toma el actor de estas cabeceras en lugar de verificar un token.</summary>
+    private sealed class ComoEncargado(Guid sucursal) : DelegatingHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            request.Headers.Add(ApiDeReservasHost.CabeceraDeRol, RolesDeUsuario.EncargadoDeSucursal);
+            request.Headers.Add(ApiDeReservasHost.CabeceraDeUsuario, Guid.NewGuid().ToString());
+            request.Headers.Add(ApiDeReservasHost.CabeceraDeSucursal, sucursal.ToString());
+            return base.SendAsync(request, cancellationToken);
+        }
     }
 
     [Fact]

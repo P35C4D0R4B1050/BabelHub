@@ -111,7 +111,13 @@ internal sealed class InventarioDeGestionFalso : IClienteDeGestionDelInventario
     public Task<ResultadoDelInventario<PaginaDeGestion<TrasladoDeGestion>>> ListarTraslados(FiltroDeTrasladosDeGestion filtro, CancellationToken cancelacion = default) =>
         Con($"traslados {filtro.Estado} {filtro.CodigoDeOrigen}>{filtro.CodigoDeDestino}", () => Traslados?.Invoke(filtro));
 
-    public Task<ResultadoDelInventario<TrasladoDeGestion>> ConsultarTraslado(Guid trasladoId, CancellationToken cancelacion = default) => Con("traslado", () => Traslado?.Invoke(trasladoId));
+    public Func<DateTimeOffset, DateTimeOffset, string?, ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>>? ResumenDeTraslados { get; set; }
+
+    public Task<ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>> ConsultarResumenDeTraslados(DateTimeOffset desde, DateTimeOffset hasta, string? codigoDeFuente, CancellationToken cancelacion = default) =>
+        Con($"resumen-de-traslados {codigoDeFuente ?? "red"}", () => ResumenDeTraslados?.Invoke(desde, hasta, codigoDeFuente));
+
+    public Task<ResultadoDelInventario<TrasladoDeGestion>> ConsultarTraslado(
+Guid trasladoId, CancellationToken cancelacion = default) => Con("traslado", () => Traslado?.Invoke(trasladoId));
 
     public Task<ResultadoDelInventario<IReadOnlyList<OrigenDeTraslado>>> ConsultarOrigenesPosibles(Guid edicionId, string codigoDeDestino, CancellationToken cancelacion = default) =>
         Con($"origenes {codigoDeDestino}", () => Origenes?.Invoke(edicionId, codigoDeDestino));
