@@ -253,13 +253,30 @@ public sealed class ResumenEInventarioDeLaGestionTests
         Assert.Empty(_denegaciones.Eventos);
     }
 
-    [Fact]
-    public async Task UnCodigoQueNoEsDeSucursalNoExiste_SinLlamarAlInventario()
+    [Theory]
+    [Trait("Criterio", "AC-PNL-03")]
+    [InlineData("../fuentes")]
+    [InlineData("Ayacucho")]
+    [InlineData("a")]
+    [InlineData("ayacucho-con-un-codigo-largo")]
+    public async Task UnCodigoQueNoEsDeSucursalNoExiste_SinLlamarAlInventario(string codigo)
     {
-        var inventario = await Inventario(ActorDePrueba.DeAdministradorCentral()).Consultar(new ConsultaDeInventarioEnPantalla("../fuentes"));
+        var inventario = await Inventario(ActorDePrueba.DeAdministradorCentral()).Consultar(new ConsultaDeInventarioEnPantalla(codigo));
 
         Assert.Equal(CategoriaDeError.NoEncontrado, inventario.Error!.Categoria);
         Assert.Empty(_inventario.Llamadas);
+        Assert.Empty(_denegaciones.Eventos);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-03")]
+    public async Task LaSucursalPropiaEscritaConMayusculasNoExiste_SinLlamarANadieNiDenegar()
+    {
+        var resumen = await Resumen().Consultar("Ayacucho");
+
+        Assert.Equal(CategoriaDeError.NoEncontrado, resumen.Error!.Categoria);
+        Assert.Empty(_inventario.Llamadas);
+        Assert.Empty(_pedidos.Llamadas);
         Assert.Empty(_denegaciones.Eventos);
     }
 

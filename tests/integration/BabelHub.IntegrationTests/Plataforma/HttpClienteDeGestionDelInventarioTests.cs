@@ -353,6 +353,32 @@ public sealed class HttpClienteDeGestionDelInventarioTests
         Assert.Equal(new RechazoPorLimiteDelInventario("inventario-por-usuario", 40, Instante), resultado.Limite);
     }
 
+    [Theory]
+    [Trait("Criterio", "AC-PNL-11")]
+    [InlineData("inventario.ajustes.registrar")]
+    [InlineData("inventario.fuentes.existencias")]
+    public async Task UnLimiteConRetryAfterNoSeReintentaNiAbreElCortacircuitos(string nombre)
+    {
+        var servidor = new ServidorSimulado(_ =>
+        {
+            var respuesta = Json(
+                new RespuestaDeLimiteDto { Status = 429, Code = CodigosDeErrorDelInventario.LimiteExcedido, Motivo = "inventario-por-usuario", RetryAfterSeconds = 1800, DisponibleDesde = Instante },
+                HttpStatusCode.TooManyRequests);
+            respuesta.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(1800));
+            return respuesta;
+        });
+        var cliente = Crear(servidor, reintentos: 2, llamadasParaCortar: 2);
+
+        var resultados = new List<ResultadoDelInventario>();
+        for (var i = 0; i < 4; i++)
+        {
+            resultados.Add(await Operaciones[nombre].Llamar(cliente));
+        }
+
+        Assert.All(resultados, r => Assert.Equal((EstadoDeLlamadaAlInventario.LimiteExcedido, 1800), (r.Estado, r.Limite!.EsperaEnSegundos)));
+        Assert.Equal(4, servidor.Enviadas.Count);
+    }
+
     [Fact]
     [Trait("Criterio", "AC-PNL-23")]
     public async Task ConElInventarioCaidoElCortacircuitosDejaDeLlamarYSigueSiendoNoDisponible()

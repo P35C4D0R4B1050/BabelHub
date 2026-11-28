@@ -80,7 +80,12 @@ internal sealed class AutorizadorDeLaGestion(IActorActual actores, IDenegacionDe
         return EsUnCodigo(codigoDeSucursal) ? quien : Resultado<SolicitanteDeLaGestion>.Fallo(NoEncontrado());
     }
 
-    public static bool EsUnCodigo(string? codigo) => codigo is not null && codigo == codigo.Trim() && IdentificadorDeSucursal.DesdeCodigo(codigo) is not null;
+    /// <summary>
+    /// La forma exacta de un código de sucursal que el Inventario admite (de 2 a 20 letras minúsculas, dígitos o guiones). <see cref="IdentificadorDeSucursal"/> ignora las mayúsculas, y con un código así el Inventario respondería con un acceso
+    /// denegado por cada consulta: se trata como una sucursal que no existe y no se llama a nadie.
+    /// </summary>
+    public static bool EsUnCodigo(string? codigo) =>
+        codigo is { Length: >= 2 and <= 20 } && codigo.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-');
 
     /// <summary>El encargado nombró una sucursal que no es la suya donde la tabla exige la suya (también un destino forjado).</summary>
     public Task<ErrorDeAplicacion> ProhibirLaSucursal(CancellationToken cancelacion) => Prohibir(FueraDeSucursal, cancelacion);

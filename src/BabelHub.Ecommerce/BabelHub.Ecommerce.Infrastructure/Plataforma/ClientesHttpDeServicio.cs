@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using BabelHub.Ecommerce.Application.Plataforma;
 using Microsoft.Extensions.DependencyInjection;
@@ -231,6 +232,13 @@ public static class ClientesHttpDeServicio
                 || solicitud.Method == HttpMethod.Put
                 || solicitud.Method == HttpMethod.Delete;
 
+    /// <summary>
+    /// Lo que se reintenta y cuenta para abrir el cortacircuitos: las fallas pasajeras <b>salvo el 429</b>. Un límite de uso es la respuesta a quien pidió, con su espera (SEG-07): repetirlo la haría vencer el plazo y llegaría como «no disponible», y cortar por él
+    /// dejaría sin el servicio a todos los demás.
+    /// </summary>
+    private static bool EsFallaPasajera(Outcome<HttpResponseMessage> resultado) =>
+        resultado.Result?.StatusCode != HttpStatusCode.TooManyRequests && HttpClientResiliencePredicates.IsTransient(resultado);
+
     private static void Configurar(ResiliencePipelineBuilder<HttpResponseMessage> constructor, OpcionesDelClienteDeServicio opciones)
     {
         constructor.AddTimeout(opciones.Espera);
@@ -246,7 +254,7 @@ public static class ClientesHttpDeServicio
                 ShouldHandle = argumentos =>
                 {
                     var solicitud = argumentos.Context.GetRequestMessage();
-                    return ValueTask.FromResult(solicitud is not null && EsIdempotente(solicitud) && HttpClientResiliencePredicates.IsTransient(argumentos.Outcome));
+                    return ValueTask.FromResult(solicitud is not null && EsIdempotente(solicitud) && EsFallaPasajera(argumentos.Outcome));
                 },
             });
         }
@@ -257,6 +265,7 @@ public static class ClientesHttpDeServicio
             FailureRatio = opciones.ProporcionDeFallosParaCortar,
             SamplingDuration = opciones.VentanaDeMedicion,
             BreakDuration = opciones.DuracionDelCorte,
+            ShouldHandle = argumentos => ValueTask.FromResult(EsFallaPasajera(argumentos.Outcome)),
         });
 
         // Con reintentos, el plazo total se reparte entre los intentos; sin reintentos, el único intento tiene todo el plazo (la consulta de auditoría acepta 9 segundos y corta a los 10, AUD-18).
