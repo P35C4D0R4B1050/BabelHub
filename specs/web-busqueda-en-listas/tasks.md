@@ -23,7 +23,7 @@ spec: web-busqueda-en-listas
 - [x] T06 [Infraestructura] Listas de Pedidos con líneas visibles y alcance, con integración (cubre: AC-BUS-02, AC-BUS-14, AC-BUS-24, BUS-02, BUS-11, BUS-14, BUS-24)
 - [x] T07 [Infraestructura] Envíos, Devoluciones (título por las líneas de Pedidos) y reembolsos por número de pedido con su columna, con integración (cubre: AC-BUS-01, AC-BUS-14, BUS-01)
 - [ ] T08 [Aplicación] Sugerencias: cupo, acceso por lista, tipos, números con alcance, mínimo, máximo y orden; y las listas de gestión compuestas en `Web` (cubre: AC-BUS-01, AC-BUS-08, AC-BUS-16, AC-BUS-19, AC-BUS-21, AC-BUS-24, BUS-08, BUS-19, BUS-21)
-- [ ] T09 [Infraestructura] Cliente del Inventario con lo nuevo sin registrar consultas, aviso de más de 50 y servicio no disponible (cubre: AC-BUS-16, AC-BUS-17, BUS-16, BUS-17)
+- [x] T09 [Infraestructura] Cliente del Inventario con lo nuevo sin registrar consultas, aviso de más de 50 y servicio no disponible (cubre: AC-BUS-16, AC-BUS-17, BUS-16, BUS-17)
 
 ## E-commerce, cuentas y catálogo (carril E2)
 

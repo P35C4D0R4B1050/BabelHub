@@ -201,7 +201,20 @@ public sealed class HttpClienteDeGestionDelInventario(IHttpClientFactory fabrica
             cancelacion);
     }
 
-    public Task<ResultadoDelInventario<PaginaDeGestion<AjusteDeGestion>>> ListarAjustes(string codigoDeFuente, MotivoDeAjusteDeGestion? motivo, int pagina, int tamano, CancellationToken cancelacion = default)
+    public Task<ResultadoDelInventario<PaginaDeGestion<AjusteDeGestion>>> ListarAjustes(string codigoDeFuente, MotivoDeAjusteDeGestion? motivo, int pagina, int tamano, CancellationToken cancelacion = default) =>
+        Historial(codigoDeFuente, [], motivo, pagina, tamano, cancelacion);
+
+    public Task<ResultadoDelInventario<PaginaDeGestion<AjusteDeGestion>>> ListarAjustesDeEdiciones(
+        string codigoDeFuente, IReadOnlyList<Guid> edicionIds, MotivoDeAjusteDeGestion? motivo, int pagina, int tamano, CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(edicionIds);
+        var ediciones = Ediciones(edicionIds);
+        // Sin ediciones sería el historial entero: quien busca y no resuelve ninguna no llama.
+        return ediciones.Count == 0 ? throw new ArgumentException("La búsqueda necesita al menos una edición.", nameof(edicionIds)) : Historial(codigoDeFuente, ediciones, motivo, pagina, tamano, cancelacion);
+    }
+
+    private Task<ResultadoDelInventario<PaginaDeGestion<AjusteDeGestion>>> Historial(
+        string codigoDeFuente, List<Guid> ediciones, MotivoDeAjusteDeGestion? motivo, int pagina, int tamano, CancellationToken cancelacion)
     {
         var codigo = EnLaRuta(codigoDeFuente);
         ExigirPaginacion(pagina, tamano);
@@ -211,12 +224,13 @@ public sealed class HttpClienteDeGestionDelInventario(IHttpClientFactory fabrica
             consulta.Add($"motivo={MotivosDelContrato[filtrado]}");
         }
 
+        consulta.AddRange(ediciones.Select(id => $"edicionId={id:D}"));
         return Leer(
             $"/ajustes{Consulta(consulta, pagina, tamano)}",
             texto => APagina<AjusteRegistradoDto, AjusteDeGestion>(texto, pagina, tamano, d =>
             {
                 var ajuste = AAjuste(d);
-                Exigir(Iguales(ajuste.CodigoDeFuente, codigo) && (motivo is null || ajuste.Motivo == motivo));
+                Exigir(Iguales(ajuste.CodigoDeFuente, codigo) && (motivo is null || ajuste.Motivo == motivo) && (ediciones.Count == 0 || ediciones.Contains(ajuste.EdicionId)));
                 return ajuste;
             }),
             cancelacion);
@@ -228,10 +242,11 @@ public sealed class HttpClienteDeGestionDelInventario(IHttpClientFactory fabrica
     {
         ArgumentNullException.ThrowIfNull(filtro);
         ExigirPaginacion(filtro.Pagina, filtro.Tamano);
-        if (filtro.TieneBusqueda)
+        var ediciones = Ediciones(filtro.EdicionIds);
+        var coincidentes = (filtro.SucursalesCoincidentes ?? []).Select(EnLaRuta).ToList();
+        if (coincidentes.Count > MaximoDeSucursalesCoincidentes || filtro.Numero is { Length: > MaximoDeCaracteresDelNumero })
         {
-            // Hasta que los criterios viajen (T09) una búsqueda falla cerrada: nunca se responde con la lista sin criterio.
-            return Task.FromResult(ResultadoDelInventario<PaginaDeGestion<TrasladoDeGestion>>.SinRespuesta);
+            throw new ArgumentException($"Una búsqueda lleva hasta {MaximoDeSucursalesCoincidentes} sucursales y un número de hasta {MaximoDeCaracteresDelNumero} caracteres.", nameof(filtro));
         }
 
         var fuente = filtro.CodigoDeFuente is null ? null : EnLaRuta(filtro.CodigoDeFuente);
@@ -254,6 +269,16 @@ public sealed class HttpClienteDeGestionDelInventario(IHttpClientFactory fabrica
         Agregar("vinculado", filtro.Vinculado is { } vinculado ? (vinculado ? "true" : "false") : null);
         Agregar("demoraMinimaHoras", filtro.DemoraMinimaEnHoras?.ToString(CultureInfo.InvariantCulture));
         Agregar("orden", filtro.MasAntiguosPrimero ? OrdenesDeTraslados.Antiguos : null);
+        ediciones.ForEach(id => Agregar("edicionId", id.ToString("D")));
+        Agregar("numero", string.IsNullOrEmpty(filtro.Numero) ? null : Uri.EscapeDataString(filtro.Numero));
+        coincidentes.ForEach(codigo => Agregar("sucursalCoincidente", codigo));
+
+        // Con una búsqueda, cada fila cumple alguno de los criterios: un Inventario que no los entendiera devolvería la lista entera.
+        bool Coincide(TrasladoDeGestion t) =>
+            !filtro.TieneBusqueda
+            || ediciones.Contains(t.EdicionId)
+            || (!string.IsNullOrEmpty(filtro.Numero) && NumeroVisible(t.Numero).StartsWith(filtro.Numero.Trim(), StringComparison.OrdinalIgnoreCase))
+            || coincidentes.Exists(c => Iguales(t.CodigoDeOrigen, c) || Iguales(t.CodigoDeDestino, c));
 
         return Leer(
             $"/traslados{Consulta(consulta, filtro.Pagina, filtro.Tamano)}",
@@ -263,9 +288,25 @@ public sealed class HttpClienteDeGestionDelInventario(IHttpClientFactory fabrica
                 Exigir((filtro.Estado is null || traslado.Estado == filtro.Estado)
                     && (fuente is null || Iguales(traslado.CodigoDeOrigen, fuente) || Iguales(traslado.CodigoDeDestino, fuente))
                     && (origen is null || Iguales(traslado.CodigoDeOrigen, origen))
-                    && (destino is null || Iguales(traslado.CodigoDeDestino, destino)));
+                    && (destino is null || Iguales(traslado.CodigoDeDestino, destino))
+                    && Coincide(traslado));
                 return traslado;
             }),
+            cancelacion);
+    }
+
+    public Task<ResultadoDelInventario<IReadOnlyList<string>>> SugerirNumerosDeTraslado(string numero, CancellationToken cancelacion = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(numero);
+        var comienzo = numero.Trim();
+        return Leer<IReadOnlyList<string>>(
+            $"/traslados/sugerencias?numero={Uri.EscapeDataString(comienzo)}",
+            texto =>
+            {
+                var numeros = Deserializar<SugerenciasDeNumeroDto>(texto).Numeros.Select(Texto).ToList();
+                Exigir(numeros.Count <= MaximoDeSugerencias && numeros.All(n => n.StartsWith(comienzo, StringComparison.OrdinalIgnoreCase)));
+                return numeros;
+            },
             cancelacion);
     }
 
@@ -523,6 +564,25 @@ public sealed class HttpClienteDeGestionDelInventario(IHttpClientFactory fabrica
             throw new ArgumentException("Se necesita un identificador.", nameof(id));
         }
     }
+
+    /// <summary>Los topes de una búsqueda en el contrato v1 (D24) y de sus sugerencias.</summary>
+    private const int MaximoDeEdiciones = 50;
+
+    private const int MaximoDeSucursalesCoincidentes = 20;
+
+    private const int MaximoDeCaracteresDelNumero = 100;
+
+    private const int MaximoDeSugerencias = 8;
+
+    private static List<Guid> Ediciones(IReadOnlyList<Guid>? pedidas)
+    {
+        var ediciones = (pedidas ?? []).Distinct().ToList();
+        ediciones.ForEach(ExigirId);
+        return ediciones.Count <= MaximoDeEdiciones ? ediciones : throw new ArgumentException($"Una búsqueda lleva hasta {MaximoDeEdiciones} ediciones.", nameof(pedidas));
+    }
+
+    /// <summary>La forma con la que el Inventario compara un número («TR-0042»).</summary>
+    private static string NumeroVisible(long? numero) => numero is { } n ? "TR-" + n.ToString("0000", CultureInfo.InvariantCulture) : string.Empty;
 
     private static void ExigirPaginacion(int pagina, int tamano)
     {
