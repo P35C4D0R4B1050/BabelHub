@@ -27,9 +27,11 @@ internal sealed class ConsultarResumenDeTraslados(
         if (autorizador.Rol == RolDeTraslado.EncargadoDeSucursal)
         {
             todas = await CodigosDeFuentes.Cargar(fuentes, cancelacion).ConfigureAwait(false);
-            if (autorizador.Sucursal is not { } propia || !todas.TryGetValue(propia, out var suya) || suya.Codigo != entrada.CodigoDeFuente)
+            // Un código ausente o que no existe no es la sucursal de nadie.
+            var pedida = todas.Values.FirstOrDefault(f => f.Codigo == entrada.CodigoDeFuente)?.Id ?? Guid.Empty;
+            if (await autorizador.Exigir(OperacionDeTraslado.Resumir, pedida, pedida, cancelacion).ConfigureAwait(false) is { } fueraDeAlcance)
             {
-                return FallosDeTraslados.Fallo<ResumenDeTrasladosConsultado>(await autorizador.DenegadoPorAlcance(cancelacion).ConfigureAwait(false));
+                return FallosDeTraslados.Fallo<ResumenDeTrasladosConsultado>(fueraDeAlcance);
             }
         }
 

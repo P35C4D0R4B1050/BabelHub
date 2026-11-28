@@ -113,10 +113,23 @@ public sealed class ApiDelResumenDeTrasladosTests(PostgresDeReservasFixture bd) 
         Assert.Single(_api.Denegaciones.Registros);
     }
 
+    [Fact]
+    public async Task ElPeriodoAdmiteFraccionDeSegundoYDesfase()
+    {
+        await Escenario();
+
+        var respuesta = await Leer<ResumenDeTrasladosDto>(await Pedir(
+            "/traslados/resumen?desde=2026-10-29T00:00:00.0000000-05:00&hasta=2026-11-28T00:00:00.000%2B00:00&codigoDeFuente=lima", RolesDeUsuario.AdministradorCentral));
+
+        Assert.Equal([new FilaDeResumenDeTrasladosDto("lima", "aprobado", 1, 0)], respuesta.Filas);
+    }
+
     [Theory]
     [Trait("Criterio", "AC-KPI-02")]
     [InlineData("")]
     [InlineData("desde=ayer&hasta=2026-11-28T05:00:00Z")]
+    [InlineData("desde=11/01/2026&hasta=2026-11-28T05:00:00Z")]
+    [InlineData("desde=2026-11&hasta=05:00")]
     [InlineData("desde=2026-11-28T05:00:00Z&hasta=2026-11-28T05:00:00Z")]
     [InlineData("desde=2026-01-01T00:00:00Z&hasta=2026-11-28T05:00:00Z")]
     [InlineData(Periodo + "&hasta=2026-11-28T05:00:00Z")]

@@ -323,7 +323,7 @@ public static class EndpointsDeTraslados
         return valores.Count <= 1;
     }
 
-    /// <summary>Un instante ISO 8601 (sin desfase, en UTC); ausente queda sin valor, que la validación exige.</summary>
+    /// <summary>Un instante ISO 8601, con o sin fracción de segundo (sin desfase, en UTC); ausente queda sin valor, que la validación exige.</summary>
     private static bool Instante(Microsoft.Extensions.Primitives.StringValues valores, out DateTimeOffset? valor)
     {
         valor = null;
@@ -333,7 +333,7 @@ public static class EndpointsDeTraslados
         }
 
         if (valores.Count != 1 || valores[0] is not { Length: > 0 and <= 40 } texto
-            || !DateTimeOffset.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var instante))
+            || !DateTimeOffset.TryParseExact(texto, "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var instante))
         {
             return false;
         }

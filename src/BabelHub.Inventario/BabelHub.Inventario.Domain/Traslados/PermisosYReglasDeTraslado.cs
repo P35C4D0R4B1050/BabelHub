@@ -104,6 +104,8 @@ public static class PermisosDeTraslado
             OperacionDeTraslado.Aprobar or OperacionDeTraslado.Rechazar or OperacionDeTraslado.Cancelar or OperacionDeTraslado.Despachar => propia == origenId,
             OperacionDeTraslado.Recibir => propia == destinoId,
             OperacionDeTraslado.Consultar => propia == origenId || propia == destinoId,
+            // El resumen se pide de una sucursal, que llega como origen y como destino.
+            OperacionDeTraslado.Resumir => propia == origenId && propia == destinoId,
             _ => false,
         };
 

@@ -296,6 +296,25 @@ public sealed class DominioDeTrasladosTests
     public void ElRolSinNingunPermisoSeRechazaAntesDeLeerElTraslado(RolDeTraslado rol, OperacionDeTraslado operacion, bool puede) =>
         Assert.Equal(puede, PermisosDeTraslado.RolPuedeIntentar(operacion, rol));
 
+    [Fact]
+    [Trait("Criterio", "AC-KPI-02")]
+    public void ElResumenDeUnaSucursalEsDeSuEncargadoODeLaAdministracion_LogisticaNo()
+    {
+        DecisionDePermiso Resumen(RolDeTraslado rol, Guid? sucursal, Guid pedida) => PermisosDeTraslado.Evaluar(OperacionDeTraslado.Resumir, rol, sucursal, pedida, pedida);
+
+        Assert.True(Resumen(RolDeTraslado.EncargadoDeSucursal, Cusco, Cusco).Permitido);
+        Assert.Equal(MotivoDeDenegacionDeTraslado.FueraDeSucursal, Resumen(RolDeTraslado.EncargadoDeSucursal, Cusco, Lima).Motivo);
+        // Sin sucursal, o sin una sucursal pedida que exista, nunca se concede.
+        Assert.False(Resumen(RolDeTraslado.EncargadoDeSucursal, null, Guid.Empty).Permitido);
+        Assert.False(Resumen(RolDeTraslado.EncargadoDeSucursal, Guid.Empty, Guid.Empty).Permitido);
+        Assert.False(Resumen(RolDeTraslado.EncargadoDeSucursal, Cusco, Guid.Empty).Permitido);
+        Assert.True(Resumen(RolDeTraslado.AdministracionCentral, null, Guid.Empty).Permitido);
+        Assert.Equal(MotivoDeDenegacionDeTraslado.FueraDeRol, Resumen(RolDeTraslado.Logistica, null, Cusco).Motivo);
+        Assert.False(PermisosDeTraslado.RolPuedeIntentar(OperacionDeTraslado.Resumir, RolDeTraslado.Logistica));
+        Assert.False(PermisosDeTraslado.RolPuedeIntentar(OperacionDeTraslado.Resumir, RolDeTraslado.Cliente));
+        Assert.True(PermisosDeTraslado.RolPuedeIntentar(OperacionDeTraslado.Resumir, RolDeTraslado.EncargadoDeSucursal));
+    }
+
     // ---------- T03: reglas de solicitud y estimación ----------
 
     [Fact]
