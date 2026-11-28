@@ -263,9 +263,9 @@ public sealed class ProteccionContraFalsificacionFilter(
         var nombres = new HashSet<string>(StringComparer.Ordinal);
         foreach (var parametro in accion.Parameters)
         {
-            if ((parametro as ControllerParameterDescriptor)?.ParameterInfo.GetCustomAttribute<ConservarAttribute>() is not null)
+            if ((parametro as ControllerParameterDescriptor)?.ParameterInfo.GetCustomAttribute<ConservarAttribute>() is { } delParametro)
             {
-                nombres.Add(parametro.Name);
+                nombres.Add(delParametro.Campo ?? parametro.Name);
             }
 
             foreach (var propiedad in parametro.ParameterType.GetProperties(BindingFlags.Public | BindingFlags.Instance))

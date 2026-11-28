@@ -7,12 +7,7 @@
     const string ruta = "/administracion/sucursales";
     const string parte = "Sucursales";
 
-    string Cifra<T>(BloqueDePantalla<T> bloque, Func<T, int> valor) => bloque.Estado switch
-    {
-        EstadoDeBloque.Disponible => valor(bloque.Valor).ToString(System.Globalization.CultureInfo.InvariantCulture),
-        EstadoDeBloque.Limitado => $"Vuelve en {bloque.EsperaEnSegundos} segundos",
-        _ => TextosDeGestion.NoDisponible,
-    };
+    string Cifra<T>(BloqueDePantalla<T> bloque, Func<T, int> valor) => TextosDeGestion.Cifra(bloque, valor);
 
     (string Rotulo, string Valor)[] Cifras(BloqueDePantalla<TotalesDeStock> totales, BloqueDePantalla<int> vendidas) =>
     [

@@ -121,8 +121,8 @@ public sealed class SucursalesController(ISucursalesEnPantalla sucursales, Conte
             return await DatoInvalido("consulta", Nueva, cancelacion);
         }
 
-        // La lista de sucursales comprueba el permiso antes de pintar el formulario vacío.
-        var permiso = await sucursales.Consultar(cancelacion);
+        // La consulta más barata de la administración comprueba el permiso antes de pintar el formulario vacío (plan §5: el listado completo cuesta una llamada por sucursal).
+        var permiso = await sucursales.ConsultarRecepcion(cancelacion);
         if (!permiso.EsExito)
         {
             return await Falla(permiso.Error!, Nueva, cancelacion);

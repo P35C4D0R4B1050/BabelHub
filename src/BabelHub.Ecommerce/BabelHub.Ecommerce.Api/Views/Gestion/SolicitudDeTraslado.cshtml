@@ -139,6 +139,14 @@
             </div>
         }
 
+        // Tras un envío, lo escrito se conserva aunque las opciones ya no estén (PNL-29): el origen elegido sigue en la lista.
+        var enviada = Model.Rechazo is not null || Model.SinConfirmar || Model.NumeroInvalido;
+        var origenes = datos.Origenes is { Disponible: true } disponibles ? disponibles.Valor.ToList() : [];
+        if (enviada && Model.Valor("origen") is { Length: > 0 } escrito && origenes.All(o => o.Codigo != escrito))
+        {
+            origenes.Add(new OpcionDeSucursal(escrito, escrito));
+        }
+
         if (datos.Origenes is null)
         {
             <p role="status">Elige la sucursal de destino y pulsa Buscar para ver quién puede enviarlo.</p>
@@ -151,7 +159,8 @@
         {
             <p role="status">Ninguna otra sucursal puede enviarlo ahora.</p>
         }
-        else
+
+        if (origenes.Count > 0)
         {
             <form method="post" action="@Model.Ruta" class="bh-caja space-y-4">
                 <partial name="_TokenAntifalsificacion" />
@@ -166,7 +175,7 @@
                     <span class="font-medium">Sucursal de origen</span>
                     <select name="origen" class="select w-full" required>
                         <option value="">Elige una sucursal</option>
-                        @foreach (var origen in datos.Origenes.Valor)
+                        @foreach (var origen in origenes)
                         {
                             if (Model.Valor("origen") == origen.Codigo)
                             {

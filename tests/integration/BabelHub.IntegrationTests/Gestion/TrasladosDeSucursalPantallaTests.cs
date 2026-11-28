@@ -262,6 +262,27 @@ public sealed class TrasladosDeSucursalPantallaTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-PNL-29")]
+    public async Task SiTrasElRechazoYaNoHayOrigenes_LoEscritoSigueEnElFormulario()
+    {
+        var libro = Muestras.Libro("Trilce");
+        var pantallas = new PantallasFalsas
+        {
+            Preparacion = _ => Resultado<SolicitudDeTrasladoEnPantalla>.Exito(Solicitud(libro)),
+            Solicitud = _ => Resultado<EscrituraEnPantalla<TrasladoSolicitado>>.Exito(
+                EscrituraEnPantalla<TrasladoSolicitado>.Rechazada(new RechazoEnPantalla(MotivoDeRechazoEnPantalla.StockInsuficiente, []))),
+        };
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(pantallas);
+
+        var (_, html, _) = await AnfitrionDeGestion.Enviar(anfitrion, Nuevo, ("edicion", libro.EdicionId.ToString("D")), ("origen", "lima"), ("cantidad", "7"), ("motivo", "Campaña escolar"));
+
+        Assert.Contains("Ninguna otra sucursal puede enviarlo", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"7\"", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"Campaña escolar\"", html, StringComparison.Ordinal);
+        Assert.Matches("<option value=\"lima\" selected", html);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-PNL-24")]
     public async Task UnaSolicitudSinRespuesta_RemiteALaListaAntesDeRepetir()
     {

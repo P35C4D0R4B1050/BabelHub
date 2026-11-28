@@ -5,8 +5,7 @@
     var datos = Model.Datos;
     var raiz = Model.Raiz;
 
-    string Cifra<T>(BloqueDePantalla<T> bloque, Func<T, int> valor) =>
-        bloque.Disponible ? valor(bloque.Valor).ToString(System.Globalization.CultureInfo.InvariantCulture) : TextosDeGestion.NoDisponible;
+    string Cifra<T>(BloqueDePantalla<T> bloque, Func<T, int> valor) => TextosDeGestion.Cifra(bloque, valor);
 
     (string Rotulo, string Valor, string Nota)[] cifras =
     [
@@ -35,7 +34,7 @@
         && existencias.All(g => g.Bloque.Disponible && g.Bloque.Valor.Elementos.Count == 0);
 }
 <div class="max-w-3xl">
-    <h1 class="bh-titulo">Sucursal @TextosDeGestion.Nombre(datos.Sucursal)</h1>
+    <h1 class="bh-titulo">Resumen · @TextosDeGestion.Nombre(datos.Sucursal)</h1>
     <p class="mt-2 bh-suave">Lo que necesita tu atención hoy. Solo ves y modificas el stock de tu sucursal.</p>
 </div>
 

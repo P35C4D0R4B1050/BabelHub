@@ -55,20 +55,30 @@
         </div>
     }
 
-    @if (actual is null && !Model.TextosPendientes)
-    {
-        <div class="bh-caja">
-            <partial name="~/Views/Gestion/_AccionDeTraslado.cshtml" model="Model.Enviado" />
-        </div>
-    }
-    else if (actual is { Disponible: false })
+    @if (actual is { Disponible: false })
     {
         <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(actual, parte, Model.RutaDeLaLista)" />
     }
     else if (actual is not null)
     {
+        var enviado = Model.Enviado;
+        var escrito = new Dictionary<string, string> { ["recurso"] = enviado.TrasladoId.ToString("D"), ["accion"] = enviado.Clave };
+        if (enviado.Campo is { } campo)
+        {
+            escrito[campo] = enviado.Escrito;
+        }
         <h2 class="bh-subtitulo">Así está ahora</h2>
-        <partial name="~/Views/Gestion/_Traslado.cshtml" model="new TarjetaDeTraslado(actual.Valor, Model.RutaDeLaLista, !Model.TextosPendientes)" />
+        <partial name="~/Views/Gestion/_Traslado.cshtml" model="new TarjetaDeTraslado(actual.Valor, Model.RutaDeLaLista, !Model.TextosPendientes, escrito)" />
+        @if (enviado.Escrito.Length > 0 && !actual.Valor.Acciones.Contains(enviado.Accion))
+        {
+            <p class="text-sm break-words">Lo que habías escrito: @enviado.Escrito</p>
+        }
+    }
+    @if (actual is not { Disponible: true } && !Model.TextosPendientes)
+    {
+        <div class="bh-caja">
+            <partial name="~/Views/Gestion/_AccionDeTraslado.cshtml" model="Model.Enviado" />
+        </div>
     }
     <p><a class="btn" href="@Model.RutaDeLaLista">Volver a los traslados</a></p>
 </div>

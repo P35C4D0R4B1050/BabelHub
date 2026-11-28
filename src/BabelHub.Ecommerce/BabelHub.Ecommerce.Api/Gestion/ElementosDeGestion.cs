@@ -24,6 +24,19 @@ public static class TextosDeGestion
         return libro.Ficha?.Titulo ?? $"{TituloNoDisponible} ({IdentificadorCorto(libro.EdicionId)})";
     }
 
+    /// <summary>La cifra de un bloque o, sin dato, por qué falta: nunca un cero inventado (PNL-23); con un límite de uso, cuánto esperar.</summary>
+    public static string Cifra<T>(BloqueDePantalla<T> bloque, Func<T, int> valor)
+    {
+        ArgumentNullException.ThrowIfNull(bloque);
+        ArgumentNullException.ThrowIfNull(valor);
+        return bloque.Estado switch
+        {
+            EstadoDeBloque.Disponible => valor(bloque.Valor).ToString(CultureInfo.InvariantCulture),
+            EstadoDeBloque.Limitado => $"Vuelve en {bloque.EsperaEnSegundos?.ToString(CultureInfo.InvariantCulture)} segundos",
+            _ => NoDisponible,
+        };
+    }
+
     /// <summary>El nombre de la sucursal o, si su fuente no respondió, su código.</summary>
     public static string Nombre(SucursalEnPantalla sucursal)
     {
