@@ -17,8 +17,11 @@ public sealed class ConexionesDeLosDosProcesosDelEcommerceTests
 
     private static int Tope(NpgsqlDataSource fuente) => new NpgsqlConnectionStringBuilder(fuente.ConnectionString).MaxPoolSize;
 
-    private static string CadenaSinTope() =>
-        new NpgsqlConnectionStringBuilder { Host = "localhost", Port = 5432, Database = "ecommerce", Username = "cuenta", Password = Clave() }.ConnectionString;
+    private static string CadenaSinTope()
+    {
+        var pruebaClave = Clave();
+        return new NpgsqlConnectionStringBuilder { Host = "localhost", Port = 5432, Database = "ecommerce", Username = "cuenta", Password = pruebaClave }.ConnectionString;
+    }
 
     private static string Clave() => Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(18));
 
@@ -58,14 +61,14 @@ public sealed class ConexionesDeLosDosProcesosDelEcommerceTests
     {
         await using var contenedor = new PostgreSqlBuilder("postgres:17-alpine").Build();
         await contenedor.StartAsync();
-        var clave = Clave();
+        var pruebaClave = Clave();
         await using (var propietaria = NpgsqlDataSource.Create(contenedor.GetConnectionString()))
-        await using (var crear = propietaria.CreateCommand($"CREATE ROLE ecommerce_acceso LOGIN PASSWORD '{clave}' CONNECTION LIMIT {LimiteDeLaCuenta}"))
+        await using (var crear = propietaria.CreateCommand($"CREATE ROLE ecommerce_acceso LOGIN PASSWORD '{pruebaClave}' CONNECTION LIMIT {LimiteDeLaCuenta}"))
         {
             await crear.ExecuteNonQueryAsync();
         }
 
-        var cadena = new NpgsqlConnectionStringBuilder(contenedor.GetConnectionString()) { Username = "ecommerce_acceso", Password = clave }.ConnectionString;
+        var cadena = new NpgsqlConnectionStringBuilder(contenedor.GetConnectionString()) { Username = "ecommerce_acceso", Password = pruebaClave }.ConnectionString;
         await using var tienda = BasesDelEcommerce.Abrir(cadena, HostWeb.Tienda);
         await using var gestion = BasesDelEcommerce.Abrir(cadena, HostWeb.Gestion);
 
