@@ -32,7 +32,11 @@ public static class ProteccionContraFalsificacion
 /// <c>/cuenta/datos</c>, <c>/checkout/datos</c>…) y nunca para contraseñas ni códigos (el Dominio los rechaza por nombre).
 /// </summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter, AllowMultiple = false, Inherited = true)]
-public sealed class ConservarAttribute : Attribute;
+public sealed class ConservarAttribute(string? campo = null) : Attribute
+{
+    /// <summary>El nombre con el que se conserva, cuando la lista cerrada de la plantilla lo fija distinto del de la propiedad.</summary>
+    public string? Campo { get; } = campo;
+}
 
 public enum ResultadoDeOrigen
 {
@@ -266,9 +270,9 @@ public sealed class ProteccionContraFalsificacionFilter(
 
             foreach (var propiedad in parametro.ParameterType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
-                if (propiedad.GetCustomAttribute<ConservarAttribute>() is not null)
+                if (propiedad.GetCustomAttribute<ConservarAttribute>() is { } conservar)
                 {
-                    nombres.Add(propiedad.Name);
+                    nombres.Add(conservar.Campo ?? propiedad.Name);
                 }
             }
         }

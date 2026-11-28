@@ -1,0 +1,74 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@using BabelHub.Ecommerce.Application.Web
+@model ResultadoDeTrasladoVista
+@{
+    var rechazo = Model.Resultado.Escritura.Rechazo;
+    var actual = Model.Resultado.EstadoActual;
+    const string parte = "Estado actual";
+}
+<h1 class="bh-titulo">Resultado de la acción</h1>
+
+<div class="mt-4 max-w-2xl space-y-4">
+    @if (rechazo is null)
+    {
+        <div class="alert alert-warning alert-soft items-start" role="alert">
+            <bh-icono nombre="aviso" />
+            <div>
+                <h2 class="font-semibold">No pudimos confirmar la acción</h2>
+                <p>No sabemos si se aplicó. Compruébalo en la <a class="link" href="@Model.RutaDeLaLista">lista de traslados</a> antes de repetirla.</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-error alert-soft items-start" role="alert">
+            <bh-icono nombre="error" />
+            <div>
+                <h2 class="font-semibold">No se aplicó la acción</h2>
+                <p>
+                    @switch (rechazo.Causa)
+                    {
+                        case MotivoDeRechazoEnPantalla.EstadoDeTrasladoCambiado:
+                            <text>El traslado ya no está en el mismo estado: otra persona lo cambió.</text>
+                            break;
+                        case MotivoDeRechazoEnPantalla.StockInsuficiente:
+                            <text>El origen no tiene stock suficiente. El traslado sigue como estaba.</text>
+                            break;
+                        case MotivoDeRechazoEnPantalla.TrasladoDePedidoNoSeDetiene:
+                            <text>Es el traslado de un pedido: se detiene anulando el pedido.</text>
+                            break;
+                        case MotivoDeRechazoEnPantalla.DatoInvalido:
+                            <text>Revisa lo que escribiste: el motivo admite hasta 200 caracteres y la guía hasta 40.</text>
+                            break;
+                        case MotivoDeRechazoEnPantalla.LimiteExcedido:
+                            <text>Llegaste a un límite de uso.@(rechazo.EsperaEnSegundos is { } s ? $" Vuelve a intentarlo en {s} segundos." : " Vuelve a intentarlo más tarde.")</text>
+                            break;
+                        case MotivoDeRechazoEnPantalla.NoEncontrado:
+                            <text>No encontramos ese traslado.</text>
+                            break;
+                        default:
+                            <text>El Inventario no admitió la acción.</text>
+                            break;
+                    }
+                </p>
+            </div>
+        </div>
+    }
+
+    @if (actual is null && !Model.TextosPendientes)
+    {
+        <div class="bh-caja">
+            <partial name="~/Views/Gestion/_AccionDeTraslado.cshtml" model="Model.Enviado" />
+        </div>
+    }
+    else if (actual is { Disponible: false })
+    {
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(actual, parte, Model.RutaDeLaLista)" />
+    }
+    else if (actual is not null)
+    {
+        <h2 class="bh-subtitulo">Así está ahora</h2>
+        <partial name="~/Views/Gestion/_Traslado.cshtml" model="new TarjetaDeTraslado(actual.Valor, Model.RutaDeLaLista, !Model.TextosPendientes)" />
+    }
+    <p><a class="btn" href="@Model.RutaDeLaLista">Volver a los traslados</a></p>
+</div>

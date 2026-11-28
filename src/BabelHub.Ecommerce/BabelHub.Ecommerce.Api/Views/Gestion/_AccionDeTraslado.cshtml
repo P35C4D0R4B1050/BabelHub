@@ -1,0 +1,37 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@model FormularioDeAccion
+@{
+    var etiqueta = EtiquetasDeGestion.De(EtiquetasDeGestion.Acciones, Model.Accion);
+    var numero = TextosDeGestion.Numero(Model.Numero);
+    var nombre = etiqueta.Texto + (Model.Numero is null ? string.Empty : " " + numero);
+    var id = $"{Model.Clave}-{Model.TrasladoId:N}";
+}
+@if (Model.Campo is null)
+{
+    <form method="post" action="@Model.Ruta">
+        <partial name="_TokenAntifalsificacion" />
+        <input type="hidden" name="recurso" value="@Model.TrasladoId.ToString("D")" />
+        <input type="hidden" name="accion" value="@Model.Clave" />
+        <button type="submit" class="btn btn-sm btn-primary" aria-label="@nombre"><bh-icono nombre="@etiqueta.Icono" clase="size-4" />@etiqueta.Texto</button>
+    </form>
+}
+else
+{
+    <details class="w-full sm:w-auto" open="@Model.Abierto">
+        <summary class="btn btn-sm btn-outline" aria-label="@nombre"><bh-icono nombre="@etiqueta.Icono" clase="size-4" />@etiqueta.Texto</summary>
+        <form method="post" action="@Model.Ruta" class="mt-2 flex flex-wrap items-end gap-2">
+            <partial name="_TokenAntifalsificacion" />
+            <input type="hidden" name="recurso" value="@Model.TrasladoId.ToString("D")" />
+            <input type="hidden" name="accion" value="@Model.Clave" />
+            <label class="flex flex-col gap-1 grow min-w-48" for="@id">
+                <span class="text-sm font-medium">@(Model.Campo == "guia" ? "Número de guía" : "Motivo")</span>
+                <input id="@id" type="text" name="@Model.Campo" class="input input-sm w-full" required maxlength="@(Model.Campo == "guia" ? 40 : 200)" value="@Model.Escrito" />
+                @if (Model.Campo == "motivo")
+                {
+                    <span class="text-xs bh-suave">No escribas datos de clientes.</span>
+                }
+            </label>
+            <button type="submit" class="btn btn-sm btn-primary" aria-label="Confirmar: @nombre">Confirmar</button>
+        </form>
+    </details>
+}

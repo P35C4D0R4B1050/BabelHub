@@ -12,25 +12,25 @@ namespace BabelHub.Ecommerce.Api.Gestion;
 /// </summary>
 public sealed class FormularioDeAjuste
 {
-    [Conservar]
+    [Conservar("recurso")]
     public string? Recurso { get; set; }
 
-    [Conservar]
+    [Conservar("edicion")]
     public string? Edicion { get; set; }
 
-    [Conservar]
+    [Conservar("motivo")]
     public string? Motivo { get; set; }
 
-    [Conservar]
+    [Conservar("cantidad")]
     public string? Cantidad { get; set; }
 
-    [Conservar]
+    [Conservar("conteo")]
     public string? Conteo { get; set; }
 
-    [Conservar]
+    [Conservar("nota")]
     public string? Nota { get; set; }
 
-    [Conservar]
+    [Conservar("envio")]
     public string? Envio { get; set; }
 }
 

@@ -1,0 +1,74 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@using BabelHub.Ecommerce.Api.Web.Estados
+@model TrasladosDeSucursalVista
+@{
+    var datos = Model.Datos;
+    var ruta = Model.Raiz + "/traslados";
+    (string Titulo, string Parametro, BabelHub.Ecommerce.Application.Web.BloqueDePantalla<BabelHub.Ecommerce.Application.Web.PaginaEnPantalla<BabelHub.Ecommerce.Application.Web.FilaDeTraslado>> Bloque)[] listas =
+    [
+        ("Entrantes", "entrantes", datos.Entrantes),
+        ("Salientes", "salientes", datos.Salientes),
+    ];
+}
+<div class="flex flex-wrap items-end justify-between gap-4">
+    <div class="max-w-3xl">
+        <h1 class="bh-titulo">Traslados · @TextosDeGestion.Nombre(datos.Sucursal)</h1>
+        <p class="mt-2 bh-suave">Del más reciente al más antiguo. Cada paso queda en la auditoría.</p>
+    </div>
+    <a class="btn btn-primary" href="@ruta/nuevo"><bh-icono nombre="camion" clase="size-4" />Nueva solicitud</a>
+</div>
+
+@if (Model.Aviso is { } aviso)
+{
+    <div class="alert alert-success alert-soft mt-4" role="status"><bh-icono nombre="exito" /><span>@aviso.Texto@(aviso.Numero is { } n ? ": " + TextosDeGestion.Numero(n) : string.Empty).</span></div>
+}
+
+<form method="get" action="@ruta" class="mt-6 flex flex-wrap items-end gap-3">
+    <div>
+        <label for="estado" class="block text-sm font-medium mb-1">Estado</label>
+        <select id="estado" name="estado" class="select">
+            <option value="">Todos</option>
+            @foreach (var opcion in EtiquetasDeGestion.Traslados)
+            {
+                <option value="@opcion.Clave" selected="@(Model.Filtro == opcion.Clave)">@opcion.Texto</option>
+            }
+        </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Filtrar</button>
+    @if (Model.Filtro is not null)
+    {
+        <a class="btn btn-ghost" href="@ruta">Quitar filtro</a>
+    }
+</form>
+
+@foreach (var lista in listas)
+{
+    var minusculas = lista.Titulo.ToLowerInvariant();
+    <section class="mt-8" aria-labelledby="@lista.Parametro">
+        <h2 id="@lista.Parametro" class="bh-subtitulo mb-3">@lista.Titulo</h2>
+        @if (!lista.Bloque.Disponible)
+        {
+            var parte = "Traslados " + minusculas;
+            <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(lista.Bloque, parte, ruta)" />
+        }
+        else if (lista.Bloque.Valor.Elementos.Count == 0)
+        {
+            <vc:bh-estado modelo="@EstadoVista.Vacio("No hay traslados " + minusculas, Model.Filtro is null ? "Aparecerán aquí cuando los haya." : "Ninguno cumple el filtro en esta página.")" />
+        }
+        else
+        {
+            var paginaActual = lista.Bloque.Valor;
+            var otra = lista.Parametro == "entrantes" ? "salientes" : "entrantes";
+            var paginaDeLaOtra = (lista.Parametro == "entrantes" ? datos.Salientes : datos.Entrantes) is { Disponible: true } b && b.Valor.Pagina > 1 ? b.Valor.Pagina.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+            <p class="mb-2 text-sm bh-suave">@paginaActual.Total @(paginaActual.Total == 1 ? "traslado" : "traslados")</p>
+            <div class="grid gap-3">
+                @foreach (var fila in paginaActual.Elementos)
+                {
+                    <partial name="~/Views/Gestion/_Traslado.cshtml" model="new TarjetaDeTraslado(fila, ruta, !Model.TextosPendientes, Model.Escrito)" />
+                }
+            </div>
+            var paginacion = new PaginacionDeGestion(ruta, [new("estado", Model.Filtro), new(otra, paginaDeLaOtra)], paginaActual.Pagina, paginaActual.Tamano, paginaActual.Total, lista.Parametro, "Páginas de traslados " + minusculas);
+            <partial name="~/Views/Gestion/_Paginacion.cshtml" model="paginacion" />
+        }
+    </section>
+}

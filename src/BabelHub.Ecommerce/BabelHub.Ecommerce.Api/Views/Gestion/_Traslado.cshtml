@@ -1,0 +1,58 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@using BabelHub.Ecommerce.Api.Web.Formato
+@model TarjetaDeTraslado
+@{
+    var fila = Model.Fila;
+    var estado = EtiquetasDeGestion.De(EtiquetasDeGestion.Traslados, fila.Estado);
+    var escrito = Model.Escrito;
+    var esSuyo = escrito is not null && escrito.TryGetValue("recurso", out var recurso) && Guid.TryParse(recurso, out var suyo) && suyo == fila.TrasladoId;
+}
+<article class="bh-caja space-y-3" id="traslado-@fila.TrasladoId.ToString("N")" aria-label="@TextosDeGestion.Numero(fila.Numero)">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+        <h3 class="font-mono font-semibold">@TextosDeGestion.Numero(fila.Numero)</h3>
+        <span class="flex flex-wrap gap-2">
+            <span class="bh-chip @estado.Chip"><bh-icono nombre="@estado.Icono" clase="size-3.5" />@estado.Texto</span>
+            @if (fila.VinculadoAUnPedido)
+            {
+                <span class="bh-chip"><bh-icono nombre="bandeja" clase="size-3.5" />@(fila.PedidoAnulado ? "De un pedido anulado" : "De un pedido")</span>
+            }
+        </span>
+    </div>
+    <div class="break-words"><span class="font-semibold">@fila.Cantidad ×</span> <partial name="~/Views/Gestion/_Libro.cshtml" model="fila.Libro" /></div>
+    <dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+        <div><dt class="inline bh-suave">Origen: </dt><dd class="inline">@TextosDeGestion.Nombre(fila.Origen)</dd></div>
+        <div><dt class="inline bh-suave">Destino: </dt><dd class="inline">@TextosDeGestion.Nombre(fila.Destino)</dd></div>
+        <div><dt class="inline bh-suave">Solicitado: </dt><dd class="inline">@FormatoPeruano.FechaYHora(fila.SolicitadoEn)</dd></div>
+        <div><dt class="inline bh-suave">Guía: </dt><dd class="inline font-mono break-all">@(fila.Guia ?? "Sin guía")</dd></div>
+        @if (fila.VinculadoAUnPedido)
+        {
+            <div><dt class="inline bh-suave">Llegada estimada: </dt><dd class="inline">@(fila.FechaEstimadaDeLlegada is { } llegada ? FormatoPeruano.Fecha(llegada) : "por confirmar")</dd></div>
+        }
+        @if (fila.Motivo is not null)
+        {
+            <div class="sm:col-span-2 break-words"><dt class="inline bh-suave">Motivo: </dt><dd class="inline">@fila.Motivo</dd></div>
+        }
+        @if (fila.MotivoDeCierre is not null)
+        {
+            <div class="sm:col-span-2 break-words"><dt class="inline bh-suave">Motivo del rechazo o la cancelación: </dt><dd class="inline">@fila.MotivoDeCierre</dd></div>
+        }
+    </dl>
+    @if (Model.PuedeCambiar && fila.Acciones.Count > 0)
+    {
+        <div class="flex flex-wrap items-start gap-2">
+            @foreach (var accion in fila.Acciones)
+            {
+                var formulario = new FormularioDeAccion(fila.TrasladoId, fila.Numero, accion, Model.RutaDeAcciones);
+                if (esSuyo && escrito!.TryGetValue("accion", out var clave) && clave == formulario.Clave && formulario.Campo is { } campo && escrito.TryGetValue(campo, out var texto))
+                {
+                    formulario = formulario with { Escrito = texto, Abierto = true };
+                }
+                else if (esSuyo && accion == BabelHub.Ecommerce.Application.Web.AccionDeTraslado.RegistrarGuia && !escrito!.ContainsKey("accion") && escrito.TryGetValue("guia", out var guia))
+                {
+                    formulario = formulario with { Escrito = guia, Abierto = true };
+                }
+                <partial name="~/Views/Gestion/_AccionDeTraslado.cshtml" model="formulario" />
+            }
+        </div>
+    }
+</article>
