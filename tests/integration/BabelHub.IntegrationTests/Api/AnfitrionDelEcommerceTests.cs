@@ -120,6 +120,19 @@ public sealed class AnfitrionDelEcommerceTests
         return app;
     }
 
+    /// <summary>El anfitrión completo con el rol pedido (<c>tienda</c> o <c>gestion</c>).</summary>
+    internal static WebApplication CompuestoComo(string rol)
+    {
+        var configuracion = ConfiguracionCompleta();
+        configuracion["Web:Host"] = rol;
+        configuracion["Web:ClaveDeSesionesGestion"] = Secreto();
+        var builder = Constructor(configuracion, "Development");
+        builder.Services.AddSingleton(typeof(ModoDeArranque), ModoDeArranque.Normal);
+        builder.Services.AddScoped<EjecutorDePasosDeRestauracion>();
+        builder.AgregarEcommerce(ModoDeArranque.Normal);
+        return builder.Build();
+    }
+
     [Fact]
     [Trait("Criterio", "AC-SEG-25")]
     public async Task ConLaConfiguracionCompleta_ElGrafoSeValida_YLaSuperficieDeServicioDeclaraTodasSusOperaciones()
