@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using BabelHub.Shared.Contratos;
 using BabelHub.Shared.Contratos.Ecommerce;
 using BabelHub.Shared.Contratos.Auditoria;
@@ -13,6 +14,8 @@ namespace BabelHub.ArchitectureTests.Contratos;
 public sealed class ContratosDeAjustesTrasladosYEventosTests
 {
     private const string Usuario = AlcancesDeCredencial.OperacionDeUsuario;
+
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
     /// <summary>Nombre, método, ruta, alcance, token de usuario, clave de idempotencia, código de éxito, solicitud, respuesta, es de solo lectura.</summary>
     public static TheoryData<string, string, string, string, bool, bool, int, Type?, Type?, bool> Operaciones() => new()
@@ -30,6 +33,8 @@ public sealed class ContratosDeAjustesTrasladosYEventosTests
         { "inventario.traslados.recibir", "POST", "/api/inventario/v1/traslados/{trasladoId}/recibir", Usuario, true, false, 200, null, typeof(TrasladoDto), false },
         { "inventario.traslados.cancelar", "POST", "/api/inventario/v1/traslados/{trasladoId}/cancelar", Usuario, true, false, 200, typeof(MotivoDeTrasladoDto), typeof(TrasladoDto), false },
         { "inventario.traslados.registrar-guia", "PUT", "/api/inventario/v1/traslados/{trasladoId}/guia", Usuario, true, false, 200, typeof(RegistrarGuiaDto), typeof(TrasladoDto), false },
+        { "inventario.ajustes.historial", "GET", "/api/inventario/v1/ajustes", Usuario, true, false, 200, null, typeof(PaginaDto<AjusteRegistradoDto>), true },
+        { "inventario.traslados.origenes-posibles", "GET", "/api/inventario/v1/ediciones/{edicionId}/origenes-posibles", Usuario, true, false, 200, null, typeof(OrigenesPosiblesDto), true },
         { "inventario.historial.consultar", "GET", "/api/inventario/v1/historial", AlcancesDeCredencial.Historial, true, false, 200, null, typeof(HistorialDeSucursalDto), true },
         { "inventario.auditoria.consultar", "GET", "/api/inventario/v1/auditoria", AlcancesDeCredencial.ConsultaDeAuditoria, true, false, 200, null, typeof(PaginaDeRegistrosDto), true },
         { "inventario.alertas.listar", "GET", "/api/inventario/v1/alertas", AlcancesDeCredencial.LecturaDeAlertas, false, false, 200, null, typeof(PaginaDeAlertasDto), true },
@@ -87,6 +92,43 @@ public sealed class ContratosDeAjustesTrasladosYEventosTests
     {
         Assert.Equal(["pedidosQueReservan"], NombresJson(typeof(ProblemaDeConteoDto)).Where(n => n == "pedidosQueReservan").ToArray());
         Assert.Contains("code", NombresJson(typeof(ProblemaDeConteoDto)));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-12")]
+    [Trait("Criterio", "AC-PNL-19")]
+    public void Las_listas_de_ajustes_y_de_traslados_de_los_paneles_congelan_sus_filtros()
+    {
+        string[] De(string nombre) => [.. CatalogoDeOperaciones.V1.Single(o => o.Nombre == nombre).Parametros];
+
+        Assert.Equal(["codigoDeFuente:texto", "motivo:texto", "pagina:int(>=1)", "tamano:int(1-100)"], De("inventario.ajustes.historial"));
+        Assert.Equal(
+            ["estado:texto", "codigoDeFuente:texto", "codigoDeOrigen:texto", "codigoDeDestino:texto", "vinculado:bool", "demoraMinimaHoras:int(1-8760)", "orden:texto", "pagina:int(>=1)", "tamano:int(1-100)"],
+            De("inventario.traslados.listar"));
+        Assert.Equal(["codigoDeDestino:texto"], De("inventario.traslados.origenes-posibles"));
+        Assert.Equal("antiguos", OrdenesDeTraslados.Antiguos);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-14")]
+    [Trait("Criterio", "AC-PNL-28")]
+    public void El_numero_del_traslado_y_el_total_de_pedidos_del_conteo_son_campos_aditivos_con_valor_por_omision()
+    {
+        var traslado = new TrasladoDto(Guid.Empty, Guid.Empty, 1, "lima", "cusco", EstadosDeTraslado.Solicitado, null, null, null, false, null, default, null);
+
+        Assert.Null(traslado.Numero);
+        Assert.DoesNotContain("numero", JsonSerializer.Serialize(traslado, Web), StringComparison.Ordinal);
+        Assert.Contains("\"numero\":42", JsonSerializer.Serialize(traslado with { Numero = 42 }, Web), StringComparison.Ordinal);
+        Assert.Null(new ProblemaDeConteoDto().TotalDePedidos);
+        Assert.Contains("totalDePedidos", NombresJson(typeof(ProblemaDeConteoDto)));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-17")]
+    public void Los_origenes_posibles_llevan_solo_codigo_y_nombre_sin_cantidades()
+    {
+        Assert.Equal(["codigo", "nombre"], NombresJson(typeof(OrigenPosibleDto)));
+        Assert.Equal(["origenes"], NombresJson(typeof(OrigenesPosiblesDto)));
     }
 
     [Fact]

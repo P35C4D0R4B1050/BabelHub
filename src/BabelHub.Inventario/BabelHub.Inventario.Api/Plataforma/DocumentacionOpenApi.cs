@@ -61,9 +61,7 @@ public static partial class DocumentacionOpenApi
     [
         new("GET", "/health/live", "Sonda de vida: el proceso responde.", SeguridadDeRutaComplementaria.Ninguna),
         new("GET", "/health/ready", "Sonda de preparación: base de datos y dependencias disponibles.", SeguridadDeRutaComplementaria.Ninguna),
-        // Rutas del Inventario que existen en la Api y aún no están en el catálogo de contratos v1 de Shared (hallazgo OAS-1, a incorporar por su dueño con cambio aditivo): operaciones de usuario.
-        new("GET", RutasDeServicio.Inventario + "/ajustes", "inventario.ajustes.historial: historial de ajustes de inventario (operación de usuario, alcance operacion-de-usuario).", SeguridadDeRutaComplementaria.TokenDeUsuario),
-        new("GET", RutasDeServicio.Inventario + "/ediciones/{edicionId}/origenes-posibles", "inventario.traslados.origenes-posibles: fuentes desde las que se puede trasladar una edición (operación de usuario, alcance operacion-de-usuario).", SeguridadDeRutaComplementaria.TokenDeUsuario),
+        // La ruta del Inventario que existe en la Api y aún no está en el catálogo de contratos v1 de Shared (hallazgo OAS-1, a incorporar por su dueño con cambio aditivo): una operación de usuario.
         new("GET", RutasDeServicio.Inventario + "/pedidos/{pedidoId}/traslados", "inventario.traslados.de-un-pedido: traslados vinculados a un pedido (operación de usuario, alcance operacion-de-usuario).", SeguridadDeRutaComplementaria.TokenDeUsuario),
     ];
 
@@ -334,6 +332,7 @@ public static partial class DocumentacionOpenApi
             "guid" => new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid" },
             "int" => new OpenApiSchema { Type = JsonSchemaType.Integer, Format = "int32" },
             "instante" => new OpenApiSchema { Type = JsonSchemaType.String, Format = "date-time" },
+            "bool" => new OpenApiSchema { Type = JsonSchemaType.Boolean },
             _ => new OpenApiSchema { Type = JsonSchemaType.String },
         };
 

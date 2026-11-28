@@ -22,8 +22,11 @@ public static class OperacionesDelInventario
     /// </summary>
     private static readonly Dictionary<string, string[]> ParametrosDeConsulta = new(StringComparer.Ordinal)
     {
-        ["inventario.fuentes.existencias"] = ["edicionId:guid[1-50]", "estado:texto", "pagina:int(>=1)", "tamano:int(1-100)"],
-        ["inventario.traslados.listar"] = ["estado:texto", "codigoDeFuente:texto", "pagina:int(>=1)", "tamano:int(1-100)"],
+        ["inventario.fuentes.existencias"] = ["edicionId:guid[1-50]", "estado:texto", "conFisico:bool", "pagina:int(>=1)", "tamano:int(1-100)"],
+        ["inventario.ajustes.historial"] = ["codigoDeFuente:texto", "motivo:texto", "pagina:int(>=1)", "tamano:int(1-100)"],
+        ["inventario.traslados.listar"] =
+            ["estado:texto", "codigoDeFuente:texto", "codigoDeOrigen:texto", "codigoDeDestino:texto", "vinculado:bool", "demoraMinimaHoras:int(1-8760)", "orden:texto", "pagina:int(>=1)", "tamano:int(1-100)"],
+        ["inventario.traslados.origenes-posibles"] = ["codigoDeDestino:texto"],
         ["inventario.ingresos.listar"] = ["edicionId:guid", "limite:int(1-50)"],
         ["inventario.unidades-vendidas.consultar"] = ["codigoDeFuente:texto"],
         ["inventario.historial.consultar"] = ["pagina:int(>=1)", "tamano:int(1-100)"],
@@ -172,6 +175,10 @@ public static class OperacionesDelInventario
             CodigosDeErrorDelInventario.ConteoMenorQueReservas, CodigosDeErrorDelInventario.SinCambios, CodigosDeErrorDelInventario.LimiteExcedido,
             CodigosDeErrorDelInventario.IdempotenciaEnConflicto, CodigosDeErrorDelInventario.IdempotenciaEnCurso, CodigosDeErrorDelInventario.ServicioNoDisponible),
         Op(
+            "inventario.ajustes.historial", Get, "/ajustes", Usuario, true, false, true, 200, null, typeof(PaginaDto<AjusteRegistradoDto>),
+            CodigosDeErrorDelInventario.NoAutenticado, CodigosDeErrorDelInventario.Prohibido, CodigosDeErrorDelInventario.NoEncontrado,
+            CodigosDeErrorDelInventario.ValidacionInvalida, CodigosDeErrorDelInventario.ServicioNoDisponible),
+        Op(
             "inventario.ingresos.registrar", Post, "/ingresos-de-mercaderia", Usuario, true, true, false, 201, typeof(RegistrarIngresoDto), typeof(IngresoDeMercaderiaDto),
             CodigosDeErrorDelInventario.NoAutenticado, CodigosDeErrorDelInventario.Prohibido, CodigosDeErrorDelInventario.NoEncontrado,
             CodigosDeErrorDelInventario.EdicionNoImpresa, CodigosDeErrorDelInventario.ValidacionInvalida, CodigosDeErrorDelInventario.FuenteNoEsDeRecepcion,
@@ -198,6 +205,10 @@ public static class OperacionesDelInventario
             "inventario.traslados.listar", Get, "/traslados", Usuario, true, false, true, 200, null, typeof(PaginaDto<TrasladoDto>),
             CodigosDeErrorDelInventario.NoAutenticado, CodigosDeErrorDelInventario.Prohibido, CodigosDeErrorDelInventario.ValidacionInvalida,
             CodigosDeErrorDelInventario.ServicioNoDisponible),
+        Op(
+            "inventario.traslados.origenes-posibles", Get, "/ediciones/{edicionId}/origenes-posibles", Usuario, true, false, true, 200, null, typeof(OrigenesPosiblesDto),
+            CodigosDeErrorDelInventario.NoAutenticado, CodigosDeErrorDelInventario.Prohibido, CodigosDeErrorDelInventario.NoEncontrado,
+            CodigosDeErrorDelInventario.EdicionNoImpresa, CodigosDeErrorDelInventario.ValidacionInvalida, CodigosDeErrorDelInventario.ServicioNoDisponible),
         Op(
             "inventario.traslados.consultar", Get, "/traslados/{trasladoId}", Usuario, true, false, true, 200, null, typeof(TrasladoDto),
             CodigosDeErrorDelInventario.NoAutenticado, CodigosDeErrorDelInventario.Prohibido, CodigosDeErrorDelInventario.NoEncontrado,

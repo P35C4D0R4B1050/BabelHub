@@ -251,8 +251,8 @@ public sealed partial class ReglasDeContratosTests
         Assert.Equal(
             [
                 "ecommerce.alertas.listar", "ecommerce.auditoria.consultar", "ecommerce.historial.consultar",
-                "inventario.alertas.listar", "inventario.auditoria.consultar", "inventario.fuentes.existencias", "inventario.historial.consultar",
-                "inventario.ingresos.listar", "inventario.traslados.listar", "inventario.unidades-vendidas.consultar",
+                "inventario.ajustes.historial", "inventario.alertas.listar", "inventario.auditoria.consultar", "inventario.fuentes.existencias", "inventario.historial.consultar",
+                "inventario.ingresos.listar", "inventario.traslados.listar", "inventario.traslados.origenes-posibles", "inventario.unidades-vendidas.consultar",
             ],
             parametrizadas);
     }

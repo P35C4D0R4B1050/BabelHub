@@ -102,11 +102,11 @@ public static class ErroresDeAjustes
 
 /// <summary>
 /// La matriz operación → alcance de la credencial de las operaciones de <c>Ajustes</c> (una operación declara un solo alcance, rechazo por defecto): todas son <c>operacion-de-usuario</c>, con el token del usuario (rol y sucursal).
-/// El historial de ajustes de una fuente (AJU-17) <b>no tiene operación en ECO-0</b> (que solo define <c>GET /historial</c> de la auditoría): se declara aquí como supuesto de contrato hasta que ECO-0 la defina.
+/// El historial de ajustes de una fuente (AJU-17, <c>inventario.ajustes.historial</c>) es distinto del <c>GET /historial</c> de la auditoría.
 /// </summary>
 public static class MatrizDeAjustes
 {
-    /// <summary>La operación propia de este módulo que ECO-0 todavía no define: el historial de ajustes de una fuente.</summary>
+    /// <summary>El historial de ajustes de una fuente.</summary>
     public const string OperacionDelHistorial = "inventario.ajustes.historial";
 
     public static IReadOnlyList<string> Operaciones { get; } =
