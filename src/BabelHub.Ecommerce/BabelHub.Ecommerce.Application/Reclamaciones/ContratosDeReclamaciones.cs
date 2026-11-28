@@ -63,7 +63,11 @@ public sealed record ResumenDeHoja(Guid Id, string Numero, DateTimeOffset FechaD
 public sealed record PaginaDeHojas(IReadOnlyList<ResumenDeHoja> Hojas, int Pagina, int Tamano, int Total);
 
 /// <summary>El filtro del listado: sin estado, pendientes y respondidas (las descartadas se ocultan); con <see cref="EstadoDeLaHoja.Descartado"/>, solo ellas (REC-09, REC-12).</summary>
-public sealed record ListarHojasEntrada(EstadoDeLaHoja? Estado = null, int Pagina = 1, int Tamano = 20);
+public sealed record ListarHojasEntrada(EstadoDeLaHoja? Estado = null, int Pagina = 1, int Tamano = 20, string? Texto = null, string? Tipo = null)
+{
+    /// <summary>Nunca imprime lo buscado (BUS-23).</summary>
+    public override string ToString() => $"ListarHojasEntrada {{ Estado = {Estado}, Pagina = {Pagina}, Tamano = {Tamano} }}";
+}
 
 public sealed record ResponderHojaEntrada(Guid HojaId, [property: JsonIgnore] string? Respuesta)
 {
@@ -135,7 +139,11 @@ public sealed record MiHoja(string Numero, DateTimeOffset FechaDeRegistro, strin
 /// <summary><paramref name="CorreoSinVerificar"/> es verdadero cuando la cuenta no tiene un correo verificado: solo ve las hojas que registró con sesión y la pantalla la invita a verificarlo (REC-22, REC-23).</summary>
 public sealed record PaginaDeMisHojas(IReadOnlyList<MiHoja> Hojas, int Pagina, int Tamano, int Total, bool CorreoSinVerificar = false);
 
-public sealed record ListarMisHojasEntrada(int Pagina = 1, int Tamano = 20);
+public sealed record ListarMisHojasEntrada(int Pagina = 1, int Tamano = 20, string? Texto = null, string? Tipo = null, EstadoDeLaHoja? Estado = null)
+{
+    /// <summary>Nunca imprime lo buscado (BUS-23).</summary>
+    public override string ToString() => $"ListarMisHojasEntrada {{ Pagina = {Pagina}, Tamano = {Tamano}, Estado = {Estado} }}";
+}
 
 /// <summary>Las hojas del consumidor con una sesión de <b>correo verificado</b> igual al de contacto de la hoja, y solo si la hoja no es de una cuenta cancelada (REC-10, REC-14, REC-20). Cualquier otro caso es «no encontrada».</summary>
 public interface IHojasDelConsumidor

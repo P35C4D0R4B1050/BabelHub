@@ -49,6 +49,40 @@ internal sealed class EdicionesParaLaGestionDeLaAplicacion(AutorizadorDelCatalog
         return Resultado<BusquedaDeEdicionesParaLaGestion>.Exito(new BusquedaDeEdicionesParaLaGestion([.. encontradas.Take(maximo).Select(Describir)], encontradas.Count > maximo));
     }
 
+    public async Task<Resultado<BusquedaDeEdicionesParaLaGestion>> BuscarPorCampos(string texto, CamposDeEdicion campos, int maximo = IEdicionesParaLaGestion.MaximoDeEdiciones, CancellationToken cancelacion = default)
+    {
+        if (await autorizador.ExigirPersonal(cancelacion).ConfigureAwait(false) is { } rechazo)
+        {
+            return FallosDelCatalogo.Fallo<BusquedaDeEdicionesParaLaGestion>(rechazo);
+        }
+
+        var lectura = TextoBuscado.Leer(texto);
+        var errores = new List<ErrorDeCampo>();
+        if (lectura.Texto is null)
+        {
+            errores.Add(new ErrorDeCampo("q", lectura.DemasiadoLargo ? ConstructorDeValidacion.DemasiadoLargo : ConstructorDeValidacion.Obligatorio));
+        }
+
+        if (campos == 0 || (campos & ~(CamposDeEdicion.Titulo | CamposDeEdicion.Autor | CamposDeEdicion.Isbn)) != 0)
+        {
+            errores.Add(new ErrorDeCampo("campos", ConstructorDeValidacion.FormatoInvalido));
+        }
+
+        if (maximo is < 1 or > IEdicionesParaLaGestion.MaximoDeEdiciones)
+        {
+            errores.Add(new ErrorDeCampo("maximo", ConstructorDeValidacion.FueraDeRango));
+        }
+
+        if (errores.Count > 0)
+        {
+            return FallosDelCatalogo.Validacion<BusquedaDeEdicionesParaLaGestion>(ResultadoDeValidacion.Invalido(errores));
+        }
+
+        // Una de más para avisar que quedaron coincidencias fuera (BUS-16).
+        var encontradas = await lecturas.BuscarImpresasPorCampos(lectura.Texto!, campos, maximo + 1, cancelacion).ConfigureAwait(false);
+        return Resultado<BusquedaDeEdicionesParaLaGestion>.Exito(new BusquedaDeEdicionesParaLaGestion([.. encontradas.Take(maximo).Select(Describir)], encontradas.Count > maximo));
+    }
+
     public async Task<Resultado<IReadOnlyList<EdicionParaLaGestion>>> Describir(IReadOnlyCollection<Guid> edicionIds, CancellationToken cancelacion = default)
     {
         if (await autorizador.ExigirPersonal(cancelacion).ConfigureAwait(false) is { } rechazo)

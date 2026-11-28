@@ -61,6 +61,8 @@ public static class DefinicionDelCatalogo
             CONSTRAINT ediciones_activa_sin_retiro CHECK (estado <> 'activa' OR retirada_en IS NULL),
             CONSTRAINT ediciones_baja_con_fecha CHECK ((estado = 'baja') = (dada_de_baja_en IS NOT NULL))
         );
+        -- La búsqueda por el comienzo del ISBN (web-busqueda-en-listas BUS-03): el índice único no sirve para LIKE con la ordenación por omisión.
+        CREATE INDEX IF NOT EXISTS ediciones_isbn13_prefijo ON catalogo.ediciones (isbn13 text_pattern_ops);
         CREATE UNIQUE INDEX IF NOT EXISTS ediciones_un_tipo_por_obra ON catalogo.ediciones (obra_id, tipo) WHERE estado <> 'baja';
         CREATE INDEX IF NOT EXISTS ediciones_por_obra ON catalogo.ediciones (obra_id);
         CREATE INDEX IF NOT EXISTS ediciones_por_precio ON catalogo.ediciones (precio);

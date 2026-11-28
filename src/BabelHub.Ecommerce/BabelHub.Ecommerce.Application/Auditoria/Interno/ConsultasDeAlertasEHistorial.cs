@@ -53,23 +53,40 @@ public sealed class ConsultaDeAlertasUnificada(
     IClienteDeAuditoriaDelInventario inventario,
     IAuditoria auditoria,
     IUnidadDeTrabajo unidad,
-    IReloj reloj) : IConsultaDeAlertas
+    IReloj reloj) : IConsultaDeAlertas, IListaDeAlertasFiltrada
 {
     private const string HuellaDeLaLista = "alertas-de-seguridad";
 
-    public async Task<Resultado<PaginaDeAlertas>> Listar(string? cursor, CancellationToken cancelacion = default)
+    private const int TramoDeBusqueda = 100;
+
+    public Task<Resultado<PaginaDeAlertas>> Listar(string? cursor, CancellationToken cancelacion = default) => Listar(cursor, new FiltroDeAlertas(), cancelacion);
+
+    public async Task<Resultado<PaginaDeAlertas>> Listar(string? cursor, FiltroDeAlertas filtro, CancellationToken cancelacion = default)
     {
+        ArgumentNullException.ThrowIfNull(filtro);
         var actor = actores.Actual;
         if (!RolesDeConsultaDeAuditoria.EsAdministradorCentral(actor))
         {
             return Resultado<PaginaDeAlertas>.Fallo(Prohibido("fuera-de-rol"));
         }
 
+        if (filtro.Estado is { } estadoPedido && !Enum.IsDefined(estadoPedido))
+        {
+            return Resultado<PaginaDeAlertas>.Fallo(Invalido("estado", "estado-invalido"));
+        }
+
+        if (filtro.Servicio is { } servicioPedido && !Enum.IsDefined(servicioPedido))
+        {
+            return Resultado<PaginaDeAlertas>.Fallo(Invalido("servicio", "servicio-invalido"));
+        }
+
         var usuario = actor!.UsuarioId!.Value;
+        // El cursor solo vale con los filtros con los que se entregó.
+        var huella = filtro == new FiltroDeAlertas() ? HuellaDeLaLista : $"{HuellaDeLaLista}|{filtro.Estado}|{filtro.Servicio}";
         PosicionDeAlerta? despuesDe = null;
         if (cursor is not null)
         {
-            despuesDe = firmador.Abrir<PosicionDeAlerta>(cursor, usuario, HuellaDeLaLista);
+            despuesDe = firmador.Abrir<PosicionDeAlerta>(cursor, usuario, huella);
             if (despuesDe is null)
             {
                 return Resultado<PaginaDeAlertas>.Fallo(ConsultasDeAuditoriaUnificadas.CursorInvalido);
@@ -79,8 +96,10 @@ public sealed class ConsultaDeAlertasUnificada(
         var candidatas = new List<AlertaConsultada>();
         try
         {
-            var propias = await almacen.ListarDeSeguridad(despuesDe, PaginaDeRegistros.TamanoDePagina + 1, cancelacion).ConfigureAwait(false);
-            candidatas.AddRange(propias.Select(ConversionDeAlertas.ADelContrato));
+            if (filtro.Servicio != ServicioAuditado.Inventario)
+            {
+                candidatas.AddRange(await Propias(despuesDe, filtro.Estado, cancelacion).ConfigureAwait(false));
+            }
         }
         catch (Exception falla) when (falla is not OperationCanceledException)
         {
@@ -88,24 +107,45 @@ public sealed class ConsultaDeAlertasUnificada(
         }
 
         var faltan = false;
-        var remotas = await inventario.LeerAlertasNuevas(reloj.Ahora - HorizonteDeAlertas.Dias90, cancelacion).ConfigureAwait(false);
-        switch (remotas.Estado)
+        if (filtro.Servicio != ServicioAuditado.Ecommerce)
         {
-            case EstadoDeRespuestaDelInventario.Disponible:
-                candidatas.AddRange(remotas.Valor.Where(a => a.Clase == ClaseDeAlertaConsultada.Seguridad && a.Servicio == ServicioAuditado.Inventario && DespuesDe(a, despuesDe)));
-                break;
-            case EstadoDeRespuestaDelInventario.NoDisponible:
-                faltan = true;
-                break;
-            default:
-                return Resultado<PaginaDeAlertas>.Fallo(Prohibido("inventario-rechazo"));
+            var remotas = await inventario.LeerAlertasNuevas(reloj.Ahora - HorizonteDeAlertas.Dias90, cancelacion).ConfigureAwait(false);
+            switch (remotas.Estado)
+            {
+                case EstadoDeRespuestaDelInventario.Disponible:
+                    candidatas.AddRange(remotas.Valor.Where(a => a.Clase == ClaseDeAlertaConsultada.Seguridad && a.Servicio == ServicioAuditado.Inventario && (filtro.Estado is null || a.Estado == filtro.Estado) && DespuesDe(a, despuesDe)));
+                    break;
+                case EstadoDeRespuestaDelInventario.NoDisponible:
+                    faltan = true;
+                    break;
+                default:
+                    return Resultado<PaginaDeAlertas>.Fallo(Prohibido("inventario-rechazo"));
+            }
         }
 
         candidatas.Sort(ConversionDeAlertas.Orden);
         var pagina = candidatas.Take(PaginaDeRegistros.TamanoDePagina).ToList();
         var hayMas = candidatas.Count > PaginaDeRegistros.TamanoDePagina;
-        var siguiente = hayMas ? firmador.Firmar(usuario, HuellaDeLaLista, new PosicionDeAlerta(pagina[^1].UltimaOcurrencia, pagina[^1].Id)) : null;
+        var siguiente = hayMas ? firmador.Firmar(usuario, huella, new PosicionDeAlerta(pagina[^1].UltimaOcurrencia, pagina[^1].Id)) : null;
         return Resultado<PaginaDeAlertas>.Exito(new PaginaDeAlertas(pagina, siguiente, faltan));
+    }
+
+    /// <summary>Hasta una página y una más de las alertas propias que cumplen el estado, recorriendo la lista completa por tramos (BUS-02): las alertas agrupadas son pocas.</summary>
+    private async Task<IReadOnlyList<AlertaConsultada>> Propias(PosicionDeAlerta? despuesDe, EstadoDeAlertaConsultada? estado, CancellationToken cancelacion)
+    {
+        var tramo = estado is null ? PaginaDeRegistros.TamanoDePagina + 1 : TramoDeBusqueda;
+        var encontradas = new List<AlertaConsultada>();
+        while (true)
+        {
+            var leidas = await almacen.ListarDeSeguridad(despuesDe, tramo, cancelacion).ConfigureAwait(false);
+            encontradas.AddRange(leidas.Select(ConversionDeAlertas.ADelContrato).Where(a => estado is null || a.Estado == estado));
+            if (leidas.Count < tramo || encontradas.Count > PaginaDeRegistros.TamanoDePagina)
+            {
+                return encontradas;
+            }
+
+            despuesDe = new PosicionDeAlerta(leidas[^1].UltimaOcurrencia, leidas[^1].Id);
+        }
     }
 
     public async Task<Resultado<IReadOnlyList<AlertaConsultada>>> LeerNuevas(DateTimeOffset desde, CancellationToken cancelacion = default)

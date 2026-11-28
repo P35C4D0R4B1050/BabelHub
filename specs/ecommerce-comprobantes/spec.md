@@ -1,7 +1,7 @@
 ---
 id: ecommerce-comprobantes
 titulo: Boletas y facturas de demostración con código QR
-estado: Planned
+estado: InProgress
 aprobado_por: Claude (delegado por Diego Amiquero)
 aprobado_en: 2026-11-28
 plan_aprobado_por: Claude (delegado por Diego Amiquero)

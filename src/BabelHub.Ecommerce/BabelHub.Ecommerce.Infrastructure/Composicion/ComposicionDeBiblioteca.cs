@@ -51,6 +51,7 @@ public static class ComposicionDeBiblioteca
         // ---------- Aplicación ----------
         servicios.TryAddScoped<AutorizadorDeBiblioteca>();
         servicios.TryAddScoped<ProyectorDeAccesos>();
+        servicios.TryAddScoped<BuscadorEnLaBiblioteca>();
         servicios.TryAddScoped<ConcederAcceso>();
         servicios.TryAddScoped<RevocarAcceso>();
         servicios.TryAddScoped<ComprobarPosesion>();
@@ -80,6 +81,9 @@ public static class ComposicionDeBiblioteca
         servicios.Replace(ServiceDescriptor.Scoped<IAccesosDeBiblioteca>(sp => sp.GetRequiredService<AccesosDeBibliotecaDeLaAplicacion>()));
         servicios.Replace(ServiceDescriptor.Scoped<IAccesosParaDevoluciones>(sp => sp.GetRequiredService<AccesosParaDevolucionesDeLaAplicacion>()));
         servicios.Replace(ServiceDescriptor.Scoped<IDescargasDeLaBiblioteca>(sp => sp.GetRequiredService<OrquestadorDeDescargas>()));
+
+        // Las sugerencias de las dos bibliotecas (web-busqueda-en-listas BUS-08, BUS-21).
+        servicios.TryAddEnumerable(ServiceDescriptor.Scoped<IProveedorDeSugerencias, ProveedorDeSugerenciasDeBiblioteca>());
 
         // La parte de Biblioteca de la cancelación de la cuenta: se suma a la enumeración que Identidad recorre (no se reemplaza a nadie).
         servicios.TryAddEnumerable(ServiceDescriptor.Scoped<IAplicadorDeCancelacion, EliminarBibliotecaDeUnaCuenta>());

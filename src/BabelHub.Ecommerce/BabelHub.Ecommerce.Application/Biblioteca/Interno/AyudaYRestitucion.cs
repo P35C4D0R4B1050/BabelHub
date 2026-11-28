@@ -6,7 +6,10 @@ namespace BabelHub.Ecommerce.Application.Biblioteca.Interno;
 
 internal sealed record PedirAyudaEntrada(Guid AccesoId, string? Motivo);
 
-internal sealed record ListarAyudasEntrada(EstadoDeLaAyudaDeBiblioteca? Estado, int Pagina, int Tamano);
+internal sealed record ListarAyudasEntrada(EstadoDeLaAyudaDeBiblioteca? Estado, int Pagina, int Tamano, string? NumeroDeAcceso = null)
+{
+    public override string ToString() => $"ListarAyudasEntrada {{ Estado = {Estado}, Pagina = {Pagina}, Tamano = {Tamano} }}";
+}
 
 /// <summary>
 /// <c>IAyudaDeLaBiblioteca.Pedir</c> (T08; BIB-16): el titular pide ayuda sobre un acceso <b>propio</b> vigente o suspendido (uno revocado responde <c>ECO-BIB-ACCESO-NO-DISPONIBLE</c>; uno ajeno o inexistente, el mismo <c>ECO-NO-ENCONTRADO</c> de siempre). Motivo de lista cerrada, sin
@@ -88,7 +91,8 @@ internal sealed class ListarAyudas(AutorizadorDeBiblioteca autorizador, IReposit
             return FallosDeBiblioteca.Fallo<PaginaDeAyudas>(rechazo);
         }
 
-        if (!PaginacionDeBiblioteca.EsValida(entrada.Pagina, entrada.Tamano) || (entrada.Estado is { } e && !Enum.IsDefined(e)))
+        var lectura = TextoBuscado.Leer(entrada.NumeroDeAcceso);
+        if (!PaginacionDeBiblioteca.EsValida(entrada.Pagina, entrada.Tamano) || (entrada.Estado is { } e && !Enum.IsDefined(e)) || lectura.DemasiadoLargo)
         {
             return FallosDeBiblioteca.Validacion<PaginaDeAyudas>();
         }
@@ -96,7 +100,13 @@ internal sealed class ListarAyudas(AutorizadorDeBiblioteca autorizador, IReposit
         try
         {
             EstadoDeAyuda? estado = entrada.Estado is null ? null : (entrada.Estado == EstadoDeLaAyudaDeBiblioteca.Abierta ? EstadoDeAyuda.Abierta : EstadoDeAyuda.Cerrada);
-            var (ayudas, total) = await descargas.ListarAyudas(estado, (entrada.Pagina - 1) * entrada.Tamano, entrada.Tamano, cancelacion).ConfigureAwait(false);
+            // Lo que no puede ser el comienzo de un número de acceso no coincide con ninguno.
+            if (lectura.Texto is { PrefijoDeNumeroCorto: null })
+            {
+                return Resultado<PaginaDeAyudas>.Exito(new PaginaDeAyudas([], entrada.Pagina, entrada.Tamano, 0));
+            }
+
+            var (ayudas, total) = await descargas.ListarAyudas(estado, lectura.Texto?.PrefijoDeNumeroCorto, (entrada.Pagina - 1) * entrada.Tamano, entrada.Tamano, cancelacion).ConfigureAwait(false);
             return Resultado<PaginaDeAyudas>.Exito(new PaginaDeAyudas([.. ayudas.Select(MapeoDeBiblioteca.Ayuda)], entrada.Pagina, entrada.Tamano, total));
         }
         catch (BibliotecaNoDisponibleException)
@@ -256,6 +266,11 @@ internal sealed class AdministracionDeLaBibliotecaDeLaAplicacion(ConsultarBiblio
 
     public Task<Resultado<PaginaDeAyudas>> ListarAyudas(EstadoDeLaAyudaDeBiblioteca? estado, int pagina, int tamano, CancellationToken cancelacion = default) =>
         listar.Ejecutar(new ListarAyudasEntrada(estado, pagina, tamano), cancelacion);
+
+    public Task<Resultado<IReadOnlyList<AccesoDeBiblioteca>>> ConsultarBibliotecaDeUnCliente(Guid cuentaId, FiltroDeBiblioteca filtro, CancellationToken cancelacion = default) => consultar.Consultar(cuentaId, filtro, cancelacion);
+
+    public Task<Resultado<PaginaDeAyudas>> ListarAyudas(EstadoDeLaAyudaDeBiblioteca? estado, string? numeroDeAcceso, int pagina, int tamano, CancellationToken cancelacion = default) =>
+        listar.Ejecutar(new ListarAyudasEntrada(estado, pagina, tamano, numeroDeAcceso), cancelacion);
 
     public Task<Resultado<AccesoDeBiblioteca>> RestituirDescargas(RestituirDescargasEntrada entrada, CancellationToken cancelacion = default) => restituir.Ejecutar(entrada, cancelacion);
 

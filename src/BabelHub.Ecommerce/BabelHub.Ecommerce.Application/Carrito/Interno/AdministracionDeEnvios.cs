@@ -16,11 +16,19 @@ internal sealed class AdministracionDeEnvios(
     IReloj reloj,
     IAuditoriaDelCarrito auditoria) : IAdministracionDeEnvios
 {
-    public async Task<Resultado<CostosDeEnvio>> Listar(CancellationToken cancelacion = default)
+    public Task<Resultado<CostosDeEnvio>> Listar(CancellationToken cancelacion = default) => Buscar(sucursal: null, cancelacion);
+
+    public async Task<Resultado<CostosDeEnvio>> Buscar(string? sucursal, CancellationToken cancelacion = default)
     {
         if (await autorizador.ExigirAdministracionCentral(cancelacion).ConfigureAwait(false) is { } rechazo)
         {
             return Resultado<CostosDeEnvio>.Fallo(rechazo);
+        }
+
+        var texto = TextoBuscado.Leer(sucursal);
+        if (texto.DemasiadoLargo)
+        {
+            return ServiciosDelCarrito.Fallo<CostosDeEnvio>(CategoriaDeError.Validacion, ClavesDelCarrito.ValidacionFallida, [new ErrorDeCampo("q", ConstructorDeValidacion.DemasiadoLargo)]);
         }
 
         var conocidas = await sucursales.Conocidas(cancelacion).ConfigureAwait(false);
@@ -34,6 +42,7 @@ internal sealed class AdministracionDeEnvios(
         return Resultado<CostosDeEnvio>.Exito(new CostosDeEnvio(
             [
                 .. conocidas.Sucursales
+                    .Where(s => texto.Texto is not { } buscado || buscado.SeEncuentraEn(s.Nombre))
                     .OrderBy(s => s.Nombre, StringComparer.Ordinal)
                     .ThenBy(s => s.Codigo, StringComparer.Ordinal)
                     .Select(s => new CostoDeEnvioDeSucursal(s.Codigo, s.Nombre, propias.TryGetValue(s.Codigo, out var propio) ? propio.Valor : porDefecto, propias.ContainsKey(s.Codigo))),
@@ -90,4 +99,27 @@ internal sealed class AdministracionDeEnvios(
 
     private static Resultado<CostoDeEnvioDeSucursal> Invalido(string campo, string clave) =>
         ServiciosDelCarrito.Fallo<CostoDeEnvioDeSucursal>(CategoriaDeError.Validacion, ClavesDelCarrito.ValidacionFallida, [new ErrorDeCampo(campo, clave)]);
+}
+
+/// <summary>
+/// El Carrito como dueño de la lista de costos de envío (<c>web-busqueda-en-listas</c> BUS-19): solo comprueba que sea de la administración central. No aporta datos propios: las sucursales las agrega la composición.
+/// </summary>
+internal sealed class ProveedorDeSugerenciasDeEnvios(AutorizadorDelCarrito autorizador) : IProveedorDeSugerencias
+{
+    private const string CostosDeEnvio = "costos-de-envio";
+
+    public IReadOnlyCollection<string> Listas { get; } = [CostosDeEnvio];
+
+    public async Task<Resultado<IReadOnlyList<Sugerencia>>> Sugerir(PeticionDeSugerencias peticion, CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(peticion);
+        if (peticion.Lista != CostosDeEnvio)
+        {
+            return ServiciosDelCarrito.Fallo<IReadOnlyList<Sugerencia>>(CategoriaDeError.Validacion, ClavesDelCarrito.ValidacionFallida, [new ErrorDeCampo("lista", ConstructorDeValidacion.FormatoInvalido)]);
+        }
+
+        return await autorizador.ExigirAdministracionCentral(cancelacion).ConfigureAwait(false) is { } rechazo
+            ? Resultado<IReadOnlyList<Sugerencia>>.Fallo(rechazo)
+            : Resultado<IReadOnlyList<Sugerencia>>.Exito([]);
+    }
 }

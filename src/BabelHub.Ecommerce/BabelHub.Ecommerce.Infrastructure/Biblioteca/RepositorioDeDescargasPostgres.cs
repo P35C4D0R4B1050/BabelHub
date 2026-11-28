@@ -180,20 +180,22 @@ internal sealed class RepositorioDeDescargasPostgres(AccesoAlEsquemaDeBiblioteca
             },
             cancelacion);
 
-    public Task<(IReadOnlyList<SolicitudDeAyuda> Ayudas, int Total)> ListarAyudas(EstadoDeAyuda? estado, int salto, int tomar, CancellationToken cancelacion = default) =>
+    public Task<(IReadOnlyList<SolicitudDeAyuda> Ayudas, int Total)> ListarAyudas(EstadoDeAyuda? estado, string? comienzoDeAcceso, int salto, int tomar, CancellationToken cancelacion = default) =>
         acceso.Ejecutar(
             async (conexion, transaccion, token) =>
             {
                 var codigo = estado?.Codigo();
-                await using var contar = new NpgsqlCommand("SELECT count(*) FROM biblioteca.solicitudes_de_ayuda WHERE (@estado::text IS NULL OR estado = @estado::text)", conexion, transaccion);
+                await using var contar = new NpgsqlCommand("SELECT count(*) FROM biblioteca.solicitudes_de_ayuda WHERE (@estado::text IS NULL OR estado = @estado::text) AND (@acceso::text IS NULL OR acceso_id::text LIKE @acceso || '%')", conexion, transaccion);
                 contar.Parameters.Add(new NpgsqlParameter("estado", NpgsqlDbType.Text) { Value = AccesoAlEsquemaDeBiblioteca.ONulo(codigo) });
+                contar.Parameters.Add(new NpgsqlParameter("acceso", NpgsqlDbType.Text) { Value = (object?)comienzoDeAcceso ?? DBNull.Value });
                 var total = (int)(long)(await contar.ExecuteScalarAsync(token).ConfigureAwait(false))!;
 
                 await using var listar = new NpgsqlCommand(
-                    $"SELECT {ColumnasDeAyuda} FROM biblioteca.solicitudes_de_ayuda WHERE (@estado::text IS NULL OR estado = @estado::text) ORDER BY creada_en DESC, id LIMIT @tomar OFFSET @salto",
+                    $"SELECT {ColumnasDeAyuda} FROM biblioteca.solicitudes_de_ayuda WHERE (@estado::text IS NULL OR estado = @estado::text) AND (@acceso::text IS NULL OR acceso_id::text LIKE @acceso || '%') ORDER BY creada_en DESC, id LIMIT @tomar OFFSET @salto",
                     conexion,
                     transaccion);
                 listar.Parameters.Add(new NpgsqlParameter("estado", NpgsqlDbType.Text) { Value = AccesoAlEsquemaDeBiblioteca.ONulo(codigo) });
+                listar.Parameters.Add(new NpgsqlParameter("acceso", NpgsqlDbType.Text) { Value = (object?)comienzoDeAcceso ?? DBNull.Value });
                 listar.Parameters.AddWithValue("tomar", Math.Clamp(tomar, 1, 200));
                 listar.Parameters.AddWithValue("salto", Math.Max(salto, 0));
                 var ayudas = new List<SolicitudDeAyuda>();

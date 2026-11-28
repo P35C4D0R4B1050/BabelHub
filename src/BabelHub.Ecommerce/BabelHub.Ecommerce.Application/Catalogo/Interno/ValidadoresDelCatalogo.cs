@@ -439,6 +439,11 @@ internal sealed class ValidadorDeListarIngresos : IValidador<ListarIngresosEntra
         ArgumentNullException.ThrowIfNull(entrada);
         var errores = new List<ErrorDeCampo>();
         ReglasDeEntradaDelCatalogo.Identificador(errores, "edicionId", entrada.EdicionId);
+        if (entrada.Estado is { } estado && !Enum.IsDefined(estado))
+        {
+            errores.Add(new ErrorDeCampo("estado", ConstructorDeValidacion.FormatoInvalido));
+        }
+
         return errores.Count == 0 ? ResultadoDeValidacion.Valido : ResultadoDeValidacion.Invalido(errores);
     }
 }
@@ -470,22 +475,15 @@ internal sealed class ValidadorDeBusquedaDeObras : IValidador<BusquedaDeObras>
         ArgumentNullException.ThrowIfNull(entrada);
         var errores = new List<ErrorDeCampo>();
 
-        if (!string.IsNullOrEmpty(entrada.Texto))
+        // «q»: cualquier texto de hasta 100 caracteres, siempre literal (BUS-15, BUS-20).
+        if (TextoBuscado.Leer(entrada.Texto).DemasiadoLargo)
         {
-            // «q»: de 2 a 100 caracteres (los comodines se escapan en la consulta, D10).
-            if (entrada.Texto.Trim().Length < LimitesDelCatalogo.LargoMinimoDeLaBusqueda)
-            {
-                errores.Add(new ErrorDeCampo("q", ConstructorDeValidacion.DemasiadoCorto));
-            }
-            else if (entrada.Texto.Length > LimitesDelCatalogo.LargoMaximoDeLaBusqueda)
-            {
-                errores.Add(new ErrorDeCampo("q", ConstructorDeValidacion.DemasiadoLargo));
-            }
-            else if (ReglasDeEntradaDelCatalogo.TieneCaracteresDeControl(entrada.Texto, permiteSaltos: false))
-            {
-                // Un carácter NUL o de control llegaría al parámetro de PostgreSQL y daría un 500 en lugar de un 400 (SEG-01, SEG-03).
-                errores.Add(new ErrorDeCampo("q", ConstructorDeValidacion.FormatoInvalido));
-            }
+            errores.Add(new ErrorDeCampo("q", ConstructorDeValidacion.DemasiadoLargo));
+        }
+        else if (ReglasDeEntradaDelCatalogo.TieneCaracteresDeControl(entrada.Texto ?? string.Empty, permiteSaltos: false))
+        {
+            // Se sigue rechazando como entrada inválida (SEG-01, SEG-03): no es un carácter que una persona escriba.
+            errores.Add(new ErrorDeCampo("q", ConstructorDeValidacion.FormatoInvalido));
         }
 
         ReglasDeEntradaDelCatalogo.Texto(errores, "autor", entrada.Autor, LimitesDelCatalogo.LargoMaximoDeTexto, obligatorio: false);
@@ -523,7 +521,22 @@ internal sealed class ValidadorDeListarObrasDeAdministracion : IValidador<Listar
     {
         ArgumentNullException.ThrowIfNull(entrada);
         var errores = new List<ErrorDeCampo>();
-        ReglasDeEntradaDelCatalogo.Texto(errores, "q", entrada.Texto, LimitesDelCatalogo.LargoMaximoDeLaBusqueda, obligatorio: false);
+        if (TextoBuscado.Leer(entrada.Texto).DemasiadoLargo)
+        {
+            errores.Add(new ErrorDeCampo("q", ConstructorDeValidacion.DemasiadoLargo));
+        }
+        else if (ReglasDeEntradaDelCatalogo.TieneCaracteresDeControl(entrada.Texto ?? string.Empty, permiteSaltos: false))
+        {
+            // Se sigue rechazando como entrada inválida (SEG-01, SEG-03): no es un carácter que una persona escriba.
+            errores.Add(new ErrorDeCampo("q", ConstructorDeValidacion.FormatoInvalido));
+        }
+
+        ReglasDeEntradaDelCatalogo.Texto(errores, "categoria", entrada.Categoria, LimitesDelCatalogo.LargoMaximoDeCategoria, obligatorio: false);
+        if (entrada.Formato is { } formato && !Enum.IsDefined(formato))
+        {
+            errores.Add(new ErrorDeCampo("formato", ConstructorDeValidacion.FormatoInvalido));
+        }
+
         ReglasDeEntradaDelCatalogo.Pagina(errores, entrada.Pagina, entrada.Tamano);
         return errores.Count == 0 ? ResultadoDeValidacion.Valido : ResultadoDeValidacion.Invalido(errores);
     }

@@ -60,6 +60,7 @@ public static class ComposicionDelCatalogo
         servicios.TryAddScoped<IRepositorioDeIngresos, RepositorioDeIngresosPostgres>();
         servicios.TryAddScoped<ILecturasDelCatalogo, LecturasDelCatalogoPostgres>();
         servicios.TryAddScoped<ILecturasDeLaPortada, LecturasDelCatalogoPostgres>();
+        servicios.TryAddScoped<ILecturasDeSugerenciasDelCatalogo, LecturasDelCatalogoPostgres>();
         servicios.TryAddScoped<IInventarioDelCatalogo, ClienteDelInventarioDelCatalogo>();
 
         // ---------- Aplicación ----------
@@ -92,6 +93,9 @@ public static class ComposicionDelCatalogo
             sp.GetRequiredService<ILecturasDeLaPortada>(), sp.GetRequiredService<ResolutorDeDisponibilidad>(), sp.GetRequiredService<IRegistroDeFallasDeLaPortada>(), sp.GetRequiredService<IReloj>()));
         // Las ediciones para las pantallas de gestión (web-paneles-de-gestion T11): solo personal.
         servicios.TryAddScoped<IEdicionesParaLaGestion>(sp => new EdicionesParaLaGestionDeLaAplicacion(sp.GetRequiredService<AutorizadorDelCatalogo>(), sp.GetRequiredService<ILecturasDelCatalogo>()));
+        // Las sugerencias de las búsquedas (web-busqueda-en-listas T12): los valores del catálogo y el acceso a sus listas.
+        servicios.TryAddScoped<ISugerenciasDelCatalogo>(sp => new SugerenciasDelCatalogoDeLaAplicacion(sp.GetRequiredService<ILecturasDeSugerenciasDelCatalogo>()));
+        servicios.TryAddEnumerable(ServiceDescriptor.Scoped<IProveedorDeSugerencias, ProveedorDeSugerenciasDelCatalogo>(sp => new ProveedorDeSugerenciasDelCatalogo(sp.GetRequiredService<AutorizadorDelCatalogo>())));
         // Solo para Biblioteca (D13, D17): la clave del archivo, su formato, su huella y su tamaño; una arquitectura lo exige.
         servicios.AgregarLaReferenciaDeArchivos();
 

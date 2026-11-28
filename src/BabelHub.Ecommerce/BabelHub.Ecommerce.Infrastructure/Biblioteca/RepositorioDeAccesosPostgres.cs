@@ -71,6 +71,23 @@ internal sealed class RepositorioDeAccesosPostgres(AccesoAlEsquemaDeBiblioteca a
             },
             cancelacion);
 
+    public Task<IReadOnlyList<Acceso>> TodosDeLaCuenta(Guid cuentaId, CancellationToken cancelacion = default) =>
+        acceso.Ejecutar(
+            async (conexion, transaccion, token) =>
+            {
+                await using var comando = new NpgsqlCommand($"SELECT {Columnas} FROM biblioteca.accesos WHERE cuenta_id = @cuenta ORDER BY COALESCE(reactivado_en, concedido_en) DESC, id", conexion, transaccion);
+                comando.Parameters.AddWithValue("cuenta", cuentaId);
+                var lista = new List<Acceso>();
+                await using var filas = await comando.ExecuteReaderAsync(token).ConfigureAwait(false);
+                while (await filas.ReadAsync(token).ConfigureAwait(false))
+                {
+                    lista.Add(Leer(filas));
+                }
+
+                return (IReadOnlyList<Acceso>)lista;
+            },
+            cancelacion);
+
     public Task<int> ContarDeLaCuenta(Guid cuentaId, CancellationToken cancelacion = default) =>
         acceso.Ejecutar(
             async (conexion, transaccion, token) =>

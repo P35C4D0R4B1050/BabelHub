@@ -37,7 +37,7 @@ internal sealed class ConsultaDeCatalogoDeLaAplicacion(
             return FallosDelCatalogo.Validacion<PaginaDeObras>(validacion);
         }
 
-        var filtros = new FiltrosDeObras(busqueda.Texto?.Trim(), busqueda.Autor?.Trim(), busqueda.Editorial?.Trim(), busqueda.Categoria?.Trim(), busqueda.Formato, busqueda.PrecioMinimo, busqueda.PrecioMaximo);
+        var filtros = new FiltrosDeObras(TextoBuscado.Leer(busqueda.Texto).Texto?.Valor, busqueda.Autor?.Trim(), busqueda.Editorial?.Trim(), busqueda.Categoria?.Trim(), busqueda.Formato, busqueda.PrecioMinimo, busqueda.PrecioMaximo);
         using var plazo = CancellationTokenSource.CreateLinkedTokenSource(cancelacion);
         plazo.CancelAfter(_plazo);
         var presupuesto = new PresupuestoDeLlamadas();

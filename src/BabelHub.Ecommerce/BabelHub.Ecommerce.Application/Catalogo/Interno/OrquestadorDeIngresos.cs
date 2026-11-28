@@ -144,7 +144,15 @@ internal sealed class ListarIngresos(
             remotos = null;
         }
 
-        var locales = await unidad.Ejecutar(token => ingresos.DeLaEdicion(entrada.EdicionId, Maximo, token), cancelacion).ConfigureAwait(false);
+        // El filtro por estado se aplica también al leer las filas propias, para no perder las anteriores a las últimas 50 (BUS-02).
+        EstadoDeIngreso? soloEnEstado = entrada.Estado switch
+        {
+            null => null,
+            EstadoDeIngresoSolicitado.Registrado => EstadoDeIngreso.Registrado,
+            EstadoDeIngresoSolicitado.Fallido => EstadoDeIngreso.Fallido,
+            _ => EstadoDeIngreso.Pendiente,
+        };
+        var locales = await unidad.Ejecutar(token => ingresos.DeLaEdicion(entrada.EdicionId, Maximo, soloEnEstado, token), cancelacion).ConfigureAwait(false);
         var lista = new List<IngresoDeLaLista>();
         if (remotos is not null)
         {
@@ -161,7 +169,9 @@ internal sealed class ListarIngresos(
             }
         }
 
-        return Resultado<HistorialDeIngresos>.Exito(new HistorialDeIngresos(entrada.EdicionId, lista.OrderByDescending(i => i.Instante).Take(Maximo).ToList(), remotos is null));
+        // Lo que llega del Inventario no trae estado: es lo registrado.
+        var visibles = lista.Where(i => entrada.Estado is null || (i.Estado ?? EstadoDeIngresoSolicitado.Registrado) == entrada.Estado);
+        return Resultado<HistorialDeIngresos>.Exito(new HistorialDeIngresos(entrada.EdicionId, visibles.OrderByDescending(i => i.Instante).Take(Maximo).ToList(), remotos is null));
     }
 }
 

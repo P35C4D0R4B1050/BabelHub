@@ -36,7 +36,7 @@ internal interface IVinculosDeHojas
     Task<int> ReclamarDelCorreo(Guid cuentaId, string correoNormalizado, CancellationToken cancelacion = default);
 
     /// <summary>Las hojas vinculadas a la cuenta, también las descartadas, por fecha de registro descendente (REC-14).</summary>
-    Task<ListadoDeHojas> ListarDeLaCuenta(Guid cuentaId, int pagina, int tamano, CancellationToken cancelacion = default);
+    Task<ListadoDeHojas> ListarDeLaCuenta(Guid cuentaId, BusquedaDeHojas busqueda, int pagina, int tamano, CancellationToken cancelacion = default);
 
     /// <summary>Cuántas hojas pendientes tiene vinculadas la cuenta, sin las descartadas ni las de una cuenta cancelada (REC-19).</summary>
     Task<int> ContarPendientesDeLaCuenta(Guid cuentaId, CancellationToken cancelacion = default);

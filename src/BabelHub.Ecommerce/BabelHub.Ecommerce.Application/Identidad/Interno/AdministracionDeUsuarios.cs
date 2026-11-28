@@ -200,6 +200,24 @@ public sealed class AdministracionDeUsuarios(
         }
 
         var tamano = filtro.Tamano <= 0 ? 20 : Math.Min(filtro.Tamano, FiltroDeUsuarios.TamanoMaximo);
+        if (correo is null)
+        {
+            return await Pagina(filtro, correo, tamano, cancelacion).ConfigureAwait(false);
+        }
+
+        // BUS-27 y BUS-28 (D07): toda consulta que busca clientes por su correo se audita en su misma unidad de trabajo, aunque no coincida ninguno o los filtros lo oculten; si no se puede registrar, no se entrega nada.
+        return await unidad.Ejecutar(
+            async ct =>
+            {
+                var pagina = await Pagina(filtro, correo, tamano, ct).ConfigureAwait(false);
+                await AuditarLaConsultaDeClientes(correo, ct).ConfigureAwait(false);
+                return pagina;
+            },
+            cancelacion).ConfigureAwait(false);
+    }
+
+    private async Task<Resultado<PaginaDeUsuarios>> Pagina(FiltroDeUsuarios filtro, string? correo, int tamano, CancellationToken cancelacion)
+    {
         var encontradas = await cuentas.Listar(filtro.Rol is { } r ? RolDeUsuarioDe(r) : null, filtro.Activo, correo, filtro.Despues, soloPersonal: correo is null, tamano + 1, cancelacion).ConfigureAwait(false);
         var pagina = encontradas.Take(tamano).ToList();
         return Resultado<PaginaDeUsuarios>.Exito(new PaginaDeUsuarios([.. pagina.Select(Modelo)], encontradas.Count > tamano ? pagina[^1].Usuario.Correo : null));
@@ -472,6 +490,20 @@ public sealed class AdministracionDeUsuarios(
         return contrasena is null
             ? throw new InvalidOperationException("La contraseña temporal generada no cumple la política.")
             : await hasher.Resumir(contrasena, cancelacion).ConfigureAwait(false);
+    }
+
+    /// <summary>La cuenta de cliente que coincide es el objeto del registro, para que la depuración la anonimice (AUD-19); el correo no se guarda.</summary>
+    private async Task AuditarLaConsultaDeClientes(string correo, CancellationToken cancelacion)
+    {
+        var cliente = await cuentas.PorCorreo(correo, cancelacion).ConfigureAwait(false) is { CanceladaEn: null, Usuario.Rol: RolDeUsuario.Cliente } cuenta ? cuenta : null;
+        await auditoria.Registrar(
+            new SolicitudDeRegistro(AccionesAuditables.ClienteConsultadoPorCorreo)
+            {
+                ObjetoTipo = cliente is null ? null : "usuario",
+                ObjetoId = cliente?.Usuario.Id.ToString("D"),
+                Detalle = new Dictionary<string, string?> { ["coincidencia"] = cliente is null ? "no" : "si" },
+            },
+            cancelacion).ConfigureAwait(false);
     }
 
     private Task Auditar(AccionAuditable accion, Guid usuarioId, string? motivo, IReadOnlyDictionary<string, string?>? detalle, CancellationToken cancelacion)

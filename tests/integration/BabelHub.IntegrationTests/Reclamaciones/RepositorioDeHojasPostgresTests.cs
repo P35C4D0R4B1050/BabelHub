@@ -171,16 +171,42 @@ public sealed class RepositorioDeHojasPostgresTests(PostgresDeReclamacionesFixtu
         Assert.Equal(a.Id, (await bd.Unidad.Ejecutar(token => bd.Hojas.ObtenerPorNumero(a.Numero, token)))!.Id);
         Assert.Null(await bd.Unidad.Ejecutar(token => bd.Hojas.ObtenerPorNumero(NumeroDeHoja.Crear(2026, 999), token)));
         Assert.Equal(2, await bd.Unidad.Ejecutar(token => bd.Vinculos.ReclamarDelCorreo(Cuenta, "ana@example.com", token)));
-        var delCorreo = await bd.Unidad.Ejecutar(token => bd.Vinculos.ListarDeLaCuenta(Cuenta, 1, 10, token));
+        var delCorreo = await bd.Unidad.Ejecutar(token => bd.Vinculos.ListarDeLaCuenta(Cuenta, new BusquedaDeHojas(), 1, 10, token));
         Assert.Equal(new[] { b.Id, a.Id }, delCorreo.Hojas.Select(h => h.Id));
         Assert.Equal(2, delCorreo.Total);
         Assert.Equal(1, await bd.Unidad.Ejecutar(token => bd.Vinculos.ContarPendientesDeLaCuenta(Cuenta, token)));
-        var sinEstado = await bd.Unidad.Ejecutar(token => bd.Hojas.Listar(null, 1, 10, token));
+        var sinEstado = await bd.Unidad.Ejecutar(token => bd.Hojas.Listar(new BusquedaDeHojas(), 1, 10, token));
         Assert.Equal(new[] { c.Id, a.Id }, sinEstado.Hojas.Select(h => h.Id));
-        var descartadas = await bd.Unidad.Ejecutar(token => bd.Hojas.Listar(EstadoDeHoja.Descartado, 1, 10, token));
+        var descartadas = await bd.Unidad.Ejecutar(token => bd.Hojas.Listar(new BusquedaDeHojas(EstadoDeHoja.Descartado), 1, 10, token));
         Assert.Equal(b.Id, Assert.Single(descartadas.Hojas).Id);
-        var segunda = await bd.Unidad.Ejecutar(token => bd.Hojas.Listar(null, 2, 1, token));
+        var segunda = await bd.Unidad.Ejecutar(token => bd.Hojas.Listar(new BusquedaDeHojas(), 2, 1, token));
         Assert.Equal((a.Id, 2), (Assert.Single(segunda.Hojas).Id, segunda.Total));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    public async Task Las_hojas_se_buscan_por_el_comienzo_del_numero_el_tipo_y_el_estado_sin_comodines()
+    {
+        var a = Hoja(1, "clave-a");
+        var b = Hoja(12, "clave-b", fecha: Inicio.AddHours(1));
+        await Agregar(a);
+        await Agregar(b);
+        await bd.Unidad.Ejecutar(token => bd.Vinculos.ReclamarDelCorreo(Cuenta, "ana@example.com", token));
+
+        async Task<Guid[]> Todas(BusquedaDeHojas busqueda) => [.. (await bd.Unidad.Ejecutar(token => bd.Hojas.Listar(busqueda, 1, 10, token))).Hojas.Select(h => h.Id)];
+        async Task<Guid[]> Mias(BusquedaDeHojas busqueda) => [.. (await bd.Unidad.Ejecutar(token => bd.Vinculos.ListarDeLaCuenta(Cuenta, busqueda, 1, 10, token))).Hojas.Select(h => h.Id)];
+
+        foreach (var buscar in new Func<BusquedaDeHojas, Task<Guid[]>>[] { Todas, Mias })
+        {
+            Assert.Equal(new[] { b.Id, a.Id }, await buscar(new BusquedaDeHojas(ComienzoDeNumero: "2026-0000")));
+            Assert.Equal(new[] { a.Id }, await buscar(new BusquedaDeHojas(ComienzoDeNumero: a.Numero.ToString())));
+            Assert.Empty(await buscar(new BusquedaDeHojas(ComienzoDeNumero: "000001")));
+            Assert.Empty(await buscar(new BusquedaDeHojas(ComienzoDeNumero: "%")));
+            Assert.Empty(await buscar(new BusquedaDeHojas(ComienzoDeNumero: "2026_")));
+            Assert.Equal(new[] { b.Id, a.Id }, await buscar(new BusquedaDeHojas(Tipo: a.Tipo)));
+            Assert.Empty(await buscar(new BusquedaDeHojas(Tipo: a.Tipo == TipoDeHoja.Queja ? TipoDeHoja.Reclamo : TipoDeHoja.Queja)));
+            Assert.Empty(await buscar(new BusquedaDeHojas(EstadoDeHoja.Respondido)));
+        }
     }
 
     [Fact]
@@ -197,11 +223,11 @@ public sealed class RepositorioDeHojasPostgresTests(PostgresDeReclamacionesFixtu
         Assert.Equal(2, await bd.Unidad.Ejecutar(token => bd.Vinculos.MarcarYDesvincularDeLaCuenta(Cuenta, "ana@example.com", token)));
         Assert.Equal(0, await bd.Unidad.Ejecutar(token => bd.Vinculos.MarcarYDesvincularDeLaCuenta(Cuenta, "ana@example.com", token)));
 
-        Assert.Equal(0, (await bd.Unidad.Ejecutar(token => bd.Vinculos.ListarDeLaCuenta(Cuenta, 1, 10, token))).Total);
+        Assert.Equal(0, (await bd.Unidad.Ejecutar(token => bd.Vinculos.ListarDeLaCuenta(Cuenta, new BusquedaDeHojas(), 1, 10, token))).Total);
         Assert.Equal(0, await bd.Unidad.Ejecutar(token => bd.Vinculos.ContarPendientesDeLaCuenta(Cuenta, token)));
         Assert.Equal(0L, await bd.Consultar<long>("SELECT count(*) FROM reclamaciones.hojas_reclamacion WHERE cuenta_id IS NOT NULL AND de_cuenta_cancelada"));
         Assert.Equal(1, await bd.Unidad.Ejecutar(token => bd.Vinculos.ReclamarDelCorreo(OtraCuenta, "otra@example.com", token)));
-        Assert.Equal(1, (await bd.Unidad.Ejecutar(token => bd.Vinculos.ListarDeLaCuenta(OtraCuenta, 1, 10, token))).Total);
+        Assert.Equal(1, (await bd.Unidad.Ejecutar(token => bd.Vinculos.ListarDeLaCuenta(OtraCuenta, new BusquedaDeHojas(), 1, 10, token))).Total);
     }
 
     [Fact]

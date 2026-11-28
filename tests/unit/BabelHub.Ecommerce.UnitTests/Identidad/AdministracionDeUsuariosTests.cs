@@ -716,6 +716,97 @@ public sealed class AdministracionDeUsuariosTests
         Assert.Equal("cliente-solo-por-correo", Assert.Single(porRol.Error!.Errores).Clave);
     }
 
+    // ---------------------------------------------------------------- web-busqueda-en-listas: la búsqueda de clientes por correo queda auditada
+
+    public static TheoryData<FiltroDeUsuarios> ConsultasDelCorreoDelCliente => new()
+    {
+        new FiltroDeUsuarios(Correo: " Cliente@Example.com "),
+        new FiltroDeUsuarios(Correo: "cliente@example.com", Rol: RolDeCuenta.Logistica),
+        new FiltroDeUsuarios(Correo: "cliente@example.com", Activo: false),
+        new FiltroDeUsuarios(Correo: "cliente@example.com", Despues: "cliente@example.com"),
+    };
+
+    [Theory]
+    [MemberData(nameof(ConsultasDelCorreoDelCliente))]
+    [Trait("Criterio", "AC-BUS-27")]
+    public async Task Listar_ElCorreoDeUnCliente_QuedaAuditadoConLaCuenta_AunqueElFiltroLaOculte_YSinElCorreo(FiltroDeUsuarios filtro)
+    {
+        var (e, admin, administracion) = Escenario();
+        var cliente = e.Cuenta("cliente@example.com", RolDeUsuario.Cliente);
+
+        // Cada consulta cuenta, también la que se repite al volver a mostrar la lista.
+        Assert.True((await administracion.Listar(admin.Usuario.Id, filtro)).EsExito);
+        Assert.True((await administracion.Listar(admin.Usuario.Id, filtro)).EsExito);
+
+        Assert.Equal(2, e.Auditoria.Registradas.Count);
+        Assert.Equal(2, e.Unidad.Transacciones);
+        Assert.All(e.Auditoria.Registradas, registro =>
+        {
+            Assert.Equal(AccionesAuditables.ClienteConsultadoPorCorreo, registro.Accion);
+            Assert.Equal(ResultadoAuditado.Exitoso, registro.Resultado);
+            Assert.Equal("usuario", registro.ObjetoTipo);
+            Assert.Equal(cliente.Usuario.Id.ToString("D"), registro.ObjetoId);
+            Assert.Equal("si", Assert.Single(registro.Detalle, d => d.Key == "coincidencia").Value);
+            Assert.DoesNotContain("example", registro.ToString(), StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(registro.Detalle.Values, v => v?.Contains('@', StringComparison.Ordinal) == true);
+        });
+    }
+
+    [Theory]
+    [InlineData("otro@example.com")]
+    [InlineData("personal@example.com")]
+    [InlineData("admin@example.com")]
+    [Trait("Criterio", "AC-BUS-27")]
+    public async Task Listar_UnCorreoSinCliente_QuedaAuditadoSinObjeto(string correo)
+    {
+        var (e, admin, administracion) = Escenario();
+        e.Cuenta("cliente@example.com", RolDeUsuario.Cliente);
+        e.Cuenta("personal@example.com", RolDeUsuario.Logistica);
+
+        Assert.True((await administracion.Listar(admin.Usuario.Id, new FiltroDeUsuarios(Correo: correo))).EsExito);
+
+        var registro = Assert.Single(e.Auditoria.Registradas);
+        Assert.Equal(AccionesAuditables.ClienteConsultadoPorCorreo, registro.Accion);
+        Assert.Null(registro.ObjetoTipo);
+        Assert.Null(registro.ObjetoId);
+        Assert.Equal("no", Assert.Single(registro.Detalle, d => d.Key == "coincidencia").Value);
+        Assert.DoesNotContain("example", registro.ToString(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-27")]
+    public async Task Listar_SinUnCorreo_NiConUnaPeticionRechazada_NoDejaRegistro()
+    {
+        var (e, admin, administracion) = Escenario();
+        var otro = e.Cuenta("personal@example.com", RolDeUsuario.Logistica);
+
+        await administracion.Listar(admin.Usuario.Id, new FiltroDeUsuarios());
+        await administracion.Listar(admin.Usuario.Id, new FiltroDeUsuarios(Rol: RolDeCuenta.Logistica, Despues: "a@example.com"));
+        await administracion.Listar(admin.Usuario.Id, new FiltroDeUsuarios(Correo: "sin-arroba"));
+        e.Actor.Actual = ActorActual.DeUsuario(otro.Usuario.Id, "logistica");
+        Assert.False((await administracion.Listar(otro.Usuario.Id, new FiltroDeUsuarios(Correo: "personal@example.com"))).EsExito);
+
+        Assert.Empty(e.Auditoria.Registradas);
+    }
+
+    [Theory]
+    [InlineData("cliente@example.com")]
+    [InlineData("otro@example.com")]
+    [InlineData("admin@example.com")]
+    [Trait("Criterio", "AC-BUS-28")]
+    public async Task Listar_UnCorreo_ConLaAuditoriaCaida_NoEntregaNingunaCuenta(string correo)
+    {
+        var (e, admin, administracion) = Escenario();
+        e.Cuenta("cliente@example.com", RolDeUsuario.Cliente);
+        e.Auditoria.Falla = true;
+
+        // La misma respuesta para un cliente, un correo inexistente y el personal: la Api la traduce a «servicio no disponible».
+        await Assert.ThrowsAsync<AuditoriaNoDisponibleException>(() => administracion.Listar(admin.Usuario.Id, new FiltroDeUsuarios(Correo: correo)));
+
+        // Lo que no consulta clientes sigue funcionando.
+        Assert.True((await administracion.Listar(admin.Usuario.Id, new FiltroDeUsuarios())).EsExito);
+    }
+
     [Fact]
     [Trait("Criterio", "AC-WEB-29")]
     public async Task Listar_PaginaPorCursor_YFiltraPorRolYEstado()

@@ -60,6 +60,8 @@ internal sealed class RepositorioDeAccesosEnMemoria : IRepositorioDeAccesos, IIn
         return Task.FromResult(lista);
     }
 
+    public Task<IReadOnlyList<Acceso>> TodosDeLaCuenta(Guid cuentaId, CancellationToken cancelacion = default) => ListarDeLaCuenta(cuentaId, 0, int.MaxValue, cancelacion);
+
     public Task<int> ContarDeLaCuenta(Guid cuentaId, CancellationToken cancelacion = default)
     {
         Verificar();
@@ -303,9 +305,9 @@ internal sealed class RepositorioDeDescargasEnMemoria(RepositorioDeAccesosEnMemo
         return Task.FromResult(ayuda is not null && ayuda.Cerrar(ahora));
     }
 
-    public Task<(IReadOnlyList<SolicitudDeAyuda> Ayudas, int Total)> ListarAyudas(EstadoDeAyuda? estado, int salto, int tomar, CancellationToken cancelacion = default)
+    public Task<(IReadOnlyList<SolicitudDeAyuda> Ayudas, int Total)> ListarAyudas(EstadoDeAyuda? estado, string? comienzoDeAcceso, int salto, int tomar, CancellationToken cancelacion = default)
     {
-        var filtradas = _ayudas.Where(a => estado is null || a.Estado == estado).OrderByDescending(a => a.CreadaEn).ThenBy(a => a.Id).ToList();
+        var filtradas = _ayudas.Where(a => (estado is null || a.Estado == estado) && (comienzoDeAcceso is null || a.AccesoId.ToString("N").StartsWith(comienzoDeAcceso, StringComparison.Ordinal))).OrderByDescending(a => a.CreadaEn).ThenBy(a => a.Id).ToList();
         return Task.FromResult<(IReadOnlyList<SolicitudDeAyuda>, int)>(([.. filtradas.Skip(salto).Take(tomar)], filtradas.Count));
     }
 

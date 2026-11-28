@@ -25,6 +25,7 @@ public static partial class CatalogoDeAccionesDeAuditoria
         yield return AuditadaAislada(nameof(AccionesAuditables.CancelacionDiferidaDescartada), true);
         yield return AuditadaAislada(nameof(AccionesAuditables.SolicitudDeDatosAtendida), false, Clave("tipoDeSolicitud"), Clave("resolucion"));
         yield return AuditadaAislada(nameof(AccionesAuditables.SolicitudDeDatosConsultada), false);
+        yield return AuditadaAislada(nameof(AccionesAuditables.ClienteConsultadoPorCorreo), true, new ClaveDeDetalle("coincidencia", personal: false) { Valores = ["si", "no"] });
         yield return AuditadaAislada(nameof(AccionesAuditables.ClaveDeFirmaRotada), false, Clave("versionAnterior"), Clave("versionNueva"));
         yield return AuditadaYSeguridadAislada(nameof(AccionesAuditables.ClaveDeFirmaDeclaradaComprometida), false, ["declaracion-de-administracion"], Clave("version"));
 

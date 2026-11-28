@@ -234,11 +234,12 @@ public sealed class RepositorioDeIngresosPostgres(AccesoAlEsquemaDelCatalogo acc
             cancelacion);
     }
 
-    public Task<IReadOnlyList<IngresoSolicitado>> DeLaEdicion(Guid edicionId, int maximo, CancellationToken cancelacion = default) =>
+    public Task<IReadOnlyList<IngresoSolicitado>> DeLaEdicion(Guid edicionId, int maximo, EstadoDeIngreso? soloEnEstado = null, CancellationToken cancelacion = default) =>
         acceso.Ejecutar(
             async (conexion, transaccion, token) =>
             {
-                await using var comando = new NpgsqlCommand($"SELECT {Columnas} FROM catalogo.ingresos_solicitados WHERE edicion_id = @edicion ORDER BY solicitado_en DESC LIMIT @maximo", conexion, transaccion);
+                await using var comando = new NpgsqlCommand($"SELECT {Columnas} FROM catalogo.ingresos_solicitados WHERE edicion_id = @edicion AND (@estado::text IS NULL OR estado = @estado) ORDER BY solicitado_en DESC LIMIT @maximo", conexion, transaccion);
+                comando.Parameters.Add(new NpgsqlParameter("estado", NpgsqlTypes.NpgsqlDbType.Text) { Value = (object?)soloEnEstado?.ToString().ToLowerInvariant() ?? DBNull.Value });
                 comando.Parameters.AddWithValue("edicion", edicionId);
                 comando.Parameters.AddWithValue("maximo", maximo);
                 var lista = new List<IngresoSolicitado>();

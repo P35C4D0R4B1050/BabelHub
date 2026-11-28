@@ -5,11 +5,11 @@ fecha: 2026-11-28
 
 # Verificación — Muestrario automático de la portada
 
-## Resultado: No converge
+## Resultado: Converge
 
-Los requisitos de la spec cumplen y la revisión de seguridad en contexto aislado no halló nada Bloqueante ni Importante. Faltan solo la batería completa y la matriz de trazabilidad, que son de la coordinación; la spec sigue en `InProgress`.
+Los requisitos de la spec cumplen, la revisión de seguridad en contexto aislado no halló nada Bloqueante ni Importante y la batería completa de la rama integrada pasó, con una sola falla ajena a esta feature.
 
-Código verificado: rama `claude/great-davinci-62299a` en `2f3f8c00` (con `claude/v014` en `d9ab5963` fundida). Verificó quien implementó; `security-reviewer` revisó en contexto aislado.
+Código verificado: rama `claude/great-davinci-62299a` en `2f3f8c00`, integrada en `claude/v014`; la batería completa corrió sobre `196f912a`, y desde entonces `claude/v014` no cambió código, pruebas ni infraestructura. Verificó quien implementó; `security-reviewer` revisó en contexto aislado.
 
 ## 1. Comprobaciones automáticas
 
@@ -18,9 +18,9 @@ Código verificado: rama `claude/great-davinci-62299a` en `2f3f8c00` (con `claud
 | Compilación sin advertencias | `dotnet build BabelHub.sln -warnaserror` | Correcta |
 | Pruebas unitarias | `dotnet test tests/unit/…` | E-commerce 5810/5810; Inventario 2528/2528 |
 | Integración afectada y pantallas | `dotnet test tests/integration/…` filtrado a Web, Catálogo, Api (incluye el borde Nginx), Carrito, Pedidos, Devoluciones, paneles y copias de adaptadores | 2207/2207 |
-| Batería completa | `dotnet test BabelHub.sln --filter "Categoria!=Lanzamiento&Categoria!=Guiones"` | **No ejecutada**: la corre la coordinación una vez, tras fundir |
+| Batería completa | `dotnet test BabelHub.sln --filter "Categoria!=Lanzamiento&Categoria!=Guiones"` | La corrió la coordinación sobre `196f912a`: integración 5392/5393 y lo demás en verde. La única falla, `RegistroDeSupresionesEnObjetosTests` (almacén de objetos de prueba no disponible bajo carga), pasa sola y está en `progress/hallazgos.md` |
 | Prueba de arquitectura | `dotnet test tests/architecture` | 291/291 |
-| Specs, planes, tareas y trazabilidad | `dotnet run --project tools/SpecCheck` | 1 error: `specs/TRACEABILITY.md` desactualizada (la regenera la coordinación) |
+| Specs, planes, tareas y trazabilidad | `dotnet run --project tools/SpecCheck` | Correcta en la rama integrada con la matriz regenerada (`8ea049a7`). Tras este cierre solo queda por regenerar `specs/TRACEABILITY.md`, que hace la coordinación |
 | Búsqueda de secretos | `git grep -nIiE "password\s*=\|api[_-]?key\s*=\|secret\s*=" -- src` | 2 coincidencias anteriores, ninguna en archivos de esta feature |
 | Archivos del cambio | `git diff --stat` de la rama | Sin `.env`, archivos digitales ni datos personales; los datos de prueba son ficticios |
 | E2E | `tests/e2e/catalogo/portada.spec.ts`: 200 obras, Inventario que tarda 5 s y el Nginx real delante | Los 22 casos de escritorio y teléfono pasan; tres fallaron en la primera corrida por conexiones sueltas de Docker al equipo (502 o plazo de conexión) y pasaron al repetirlos. La accesibilidad en WebKit se corrió antes de las últimas correcciones, sin teclado |
@@ -69,4 +69,4 @@ Reglas transversales: capas y referencias (arquitectura en verde); página públ
 
 ## 4. Conclusión
 
-No se declara convergencia hasta que la coordinación corra la batería completa y regenere la matriz. Si ambas quedan en verde, el resultado pasa a `Converge` y la spec a `Done`.
+Converge: los 17 requisitos cumplen con prueba que los ejercita y las diferencias encontradas están corregidas. Quedan, fuera de la convergencia y registrados en `progress/hallazgos.md`, confirmar la compresión del borde en el despliegue real y medir en la prueba de carga el plazo de 1 s del catálogo.

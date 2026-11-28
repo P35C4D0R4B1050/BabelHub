@@ -216,7 +216,7 @@ public sealed class VinculoDeHojasConPostgresTests(PostgresDeReclamacionesFixtur
 
         Assert.True(resultado.EsExito);
         Assert.Equal(Ana, await CuentaDe(resultado.Valor.Numero));
-        var lista = await bd.Unidad.Ejecutar(token => e.Vinculos.ListarDeLaCuenta(Ana, 1, 10, token));
+        var lista = await bd.Unidad.Ejecutar(token => e.Vinculos.ListarDeLaCuenta(Ana, new BusquedaDeHojas(), 1, 10, token));
         Assert.Equal(resultado.Valor.Numero, Assert.Single(lista.Hojas).Numero.ToString());
         Assert.Equal("registro", Assert.Single(e.Auditoria.Solicitudes).Detalle["disparador"]);
     }
@@ -410,7 +410,7 @@ public sealed class VinculoDeHojasConPostgresTests(PostgresDeReclamacionesFixtur
 
         Assert.Equal(1, anonimizadas.Valor);
         Assert.Null(await CuentaDe("2023-000001"));
-        Assert.Equal(0, (await bd.Unidad.Ejecutar(token => e.Vinculos.ListarDeLaCuenta(Ana, 1, 10, token))).Total);
+        Assert.Equal(0, (await bd.Unidad.Ejecutar(token => e.Vinculos.ListarDeLaCuenta(Ana, new BusquedaDeHojas(), 1, 10, token))).Total);
         Assert.Equal(0, await bd.Unidad.Ejecutar(token => e.Vinculos.ContarPendientesDeLaCuenta(Ana, token)));
     }
 

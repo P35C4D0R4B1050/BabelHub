@@ -1,7 +1,7 @@
 ---
 id: web-muestrario-de-portada
 titulo: Muestrario automático de la portada
-estado: InProgress
+estado: Done
 aprobado_por: Claude (delegado por Diego Amiquero)
 aprobado_en: 2026-11-28
 plan_aprobado_por: Claude (delegado por Diego Amiquero)

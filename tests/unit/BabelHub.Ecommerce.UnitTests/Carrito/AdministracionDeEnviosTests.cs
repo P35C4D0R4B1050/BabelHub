@@ -28,6 +28,34 @@ public sealed class AdministracionDeEnviosTests
     private Task<Resultado<CostoDeEnvioDeSucursal>> Cambiar(string sucursal, decimal importe, ActorDePrueba? actor = null) =>
         Administracion(actor).Cambiar(new CambiarCostoDeEnvioEntrada(sucursal, importe));
 
+    // ---------- Búsqueda (web-busqueda-en-listas T14) ----------
+
+    [Theory]
+    [InlineData("SEDE cent", "Sede central")]
+    [InlineData("cus", "Cusco")]
+    [InlineData("  ", "Cusco,Lima,Sede central")]
+    [InlineData("%", "")]
+    [Trait("Criterio", "AC-BUS-01")]
+    public async Task Los_costos_se_buscan_por_una_parte_del_nombre_de_la_sucursal(string texto, string esperadas)
+    {
+        var costos = (await Administracion().Buscar(texto)).Valor;
+
+        Assert.Equal(esperadas, string.Join(',', costos.Sucursales.Select(s => s.Nombre)));
+        Assert.Equal(30m, costos.Predeterminado);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-19")]
+    public async Task Buscar_y_sugerir_costos_de_envio_es_solo_de_la_administracion()
+    {
+        var proveedor = new ProveedorDeSugerenciasDeEnvios(new AutorizadorDelCarrito(ActorDePrueba.DeCliente(), _denegaciones));
+
+        Assert.Equal(CategoriaDeError.Prohibido, (await Administracion(ActorDePrueba.DeCliente()).Buscar("lima")).Error!.Categoria);
+        Assert.Equal(CategoriaDeError.Prohibido, (await proveedor.Sugerir(new PeticionDeSugerencias("costos-de-envio", "lim"))).Error!.Categoria);
+        Assert.Equal(2, _denegaciones.Eventos.Count);
+        Assert.Equal(["q"], (await Administracion().Buscar(new string('a', 101))).Error!.Errores.Select(x => x.Campo));
+    }
+
     // ---------- Consultar y cambiar ----------
 
     [Fact]

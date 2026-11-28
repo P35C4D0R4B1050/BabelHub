@@ -210,7 +210,7 @@ public sealed class ConsultaDeCatalogoTests
 
     [Theory]
     [Trait("Criterio", "AC-CAT-06")]
-    [InlineData("a")]
+    [InlineData("ab\u0007")]
     [InlineData("a\0b")]
     public async Task Una_busqueda_invalida_responde_validacion_sin_consultar_nada(string texto)
     {

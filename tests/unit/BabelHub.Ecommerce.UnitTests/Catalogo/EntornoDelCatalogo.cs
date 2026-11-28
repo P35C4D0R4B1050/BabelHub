@@ -239,8 +239,8 @@ internal sealed class RepositorioDeIngresosEnMemoria : IRepositorioDeIngresos, I
         return Task.FromResult(true);
     }
 
-    public Task<IReadOnlyList<IngresoSolicitado>> DeLaEdicion(Guid edicionId, int maximo, CancellationToken cancelacion = default) =>
-        Task.FromResult<IReadOnlyList<IngresoSolicitado>>(_ingresos.Values.Where(i => i.EdicionId == edicionId).OrderByDescending(i => i.SolicitadoEn).Take(maximo).Select(Clonar).ToList());
+    public Task<IReadOnlyList<IngresoSolicitado>> DeLaEdicion(Guid edicionId, int maximo, EstadoDeIngreso? soloEnEstado = null, CancellationToken cancelacion = default) =>
+        Task.FromResult<IReadOnlyList<IngresoSolicitado>>(_ingresos.Values.Where(i => i.EdicionId == edicionId && (soloEnEstado is null || i.Estado == soloEnEstado)).OrderByDescending(i => i.SolicitadoEn).Take(maximo).Select(Clonar).ToList());
 
     public Task<IReadOnlySet<Guid>> IngresosYaConstatados(IReadOnlyCollection<Guid> ingresoIds, CancellationToken cancelacion = default) =>
         Task.FromResult<IReadOnlySet<Guid>>(_ingresos.Values.Where(i => i.Estado == EstadoDeIngreso.Registrado && i.IngresoId is { } id && ingresoIds.Contains(id)).Select(i => i.IngresoId!.Value).ToHashSet());
@@ -476,11 +476,11 @@ internal sealed class LecturasDelCatalogoEnMemoria(RepositorioDeObrasEnMemoria o
     public Task<PortadaDeObra?> PortadaPorHuella(HuellaDeArchivo huella, CancellationToken cancelacion = default) =>
         Task.FromResult(obras.Todas.Select(o => o.Portada).FirstOrDefault(p => p.Huella.Equals(huella)));
 
-    public Task<PaginaDeObrasDeLaBase> BuscarParaAdministracion(string? texto, bool incluirDadasDeBaja, int pagina, int tamano, CancellationToken cancelacion = default)
+    public Task<PaginaDeObrasDeLaBase> BuscarParaAdministracion(FiltrosDeAdministracionDeObras filtros, int pagina, int tamano, CancellationToken cancelacion = default)
     {
         var todas = obras.Todas
-            .Where(o => (incluirDadasDeBaja || !o.EstaDadaDeBaja)
-                && (string.IsNullOrEmpty(texto) || Normalizar(o.Titulo + " " + o.Autor + " " + o.Editorial).Contains(Normalizar(texto), StringComparison.Ordinal)))
+            .Where(o => (filtros.IncluirDadasDeBaja || !o.EstaDadaDeBaja)
+                && (string.IsNullOrEmpty(filtros.Texto) || Normalizar(o.Titulo + " " + o.Autor).Contains(Normalizar(filtros.Texto), StringComparison.Ordinal)))
             .OrderBy(o => o.Titulo, StringComparer.Ordinal)
             .ThenBy(o => o.Id)
             .ToList();
@@ -507,6 +507,17 @@ internal sealed class LecturasDelCatalogoEnMemoria(RepositorioDeObrasEnMemoria o
                 .Where(c => Normalizar(c.Obra.Titulo).Contains(Normalizar(texto), StringComparison.Ordinal)
                     || Normalizar(c.Obra.Autor).Contains(Normalizar(texto), StringComparison.Ordinal)
                     || (digitosDeIsbn is not null && c.Edicion.Isbn.Isbn13.Contains(digitosDeIsbn, StringComparison.Ordinal)))
+                .Take(maximo)
+                .ToList());
+
+    public Task<IReadOnlyList<EdicionConObra>> BuscarImpresasPorCampos(TextoBuscado texto, CamposDeEdicion campos, int maximo, CancellationToken cancelacion = default) =>
+        Task.FromResult<IReadOnlyList<EdicionConObra>>(
+            obras.Todas
+                .OrderBy(o => o.Titulo, StringComparer.Ordinal)
+                .SelectMany(o => o.Ediciones.Where(e => !e.EsDigital).Select(e => new EdicionConObra(o, e)))
+                .Where(c => (campos.HasFlag(CamposDeEdicion.Titulo) && texto.SeEncuentraEn(c.Obra.Titulo))
+                    || (campos.HasFlag(CamposDeEdicion.Autor) && texto.SeEncuentraEn(c.Obra.Autor))
+                    || (campos.HasFlag(CamposDeEdicion.Isbn) && texto.EsComienzoDeIsbn(c.Edicion.Isbn.Isbn13)))
                 .Take(maximo)
                 .ToList());
 
