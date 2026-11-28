@@ -4,6 +4,7 @@ using BabelHub.Ecommerce.Application.Pedidos;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using BabelHub.Ecommerce.Infrastructure.Composicion;
+using BabelHub.Shared.Contratos;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BabelHub.ArchitectureTests;
@@ -59,6 +60,18 @@ public sealed class ContratosDeLosIndicadoresTests
             .ToList();
 
         Assert.True(violaciones.Count == 0, $"Consumen las cifras de Pagos sin ser la composición de los indicadores: {string.Join(", ", violaciones)}.");
+    }
+
+    [Theory]
+    [InlineData("RolDeAdministracionCentral", RolesDeUsuario.AdministradorCentral)]
+    [InlineData("RolDeEncargadoDeSucursal", RolesDeUsuario.EncargadoDeSucursal)]
+    public void Las_constantes_de_rol_de_Pagos_son_las_de_Shared(string nombre, string esperado)
+    {
+        var autorizador = typeof(ICifrasDeCobros).Assembly.GetType("BabelHub.Ecommerce.Application.Pagos.Interno.AutorizadorDePagos", throwOnError: true)!;
+
+        var campo = autorizador.GetField(nombre, BindingFlags.NonPublic | BindingFlags.Static)!;
+
+        Assert.Equal(esperado, (string?)campo.GetRawConstantValue());
     }
 
     [Fact]

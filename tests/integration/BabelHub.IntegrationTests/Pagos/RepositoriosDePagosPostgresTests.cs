@@ -521,6 +521,44 @@ public sealed class RepositoriosDePagosPostgresTests(PostgresDePagosFixture bd) 
         Assert.Null(await bd.Unidad.Ejecutar(token => bd.Reembolsos.BuscarPorOrigen(OrigenDeReembolso.Anulacion, reembolso.ClaveNatural, token)));
     }
 
+    // ---------- Cifras para los indicadores ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-KPI-11")]
+    public async Task Las_cifras_leen_los_cobros_por_su_aprobacion_y_los_reembolsos_completados_en_el_periodo()
+    {
+        var (intencion, intento) = await ConIntentoAprobado();
+        await Sembrar(Abierta());
+        var completado = DeLineas(intencion, intento, OrigenDeReembolso.Devolucion, ClaveDeReembolso.Devolucion(Guid.NewGuid(), LineaImpresa));
+        var compensacion = Reembolso.CrearDeCargo(Guid.NewGuid(), OrigenDeReembolso.Compensacion, ClaveDeReembolso.Compensacion(intento.Id), intencion.Id, intento.Id, intencion.Total, Inicio.AddMinutes(4));
+        var pendiente = DeLineas(intencion, intento, OrigenDeReembolso.Anulacion, ClaveDeReembolso.Anulacion(intencion.Id));
+        var anterior = DeLineas(intencion, intento, OrigenDeReembolso.CancelacionDelCliente, ClaveDeReembolso.Cancelacion(intencion.Id), Inicio.AddDays(-3));
+        foreach (var (reembolso, resueltoEn, referencia) in new[] { (completado, Inicio.AddHours(1), "rfd_1"), (compensacion, Inicio.AddHours(2), "rfd_2"), (anterior, Inicio.AddDays(-2), "rfd_3") })
+        {
+            await Agregar(reembolso);
+            Assert.True(reembolso.Reclamar(resueltoEn.AddSeconds(-1)));
+            await Guardar(reembolso);
+            Assert.True(reembolso.MarcarReembolsado(referencia, resueltoEn));
+            await Guardar(reembolso);
+        }
+
+        await Agregar(pendiente);
+        var lecturas = new LecturasDeCifrasDePagosPostgres(bd.AccesoAlEsquema);
+
+        var cobros = await bd.Unidad.Ejecutar(token => lecturas.CobrosAprobados(Inicio, Inicio.AddDays(1), token));
+        var alFinal = await bd.Unidad.Ejecutar(token => lecturas.CobrosAprobados(Inicio, Inicio.AddMinutes(1), token));
+        var reembolsos = await bd.Unidad.Ejecutar(token => lecturas.ReembolsosCompletados(Inicio, Inicio.AddDays(1), token));
+
+        var cobro = Assert.Single(cobros);
+        Assert.Equal((intencion.Id, Inicio.AddMinutes(1)), (cobro.PedidoId, cobro.AprobadoEn));
+        // El final del periodo no se incluye.
+        Assert.Empty(alFinal);
+        Assert.Equal(2, reembolsos.Count);
+        Assert.Equal((intencion.Id, false, 90m, 15m), (reembolsos[0].PedidoId, reembolsos[0].EsCompensacion, reembolsos[0].Importe, reembolsos[0].Envio));
+        Assert.Equal(new[] { (LineaImpresa, 50m), (LineaDigital, 25m) }, reembolsos[0].Lineas.Select(l => (l.LineaId, l.Monto)));
+        Assert.Equal((true, 140m, 0m, 0), (reembolsos[1].EsCompensacion, reembolsos[1].Importe, reembolsos[1].Envio, reembolsos[1].Lineas.Count));
+    }
+
     [Fact]
     public async Task La_clave_natural_de_un_origen_no_se_repite_y_la_falla_no_trae_datos_de_la_fila()
     {

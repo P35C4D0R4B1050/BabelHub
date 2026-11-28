@@ -60,6 +60,7 @@ public static class DefinicionDePagos
         CREATE INDEX IF NOT EXISTS intenciones_por_cuenta ON pagos.intenciones (cuenta_id) WHERE cuenta_id IS NOT NULL;
         CREATE INDEX IF NOT EXISTS intenciones_abiertas_por_vencimiento ON pagos.intenciones (vence_en) WHERE estado = 'abierta';
         CREATE INDEX IF NOT EXISTS intenciones_aprobadas ON pagos.intenciones (aprobado_en) WHERE estado = 'aprobada';
+        CREATE INDEX IF NOT EXISTS intenciones_por_aprobacion ON pagos.intenciones (aprobado_en) WHERE aprobado_en IS NOT NULL;
         CREATE INDEX IF NOT EXISTS intenciones_con_contacto ON pagos.intenciones (creada_en) WHERE contacto_nombre IS NOT NULL;
         CREATE INDEX IF NOT EXISTS intenciones_cerradas_por_depurar ON pagos.intenciones (cerrada_en) WHERE cuenta_id IS NOT NULL AND cerrada_en IS NOT NULL;
 
@@ -156,6 +157,7 @@ public static class DefinicionDePagos
         CREATE INDEX IF NOT EXISTS reembolsos_por_intencion ON pagos.reembolsos (intencion_id);
         CREATE INDEX IF NOT EXISTS reembolsos_por_intento ON pagos.reembolsos (intento_id);
         CREATE INDEX IF NOT EXISTS reembolsos_pendientes ON pagos.reembolsos (creado_en) WHERE estado IN ('pendiente', 'solicitado');
+        CREATE INDEX IF NOT EXISTS reembolsos_completados ON pagos.reembolsos (resuelto_en) WHERE estado = 'reembolsado';
 
         CREATE TABLE IF NOT EXISTS pagos.reembolso_lineas (
             reembolso_id uuid NOT NULL REFERENCES pagos.reembolsos (id) ON DELETE CASCADE,
