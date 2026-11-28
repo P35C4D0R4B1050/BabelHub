@@ -37,7 +37,7 @@ public sealed class HttpClienteDelInventario(IHttpClientFactory fabrica) : IClie
 
     private static readonly Regex CodigoDeError = new("^(INV|ECO)-[A-Z0-9]+(-[A-Z0-9]+)*$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(100));
 
-    private static readonly Regex ClaveValida = new("^[A-Za-z0-9_-]{16,80}$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(100));
+    internal static readonly Regex ClaveValida = new("^[A-Za-z0-9_-]{16,80}$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(100));
 
     public async Task<ResultadoDelInventario> RegistrarEdicion(EdicionARegistrar edicion, CancellationToken cancelacion = default)
     {
@@ -613,7 +613,7 @@ public sealed class HttpClienteDelInventario(IHttpClientFactory fabrica) : IClie
     }
 
     /// <summary>El <c>code</c> estable de un <c>problem+json</c>, solo si tiene la forma de un código del contrato; nunca el título ni el detalle.</summary>
-    private static async Task<(string? Codigo, string? Texto)> LeerProblema(HttpResponseMessage respuesta, CancellationToken cancelacion)
+    internal static async Task<(string? Codigo, string? Texto)> LeerProblema(HttpResponseMessage respuesta, CancellationToken cancelacion)
     {
         try
         {
@@ -633,7 +633,7 @@ public sealed class HttpClienteDelInventario(IHttpClientFactory fabrica) : IClie
     }
 
     /// <summary>Los datos de un 429 (<see cref="RespuestaDeLimiteDto"/>), solo si son válidos: la clave de la política, una espera de 0 a un día y el instante de reintento; si no, <see langword="null"/>.</summary>
-    private static RechazoPorLimiteDelInventario? LeerElLimite(string? texto)
+    internal static RechazoPorLimiteDelInventario? LeerElLimite(string? texto)
     {
         try
         {
@@ -663,7 +663,7 @@ public sealed class HttpClienteDelInventario(IHttpClientFactory fabrica) : IClie
     }
 
     /// <summary>El cuerpo como texto, con un tope de tamaño; <see langword="null"/> si lo supera.</summary>
-    private static async Task<string?> LeerAcotado(HttpResponseMessage respuesta, int maximo, CancellationToken cancelacion)
+    internal static async Task<string?> LeerAcotado(HttpResponseMessage respuesta, int maximo, CancellationToken cancelacion)
     {
         if (respuesta.Content.Headers.ContentLength is { } largo && largo > maximo)
         {
@@ -741,6 +741,7 @@ public static class ComposicionDelClienteDelInventario
         cliente.RemoveAllLoggers();
         cliente.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
         servicios.TryAddSingleton<IClienteDelInventario, HttpClienteDelInventario>();
+        servicios.TryAddSingleton<IClienteDeGestionDelInventario, HttpClienteDeGestionDelInventario>();
         return servicios;
     }
 }

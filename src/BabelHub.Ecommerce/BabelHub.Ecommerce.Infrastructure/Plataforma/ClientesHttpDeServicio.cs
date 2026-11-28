@@ -38,6 +38,13 @@ public static class OpcionesDeLaSolicitudDeServicio
         return solicitud;
     }
 
+    /// <summary>Marca una escritura que nunca se reintenta, aunque su método sea de los que el protocolo da por repetibles (un PUT sin clave del que no se sabe si se aplicó).</summary>
+    public static HttpRequestMessage SinReintentos(this HttpRequestMessage solicitud)
+    {
+        solicitud.Options.Set(Idempotente, false);
+        return solicitud;
+    }
+
     /// <summary>Reenvía la dirección del cliente final con la credencial de alcance «origen reenviado» (SEG-17).</summary>
     public static HttpRequestMessage ConOrigenDelCliente(this HttpRequestMessage solicitud)
     {
@@ -214,14 +221,15 @@ public static class ClientesHttpDeServicio
         return cliente;
     }
 
-    /// <summary>Reintenta solo lo idempotente: los métodos que el protocolo define así o una solicitud marcada con clave de idempotencia.</summary>
+    /// <summary>Reintenta solo lo idempotente: lo que la solicitud declare de sí misma (con clave de idempotencia, sí; <see cref="OpcionesDeLaSolicitudDeServicio.SinReintentos"/>, no) y, si no declara nada, los métodos que el protocolo define así.</summary>
     internal static bool EsIdempotente(HttpRequestMessage solicitud) =>
-        solicitud.Method == HttpMethod.Get
-        || solicitud.Method == HttpMethod.Head
-        || solicitud.Method == HttpMethod.Options
-        || solicitud.Method == HttpMethod.Put
-        || solicitud.Method == HttpMethod.Delete
-        || (solicitud.Options.TryGetValue(OpcionesDeLaSolicitudDeServicio.Idempotente, out var idempotente) && idempotente);
+        solicitud.Options.TryGetValue(OpcionesDeLaSolicitudDeServicio.Idempotente, out var idempotente)
+            ? idempotente
+            : solicitud.Method == HttpMethod.Get
+                || solicitud.Method == HttpMethod.Head
+                || solicitud.Method == HttpMethod.Options
+                || solicitud.Method == HttpMethod.Put
+                || solicitud.Method == HttpMethod.Delete;
 
     private static void Configurar(ResiliencePipelineBuilder<HttpResponseMessage> constructor, OpcionesDelClienteDeServicio opciones)
     {
