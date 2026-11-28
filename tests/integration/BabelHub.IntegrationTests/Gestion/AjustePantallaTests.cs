@@ -99,6 +99,12 @@ public sealed class AjustePantallaTests
         Assert.Matches("value=\"danio\"[^>]*checked", html);
         Assert.Contains("name=\"envio\" value=\"envio-devuelto\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("envio-nuevo", html, StringComparison.Ordinal);
+        if (causa == MotivoDeRechazoEnPantalla.ServicioNoDisponible)
+        {
+            // El mismo 503 llega si la conexión cae al confirmar: la pantalla no afirma que no se aplicó y remite al historial.
+            Assert.DoesNotContain("No se aplicó", html, StringComparison.Ordinal);
+            Assert.Contains("href=\"/sucursal/ayacucho/ajustes\"", html, StringComparison.Ordinal);
+        }
     }
 
     [Theory]

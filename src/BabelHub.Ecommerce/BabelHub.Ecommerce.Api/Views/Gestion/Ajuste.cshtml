@@ -65,7 +65,7 @@
             <div class="alert alert-error alert-soft items-start" role="alert">
                 <bh-icono nombre="error" />
                 <div>
-                    <h2 class="font-semibold">No se aplicó el ajuste</h2>
+                    <h2 class="font-semibold">@(rechazo.Causa == MotivoDeRechazoEnPantalla.ServicioNoDisponible ? "Servicio no disponible" : "No se aplicó el ajuste")</h2>
                     @switch (rechazo.Causa)
                     {
                         case MotivoDeRechazoEnPantalla.StockInsuficiente:
@@ -113,7 +113,7 @@
                             <p>Tu envío anterior todavía se está procesando. Espera un momento y vuelve a enviarlo: no se aplicará dos veces.</p>
                             break;
                         case MotivoDeRechazoEnPantalla.ServicioNoDisponible:
-                            <p>Servicio no disponible: este envío no se aplicó. Puedes volver a enviarlo en un momento.</p>
+                            <p>No pudimos completar este envío. Compruébalo en el <a class="link" href="@historial">historial de ajustes</a> antes de repetirlo; volver a enviar este mismo formulario no lo aplica dos veces.</p>
                             break;
                         default:
                             <p>El Inventario no admitió este ajuste.</p>
