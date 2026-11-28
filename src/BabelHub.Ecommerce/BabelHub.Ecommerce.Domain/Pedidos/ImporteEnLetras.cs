@@ -29,7 +29,7 @@ public static class ImporteEnLetras
         return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{Entero(soles)} CON {centimos:00}/100 SOLES");
     }
 
-    /// <summary>Hasta 999 999 999 999: los millones (hasta «novecientos noventa y nueve mil… millones») y el resto.</summary>
+    /// <summary>Hasta menos de un billón: los millones (hasta «novecientos noventa y nueve mil… millones») y el resto.</summary>
     private static string Entero(long numero)
     {
         if (numero < 1_000_000)
