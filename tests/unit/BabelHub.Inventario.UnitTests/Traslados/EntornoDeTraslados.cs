@@ -129,6 +129,12 @@ internal sealed class RepositorioDeTrasladosEnMemoria : IRepositorioDeTraslados
         return Task.FromResult(new PaginaDeTrasladosGuardados([.. todos.Skip((pagina - 1) * tamano).Take(tamano).Select(Copiar)], todos.Count));
     }
 
+    public Task<IReadOnlyList<ConteoDeTraslados>> ContarSolicitados(DateTimeOffset desde, DateTimeOffset hasta, Guid? fuenteId, CancellationToken cancelacion = default) =>
+        Task.FromResult<IReadOnlyList<ConteoDeTraslados>>([.. _guardados.Values
+            .Where(t => t.SolicitadoEn >= desde && t.SolicitadoEn < hasta && (fuenteId is null || t.OrigenId == fuenteId || t.DestinoId == fuenteId))
+            .GroupBy(t => (t.Estado, t.OrigenId, t.DestinoId))
+            .Select(g => new ConteoDeTraslados(g.Key.Estado, g.Key.OrigenId, g.Key.DestinoId, g.Count()))]);
+
     public Task<IReadOnlyList<Traslado>> DelPedido(Guid pedidoId, CancellationToken cancelacion = default) =>
         Task.FromResult<IReadOnlyList<Traslado>>([.. _guardados.Values.Where(t => t.PedidoId == pedidoId).OrderByDescending(t => t.SolicitadoEn).ThenByDescending(t => t.Id).Select(Copiar)]);
 

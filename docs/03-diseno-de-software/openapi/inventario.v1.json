@@ -3843,6 +3843,114 @@
         "x-alcance": "operacion-de-usuario"
       }
     },
+    "/api/inventario/v1/traslados/resumen": {
+      "get": {
+        "tags": [
+          "traslados"
+        ],
+        "summary": "inventario.traslados.resumen",
+        "description": "Alcance de la credencial: `operacion-de-usuario`. Lleva el token del usuario. Es una lectura: el cliente puede reintentarla.",
+        "operationId": "inventario.traslados.resumen",
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "description": "instante",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "description": "instante",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "codigoDeFuente",
+            "in": "query",
+            "description": "texto",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado normal de la operación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumenDeTrasladosDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error. Códigos estables posibles: `INV-VALIDACION-INVALIDA`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error. Códigos estables posibles: `INV-NO-AUTENTICADO`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error. Códigos estables posibles: `INV-PROHIBIDO`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error. Códigos estables posibles: `INV-LIMITE-EXCEDIDO`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error. Códigos estables posibles: `INV-SERVICIO-NO-DISPONIBLE`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemaDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "credencialDeServicio": [ ],
+            "tokenDeUsuario": [ ]
+          }
+        ],
+        "x-operacion": "inventario.traslados.resumen",
+        "x-alcance": "operacion-de-usuario"
+      }
+    },
     "/api/inventario/v1/pedidos/{pedidoId}/traslados": {
       "get": {
         "tags": [
@@ -6777,6 +6885,58 @@
                   "type": "string",
                   "format": "date",
                   "nullable": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "ResumenDeTrasladosDto": {
+        "required": [
+          "filas"
+        ],
+        "type": "object",
+        "properties": {
+          "filas": {
+            "type": "array",
+            "items": {
+              "required": [
+                "codigoDeFuente",
+                "estado",
+                "comoOrigen",
+                "comoDestino"
+              ],
+              "type": "object",
+              "properties": {
+                "codigoDeFuente": {
+                  "type": "string"
+                },
+                "estado": {
+                  "type": "string"
+                },
+                "comoOrigen": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "format": "int32"
+                },
+                "comoDestino": {
+                  "pattern": "^-?(?:0|[1-9]\\d*)$",
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "format": "int32"
                 }
               }
             }

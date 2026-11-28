@@ -77,7 +77,7 @@ public static class MatrizDeTraslados
     public static IReadOnlyList<string> Operaciones { get; } =
     [
         "inventario.traslados.solicitar", OperacionDeOrigenesPosibles, "inventario.traslados.aprobar", "inventario.traslados.rechazar", "inventario.traslados.cancelar", "inventario.traslados.despachar",
-        "inventario.traslados.recibir", "inventario.traslados.registrar-guia", "inventario.traslados.consultar", "inventario.traslados.listar", OperacionDeTrasladosDeUnPedido,
+        "inventario.traslados.recibir", "inventario.traslados.registrar-guia", "inventario.traslados.consultar", "inventario.traslados.listar", "inventario.traslados.resumen", OperacionDeTrasladosDeUnPedido,
     ];
 
     public static IEnumerable<(OperacionDeServicio Operacion, AlcanceDeServicio Alcance)> Declaraciones() =>
@@ -127,6 +127,7 @@ public static class EndpointsDeTraslados
         api.MapPut("/traslados/{trasladoId:guid}/guia", RegistrarGuia).Operacion("inventario.traslados.registrar-guia");
         api.MapGet("/traslados/{trasladoId:guid}", Consultar).Operacion("inventario.traslados.consultar");
         api.MapGet("/traslados", Listar).Operacion("inventario.traslados.listar");
+        api.MapGet("/traslados/resumen", Resumen).Operacion("inventario.traslados.resumen");
         api.MapGet("/pedidos/{pedidoId:guid}/traslados", DeUnPedido).Operacion(MatrizDeTraslados.OperacionDeTrasladosDeUnPedido);
         return rutas;
     }
@@ -267,6 +268,33 @@ public static class EndpointsDeTraslados
             : await ErroresDeTraslados.Falla(c, e, resultado.Error!).ConfigureAwait(false);
     }
 
+    private static async Task<IResult> Resumen(HttpContext c, OpcionesDeErrores e, ICasoDeUso<ConsultarResumenDeTrasladosEntrada, ResumenDeTrasladosConsultado> caso)
+    {
+        var consulta = c.Request.Query;
+        var invalida = new ConsultarResumenDeTrasladosEntrada(null, null, null);
+        if (!Texto(consulta["codigoDeFuente"], out var fuente))
+        {
+            return await AutorizarAntes(caso, invalida, c, e, "codigoDeFuente", "formato-invalido").ConfigureAwait(false);
+        }
+
+        // El código viaja también en la entrada inválida: así el encargado que nombra su sucursal recibe el 400 del dato mal escrito y no un acceso denegado.
+        invalida = invalida with { CodigoDeFuente = fuente };
+        if (!Instante(consulta["desde"], out var desde))
+        {
+            return await AutorizarAntes(caso, invalida, c, e, "desde", "formato-invalido").ConfigureAwait(false);
+        }
+
+        if (!Instante(consulta["hasta"], out var hasta))
+        {
+            return await AutorizarAntes(caso, invalida, c, e, "hasta", "formato-invalido").ConfigureAwait(false);
+        }
+
+        var resultado = await caso.Ejecutar(new ConsultarResumenDeTrasladosEntrada(desde, hasta, fuente), c.RequestAborted).ConfigureAwait(false);
+        return resultado.EsExito
+            ? Results.Json(new ResumenDeTrasladosDto([.. resultado.Valor.Filas.Select(f => new FilaDeResumenDeTrasladosDto(f.CodigoDeFuente, f.Estado, f.ComoOrigen, f.ComoDestino))]))
+            : await ErroresDeTraslados.Falla(c, e, resultado.Error!).ConfigureAwait(false);
+    }
+
     private static async Task<IResult> DeUnPedido(Guid pedidoId, HttpContext c, OpcionesDeErrores e, ICasoDeUso<ConsultarTrasladosDeUnPedidoEntrada, TrasladosDeUnPedido> caso)
     {
         var resultado = await caso.Ejecutar(new ConsultarTrasladosDeUnPedidoEntrada(pedidoId), c.RequestAborted).ConfigureAwait(false);
@@ -293,6 +321,25 @@ public static class EndpointsDeTraslados
     {
         valor = valores.Count == 1 ? valores[0] : null;
         return valores.Count <= 1;
+    }
+
+    /// <summary>Un instante ISO 8601 (sin desfase, en UTC); ausente queda sin valor, que la validación exige.</summary>
+    private static bool Instante(Microsoft.Extensions.Primitives.StringValues valores, out DateTimeOffset? valor)
+    {
+        valor = null;
+        if (valores.Count == 0)
+        {
+            return true;
+        }
+
+        if (valores.Count != 1 || valores[0] is not { Length: > 0 and <= 40 } texto
+            || !DateTimeOffset.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var instante))
+        {
+            return false;
+        }
+
+        valor = instante;
+        return true;
     }
 
     private static bool Entero(Microsoft.Extensions.Primitives.StringValues valores, int porDefecto, out int valor)

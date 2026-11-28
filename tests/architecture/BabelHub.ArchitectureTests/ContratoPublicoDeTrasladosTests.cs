@@ -39,6 +39,7 @@ public class ContratoPublicoDeTrasladosTests
         {
             "SolicitarTrasladoEntrada", "AprobarTrasladoEntrada", "RechazarTrasladoEntrada", "CancelarTrasladoEntrada", "DespacharTrasladoEntrada", "RecibirTrasladoEntrada", "RegistrarGuiaDeTrasladoEntrada",
             "ConsultarOrigenesPosiblesEntrada", "ConsultarTrasladoEntrada", "ListarTrasladosEntrada", "ConsultarTrasladosDeUnPedidoEntrada", "TrasladoRegistrado", "PaginaDeTraslados",
+            "ConsultarResumenDeTrasladosEntrada", "ResumenDeTrasladosConsultado",
         })
         {
             Assert.Contains(esperado, nombres);

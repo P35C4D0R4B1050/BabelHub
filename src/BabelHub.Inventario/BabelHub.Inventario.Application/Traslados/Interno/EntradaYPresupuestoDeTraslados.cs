@@ -144,6 +144,38 @@ internal sealed class ValidadorDeCancelarTraslado : IValidador<CancelarTrasladoE
     }
 }
 
+internal sealed class ValidadorDeConsultarResumenDeTraslados : IValidador<ConsultarResumenDeTrasladosEntrada>
+{
+    /// <summary>El periodo más largo de los indicadores son 90 días; uno más cubre los extremos.</summary>
+    public const int MaximoDeDias = 91;
+
+    public ResultadoDeValidacion Validar(ConsultarResumenDeTrasladosEntrada entrada)
+    {
+        ArgumentNullException.ThrowIfNull(entrada);
+        var errores = new List<ErrorDeCampo>();
+        if (entrada.Desde is null)
+        {
+            errores.Add(new ErrorDeCampo("desde", ConstructorDeValidacion.Obligatorio));
+        }
+
+        if (entrada.Hasta is null)
+        {
+            errores.Add(new ErrorDeCampo("hasta", ConstructorDeValidacion.Obligatorio));
+        }
+        else if (entrada.Desde is { } desde && (entrada.Hasta <= desde || entrada.Hasta - desde > TimeSpan.FromDays(MaximoDeDias)))
+        {
+            errores.Add(new ErrorDeCampo("hasta", ConstructorDeValidacion.FueraDeRango));
+        }
+
+        if (entrada.CodigoDeFuente is not null)
+        {
+            ReglasDeEntradaDeTraslados.Codigo(errores, "codigoDeFuente", entrada.CodigoDeFuente);
+        }
+
+        return errores.Count == 0 ? ResultadoDeValidacion.Valido : ResultadoDeValidacion.Invalido(errores);
+    }
+}
+
 internal sealed class ValidadorDeListarTraslados : IValidador<ListarTrasladosEntrada>
 {
     public const int TamanoMaximoDePagina = 100;

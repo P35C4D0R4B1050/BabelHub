@@ -21,6 +21,9 @@ public enum OperacionDeTraslado
     Recibir,
     RegistrarGuia,
     Consultar,
+
+    /// <summary>El resumen de los traslados de un periodo (<c>ecommerce-indicadores</c> KPI-02): la administración central, o el encargado el de su sucursal; logística no.</summary>
+    Resumir,
 }
 
 /// <summary>Por qué se deniega una operación: el rol no la tiene o la sucursal no es la que corresponde (AUD-05).</summary>

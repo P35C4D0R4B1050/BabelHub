@@ -140,6 +140,17 @@ public sealed record OrigenPosibleDto(
 public sealed record OrigenesPosiblesDto(
     [property: JsonPropertyName("origenes")] IReadOnlyList<OrigenPosibleDto> Origenes);
 
+/// <summary>Una sucursal y un estado: cuántos de los traslados solicitados en el periodo la tienen como origen y como destino (KPI-10).</summary>
+public sealed record FilaDeResumenDeTrasladosDto(
+    [property: JsonPropertyName("codigoDeFuente")] string CodigoDeFuente,
+    [property: JsonPropertyName("estado")] string Estado,
+    [property: JsonPropertyName("comoOrigen")] int ComoOrigen,
+    [property: JsonPropertyName("comoDestino")] int ComoDestino);
+
+/// <summary>El resumen de traslados de un periodo: solo las filas con alguno; el total de un estado es la suma de «como origen».</summary>
+public sealed record ResumenDeTrasladosDto(
+    [property: JsonPropertyName("filas")] IReadOnlyList<FilaDeResumenDeTrasladosDto> Filas);
+
 /// <summary>El motivo de rechazar o cancelar un traslado (TRA-05, TRA-18).</summary>
 public sealed record MotivoDeTrasladoDto(
     [property: JsonPropertyName("motivo")] string Motivo)

@@ -224,6 +224,34 @@ internal sealed class NpgsqlRepositorioDeTraslados(AccesoATraslados acceso) : IR
             cancelacion);
     }
 
+    public Task<IReadOnlyList<ConteoDeTraslados>> ContarSolicitados(DateTimeOffset desde, DateTimeOffset hasta, Guid? fuenteId, CancellationToken cancelacion = default) =>
+        acceso.Ejecutar<IReadOnlyList<ConteoDeTraslados>>(
+            async (conexion, transaccion, token) =>
+            {
+                await using var comando = new NpgsqlCommand(
+                    """
+                    SELECT estado, origen_id, destino_id, count(*) FROM traslados.traslados
+                    WHERE solicitado_en >= @desde AND solicitado_en < @hasta
+                      AND (@fuente::uuid IS NULL OR origen_id = @fuente OR destino_id = @fuente)
+                    GROUP BY estado, origen_id, destino_id
+                    """,
+                    conexion,
+                    transaccion);
+                comando.Parameters.Add(new NpgsqlParameter("desde", NpgsqlDbType.TimestampTz) { Value = desde.ToUniversalTime() });
+                comando.Parameters.Add(new NpgsqlParameter("hasta", NpgsqlDbType.TimestampTz) { Value = hasta.ToUniversalTime() });
+                comando.Parameters.Add(new NpgsqlParameter("fuente", NpgsqlDbType.Uuid) { Value = fuenteId is { } f ? f : DBNull.Value });
+                var conteos = new List<ConteoDeTraslados>();
+                await using var lector = await comando.ExecuteReaderAsync(token).ConfigureAwait(false);
+                while (await lector.ReadAsync(token).ConfigureAwait(false))
+                {
+                    var estado = EstadosDeTraslado.DeIdentificador(lector.GetString(0)) ?? throw new InvalidOperationException("Un traslado guardado tiene un estado desconocido.");
+                    conteos.Add(new ConteoDeTraslados(estado, lector.GetGuid(1), lector.GetGuid(2), (int)Math.Min(lector.GetInt64(3), int.MaxValue)));
+                }
+
+                return conteos;
+            },
+            cancelacion);
+
     public Task<IReadOnlyList<Traslado>> DelPedido(Guid pedidoId, CancellationToken cancelacion = default) =>
         acceso.Ejecutar<IReadOnlyList<Traslado>>(
             async (conexion, transaccion, token) =>
