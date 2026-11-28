@@ -502,8 +502,6 @@ public static class AnfitrionDelEcommerce
         // Devoluciones va después de Pagos, Pedidos y Biblioteca (necesita IReembolsos, el contrato de lectura de Pedidos y IAccesosParaDevoluciones reales) y del cliente del Inventario; sus trabajos de fondo solo corren en modo normal.
         servicios.AgregarDevoluciones(guardarProduccion);
         servicios.AgregarTrabajosDeDevolucionesEnLaApi(soloEnModoNormal);
-        // Las pantallas de gestión (web-paneles-de-gestion T14 a T16), con lo que leen de Catálogo, Pedidos, Identidad y el Inventario ya compuesto.
-        servicios.AgregarPantallasDeGestionDeLaWeb();
         servicios.AgregarDoblesProvisionalesDelCarrito(guardarProduccion);
         servicios.AgregarDoblesProvisionalesDePagos(guardarProduccion);
         servicios.AgregarDoblesProvisionalesDePedidos(guardarProduccion);

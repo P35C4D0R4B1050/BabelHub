@@ -158,6 +158,22 @@ public sealed class ContratosDeLosPanelesDeGestionTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-PNL-23")]
+    public void Las_pantallas_reales_registradas_antes_ganan_a_los_provisionales_y_la_guarda_de_produccion_las_acepta()
+    {
+        var pantallas = Contratos.Where(c => c.Namespace!.EndsWith(".Web", StringComparison.Ordinal)).ToList();
+        var servicios = new ServiceCollection();
+        servicios.AgregarPantallasDeGestionDeLaWeb();
+
+        var enProduccion = Assert.Throws<InvalidOperationException>(() => servicios.AgregarContratosPendientesDeLosPaneles(esProduccion: true));
+        servicios.AgregarContratosPendientesDeLosPaneles(esProduccion: false);
+
+        Assert.Equal(6, pantallas.Count);
+        Assert.All(pantallas, c => Assert.DoesNotContain("Pendiente", Assert.Single(servicios, d => d.ServiceType == c).ImplementationType!.Name, StringComparison.Ordinal));
+        Assert.All(pantallas, c => Assert.DoesNotContain(c.Name, enProduccion.Message, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void En_produccion_no_se_compone_ningun_provisional_de_los_paneles()
     {
         var error = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AgregarContratosPendientesDeLosPaneles(esProduccion: true));
