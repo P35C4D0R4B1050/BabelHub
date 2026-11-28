@@ -90,15 +90,16 @@ public sealed record ConsultarFuenteEntrada(string Codigo);
 public sealed record ListarFuentesEntrada;
 
 /// <summary>
-/// Pide las existencias de una fuente (FUE-09): filtradas por las ediciones que el Catálogo resolvió (hasta 50) y por estado, paginadas de 1 a 100. La
-/// administración central y el encargado de esa fuente.
+/// Pide las existencias de una fuente (FUE-09): filtradas por las ediciones que el Catálogo resolvió (hasta 50), por estado y, con <see cref="ConFisico"/>, solo las que tienen stock físico (PNL-06), paginadas de 1 a 100. Cada una trae sus
+/// unidades vendidas de los últimos 30 días (PNL-07, PNL-09). La administración central y el encargado de esa fuente.
 /// </summary>
 public sealed record ConsultarExistenciasDeSucursalEntrada(
     string CodigoDeFuente,
     IReadOnlyCollection<Guid>? EdicionIds,
     EstadoDeExistencia? Estado,
     int Pagina,
-    int Tamano);
+    int Tamano,
+    bool ConFisico = false);
 
 /// <summary>
 /// Pide las unidades vendidas de los últimos 30 días (FUE-21): de una fuente (el encargado, la suya) o, sin código, de toda la red (solo la administración central).

@@ -18,7 +18,7 @@ spec: web-paneles-de-gestion
 - [x] T01 [Aplicación] Contrato aditivo en `BabelHub.Shared` y `docs/03` (campos con valor por omisión, todos los parámetros de la tabla de `plan.md` §4 y altas de `ajustes.historial` y `traslados.origenes-posibles` en el catálogo v1) (cubre: PNL-09, PNL-12, PNL-17, PNL-19, PNL-28)
 - [x] T02 [Dominio] Calculadora de unidades vendidas por fuente y edición usada por la cifra de sucursal y la de edición, con anulados, devueltos y reparto (cubre: AC-PNL-09, PNL-09)
 - [x] T03 [Aplicación] Totales de la propia sucursal para el encargado, sin contacto, y rechazo con evento de las ajenas (cubre: AC-PNL-05, PNL-05)
-- [ ] T04 [Aplicación] Existencias con unidades vendidas por edición y filtro «con físico» (cubre: AC-PNL-06, AC-PNL-07, PNL-06, PNL-07)
+- [x] T04 [Aplicación] Existencias con unidades vendidas por edición y filtro «con físico» (cubre: AC-PNL-06, AC-PNL-07, PNL-06, PNL-07)
 - [ ] T05 [Aplicación] Historial de ajustes por motivo, nota solo para la administración central y total de pedidos en el rechazo por conteo (cubre: AC-PNL-12, AC-PNL-28, PNL-12, PNL-28)
 - [ ] T06 [Aplicación] Traslados por origen y destino con la intersección del alcance del encargado, orden de más antiguos y número visible (cubre: AC-PNL-14, AC-PNL-19, PNL-14, PNL-19, PNL-30)
 - [ ] T07 [Infraestructura] Consultas EF de T04 a T06 contra PostgreSQL y revisión de sus planes (cubre: AC-PNL-07, AC-PNL-12, AC-PNL-19)

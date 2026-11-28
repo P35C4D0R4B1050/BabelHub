@@ -155,6 +155,21 @@ internal sealed class EntornoDeFuentes
 
     public DesignarFuenteDeRecepcion DesignarRecepcion() => new(Autorizador, new ValidadorDeDesignarRecepcion(), Bloqueos, Fuentes, Auditoria);
 
+    public OrigenDeUnidadesVendidasDoble Ventas { get; } = new();
+
+    public ReingresosPorDevolucionDoble Reingresos { get; } = new();
+
+    /// <summary>La consulta de existencias con el actor del entorno o con otro (el alcance se comprueba en el caso de uso).</summary>
+    public ConsultarExistenciasDeSucursal ConsultarExistencias(ActorDePrueba? actor = null) =>
+        new(
+            new AutorizadorDeFuentes(actor ?? Actor, Denegaciones),
+            new ValidadorDeConsultarExistencias(),
+            Fuentes,
+            new ConsultaDeExistencias(Lectura, Fuentes, Existencias, Reservas),
+            Ventas,
+            Reingresos,
+            Reloj);
+
     public Guid Impresa() => Fichas.Agregar().EdicionId;
 
     /// <summary>

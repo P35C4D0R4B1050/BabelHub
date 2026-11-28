@@ -100,7 +100,10 @@ internal sealed class ConsultarExistenciasDeSucursal(
     AutorizadorDeFuentes autorizador,
     IValidador<ConsultarExistenciasDeSucursalEntrada> validador,
     IRepositorioDeFuentes fuentes,
-    IExistencias existencias) : ICasoDeUso<ConsultarExistenciasDeSucursalEntrada, PaginaDeExistencias>
+    IExistencias existencias,
+    IOrigenDeUnidadesVendidas ventas,
+    IReingresosPorDevolucion reingresos,
+    IReloj reloj) : ICasoDeUso<ConsultarExistenciasDeSucursalEntrada, PaginaDeExistencias>
 {
     public async Task<Resultado<PaginaDeExistencias>> Ejecutar(ConsultarExistenciasDeSucursalEntrada entrada, CancellationToken cancelacion = default)
     {
@@ -134,10 +137,17 @@ internal sealed class ConsultarExistenciasDeSucursal(
 
         var pagina = await existencias
             .DeLaFuente(
-                new ConsultaDeExistenciasDeFuente(fuente.Id, entrada.EdicionIds?.Distinct().ToList(), entrada.Estado, entrada.Pagina, entrada.Tamano),
+                new ConsultaDeExistenciasDeFuente(fuente.Id, entrada.EdicionIds?.Distinct().ToList(), entrada.Estado, entrada.Pagina, entrada.Tamano, entrada.ConFisico),
                 cancelacion)
             .ConfigureAwait(false);
 
-        return Resultado<PaginaDeExistencias>.Exito(pagina);
+        if (pagina.Elementos.Count == 0)
+        {
+            return Resultado<PaginaDeExistencias>.Exito(pagina);
+        }
+
+        // La misma función que la cifra de la sucursal (D03): la suma de sus ediciones es esa cifra (PNL-09).
+        var vendidas = await VentasDeLaVentana.Calcular(ventas, reingresos, reloj, cancelacion).ConfigureAwait(false);
+        return Resultado<PaginaDeExistencias>.Exito(pagina with { Elementos = [.. pagina.Elementos.Select(e => e with { Vendidas30 = vendidas.De(fuente.Id, e.EdicionId) })] });
     }
 }

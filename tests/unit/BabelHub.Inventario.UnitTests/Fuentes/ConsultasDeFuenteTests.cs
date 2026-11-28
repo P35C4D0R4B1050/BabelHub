@@ -13,8 +13,7 @@ public sealed class ConsultasDeFuenteTests
 
     private static ListarFuentes Listar(EntornoDeFuentes e) => new(e.Autorizador, e.Lectura, e.Fuentes);
 
-    private static ConsultarExistenciasDeSucursal Existencias(EntornoDeFuentes e) =>
-        new(e.Autorizador, new ValidadorDeConsultarExistencias(), e.Fuentes, new ConsultaDeExistencias(e.Lectura, e.Fuentes, e.Existencias, e.Reservas));
+    private static ConsultarExistenciasDeSucursal Existencias(EntornoDeFuentes e) => e.ConsultarExistencias();
 
     private static ConsultarExistenciasDeSucursalEntrada De(string codigo, IReadOnlyCollection<Guid>? ediciones = null, EstadoDeExistencia? estado = null, int pagina = 1, int tamano = 20) =>
         new(codigo, ediciones, estado, pagina, tamano);
@@ -181,11 +180,7 @@ public sealed class ConsultasDeFuenteTests
     {
         var entorno = new EntornoDeFuentes();
         var encargado = ActorDePrueba.DeEncargadoDe(entorno.Ayacucho.Id);
-        var caso = new ConsultarExistenciasDeSucursal(
-            new AutorizadorDeFuentes(encargado, entorno.Denegaciones),
-            new ValidadorDeConsultarExistencias(),
-            entorno.Fuentes,
-            new ConsultaDeExistencias(entorno.Lectura, entorno.Fuentes, entorno.Existencias, entorno.Reservas));
+        var caso = entorno.ConsultarExistencias(encargado);
 
         var resultado = await caso.Ejecutar(De("cusco"));
 
@@ -200,11 +195,7 @@ public sealed class ConsultasDeFuenteTests
     public async Task Existencias_ElEncargadoPideUnaFuenteQueNoExiste_RecibeElMismoRechazoQueUnaAjena()
     {
         var entorno = new EntornoDeFuentes();
-        var caso = new ConsultarExistenciasDeSucursal(
-            new AutorizadorDeFuentes(ActorDePrueba.DeEncargadoDe(entorno.Ayacucho.Id), entorno.Denegaciones),
-            new ValidadorDeConsultarExistencias(),
-            entorno.Fuentes,
-            new ConsultaDeExistencias(entorno.Lectura, entorno.Fuentes, entorno.Existencias, entorno.Reservas));
+        var caso = entorno.ConsultarExistencias(ActorDePrueba.DeEncargadoDe(entorno.Ayacucho.Id));
 
         var inexistente = await caso.Ejecutar(De("piura"));
         var invalido = await caso.Ejecutar(De("Piura!"));
@@ -262,11 +253,7 @@ public sealed class ConsultasDeFuenteTests
         entorno.Existencias.Poner(entorno.Ayacucho.Id, catedral, 9, 1);
         entorno.Existencias.Poner(entorno.Ayacucho.Id, otro, 4, 0);
         entorno.Existencias.Poner(entorno.Cusco.Id, catedral, 50, 0);
-        var caso = new ConsultarExistenciasDeSucursal(
-            new AutorizadorDeFuentes(ActorDePrueba.DeEncargadoDe(entorno.Ayacucho.Id), entorno.Denegaciones),
-            new ValidadorDeConsultarExistencias(),
-            entorno.Fuentes,
-            new ConsultaDeExistencias(entorno.Lectura, entorno.Fuentes, entorno.Existencias, entorno.Reservas));
+        var caso = entorno.ConsultarExistencias(ActorDePrueba.DeEncargadoDe(entorno.Ayacucho.Id));
 
         var resultado = await caso.Ejecutar(De("ayacucho", [catedral, catedral]));
 
@@ -311,6 +298,93 @@ public sealed class ConsultasDeFuenteTests
         Assert.Single(cusco.Valor.Elementos);
         Assert.Equal(CategoriaDeError.NoEncontrado, inexistente.Error!.Categoria);
         Assert.Empty(entorno.Denegaciones.Eventos);
+    }
+
+    // --- Paneles de gestión: unidades vendidas por edición y filtro «con físico» (PNL-06, PNL-07, PNL-09) ---
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-07")]
+    [Trait("Criterio", "AC-PNL-09")]
+    public async Task Existencias_CadaEdicionTraeSusUnidadesVendidasDeLaVentana_YSumanLaCifraDeLaSucursal()
+    {
+        var entorno = new EntornoDeFuentes();
+        var rayuela = entorno.Impresa();
+        var catedral = entorno.Impresa();
+        var sinVentas = entorno.Impresa();
+        foreach (var edicion in new[] { rayuela, catedral, sinVentas })
+        {
+            entorno.Existencias.Poner(entorno.Ayacucho.Id, edicion, 5, 0);
+        }
+
+        var repartido = Guid.NewGuid();
+        var devuelto = Guid.NewGuid();
+        entorno.Ventas.Ventas.Add(new VentaAtribuida(Guid.NewGuid(), rayuela, entorno.Ayacucho.Id, 3));
+        entorno.Ventas.Ventas.Add(new VentaAtribuida(devuelto, catedral, entorno.Ayacucho.Id, 4));
+        entorno.Ventas.Ventas.Add(new VentaAtribuida(repartido, rayuela, entorno.Ayacucho.Id, 1));
+        entorno.Ventas.Ventas.Add(new VentaAtribuida(repartido, rayuela, entorno.Cusco.Id, 8));
+        entorno.Reingresos.Reingresos.Add(new UnidadesReingresadas(devuelto, catedral, 1));
+
+        var existencias = (await entorno.ConsultarExistencias(ActorDePrueba.DeEncargadoDe(entorno.Ayacucho.Id)).Ejecutar(De("ayacucho"))).Valor;
+        var unidades = await new ConsultarUnidadesVendidas(
+            entorno.Autorizador, new ValidadorDeConsultarUnidadesVendidas(), entorno.Fuentes, entorno.Ventas, entorno.Reingresos, entorno.Reloj).Ejecutar(new ConsultarUnidadesVendidasEntrada("ayacucho"));
+
+        var porEdicion = existencias.Elementos.ToDictionary(e => e.EdicionId, e => e.Vendidas30);
+        Assert.Equal(4, porEdicion[rayuela]);
+        Assert.Equal(3, porEdicion[catedral]);
+        Assert.Equal(0, porEdicion[sinVentas]);
+        Assert.Equal(unidades.Valor.Total, porEdicion.Values.Sum());
+        // La ventana es la de la cifra de la sucursal y se pide la red completa (SEL-46).
+        var (fuente, desde, hasta) = entorno.Ventas.Consultas[0];
+        Assert.Equal((null, EntornoDeFuentes.Ahora.AddDays(-30), EntornoDeFuentes.Ahora), (fuente, desde, hasta));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-07")]
+    public async Task Existencias_VeinticincoEdiciones_EnPaginasDe20SinRepetirNiOmitir()
+    {
+        var entorno = new EntornoDeFuentes();
+        var todas = Enumerable.Range(0, 25).Select(_ => entorno.Impresa()).ToList();
+        todas.ForEach(e => entorno.Existencias.Poner(entorno.Ayacucho.Id, e, 3, 0));
+
+        var primera = (await Existencias(entorno).Ejecutar(De("ayacucho"))).Valor;
+        var segunda = (await Existencias(entorno).Ejecutar(De("ayacucho", pagina: 2))).Valor;
+
+        Assert.Equal((20, 5, 25), (primera.Elementos.Count, segunda.Elementos.Count, segunda.Total));
+        Assert.Equal(todas.Order(OrdenDeBloqueo.DeIdentificadores), primera.Elementos.Concat(segunda.Elementos).Select(e => e.EdicionId));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-06")]
+    public async Task Existencias_SinStockVendibleConFisico_DejaFueraALasDeFisicoCero()
+    {
+        var entorno = new EntornoDeFuentes();
+        var reservadoTodo = entorno.Impresa();
+        var sinFisico = entorno.Impresa();
+        var bajo = entorno.Impresa();
+        entorno.Existencias.Poner(entorno.Ayacucho.Id, reservadoTodo, 2, 2);
+        entorno.Existencias.Poner(entorno.Ayacucho.Id, sinFisico, 0, 0);
+        entorno.Existencias.Poner(entorno.Ayacucho.Id, bajo, 1, 0);
+
+        var alerta = (await Existencias(entorno).Ejecutar(De("ayacucho", estado: EstadoDeExistencia.SinStock) with { ConFisico = true })).Valor;
+        var conFisico = (await Existencias(entorno).Ejecutar(De("ayacucho") with { ConFisico = true })).Valor;
+        var sinFiltro = (await Existencias(entorno).Ejecutar(De("ayacucho"))).Valor;
+
+        Assert.Equal([reservadoTodo], alerta.Elementos.Select(e => e.EdicionId));
+        Assert.Equal(1, alerta.Total);
+        Assert.Equal(new[] { reservadoTodo, bajo }.Order(OrdenDeBloqueo.DeIdentificadores), conFisico.Elementos.Select(e => e.EdicionId));
+        Assert.Equal(3, sinFiltro.Total);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-07")]
+    public async Task Existencias_UnaPaginaVaciaOUnRechazo_NoConsultanLasVentas()
+    {
+        var entorno = new EntornoDeFuentes();
+
+        await Existencias(entorno).Ejecutar(De("ayacucho"));
+        await entorno.ConsultarExistencias(ActorDePrueba.DeEncargadoDe(entorno.Ayacucho.Id)).Ejecutar(De("cusco"));
+
+        Assert.Empty(entorno.Ventas.Consultas);
     }
 
     [Theory]
