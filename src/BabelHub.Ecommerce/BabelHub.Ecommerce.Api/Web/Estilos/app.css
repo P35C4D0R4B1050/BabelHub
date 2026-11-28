@@ -456,6 +456,12 @@ body {
   min-width: 0;
 }
 
+/* En una celda estrecha (dos columnas en el teléfono) la disponibilidad pasa a varias líneas en vez de ensanchar la página. */
+.bh-celda .bh-chip {
+  max-width: 100%;
+  white-space: normal;
+}
+
 .bh-celda .bh-portada {
   margin-bottom: 0.35rem;
 }
@@ -1006,8 +1012,9 @@ body {
   }
 
   @keyframes bh-entra-libro {
-    from { opacity: 0; transform: translateY(14px) rotate(1.5deg); }
-    to { opacity: 1; transform: none; }
+    /* Sin transparencia: el libro grande es la imagen principal de la portada y, si entra invisible, retrasa su pintado (LCP, WEB-21). */
+    from { transform: translateY(14px) rotate(1.5deg); }
+    to { transform: none; }
   }
 
   @keyframes bh-traza {

@@ -29,10 +29,13 @@ public interface IRegistroDeFallasDeLaPortada
     void Registrar(string motivo);
 }
 
-/// <summary>Cuánto se espera a cada servicio (D02): menos que en la búsqueda, para dejar margen a las metas de carga de la portada (MUE-14).</summary>
+/// <summary>
+/// Cuánto se espera a cada servicio (D02): menos que en la búsqueda, para dejar margen a las metas de carga de la portada (MUE-14). La disponibilidad bajó de 800 a 500 ms al medir esas metas con el Inventario
+/// lento (mitigación R04 del plan).
+/// </summary>
 public sealed record PlazosDeLaPortada(TimeSpan Catalogo, TimeSpan Disponibilidad)
 {
-    public static readonly PlazosDeLaPortada PorOmision = new(TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(800));
+    public static readonly PlazosDeLaPortada PorOmision = new(TimeSpan.FromSeconds(1), TimeSpan.FromMilliseconds(500));
 }
 
 /// <summary>

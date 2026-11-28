@@ -192,6 +192,54 @@ public sealed partial class PantallaDeInicioTests
         Assert.Equal(Cookies(referencia), Cookies(anonima));
     }
 
+    [Fact]
+    [Trait("Criterio", "AC-MUE-11")]
+    public async Task La_portada_llega_completa_del_servidor_sin_guiones_ni_estilos_en_linea_y_con_texto_alternativo()
+    {
+        await using var anfitrion = await Iniciar(Completo());
+
+        var (_, html) = await Portada(anfitrion);
+
+        // Lo que el recorrido en el navegador (tests/e2e/catalogo/portada.spec.ts) comprueba a la vista: nada depende de un guion y cada imagen se explica si no carga.
+        Assert.Equal(4, Secciones().Count(html));
+        Assert.DoesNotContain("<script", html, StringComparison.Ordinal);
+        Assert.DoesNotMatch("\\s(style|on[a-z]+|hx-[a-z-]+)=", html);
+        var imagenes = Regex.Matches(html, "<img [^>]*>").Select(m => m.Value).ToList();
+        Assert.Equal(10, imagenes.Count);
+        Assert.All(imagenes, imagen => Assert.Matches("alt=\"Portada de Libro \\d\"", imagen));
+    }
+
+    private sealed class ListaQueNoResponde :BabelHub.Ecommerce.Application.Web.Interno.IListaDeSucursales
+    {
+        public int Consultas { get; private set; }
+
+        public async Task<BabelHub.Ecommerce.Application.Web.ListaDeSucursales?> Obtener(CancellationToken cancelacion = default)
+        {
+            Consultas++;
+            await Task.Delay(Timeout.Infinite, cancelacion);
+            return null;
+        }
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-MUE-12")]
+    public async Task La_portada_no_espera_la_lista_de_sucursales_que_no_usa()
+    {
+        var lista = new ListaQueNoResponde();
+        await using var anfitrion = await AnfitrionWeb.Iniciar(servicios =>
+        {
+            servicios.AddSingleton<IMuestrarioDeLaPortada>(new MuestrarioDePrueba(Completo()));
+            servicios.AddSingleton<BabelHub.Ecommerce.Application.Web.Interno.IListaDeSucursales>(lista);
+        });
+        // Margen amplio para la primera solicitud del anfitrión: la lista de prueba no responde nunca.
+        using var plazo = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        using var respuesta = await anfitrion.Cliente.GetAsync("/", plazo.Token);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal(0, lista.Consultas);
+    }
+
     // ---------- Con el caso de uso real y dependencias caídas o lentas ----------
 
     private sealed class Lecturas : ILecturasDeLaPortada

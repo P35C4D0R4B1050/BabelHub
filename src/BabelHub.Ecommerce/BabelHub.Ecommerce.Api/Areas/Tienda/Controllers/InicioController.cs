@@ -37,7 +37,7 @@ public sealed class InicioController(IMuestrarioDeLaPortada muestrario, Contexto
     [HttpGet("/")]
     public async Task<IActionResult> Index(CancellationToken cancelacion)
     {
-        var vista = await pagina.Completar(new InicioVista(), "Inicio", cancelacion: cancelacion);
+        var vista = await pagina.Completar(new InicioVista(), "Inicio", cancelacion: cancelacion, conSucursales: false);
         var portada = await muestrario.Obtener(cancelacion);
 
         // Una baja o una licencia vencida se ve en la carga siguiente (MUE-11).

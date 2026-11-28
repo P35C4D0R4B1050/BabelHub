@@ -106,3 +106,19 @@ curl -s -X POST http://localhost:8080/desarrollo/sesion -H "X-Sembrador-De-Desar
 - Requisitos: las bases migradas (COMP-2) y una fila en `identidad.versiones_de_textos` (`terminos`, `privacidad` y `reembolso` vigentes; el sembrado de la operación aún no la crea). Si no hay clave de firma activa, el sembrador crea la primera, como haría la operación.
 - El navegador acepta la cookie `__Host-` solo sobre HTTPS: con el host local en HTTP, Playwright manda `X-Forwarded-Proto: https` (`E2E_FORWARDED_PROTO=https`).
 - Los archivos resultantes van en `tests/e2e/.auth/` (ignorado por Git): son sesiones vivas.
+
+### Portada con el muestrario (T05 de `web-muestrario-de-portada`)
+
+`catalogo/portada.spec.ts` recorre la portada sin guiones, con teclado, con movimiento reducido, a 375 y 1280 px en ambos temas y sin imágenes; prueba el límite de un visitante (SEG-18) y mide WEB-21 en el percentil 75 con 200 obras y el Inventario lento. **Reemplaza el catálogo del entorno**: usa uno propio (otro proyecto de Compose, otro archivo de entorno y puertos libres), nunca el compartido.
+
+```bash
+E2E_PROYECTO=<proyecto> E2E_ENV_FILE=<archivo> E2E_PUERTO_S3=9490 bash tests/e2e/entorno/sembrar-portada.sh --reemplazar-catalogo   # 200 obras y sus portadas en un S3 local
+PUERTO=<puerto del Inventario> DEMORA_MS=5000 node tests/e2e/entorno/inventario-lento.mjs &
+PUERTO=8091 DESTINO=<puerto HTTP de la tienda> node tests/e2e/entorno/borde-con-compresion.mjs &                                      # la tienda debe permitir el host localhost:8091
+cd tests/e2e && E2E_BASE_URL=http://localhost:8091 E2E_FORWARDED_PROTO=https E2E_PORTADA=1 E2E_PORTADA_INVENTARIO_LENTO=1 \
+  npx playwright test catalogo/portada --project=escritorio --project=telefono --workers=1
+```
+
+- El archivo de entorno del proyecto propio apunta `BABELHUB__Almacen__Catalogo__Endpoint` al S3 local (`http://localhost:9490/`, región `us-east-1`).
+- La medición va con compresión en el borde, como el diseño; sin ella (CSS de 198 kB) el LCP de laboratorio sale en unos 2,9 s.
+- Para WebKit se usa el host por HTTPS (sus cookies seguras no viajan por HTTP); la medición de rendimiento es solo de Chromium.

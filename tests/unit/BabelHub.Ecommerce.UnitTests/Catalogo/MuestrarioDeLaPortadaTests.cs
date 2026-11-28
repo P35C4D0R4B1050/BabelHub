@@ -229,10 +229,10 @@ public sealed class MuestrarioDeLaPortadaTests
     }
 
     [Fact]
-    public void PlazosPorOmision_SonUnSegundoParaElCatalogoYOchocientosMilisegundosParaLaDisponibilidad()
+    public void PlazosPorOmision_SonUnSegundoParaElCatalogoYMedioSegundoParaLaDisponibilidad()
     {
         Assert.Equal(TimeSpan.FromSeconds(1), PlazosDeLaPortada.PorOmision.Catalogo);
-        Assert.Equal(TimeSpan.FromMilliseconds(800), PlazosDeLaPortada.PorOmision.Disponibilidad);
+        Assert.Equal(TimeSpan.FromMilliseconds(500), PlazosDeLaPortada.PorOmision.Disponibilidad);
     }
 
     [Fact]
