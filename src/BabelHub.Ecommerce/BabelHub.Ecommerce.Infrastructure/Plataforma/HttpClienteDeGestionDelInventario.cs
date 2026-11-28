@@ -228,6 +228,12 @@ public sealed class HttpClienteDeGestionDelInventario(IHttpClientFactory fabrica
     {
         ArgumentNullException.ThrowIfNull(filtro);
         ExigirPaginacion(filtro.Pagina, filtro.Tamano);
+        if (filtro.TieneBusqueda)
+        {
+            // Hasta que los criterios viajen (T09) una búsqueda falla cerrada: nunca se responde con la lista sin criterio.
+            return Task.FromResult(ResultadoDelInventario<PaginaDeGestion<TrasladoDeGestion>>.SinRespuesta);
+        }
+
         var fuente = filtro.CodigoDeFuente is null ? null : EnLaRuta(filtro.CodigoDeFuente);
         var origen = filtro.CodigoDeOrigen is null ? null : EnLaRuta(filtro.CodigoDeOrigen);
         var destino = filtro.CodigoDeDestino is null ? null : EnLaRuta(filtro.CodigoDeDestino);
