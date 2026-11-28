@@ -114,6 +114,54 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
             },
             cancelacion);
 
+    public Task<int> ContarDeRecojoPorPreparar(string codigoDeSucursal, CancellationToken cancelacion = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(codigoDeSucursal);
+        return acceso.Ejecutar(
+            async (conexion, transaccion, token) =>
+            {
+                // La condición de la línea repite EstaPorPreparar del Dominio; una prueba las compara estado por estado.
+                await using var comando = new NpgsqlCommand(
+                    $"""
+                    SELECT count(*) FROM pedidos.pedidos
+                    WHERE tipo_de_entrega = 'recojo'
+                      AND EXISTS (SELECT 1 {LineasDeLaSucursal}
+                                  AND (l.estado IN ('recibido', 'en_preparacion') OR (l.estado = 'confirmado' AND NOT l.requiere_traslado)))
+                    """,
+                    conexion,
+                    transaccion);
+                comando.Parameters.AddWithValue("sucursal", codigoDeSucursal);
+                return Convert.ToInt32(await comando.ExecuteScalarAsync(token).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+            },
+            cancelacion);
+    }
+
+    public Task<IReadOnlyDictionary<Guid, string>> NumerosDe(IReadOnlyCollection<Guid> pedidoIds, string? deRecojoEnLaSucursal, CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(pedidoIds);
+        return acceso.Ejecutar<IReadOnlyDictionary<Guid, string>>(
+            async (conexion, transaccion, token) =>
+            {
+                var filtro = deRecojoEnLaSucursal is null ? string.Empty : $" AND tipo_de_entrega = 'recojo' AND EXISTS (SELECT 1 {LineasDeLaSucursal})";
+                await using var comando = new NpgsqlCommand($"SELECT id, numero FROM pedidos.pedidos WHERE id = ANY(@ids){filtro}", conexion, transaccion);
+                comando.Parameters.AddWithValue("ids", pedidoIds.ToArray());
+                if (deRecojoEnLaSucursal is not null)
+                {
+                    comando.Parameters.AddWithValue("sucursal", deRecojoEnLaSucursal);
+                }
+
+                var numeros = new Dictionary<Guid, string>();
+                await using var filas = await comando.ExecuteReaderAsync(token).ConfigureAwait(false);
+                while (await filas.ReadAsync(token).ConfigureAwait(false))
+                {
+                    numeros[filas.GetGuid(0)] = filas.GetString(1);
+                }
+
+                return numeros;
+            },
+            cancelacion);
+    }
+
     public Task<bool> Agregar(Pedido pedido, CancellationToken cancelacion = default)
     {
         ArgumentNullException.ThrowIfNull(pedido);
