@@ -101,9 +101,9 @@ Después de las specs, los carriles de servidor y pantallas nuevas ocupan los pu
 | :--- | :--- | :--- |
 | Identidad visual, prototipo y las cinco specs | Sí | — |
 | Paneles: Inventario (T01–T08), contratos (T09) y separación del carrito | Sí | — |
-| Paneles: E-commerce (T10 en adelante) | No | `claude/sleepy-haslett-3c1587`, con una corrección pendiente de dos fallos |
-| Paneles: pantallas (T17 en adelante) | No | `claude/pantallas-paneles-8432b2` |
-| Muestrario (T01–T05) | No | `claude/great-davinci-62299a`, falta confirmar la batería completa y `spec-verify` |
+| Paneles: E-commerce (T10–T16 confirmadas) | No | `claude/sleepy-haslett-3c1587` (`0c7af66e`). Sin confirmar en su worktree: ajuste del anfitrión y pruebas nuevas; faltan 2 hallazgos Importantes de las revisiones y terminar integración y E2E |
+| Paneles: pantallas (T17–T21 hechas; faltan T22–T25) | No | `claude/pantallas-paneles-8432b2` (`d94963a8`, árbol limpio; informe `paneles-carril-p-informe.md`) |
+| Muestrario (T01–T05 confirmadas) | No | `claude/great-davinci-62299a` (`e63cd5ef`, árbol limpio). Falta arreglar una prueba nueva inestable con carga, repetir la batería completa y `spec-verify` |
 | Indicadores, búsqueda y comprobantes | Sin programar | — |
 
 Para retomar: leer el informe de cada carril; fundir primero el muestrario, luego el E-commerce de paneles y al final sus pantallas (las implementaciones reales se registran antes de `AgregarContratosPendientesDeLosPaneles`); compilar y correr `dotnet test BabelHub.sln --filter "Categoria!=Lanzamiento&Categoria!=Guiones"`.
