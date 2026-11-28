@@ -58,6 +58,10 @@ dotnet run --project tools/SpecCheck -- --write-matrix  # regenera TRACEABILITY.
 | `asistente-compra-ia` | E-commerce | ASI | `ecommerce-catalogo`, `ecommerce-pedidos`, `identidad-seguridad`, `transversal-seguridad` |
 | `web-base` | E-commerce | WEB | `identidad-seguridad`, `ecommerce-libro-reclamaciones`, `ecommerce-catalogo`, `ecommerce-carrito-checkout`, `ecommerce-biblioteca-digital`, `transversal-auditoria`, `transversal-seguridad` |
 | `web-indice-infinito` *(opcional)* | E-commerce | IND | `web-base`, `transversal-seguridad` |
+| `web-paneles-de-gestion` (0.1.4) | Transversal | PNL | `web-base`, `inventario-fuentes`, `inventario-ajustes`, `inventario-traslados`, `ecommerce-catalogo`, `ecommerce-pedidos` |
+| `web-busqueda-en-listas` (0.1.4) | Transversal | BUS | `web-base`, `web-paneles-de-gestion` y las specs dueñas de cada lista |
+| `ecommerce-indicadores` (0.1.4) | Transversal | KPI | `web-paneles-de-gestion`, `ecommerce-pedidos`, `ecommerce-pagos`, `inventario-fuentes`, `inventario-traslados`, `transversal-auditoria` |
+| `web-muestrario-de-portada` (0.1.4) | E-commerce | MUE | `web-base`, `ecommerce-catalogo`, `inventario-fuentes` |
 
 ## Orden de aprobación e implementación sugerido
 

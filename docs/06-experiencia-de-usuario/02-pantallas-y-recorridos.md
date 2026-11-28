@@ -33,6 +33,10 @@ La sucursal que atiende cada impreso se elige en la ficha del libro; la cabecera
 | `asistente-compra-ia` | Panel de chat que no tapa precios ni acciones en pantallas pequeñas. |
 | `web-base` | Estructura, sesión, errores, estados y pie con enlaces legales. La raíz de la gestión lleva al ingreso o a la pantalla del rol; quien ingresa para continuar su compra vuelve al carrito. |
 | `web-indice-infinito` | Experimento aislado ([El índice infinito](03-estados-accesibilidad-y-criterios.md)). |
+| `web-paneles-de-gestion` | Sucursal: resumen con alertas, inventario, ajustes con historial y traslados. Logística: traslados de la red y su guía. Admin: sucursales, fuente de recepción, rutas y traslados. |
+| `web-busqueda-en-listas` | Búsqueda con sugerencias y filtros en un botón de embudo en las tablas y listas de la tienda y de la gestión. |
+| `ecommerce-indicadores` | Indicadores de la red para la administración y de su sucursal para el encargado, con descarga en CSV. |
+| `web-muestrario-de-portada` | Portada: destacado, «Últimos libros», «Nuevos y destacados», «Disponibles al instante» y «Colecciones». |
 
 ## 2. Recorrido de compra
 

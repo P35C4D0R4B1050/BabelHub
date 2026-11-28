@@ -391,8 +391,12 @@ Este apartado **precisa** lo indicado en [organización interna, sección 3 (res
 | `web-base` | E-commerce, interfaz web | Estructura de áreas, sesión por cookie, manejo de errores, estados de pantalla y enlace permanente al Libro de Reclamaciones. Las pantallas de cada función se describen en el `plan.md` de su feature. |
 
 | `web-indice-infinito` *(opcional)* | E-commerce, interfaz web | Experimento aislado «El índice infinito»: generador determinista propio, sin base de datos y fuera del flujo de compra (ver [El índice infinito](../06-experiencia-de-usuario/03-estados-accesibilidad-y-criterios.md)). Se escribe al final. |
+| `web-paneles-de-gestion` | Inventario y E-commerce, interfaz web | Consultas nuevas del Inventario, composición en `Web` y pantallas de sucursal, logística y administración. |
+| `web-busqueda-en-listas` | E-commerce e Inventario | Criterios de búsqueda en cada caso de uso de lista y un componente común en la interfaz. |
+| `ecommerce-indicadores` | E-commerce, con lecturas del Inventario | Aplicación (agregados y descarga), Infraestructura (consultas), Presentación. |
+| `web-muestrario-de-portada` | E-commerce, módulo Catálogo | Dominio (reparto de la portada), Aplicación, Infraestructura y la vista de inicio. |
 
-**Total: 20 especificaciones**, una de ellas opcional. Los indicadores y reportes (RF21) quedan diferidos y no tienen carpeta. Las specs transversales no tienen servicio propio porque la arquitectura se limita a dos servicios (AD02): definen un contrato que cada servicio implementa.
+La versión 0.1.4 agrega `web-paneles-de-gestion` (pantallas de sucursal, logística y administración sobre el Inventario), `web-busqueda-en-listas`, `web-muestrario-de-portada` y `ecommerce-indicadores` (RF21, adelantado el 2026-11-28, DD-179). El índice vigente está en [`specs/README.md`](../../specs/README.md); una spec es opcional (`web-indice-infinito`). Las specs transversales no tienen servicio propio porque la arquitectura se limita a dos servicios (AD02): definen un contrato que cada servicio implementa.
 
 ## 10. Convenciones sugeridas
 
