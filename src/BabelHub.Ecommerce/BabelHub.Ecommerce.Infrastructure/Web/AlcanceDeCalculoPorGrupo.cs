@@ -10,8 +10,8 @@ namespace BabelHub.Ecommerce.Infrastructure.Web;
 /// </summary>
 internal sealed class AlcanceDeCalculoPorGrupo(IServiceScopeFactory fabrica) : IAlcanceDeCalculo, IDisposable
 {
-    /// <summary>La mitad de las conexiones del servicio: las otras quedan para las compras (KPI-23).</summary>
-    internal const int SobreLaBaseALaVez = 8;
+    /// <summary>La mitad de las conexiones de la gestión, el único proceso que sirve los indicadores: las otras quedan para el resto del personal (KPI-23).</summary>
+    internal const int SobreLaBaseALaVez = Composicion.BasesDelEcommerce.MaximoDeConexionesDeLaGestion / 2;
 
     private readonly SemaphoreSlim _turnos = new(SobreLaBaseALaVez);
 

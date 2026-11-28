@@ -15,8 +15,10 @@ public sealed class AlcanceDeCalculoPorGrupoTests
 
     [Fact]
     [Trait("Criterio", "AC-KPI-23")]
-    public async Task SoloOchoCalculosLeenLaBaseALaVez_ElRestoEsperaDentroDeSuPlazo_YLosDelInventarioNoEsperan()
+    public async Task SoloLaMitadDelPozoDeGestionLeeLaBaseALaVez_ElRestoEsperaDentroDeSuPlazo_YLosDelInventarioNoEsperan()
     {
+        // La mitad del pozo de gestión (6 conexiones): las páginas y las escrituras conservan la otra mitad.
+        const int tope = 3;
         var servicios = new ServiceCollection();
         servicios.AgregarIndicadoresDeLaWeb();
         servicios.AddScoped<Servicio>();
@@ -29,7 +31,7 @@ public sealed class AlcanceDeCalculoPorGrupoTests
         var sobreLaBase = Enumerable.Range(0, 20).Select(_ => alcance.Calcular<Servicio, int>(
             async (_, _) =>
             {
-                if (Interlocked.Increment(ref entraron) == 8)
+                if (Interlocked.Increment(ref entraron) == tope)
                 {
                     lleno.TrySetResult();
                 }
@@ -43,7 +45,7 @@ public sealed class AlcanceDeCalculoPorGrupoTests
         Assert.Equal(1, await alcance.Calcular<Servicio, int>((_, _) => Task.FromResult(1), leeLaBase: false).WaitAsync(Margen));
         using var vencido = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => alcance.Calcular<Servicio, int>((_, _) => Task.FromResult(2), leeLaBase: true, vencido.Token));
-        Assert.Equal(8, Volatile.Read(ref entraron));
+        Assert.Equal(tope, Volatile.Read(ref entraron));
 
         puerta.SetResult();
         await Task.WhenAll(sobreLaBase).WaitAsync(Margen);
