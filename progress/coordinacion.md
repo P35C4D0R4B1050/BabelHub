@@ -102,7 +102,7 @@ Después de las specs, los carriles de servidor y pantallas nuevas ocupan los pu
 | Identidad visual, prototipo y las cinco specs | Sí | — |
 | Paneles: Inventario (T01–T08), contratos (T09) y separación del carrito | Sí | — |
 | Paneles: E-commerce (T10 en adelante) | No | `claude/sleepy-haslett-3c1587`, con una corrección pendiente de dos fallos |
-| Paneles: pantallas (T17 en adelante) | No | `claude/pantallas-paneles-8432b2` |
+| Paneles: pantallas (T17–T21 hechas; faltan T22–T25) | No | `claude/pantallas-paneles-8432b2` (`d94963a8`, árbol limpio; informe `paneles-carril-p-informe.md`) |
 | Muestrario (T01–T05) | No | `claude/great-davinci-62299a`, falta confirmar la batería completa y `spec-verify` |
 | Indicadores, búsqueda y comprobantes | Sin programar | — |
 
