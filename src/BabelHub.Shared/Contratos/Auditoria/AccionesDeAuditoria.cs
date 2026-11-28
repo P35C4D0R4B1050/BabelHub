@@ -43,6 +43,8 @@ public static class AccionesDeAuditoria
 
     public const string ClaveDeFirmaRotada = "ClaveDeFirmaRotada";
 
+    public const string ClienteConsultadoPorCorreo = "ClienteConsultadoPorCorreo";
+
     public const string CodigoDeRespaldoUsado = "CodigoDeRespaldoUsado";
 
     public const string CodigoDeUnSoloUsoRechazado = "CodigoDeUnSoloUsoRechazado";
@@ -277,6 +279,7 @@ public static class AccionesDeAuditoria
         CancelacionDiferidaDescartada,
         ClaveDeFirmaDeclaradaComprometida,
         ClaveDeFirmaRotada,
+        ClienteConsultadoPorCorreo,
         CodigoDeRespaldoUsado,
         ContrasenaCambiada,
         ContrasenaRestablecidaPorAdministracion,
