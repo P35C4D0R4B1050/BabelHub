@@ -10,7 +10,7 @@
         <ul class="mt-3 grid gap-3">
             @foreach (var envio in Model.Envios)
             {
-                <li class="rounded-box border border-base-300 bg-base-100 p-4">
+                <li class="bh-caja">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="bh-chip"><bh-icono nombre="@envio.EstadoIcono" clase="size-3.5" />@envio.EstadoTexto</span>
                         <span class="text-xs opacity-70">Despacha desde: @envio.Origen</span>

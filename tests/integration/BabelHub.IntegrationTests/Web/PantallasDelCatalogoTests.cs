@@ -356,7 +356,7 @@ public sealed class PantallasDelCatalogoTests
         Assert.Matches(@"<option value=""LIM""[^>]*disabled[^>]*>Lima — sin stock</option>", html);
         Assert.DoesNotMatch(@"<option value=""(AYA|LIM)""\s+selected", html);
         Assert.Matches(@"<option value=""""\s+selected[^>]*>Elige una sucursal</option>", html);
-        Assert.Contains("name=\"sucursal\" class=\"select w-full min-w-64\" required", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"sucursal\" class=\"select w-full\" required", html, StringComparison.Ordinal);
     }
 
     [Fact]

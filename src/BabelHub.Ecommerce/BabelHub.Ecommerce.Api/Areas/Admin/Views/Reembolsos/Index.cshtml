@@ -1,7 +1,7 @@
 @using BabelHub.Ecommerce.Api.Web.Formato
 @using BabelHub.Ecommerce.Application.Pagos
 @model BabelHub.Ecommerce.Api.Areas.Admin.Controllers.ReembolsosVista
-<h1 class="font-display text-4xl leading-tight sm:text-5xl">Reembolsos pendientes</h1>
+<h1 class="bh-titulo">Reembolsos pendientes</h1>
 
 @if (Model.Pagina.Reembolsos.Count == 0)
 {
@@ -9,7 +9,7 @@
 }
 else
 {
-    <div class="my-6 overflow-x-auto" tabindex="0" role="region" aria-label="Reembolsos pendientes (se desplaza en horizontal)">
+    <div class="my-6 bh-tabla" tabindex="0" role="region" aria-label="Reembolsos pendientes (se desplaza en horizontal)">
         <table class="table">
             <caption class="sr-only">Reembolsos pendientes de la plataforma</caption>
             <thead>

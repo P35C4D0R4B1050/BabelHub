@@ -4,11 +4,11 @@
 @{
     var gestion = Model.EsGestion;
 }
-<section class="mx-auto max-w-md" aria-labelledby="titulo-del-ingreso">
+<section class="bh-caja mx-auto max-w-md p-6 sm:p-8" aria-labelledby="titulo-del-ingreso">
     @switch (Model.Pantalla)
     {
         case PantallaDelIngreso.Credenciales:
-            <h1 id="titulo-del-ingreso" class="font-display text-4xl leading-tight">Ingresar</h1>
+            <h1 id="titulo-del-ingreso" class="bh-titulo">Ingresar</h1>
             @if (!gestion)
             {
                 <p class="mt-2">¿Primera vez? <a class="link" href="/registro">Crea tu cuenta</a>.</p>
@@ -24,7 +24,7 @@
                 {
                     <input type="hidden" name="@ContinuacionDelIngreso.Campo" value="@ContinuacionDelIngreso.Compra" />
                 }
-                <label class="form-control"><span class="label-text">Correo electrónico</span><input type="email" name="correo" class="input input-bordered w-full" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
+                <label class="flex flex-col gap-1"><span class="font-medium">Correo electrónico</span><input type="email" name="correo" class="input w-full" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false" /></label>
                 <partial name="_CampoDeContrasena" model='new CampoDeContrasena("contrasena", "Contraseña", "la contraseña", "current-password")' />
                 <verificacion-de-persona></verificacion-de-persona>
                 <button type="submit" class="btn btn-primary">Ingresar</button>
@@ -40,7 +40,7 @@
             break;
 
         case PantallaDelIngreso.SegundoFactor:
-            <h1 id="titulo-del-ingreso" class="font-display text-4xl leading-tight">Tu código de verificación</h1>
+            <h1 id="titulo-del-ingreso" class="bh-titulo">Tu código de verificación</h1>
             <p class="mt-2">Escribe el código de 6 dígitos de tu aplicación de autenticación o uno de tus códigos de respaldo.</p>
             <partial name="_MensajeDelIngreso" model="Model" />
             <form method="post" action="/ingreso/segundo-factor" class="mt-6 flex flex-col gap-4">
@@ -49,35 +49,37 @@
                 {
                     <input type="hidden" name="@ContinuacionDelIngreso.Campo" value="@ContinuacionDelIngreso.Compra" />
                 }
-                <label class="form-control"><span class="label-text">Código</span><input type="text" name="codigo" class="input input-bordered w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" autocapitalize="none" spellcheck="false" /></label>
+                <label class="flex flex-col gap-1"><span class="font-medium">Código</span><input type="text" name="codigo" class="input w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" autocapitalize="none" spellcheck="false" /></label>
                 <button type="submit" class="btn btn-primary">Verificar</button>
             </form>
             <partial name="_CancelarElIngreso" />
             break;
 
         case PantallaDelIngreso.ConfigurarSegundoFactor:
-            <h1 id="titulo-del-ingreso" class="font-display text-4xl leading-tight">Configura tu segundo factor</h1>
+            <h1 id="titulo-del-ingreso" class="bh-titulo">Configura tu segundo factor</h1>
             <p class="mt-2">Para proteger tu cuenta necesitas una aplicación de autenticación (Google Authenticator, Microsoft Authenticator, Aegis u otra). Agrega esta cuenta @(Model.Qr is null ? "con la clave de abajo" : "escaneando el código QR o escribiendo la clave") y escribe el código de 6 dígitos que te muestre.</p>
             <partial name="_MensajeDelIngreso" model="Model" />
-            <div class="my-4 rounded-box border border-base-300 p-4">
+            <div class="bh-caja my-4 @(Model.Qr is null ? null : "bh-qr-bloque")">
                 @if (Model.Qr is { } qr)
                 {
-                    <div class="mb-4 flex justify-center"><partial name="_CodigoQr" model="qr" /></div>
+                    <figure><partial name="_CodigoQr" model="qr" /><figcaption class="bh-suave text-center text-sm">Escanéalo con tu aplicación</figcaption></figure>
                 }
-                <p class="text-sm font-semibold">Clave para tu aplicación (se muestra solo ahora)</p>
-                <p class="mt-1 break-all font-mono text-lg" data-bh-secreto>@Model.SecretoBase32</p>
-                <p class="mt-2 text-sm"><a class="link" href="@Model.UriDelSecreto">Abrir en mi aplicación de autenticación</a></p>
+                <div class="min-w-0 space-y-2">
+                    <p class="text-sm font-semibold">Clave para tu aplicación (se muestra solo ahora)</p>
+                    <p class="bh-caja-suave break-all font-mono tracking-wider" data-bh-secreto>@Model.SecretoBase32</p>
+                    <p class="text-sm"><a class="link" href="@Model.UriDelSecreto">Abrir en mi aplicación de autenticación</a></p>
+                </div>
             </div>
             <form method="post" action="/ingreso/configuracion" class="flex flex-col gap-4">
                 <partial name="_TokenAntifalsificacion" />
-                <label class="form-control"><span class="label-text">Código de 6 dígitos</span><input type="text" name="codigo" class="input input-bordered w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" spellcheck="false" /></label>
+                <label class="flex flex-col gap-1"><span class="font-medium">Código de 6 dígitos</span><input type="text" name="codigo" class="input w-full" required maxlength="64" autocomplete="one-time-code" inputmode="numeric" spellcheck="false" /></label>
                 <button type="submit" class="btn btn-primary">Confirmar y entrar</button>
             </form>
             <partial name="_CancelarElIngreso" />
             break;
 
         case PantallaDelIngreso.ContrasenaTemporal:
-            <h1 id="titulo-del-ingreso" class="font-display text-4xl leading-tight">Cambia tu contraseña temporal</h1>
+            <h1 id="titulo-del-ingreso" class="bh-titulo">Cambia tu contraseña temporal</h1>
             <p class="mt-2">Ingresaste con una contraseña temporal. Elige una nueva de al menos @BabelHub.Ecommerce.Application.Identidad.ReglasDeContrasena.LongitudMinima caracteres; puedes pegarla desde tu gestor de contraseñas.</p>
             <partial name="_MensajeDelIngreso" model="Model" />
             <form method="post" action="/ingreso/contrasena" class="mt-6 flex flex-col gap-4">
@@ -90,8 +92,8 @@
             break;
 
         case PantallaDelIngreso.CodigosDeRespaldo:
-            <h1 id="titulo-del-ingreso" class="font-display text-4xl leading-tight">Guarda tus códigos de respaldo</h1>
-            <div class="alert alert-warning my-4" role="alert">
+            <h1 id="titulo-del-ingreso" class="bh-titulo">Guarda tus códigos de respaldo</h1>
+            <div class="alert alert-warning alert-soft my-4" role="alert">
                 <bh-icono nombre="aviso" />
                 <span>Estos códigos se muestran <strong>solo esta vez</strong>. Cada uno sirve una sola vez si pierdes tu aplicación. Guárdalos en un lugar seguro.</span>
             </div>

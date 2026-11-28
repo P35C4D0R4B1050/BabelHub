@@ -1,7 +1,7 @@
 @model BabelHub.Ecommerce.Api.Devoluciones.ListaDeDevolucionesVista
 <div>
-    <h1 class="bh-display">@Model.Titulo</h1>
-    <p class="mt-2 max-w-2xl opacity-80">@Model.Descripcion</p>
+    <h1 class="bh-titulo">@Model.Titulo</h1>
+    <p class="mt-2 max-w-2xl bh-suave">@Model.Descripcion</p>
     @if (Model.OtraLista is { } otra)
     {
         <p class="mt-2"><a class="link" href="@otra.Ruta">@otra.Texto</a></p>
@@ -10,7 +10,7 @@
 
 @if (Model.Aviso is not null)
 {
-    <div class="alert alert-success mt-4" role="status"><bh-icono nombre="exito" /><span>@Model.Aviso</span></div>
+    <div class="alert alert-success alert-soft mt-4" role="status"><bh-icono nombre="exito" /><span>@Model.Aviso</span></div>
 }
 
 <div class="mt-4" aria-live="polite">
@@ -20,8 +20,8 @@
     }
     else
     {
-        <p class="mb-2 text-sm opacity-80">@Model.Total @(Model.Total == 1 ? "devolución" : "devoluciones")</p>
-        <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100" tabindex="0" role="region" aria-label="Devoluciones (se desplaza en horizontal)">
+        <p class="mb-2 text-sm bh-suave">@Model.Total @(Model.Total == 1 ? "devolución" : "devoluciones")</p>
+        <div class="bh-tabla" tabindex="0" role="region" aria-label="Devoluciones (se desplaza en horizontal)">
             <table class="table">
                 <caption class="sr-only">Devoluciones con su tipo, el estado de cada libro y su reembolso</caption>
                 <thead>

@@ -45,4 +45,7 @@ public class ModeloBaseDePagina
 
     /// <summary>La dirección del host de gestión para el enlace «Acceso del personal» (web-acceso ACC-10): solo en la tienda y si está configurada; nulo en cualquier otro caso.</summary>
     public string? AccesoDelPersonal { get; set; }
+
+    /// <summary>La página se sirve en el host de gestión: el pie no ofrece lo que solo existe en la tienda (Libro de Reclamaciones) y la marca lleva a la raíz de la gestión.</summary>
+    public bool EnLaGestion { get; set; }
 }

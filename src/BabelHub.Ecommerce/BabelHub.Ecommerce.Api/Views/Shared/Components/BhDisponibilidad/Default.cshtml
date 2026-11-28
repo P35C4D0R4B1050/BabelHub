@@ -1,7 +1,16 @@
 @using BabelHub.Ecommerce.Api.Web.Estados
 @model DisponibilidadVista
-@* Disponibilidad con texto, icono y color: el estado nunca depende solo del color (WEB-13). *@
-<span class="badge @Model.ClaseDeColor h-auto gap-1 py-1 font-semibold">
+@* Disponibilidad con texto, icono y color: el estado nunca depende solo del color (WEB-13). v3: etiqueta bh-chip con el color en el icono; la clase de tono (badge-*) se conserva como marca del estado. *@
+@{
+    var tono = Model.ClaseDeColor switch
+    {
+        "badge-success" => "exito",
+        "badge-error" => "error",
+        "badge-warning" => "aviso",
+        _ => "info",
+    };
+}
+<span class="bh-chip bh-chip-@tono @Model.ClaseDeColor">
     <bh-icono nombre="@Model.Icono" clase="size-4" />
     <span>@Model.Texto</span>
 </span>

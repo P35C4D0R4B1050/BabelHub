@@ -1,61 +1,88 @@
 @model ModeloBaseDePagina
 @{
+    // Identidad visual v3 (prototype/ui-v3, DD-177): la tienda lleva su menú en la cabecera; la gestión, la insignia del área y su menú en la barra lateral (en el teléfono, en el menú desplegable).
     var nombreDelArea = Model.Area switch
     {
         AreaDeLaPagina.Sucursal => "Sucursal",
         AreaDeLaPagina.Admin => "Administración",
         _ => null,
     };
+    var esGestion = nombreDelArea is not null;
+    var hayMenuMovil = Model.Menu.Count > 0 || Model.HaySesion || !esGestion;
 }
-<header class="border-b border-base-300 bg-base-200">
-    <div class="navbar mx-auto max-w-7xl flex-wrap gap-2 px-4">
-        <div class="navbar-start w-auto shrink-0 gap-2">
-            @if (Model.Menu.Count > 0)
-            {
-                <details class="dropdown lg:hidden">
-                    <summary class="btn btn-ghost btn-square" aria-label="Abrir el menú"><bh-icono nombre="menu" /></summary>
-                    <ul class="menu dropdown-content z-20 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-2 shadow-sm">
-                        @foreach (var item in Model.Menu)
-                        {
-                            <li><a href="@item.Ruta" aria-current="@(item.Activo ? "page" : null)" class="@(item.Activo ? "menu-active" : null)"><bh-icono nombre="@item.Icono" />@item.Texto</a></li>
-                        }
-                    </ul>
-                </details>
-            }
-            <a href="/" class="btn btn-ghost px-2 font-display text-xl normal-case">BabelHub</a>
-            @if (nombreDelArea is not null)
-            {
-                <span class="badge badge-outline">@nombreDelArea</span>
-            }
-        </div>
-        <nav aria-label="Principal" class="navbar-center hidden min-w-0 max-w-full lg:flex">
-            <ul class="menu menu-horizontal flex-wrap gap-1">
+@* El selector de tema: tres botones de un formulario (sin JavaScript cada uno envía; con él, bh.js lo aplica al instante). Los valores son los de siempre: vacío (dispositivo), babelhub y babelhub-dark. *@
+@functions {
+    private static string Presionado(bool si) => si ? "true" : "false";
+}
+@{
+    async Task Tema()
+    {
+        <form method="post" action="/preferencias/tema" asp-antiforgery="true" class="bh-tema" aria-label="Tema" data-bh-tema>
+            <button type="submit" name="tema" value="" aria-label="Dispositivo" title="Dispositivo" aria-pressed="@Presionado(Model.Tema is null)"><bh-icono nombre="dispositivo" /></button>
+            <button type="submit" name="tema" value="babelhub" aria-label="Claro" title="Claro" aria-pressed="@Presionado(Model.Tema == "babelhub")"><bh-icono nombre="sol" /></button>
+            <button type="submit" name="tema" value="babelhub-dark" aria-label="Oscuro" title="Oscuro" aria-pressed="@Presionado(Model.Tema == "babelhub-dark")"><bh-icono nombre="luna" /></button>
+        </form>
+    }
+
+    async Task Cuenta()
+    {
+        if (Model.HaySesion)
+        {
+            <a href="/cuenta" class="btn btn-ghost btn-sm"><bh-icono nombre="usuario" />Mi cuenta</a>
+            <form method="post" action="/sesion/cerrar" asp-antiforgery="true">
+                <button type="submit" class="btn btn-outline btn-sm"><bh-icono nombre="salir" clase="size-4" />Cerrar sesión</button>
+            </form>
+        }
+        else
+        {
+            <a href="/ingreso" class="btn btn-primary btn-sm"><bh-icono nombre="usuario" />Ingresar</a>
+        }
+    }
+}
+<header class="bh-cabecera relative">
+    <div class="@(esGestion ? "max-w-[90rem]" : "max-w-7xl") mx-auto flex items-center gap-3 px-4 py-3 lg:gap-5">
+        <a href="/" class="bh-marca" aria-label="BabelHub, inicio"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1734.6 472" fill="currentColor" class="bh-logo" aria-hidden="true" focusable="false"><use href="#bh-logo"></use></svg></a>
+        @if (esGestion)
+        {
+            <span class="bh-insignia">@nombreDelArea</span>
+        }
+        else if (Model.Menu.Count > 0)
+        {
+            <span class="hidden h-8 w-px bg-base-content/40 lg:block" aria-hidden="true"></span>
+            <nav aria-label="Principal" class="bh-nav hidden items-center gap-1 lg:flex">
                 @foreach (var item in Model.Menu)
                 {
-                    <li><a href="@item.Ruta" aria-current="@(item.Activo ? "page" : null)" class="@(item.Activo ? "menu-active" : null)"><bh-icono nombre="@item.Icono" />@item.Texto</a></li>
+                    <a href="@item.Ruta" aria-current="@(item.Activo ? "page" : null)"><bh-icono nombre="@item.Icono" />@item.Texto</a>
                 }
-            </ul>
-        </nav>
-        <div class="navbar-end ml-auto w-auto flex-wrap justify-end gap-2">
-            <form method="post" action="/preferencias/tema" asp-antiforgery="true" class="flex items-center gap-1">
-                <label for="bh-tema" class="sr-only">Tema</label>
-                <select id="bh-tema" name="tema" class="select select-sm w-28" data-bh-tema>
-                    <option value="" selected="@(Model.Tema is null)">Dispositivo</option>
-                    <option value="babelhub" selected="@(Model.Tema == "babelhub")">Claro</option>
-                    <option value="babelhub-dark" selected="@(Model.Tema == "babelhub-dark")">Oscuro</option>
-                </select>
-                <noscript><button type="submit" class="btn btn-sm">Aplicar</button></noscript>
-            </form>
-            @if (Model.HaySesion)
+            </nav>
+        }
+        <div class="ml-auto flex items-center gap-2">
+            @* .bh-tema fija su display fuera de las capas de Tailwind: lo que se oculta por ancho es su contenedor. *@
+            <div class="@(esGestion ? "hidden sm:block" : null)">@{ await Tema(); }</div>
+            <div class="hidden items-center gap-2 lg:flex">@{ await Cuenta(); }</div>
+            @if (hayMenuMovil)
             {
-                <a href="/cuenta" class="btn btn-ghost btn-sm"><bh-icono nombre="usuario" />Mi cuenta</a>
-                <form method="post" action="/sesion/cerrar" asp-antiforgery="true">
-                    <button type="submit" class="btn btn-outline btn-sm">Cerrar sesión</button>
-                </form>
-            }
-            else
-            {
-                <a href="/ingreso" class="btn btn-primary btn-sm"><bh-icono nombre="usuario" />Ingresar</a>
+                <details class="bh-menu-movil lg:hidden">
+                    <summary class="btn btn-ghost btn-square" aria-label="Abrir el menú"><bh-icono nombre="menu" clase="size-6" /></summary>
+                    <div>
+                        @if (Model.Menu.Count > 0)
+                        {
+                            <nav aria-label="Principal (menú)" class="@(esGestion ? "bh-lateral" : "bh-nav") flex flex-col gap-0.5">
+                                @foreach (var item in Model.Menu)
+                                {
+                                    <a href="@item.Ruta" aria-current="@(item.Activo ? "page" : null)"><bh-icono nombre="@item.Icono" />@item.Texto</a>
+                                }
+                            </nav>
+                        }
+                        <div class="mt-2 flex flex-wrap items-center gap-2 border-t border-[var(--bh-linea)] pt-3">
+                            @if (esGestion)
+                            {
+                                <div class="sm:hidden">@{ await Tema(); }</div>
+                            }
+                            @{ await Cuenta(); }
+                        </div>
+                    </div>
+                </details>
             }
         </div>
     </div>

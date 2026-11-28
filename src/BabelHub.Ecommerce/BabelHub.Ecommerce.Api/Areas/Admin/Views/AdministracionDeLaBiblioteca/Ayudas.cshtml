@@ -1,7 +1,7 @@
 @using BabelHub.Ecommerce.Api.Biblioteca
 @model BabelHub.Ecommerce.Api.Areas.Admin.Controllers.AyudasDeBibliotecaVista
-<h1 class="bh-display">Ayudas de la biblioteca</h1>
-<p class="mt-2 max-w-3xl opacity-80">Solicitudes de los clientes sobre sus libros digitales. No muestran datos de la cuenta: se atienden por el acceso. Restituir descargas queda en la auditoría con su motivo.</p>
+<h1 class="bh-titulo">Ayudas de la biblioteca</h1>
+<p class="mt-2 max-w-3xl bh-suave">Solicitudes de los clientes sobre sus libros digitales. No muestran datos de la cuenta: se atienden por el acceso. Restituir descargas queda en la auditoría con su motivo.</p>
 
 <nav class="join mt-4" aria-label="Filtro de ayudas">
     @foreach (var (clave, texto) in new[] { ("abiertas", "Abiertas"), ("cerradas", "Cerradas"), ("todas", "Todas") })
@@ -18,7 +18,7 @@
     }
     else
     {
-        <div class="my-4 overflow-x-auto" tabindex="0" role="region" aria-label="Solicitudes de ayuda de la biblioteca (se desplaza en horizontal)">
+        <div class="my-4 bh-tabla" tabindex="0" role="region" aria-label="Solicitudes de ayuda de la biblioteca (se desplaza en horizontal)">
             <table class="table">
                 <caption class="sr-only">Solicitudes de ayuda de la biblioteca</caption>
                 <thead>

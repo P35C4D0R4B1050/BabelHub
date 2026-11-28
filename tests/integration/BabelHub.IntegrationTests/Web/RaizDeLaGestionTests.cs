@@ -10,11 +10,30 @@ namespace BabelHub.IntegrationTests.Web;
 /// </summary>
 public sealed class RaizDeLaGestionTests
 {
-    private static Task<AnfitrionWeb> Iniciar(SesionesWebDePrueba sesiones) =>
+    private sealed class ListaFija(ListaDeSucursales? lista) : BabelHub.Ecommerce.Application.Web.Interno.IListaDeSucursales
+    {
+        public Task<ListaDeSucursales?> Obtener(CancellationToken cancelacion = default) => Task.FromResult(lista);
+    }
+
+    private static async Task<HttpResponseMessage> Pedir(AnfitrionWeb anfitrion, string ruta)
+    {
+        using var solicitud = new HttpRequestMessage(HttpMethod.Get, ruta);
+        solicitud.Headers.Add("Cookie", AnfitrionConSesion.Cookie(HostWeb.Gestion));
+        return await anfitrion.Cliente.SendAsync(solicitud);
+    }
+
+    private static Task<AnfitrionWeb> Iniciar(SesionesWebDePrueba sesiones, BabelHub.Ecommerce.Application.Web.Interno.IListaDeSucursales? lista = null) =>
         AnfitrionConSesion.Iniciar(
             sesiones,
             HostWeb.Gestion,
-            servicios: s => s.AddSingleton<IDesafioDelIngreso>(new DesafioDePrueba()),
+            servicios: s =>
+            {
+                s.AddSingleton<IDesafioDelIngreso>(new DesafioDePrueba());
+                if (lista is not null)
+                {
+                    s.AddSingleton(lista);
+                }
+            },
             antesDeLasRutas: app => app.MapearElInicioDeLaGestion());
 
     [Fact]
@@ -60,7 +79,7 @@ public sealed class RaizDeLaGestionTests
 
     [Theory]
     [Trait("Criterio", "AC-WEB-29")]
-    [InlineData(RolWeb.Encargado, "/logistica/envios")]
+    [InlineData(RolWeb.Encargado, "/sucursal")]
     [InlineData(RolWeb.Logistica, "/logistica/envios")]
     [InlineData(RolWeb.AdministradorCentral, "/administracion/obras")]
     public async Task ConSesion_LaRaizLlevaAlDestinoDelRol(RolWeb rol, string destino)
@@ -74,6 +93,48 @@ public sealed class RaizDeLaGestionTests
         Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
         Assert.Equal(destino, respuesta.Headers.Location!.OriginalString);
         Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-WEB-29")]
+    public async Task ElInicioDelEncargado_LoLlevaALosPedidosDeRecojoDeSuSucursal()
+    {
+        var lima = BabelHub.Ecommerce.Application.Plataforma.IdentificadorDeSucursal.DesdeCodigo("lima");
+        await using var anfitrion = await Iniciar(new SesionesWebDePrueba().ConSesionValida(RolWeb.Encargado, lima), new ListaFija(new ListaDeSucursales([new("ayacucho", "Ayacucho"), new("lima", "Lima")], true)));
+
+        using var respuesta = await Pedir(anfitrion, "/sucursal");
+
+        Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
+        Assert.Equal("/sucursal/lima/pedidos", respuesta.Headers.Location!.OriginalString);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-WEB-29")]
+    public async Task SinPoderResolverSuSucursal_ElEncargadoVeNoDisponibleYNuncaUnaRutaSupuesta()
+    {
+        var cusco = BabelHub.Ecommerce.Application.Plataforma.IdentificadorDeSucursal.DesdeCodigo("cusco");
+        await using var desconocida = await Iniciar(new SesionesWebDePrueba().ConSesionValida(RolWeb.Encargado, cusco), new ListaFija(new ListaDeSucursales([new("lima", "Lima")], true)));
+        await using var sinLista = await Iniciar(new SesionesWebDePrueba().ConSesionValida(RolWeb.Encargado, cusco), new ListaFija(null));
+
+        using var primera = await Pedir(desconocida, "/sucursal");
+        using var segunda = await Pedir(sinLista, "/sucursal");
+
+        Assert.Equal("/no-disponible", primera.Headers.Location!.OriginalString);
+        Assert.Equal("/no-disponible", segunda.Headers.Location!.OriginalString);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-WEB-29")]
+    [InlineData(RolWeb.Logistica, "/sin-permiso")]
+    [InlineData(RolWeb.AdministradorCentral, "/sin-permiso")]
+    public async Task ElInicioDeLaSucursalSoloEsDelEncargado(RolWeb rol, string destino)
+    {
+        await using var anfitrion = await Iniciar(new SesionesWebDePrueba().ConSesionValida(rol, Guid.NewGuid()));
+
+        using var respuesta = await Pedir(anfitrion, "/sucursal");
+
+        Assert.Equal(destino, respuesta.Headers.Location!.OriginalString);
     }
 
     [Theory]

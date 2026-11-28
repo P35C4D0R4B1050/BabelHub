@@ -37,7 +37,7 @@ public static class Temas
 /// Arma la parte común del modelo de cada página: el tema recordado y el menú. El menú es provisional hasta que la sesión (WEB-1b) y el
 /// módulo <c>Web</c> (<c>IMenuDeNavegacion</c>) lo entreguen ya filtrado por el rol y el alcance de quien mira (T15, T18).
 /// </summary>
-public sealed class ContextoDePagina(IHttpContextAccessor acceso, IPreferenciaDeSucursal sucursales, IMenuDeNavegacion? menu = null, DatosDeContacto? contacto = null, DireccionDelAccesoDelPersonal? personal = null, OpcionesDelHostWeb? anfitrion = null)
+public sealed class ContextoDePagina(IHttpContextAccessor acceso, IPreferenciaDeSucursal sucursales, IMenuDeNavegacion? menu = null, DatosDeContacto? contacto = null, DireccionDelAccesoDelPersonal? personal = null, OpcionesDelHostWeb? anfitrion = null, ISucursalDelPersonal? sucursalDelPersonal = null)
 {
     /// <summary>
     /// Clave de <c>HttpContext.Items</c> con la que la política de textos pendientes (T37) avisa a la página de que la persona debe aceptar
@@ -50,15 +50,18 @@ public sealed class ContextoDePagina(IHttpContextAccessor acceso, IPreferenciaDe
     {
         ArgumentNullException.ThrowIfNull(modelo);
         modelo.Titulo = titulo;
-        modelo.Area = area;
+        var actor = acceso.HttpContext?.ActorDeLaSolicitud();
+        modelo.EnLaGestion = anfitrion?.Host == HostWeb.Gestion;
+        // En la gestión, las pantallas comunes (cuenta, textos, estados) se ven dentro del área del personal: con su insignia y su menú (hallazgo del 2026-11-28), no con el de la tienda, que ese host no sirve.
+        modelo.Area = modelo.EnLaGestion && area == AreaDeLaPagina.Tienda && actor is { } delPersonal ? AreaDelPersonal(delPersonal.Rol) ?? area : area;
         modelo.Tema = Temas.Validar(acceso.HttpContext?.Request.Cookies[Temas.Cookie]);
-        modelo.Menu = MenuDe(area);
+        modelo.Menu = await MenuDe(modelo.Area, actor, cancelacion).ConfigureAwait(false);
         modelo.ContactoDelComercio = contacto;
         // «Acceso del personal» solo en la tienda y solo si está configurado: el mismo enlace para cualquiera (web-acceso ACC-10, ACC-11).
         modelo.AccesoDelPersonal = anfitrion?.Host == HostWeb.Tienda ? personal?.Enlace : null;
         modelo.TextosPendientes = acceso.HttpContext?.Items[ClaveTextosPendientes] is true;
         // La cabecera ofrece «Mi cuenta» y «Cerrar sesión» en toda página de quien tiene sesión, no solo en las que lo piden a mano (hallazgo del E2E de la sesión).
-        modelo.HaySesion |= acceso.HttpContext?.ActorDeLaSolicitud() is not null;
+        modelo.HaySesion |= actor is not null;
         if (area == AreaDeLaPagina.Tienda)
         {
             // La lista de sucursales (la última conocida) para las pantallas que la ofrecen. La preferida ya no se lee aquí: solo preselecciona en la ficha (WEB-16).
@@ -69,24 +72,56 @@ public sealed class ContextoDePagina(IHttpContextAccessor acceso, IPreferenciaDe
         return modelo;
     }
 
-    /// <summary>El menú del área para quien mira (WEB-02): lo decide el módulo <c>Web</c> por el rol de la sesión (visitante si no hay) y, en una sucursal, por el código de la ruta; sin el módulo registrado no hay menú.</summary>
-    private List<ItemDeMenu> MenuDe(AreaDeLaPagina area)
+    /// <summary>
+    /// El menú del área para quien mira (WEB-02): lo decide el módulo <c>Web</c> por el rol de la sesión (visitante si no hay). La administración central ve su menú también en las pantallas de logística que puede abrir; el encargado, con el código
+    /// de <b>su</b> sucursal (el de su credencial; si no se puede traducir, el de la ruta). Se marca activa la opción de la pantalla en curso. Sin el módulo registrado no hay menú.
+    /// </summary>
+    private async Task<List<ItemDeMenu>> MenuDe(AreaDeLaPagina area, ActorVerificado? actor, CancellationToken cancelacion)
     {
         if (menu is null)
         {
             return [];
         }
 
-        var rol = acceso.HttpContext?.ActorDeLaSolicitud()?.Rol ?? RolWeb.Visitante;
+        var rol = actor?.Rol ?? RolWeb.Visitante;
         var areaWeb = area switch
         {
+            AreaDeLaPagina.Sucursal when rol == RolWeb.AdministradorCentral => AreaWeb.Administracion,
             AreaDeLaPagina.Sucursal => AreaWeb.Sucursal,
             AreaDeLaPagina.Admin => AreaWeb.Administracion,
             _ => AreaWeb.Tienda,
         };
-        var codigo = acceso.HttpContext?.Request.RouteValues["codigo"] as string;
-        return [.. menu.Resolver(rol, areaWeb, codigo).Select(o => new ItemDeMenu(o.Texto, o.Ruta, o.Icono))];
+        var codigo = rol == RolWeb.Encargado && sucursalDelPersonal is not null ? await CodigoDelEncargado(actor!, cancelacion).ConfigureAwait(false) : null;
+        codigo ??= acceso.HttpContext?.Request.RouteValues["codigo"] as string;
+        var ruta = acceso.HttpContext?.Request.Path.Value ?? string.Empty;
+        var opciones = menu.Resolver(rol, areaWeb, codigo);
+        // La opción activa es la de ruta más larga que coincide (una ruta es prefijo de sus detalles: «/administracion/pedidos/…»).
+        var activa = opciones.Where(o => EsDeLaRuta(ruta, o.Ruta)).MaxBy(o => o.Ruta.Length);
+        return [.. opciones.Select(o => new ItemDeMenu(o.Texto, o.Ruta, o.Icono, ReferenceEquals(o, activa)))];
     }
+
+    private async Task<string?> CodigoDelEncargado(ActorVerificado actor, CancellationToken cancelacion)
+    {
+        try
+        {
+            return await sucursalDelPersonal!.CodigoDe(actor.SucursalId, cancelacion).ConfigureAwait(false);
+        }
+        catch (Exception) when (!cancelacion.IsCancellationRequested)
+        {
+            // Sin la lista de sucursales el menú usa el código de la ruta: nunca impide pintar la página.
+            return null;
+        }
+    }
+
+    private static bool EsDeLaRuta(string ruta, string opcion) =>
+        ruta.Equals(opcion, StringComparison.OrdinalIgnoreCase) || (ruta.StartsWith(opcion, StringComparison.OrdinalIgnoreCase) && ruta.Length > opcion.Length && ruta[opcion.Length] == '/');
+
+    private static AreaDeLaPagina? AreaDelPersonal(RolWeb rol) => rol switch
+    {
+        RolWeb.AdministradorCentral => AreaDeLaPagina.Admin,
+        RolWeb.Encargado or RolWeb.Logistica => AreaDeLaPagina.Sucursal,
+        _ => null,
+    };
 }
 
 public static class InterfazWebExtensiones

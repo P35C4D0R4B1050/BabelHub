@@ -1,7 +1,7 @@
 @using BabelHub.Ecommerce.Api.Web.Formato
 @using BabelHub.Ecommerce.Api.Areas.Tienda.Controllers
 @model PagoVista
-<h1 class="font-display text-4xl leading-tight sm:text-5xl">@(Model.SinPagoEnLinea ? "El pago de tu compra" : "Pagar tu compra")</h1>
+<h1 class="bh-titulo">@(Model.SinPagoEnLinea ? "El pago de tu compra" : "Pagar tu compra")</h1>
 <vc:bh-aviso-de-pagos-simulados en-contexto="true" />
 
 @if (Model.MotivoTexto is not null && Model.Estado.CobroDisponible)
@@ -59,10 +59,10 @@ else if (Model.Clave is { } clave)
                 <label class="tab flex-1 gap-2 has-[:checked]:tab-active has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"><input type="radio" name="medio" value="tarjeta" class="sr-only" /> <span>Tarjeta</span></label>
             </div>
         </fieldset>
-        <label class="form-control">
-            <span class="label-text">Identificador del medio de pago</span>
-            <input type="text" name="tokenDelMedio" class="input input-bordered" autocomplete="off" required maxlength="200" aria-describedby="ayuda-del-medio" />
-            <span id="ayuda-del-medio" class="label-text-alt mt-1">Es el código que genera la pasarela; BabelHub nunca ve ni guarda el número de tu tarjeta.</span>
+        <label class="flex flex-col gap-1">
+            <span class="font-medium">Identificador del medio de pago</span>
+            <input type="text" name="tokenDelMedio" class="input" autocomplete="off" required maxlength="200" aria-describedby="ayuda-del-medio" />
+            <span id="ayuda-del-medio" class="bh-suave mt-1 text-sm">Es el código que genera la pasarela; BabelHub nunca ve ni guarda el número de tu tarjeta.</span>
         </label>
         <button type="submit" class="btn btn-primary" data-bh-deshabilitar-al-vencer>Pagar @FormatoPeruano.Soles(clave.Total)</button>
     </form>

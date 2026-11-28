@@ -178,7 +178,8 @@ public sealed class AyudasDeContrasenaTests : IAsyncLifetime
         }
 
         var regla = Regex.Match(css, @"\.bh-qr \{(?<cuerpo>[^}]*)\}", RegexOptions.None, TimeSpan.FromSeconds(2)).Groups["cuerpo"].Value;
-        // 12 rem son 192 píxeles (al menos 176) y nunca más que el ancho disponible.
-        Assert.Contains("width: min(100%, 12rem);", regla, StringComparison.Ordinal);
+        // v3: 11 rem son 176 píxeles (el mínimo) y nunca más que el ancho disponible; el margen de 4 módulos está dentro del dibujo.
+        Assert.Contains("width: 11rem;", regla, StringComparison.Ordinal);
+        Assert.Contains("max-width: 100%;", regla, StringComparison.Ordinal);
     }
 }

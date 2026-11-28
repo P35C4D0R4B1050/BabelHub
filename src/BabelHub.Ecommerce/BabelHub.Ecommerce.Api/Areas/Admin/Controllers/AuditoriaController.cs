@@ -194,7 +194,7 @@ public sealed class AlertasController(IConsultaDeAlertas alertas, ContextoDePagi
 
         if (!resultado.EsExito)
         {
-            return await Pintar(new AlertasVista { Estado = PresentadorDeAuditoria.EstadoDelFallo(resultado.Error!, Ruta) }, Estado(resultado.Error!), cancelacion);
+            return await Pintar(new AlertasVista { Estado = PresentadorDeAuditoria.EstadoDelFallo(resultado.Error!, Ruta, "las alertas de seguridad") }, Estado(resultado.Error!), cancelacion);
         }
 
         var presentada = PresentadorDeAuditoria.Presentar(resultado.Valor);
