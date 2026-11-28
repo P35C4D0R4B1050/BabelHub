@@ -29,6 +29,9 @@ public static partial class AccionesAuditables
     public static readonly AccionAuditable IngresoPendienteConciliado = new(nameof(IngresoPendienteConciliado));
     public static readonly AccionAuditable CargaInicialEjecutada = new(nameof(CargaInicialEjecutada));
 
+    /// <summary>Se entregó el archivo de un grupo de indicadores: el grupo, la sucursal o la red y el periodo, sin cifras (<c>ecommerce-indicadores</c> KPI-16).</summary>
+    public static readonly AccionAuditable IndicadoresDescargados = new(nameof(IndicadoresDescargados));
+
     /// <summary>El trabajo de fondo anonimizó los ingresos solicitados de más de 2 años (cantidad, sin datos personales).</summary>
     public static readonly AccionAuditable IngresosSolicitadosAnonimizados = new(nameof(IngresosSolicitadosAnonimizados));
 

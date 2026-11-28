@@ -24,6 +24,7 @@ public sealed class IndicadoresDeLaWebTests
     private readonly CatalogoDeLosIndicadores _catalogo = new();
     private readonly DenegacionesDelCatalogoEspia _denegaciones = new();
     private TimeSpan _plazo = TimeSpan.FromSeconds(10);
+    private readonly AuditoriaDeLosIndicadores _auditoria = new();
 
     public IndicadoresDeLaWebTests()
     {
@@ -36,7 +37,7 @@ public sealed class IndicadoresDeLaWebTests
         IndicadoresDeLaWeb? caso = null;
         caso = new IndicadoresDeLaWeb(
             new AutorizadorDeLaGestion(actor ?? ActorDePrueba.DeAdministradorCentral(), _denegaciones), _sucursales, _inventario, _pagos, _pagos, _ventas, _catalogo,
-            new AlcanceDirecto(() => caso!), new OpcionesDeIndicadores(_plazo), new RelojFijo(Ahora));
+            new AlcanceDirecto(() => caso!), new OpcionesDeIndicadores(_plazo), new RelojFijo(Ahora), _auditoria);
         return caso;
     }
 
@@ -297,6 +298,141 @@ public sealed class IndicadoresDeLaWebTests
         Assert.Equal(40m, bien.Filas.Single(f => f.Fila.Tipo == TipoDeFilaDeCifras.SinPedido).Importe);
         Assert.Equal(bien.Importe, bien.Filas.Sum(f => f.Importe));
         Assert.Equal(EstadoDeBloque.NoDisponible, mal.Estado);
+    }
+
+    // ---------- Descarga (T12) ----------
+
+    private static string TextoDe(ArchivoDeIndicadores archivo) => System.Text.Encoding.UTF8.GetString(archivo.Contenido.Span[3..]);
+
+    [Theory]
+    [Trait("Criterio", "AC-KPI-14")]
+    [InlineData("ventas", "\"Sucursal o fila\",\"Formato\",\"Unidades vendidas (sin descontar devoluciones)\",\"Importe (S/)\"")]
+    [InlineData("pedidos", "\"Estado\",\"Pedidos\"")]
+    [InlineData("titulos", "\"Puesto\",\"Título\",\"Unidades vendidas (sin descontar devoluciones)\",\"Importe (S/)\"")]
+    [InlineData("stock", "\"Sucursal (stock actual, no depende del periodo)\",\"Físico\",\"Reservado\",\"Vendible\"")]
+    [InlineData("traslados", "\"Sucursal\",\"Estado\",\"Como origen\",\"Como destino\"")]
+    [InlineData("reembolsos", "\"Sucursal o fila\",\"Reembolsos\",\"Importe (S/)\"")]
+    public async Task CadaGrupoSeDescargaConSusColumnasPeriodoAlcanceYHora_ComoAdministracionYComoEncargado(string grupo, string columnas)
+    {
+        var red = (await Caso().Descargar(new DescargaDeIndicadores(null, null, "7", grupo))).Valor;
+        var sucursal = (await Caso(Encargado()).Descargar(new DescargaDeIndicadores("ayacucho", null, null, grupo))).Valor;
+
+        Assert.Equal($"indicadores-{grupo}-red-20261122-20261128.csv", red.Nombre);
+        Assert.Equal($"indicadores-{grupo}-ayacucho-20261030-20261128.csv", sucursal.Nombre);
+        Assert.Equal([0xEF, 0xBB, 0xBF], red.Contenido.Span[..3].ToArray().Select(b => (int)b));
+        Assert.StartsWith("\"Periodo\",\"22/11/2026 al 28/11/2026\"\r\n\"Alcance\",\"Toda la red\"\r\n\"Calculado\",\"28/11/2026 20:00 (hora de Lima)\"\r\n", TextoDe(red), StringComparison.Ordinal);
+        Assert.Contains(columnas, TextoDe(red), StringComparison.Ordinal);
+        Assert.Contains("\"Alcance\",\"Sucursal Ayacucho (ayacucho)\"", TextoDe(sucursal), StringComparison.Ordinal);
+        Assert.DoesNotContain("cusco", TextoDe(sucursal), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("987654321", TextoDe(red) + TextoDe(sucursal), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-KPI-14")]
+    public async Task ElArchivoDeVentasCoincideConLaPantalla()
+    {
+        _ventas.ResponderVentas = _ => new VentasDeLosCobros([new VentaPorSucursal("lima", false, 3, 90.5m), new VentaPorSucursal(null, true, 1, 20m)], 10m, []);
+
+        var pantalla = await Red();
+        var texto = TextoDe((await Caso().Descargar(new DescargaDeIndicadores(null, null, null, "ventas"))).Valor);
+
+        Assert.Equal(110.5m, pantalla.Ventas.Valor.Importe);
+        Assert.Contains("\"Lima (lima)\",\"Impreso\",3,90.50\r\n", texto, StringComparison.Ordinal);
+        Assert.Contains("\"Total\",\"Todos\",4,110.50\r\n", texto, StringComparison.Ordinal);
+        Assert.Contains("\"Total por formato\",\"Digital\",1,20.00\r\n", texto, StringComparison.Ordinal);
+        Assert.EndsWith("\"Costo de envío (aparte de las ventas)\",\"\",,10.00\r\n", texto, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-KPI-16")]
+    [Trait("Criterio", "AC-KPI-17")]
+    public async Task UnaDescargaEntregadaDejaUnRegistroConElGrupoElAlcanceYElPeriodo_SinCifras()
+    {
+        await Caso(Encargado()).Descargar(new DescargaDeIndicadores("ayacucho", null, "90", "stock"));
+
+        var registro = Assert.Single(_auditoria.Registros);
+        Assert.Equal(BabelHub.Ecommerce.Application.Auditoria.AccionesAuditables.IndicadoresDescargados, registro.Accion);
+        Assert.Equal(Ayacucho, registro.SucursalOrigen);
+        Assert.Equal(
+            new Dictionary<string, string?> { ["grupo"] = "stock", ["alcance"] = "ayacucho", ["dias"] = "90", ["desde"] = "2026-08-31", ["hasta"] = "2026-11-28" }, registro.Detalle);
+        Assert.Null(registro.ObjetoId);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-KPI-16")]
+    public async Task ConLaAuditoriaCaidaNoSeEntregaNada()
+    {
+        _auditoria.Caida = true;
+
+        var resultado = await Caso().Descargar(new DescargaDeIndicadores(null, null, null, "ventas"));
+
+        Assert.Equal(CategoriaDeError.NoDisponible, resultado.Error!.Categoria);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-KPI-18")]
+    public async Task UnGrupoNoDisponibleOLimitadoNoEntregaArchivoNiDejaRegistro()
+    {
+        _inventario.Fuente = _ => ResultadoDelInventario<FuenteConTotales>.SinRespuesta;
+        _inventario.ResumenDeTraslados = (_, _, _) => ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>.Limitada("INV-LIMITE-EXCEDIDO") with { Limite = new RechazoPorLimiteDelInventario("por-usuario", 35, Ahora) };
+
+        var stock = await Caso().Descargar(new DescargaDeIndicadores(null, null, null, "stock"));
+        var traslados = await Caso().Descargar(new DescargaDeIndicadores(null, null, null, "traslados"));
+
+        Assert.Equal(CategoriaDeError.NoDisponible, stock.Error!.Categoria);
+        Assert.Equal((CategoriaDeError.Limite, "35"), (traslados.Error!.Categoria, Assert.Single(traslados.Error.Errores).Clave));
+        Assert.Empty(_auditoria.Registros);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-KPI-21")]
+    public async Task SinLaListaElArchivoDiceQueFaltan_YUnaSucursalPedidaSinCifrasNoTieneArchivo()
+    {
+        _sucursales.Sucursales = null;
+        _ventas.ResponderVentas = s => new VentasDeLosCobros(s is null or "lima" ? [new VentaPorSucursal("lima", false, 1, 5m)] : [], s is null ? 0m : null, []);
+
+        var red = (await Caso().Descargar(new DescargaDeIndicadores(null, null, null, "ventas"))).Valor;
+        var conCifras = await Caso().Descargar(new DescargaDeIndicadores(null, "lima", null, "ventas"));
+        var sinCifras = await Caso().Descargar(new DescargaDeIndicadores(null, "puno", null, "ventas"));
+
+        Assert.Contains("lista de sucursales no disponible", TextoDe(red), StringComparison.Ordinal);
+        Assert.Contains("\"lima\",\"Impreso\",1,5.00", TextoDe(red), StringComparison.Ordinal);
+        Assert.True(conCifras.EsExito);
+        Assert.Equal(CategoriaDeError.NoDisponible, sinCifras.Error!.Categoria);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-KPI-22")]
+    [InlineData(null, null, "compras", "grupo")]
+    [InlineData(null, null, null, "grupo")]
+    [InlineData(null, "15", "ventas", "periodo")]
+    [InlineData("puno", null, "ventas", "sucursal")]
+    public async Task UnaDescargaInvalidaSeRechazaSinCalcularNiRegistrar(string? sucursal, string? periodo, string? grupo, string campo)
+    {
+        var resultado = await Caso().Descargar(new DescargaDeIndicadores(null, sucursal, periodo, grupo));
+
+        Assert.Equal((CategoriaDeError.Validacion, campo), (resultado.Error!.Categoria, Assert.Single(resultado.Error.Errores).Campo));
+        Assert.Empty(_pagos.Periodos);
+        Assert.Empty(_ventas.Llamadas);
+        Assert.Empty(_auditoria.Registros);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-KPI-02")]
+    [InlineData("encargado", "cusco")]
+    [InlineData("encargado", null)]
+    [InlineData("logistica", null)]
+    [InlineData("cliente", null)]
+    public async Task NadieMasDescarga_ConUnSoloEvento(string quien, string? pantalla)
+    {
+        var actor = quien == "encargado" ? Encargado() : quien == "logistica" ? ActorDePrueba.DePersonalDeLogistica() : ActorDePrueba.DeCliente();
+
+        var resultado = await Caso(actor).Descargar(new DescargaDeIndicadores(pantalla, null, null, "ventas"));
+
+        Assert.Equal(CategoriaDeError.Prohibido, resultado.Error!.Categoria);
+        Assert.Single(_denegaciones.Eventos);
+        Assert.Empty(_pagos.Periodos);
+        Assert.Empty(_auditoria.Registros);
     }
 
     [Fact]

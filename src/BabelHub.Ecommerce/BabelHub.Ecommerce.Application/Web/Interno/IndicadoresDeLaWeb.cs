@@ -1,3 +1,4 @@
+using BabelHub.Ecommerce.Application.Auditoria;
 using BabelHub.Ecommerce.Application.Catalogo;
 using BabelHub.Ecommerce.Application.Pagos;
 using BabelHub.Ecommerce.Application.Pedidos;
@@ -35,7 +36,8 @@ internal sealed partial class IndicadoresDeLaWeb(
     IConsultaDeCatalogo catalogo,
     IAlcanceDeCalculo alcance,
     OpcionesDeIndicadores opciones,
-    IReloj reloj) : IIndicadores
+    IReloj reloj,
+    IAuditoria auditoria) : IIndicadores
 {
     private const int ConsultasALaVez = 8;
     private const int EdicionesPorConsulta = 50;

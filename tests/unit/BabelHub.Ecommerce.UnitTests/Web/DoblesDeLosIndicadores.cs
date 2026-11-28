@@ -1,3 +1,4 @@
+using BabelHub.Ecommerce.Application.Auditoria;
 using BabelHub.Ecommerce.Application.Catalogo;
 using BabelHub.Ecommerce.Application.Pagos;
 using BabelHub.Ecommerce.Application.Pedidos;
@@ -131,5 +132,24 @@ internal sealed class AlcanceDirecto(Func<object> servicio) : IAlcanceDeCalculo
     {
         Calculos++;
         return Task.Run(() => calculo((TServicio)servicio(), cancelacion), cancelacion);
+    }
+}
+
+/// <summary>La auditoría de las descargas: anota lo pedido y, con <see cref="Caida"/>, no puede registrar.</summary>
+internal sealed class AuditoriaDeLosIndicadores : IAuditoria
+{
+    public bool Caida { get; set; }
+
+    public List<SolicitudDeRegistro> Registros { get; } = [];
+
+    public Task Registrar(SolicitudDeRegistro solicitud, CancellationToken cancelacion = default)
+    {
+        if (Caida)
+        {
+            throw new AuditoriaNoDisponibleException();
+        }
+
+        Registros.Add(solicitud);
+        return Task.CompletedTask;
     }
 }

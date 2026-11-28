@@ -94,6 +94,7 @@ public sealed class IndicadoresConPedidosRealesTests(PostgresDePedidosFixture bd
         servicios.AddScoped<ICifrasDeReembolsos, CifrasDePagosDeLaAplicacion>();
         servicios.AddSingleton(DispatchProxy.Create<IConsultaDeCatalogo, Ajeno>());
         servicios.AddSingleton(DispatchProxy.Create<IClienteDelInventario, Ajeno>());
+        servicios.AddSingleton(DispatchProxy.Create<IAuditoria, Ajeno>());
         servicios.AddIndicadoresDePrueba();
         return servicios.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

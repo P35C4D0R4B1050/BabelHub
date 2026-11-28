@@ -17,6 +17,7 @@ public static partial class CatalogoDeAccionesDeAuditoria
         yield return Auditada(nameof(AccionesAuditables.IngresoPendienteConciliado), false, false, Clave("edicionId", 40), Clave("cantidad", 12), Clave("intentos", 12), new ClaveDeDetalle("resolucion", personal: false) { Valores = ["registrado", "fallido", "discrepancia"] });
         yield return Auditada(nameof(AccionesAuditables.IngresosSolicitadosAnonimizados), false, false, Clave("cantidad", 12));
         yield return Auditada(nameof(AccionesAuditables.CargaInicialEjecutada), false, false, Clave("corridaId", 40), Clave("huellaSha256", 64), Clave("cargadas", 12), Clave("yaCargadas", 12), Clave("rechazadas", 12));
+        yield return Auditada(nameof(AccionesAuditables.IndicadoresDescargados), false, false, new ClaveDeDetalle("grupo", personal: false) { Valores = ["ventas", "pedidos", "titulos", "stock", "traslados", "reembolsos"] }, Clave("alcance", 40), Clave("dias", 4), Clave("desde", 10), Clave("hasta", 10));
         yield return Auditada(nameof(AccionesAuditables.IntencionesDePagoDesvinculadas), false, false, Clave("cantidad", 12));
         yield return Auditada(nameof(AccionesAuditables.ReembolsoResuelto), false, false, new ClaveDeDetalle("resultado", personal: false) { Valores = ["reembolsado", "pendiente"] }, Clave("motivo", 40));
         yield return Auditada(nameof(AccionesAuditables.PasoDeCompensacionHecho), false, false, new ClaveDeDetalle("paso", personal: false) { Valores = ["abrir", "liberar-reservas", "registrar-reembolso", "cerrar-checkout"] }, Clave("motivo", 40));

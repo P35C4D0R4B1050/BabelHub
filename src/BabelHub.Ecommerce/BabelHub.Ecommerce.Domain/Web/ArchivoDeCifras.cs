@@ -16,6 +16,9 @@ public sealed record CeldaDeArchivo
 
     public bool EsCifra { get; }
 
+    /// <summary>Una celda de cifra sin dato (una fila que no tiene unidades).</summary>
+    public static CeldaDeArchivo Vacia { get; } = new(string.Empty, esCifra: true);
+
     public static CeldaDeArchivo Texto(string? valor) => new(valor ?? string.Empty, esCifra: false);
 
     public static CeldaDeArchivo Entero(int valor) => new(valor.ToString(CultureInfo.InvariantCulture), esCifra: true);
