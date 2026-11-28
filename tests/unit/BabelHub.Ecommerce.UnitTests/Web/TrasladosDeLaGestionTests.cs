@@ -362,6 +362,31 @@ public sealed class TrasladosDeLaGestionTests
 
     [Fact]
     [Trait("Criterio", "AC-PNL-17")]
+    public async Task LaEleccionDeLibroIncluyeUnaDadaDeBajaQueAunTieneStockVendible()
+    {
+        var edicion = _catalogo.Sembrar("Yawar fiesta", dadaDeBaja: true);
+        _inventario.Origenes = (_, _) => ResultadoDelInventario<IReadOnlyList<OrigenDeTraslado>>.ConValor([new OrigenDeTraslado("lima", "Lima")]);
+
+        var pantalla = (await Caso(Quien("encargado")).PrepararSolicitud(new PreparacionDeSolicitud("ayacucho", "Yawar", edicion))).Valor;
+
+        Assert.True(Assert.Single(pantalla.Coincidencias).Ficha!.DadaDeBaja);
+        Assert.Equal([new OpcionDeSucursal("lima", "Lima")], pantalla.Origenes!.Valor);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-03")]
+    public async Task QuienCambioDeSucursal_PierdeLaAnterior_SinLlamarANadieYConUnSoloEvento()
+    {
+        // El actor ya trae su sucursal nueva (WEB-32): la anterior es ajena desde el primer intento.
+        var resultado = await Caso(Quien("encargado-de-cusco")).ConsultarDeSucursal(new ConsultaDeTrasladosDeSucursal("ayacucho"));
+
+        Assert.Equal(CategoriaDeError.Prohibido, resultado.Error!.Categoria);
+        Assert.Single(_denegaciones.Eventos);
+        Assert.Empty(_inventario.Llamadas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PNL-17")]
     public async Task LaAdministracionEligeElDestinoAntesDeVerOrigenes()
     {
         var edicion = _catalogo.Sembrar("Yawar fiesta");
