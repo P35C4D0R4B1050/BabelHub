@@ -21,7 +21,7 @@ public sealed partial class IndiceInfinitoPipelineRealTests
         var cuerpo = Metodo().Match(FuenteDelAnfitrion()).Groups["cuerpo"].Value;
         Assert.NotEmpty(cuerpo);
 
-        var orden = new[] { "UsarCabecerasDeSeguridad", "UsarCabecerasDelIndiceInfinito", "UsarManejoDeErrores", "UseStaticFiles", "UsarTopePrevio", "UsarLimitesGenerales", "UsarPoliticaDeTextosPendientes", "MapDefaultControllerRoute" }
+        var orden = new[] { "UsarCabecerasDeSeguridad", "UsarCabecerasDelIndiceInfinito", "UsarManejoDeErrores", "UseStaticFiles", "UsarTopePrevio", "UsarLimitesGeneralesDelEcommerce", "UsarPoliticaDeTextosPendientes", "MapDefaultControllerRoute" }
             .Select(llamada => (llamada, posicion: cuerpo.IndexOf($"app.{llamada}(", StringComparison.Ordinal)))
             .ToList();
 

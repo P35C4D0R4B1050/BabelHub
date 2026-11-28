@@ -294,8 +294,9 @@ public sealed class CookieYCierreDeSesionTests
 
         ConsultasAutomaticas.Validar(endpoints);
 
-        var sondeo = endpoints.Single(e => e.Metadata.GetMetadata<ConsultaAutomaticaAttribute>() is not null);
-        Assert.Equal(["GET"], sondeo.Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods);
+        var automaticas = endpoints.Where(e => e.Metadata.GetMetadata<ConsultaAutomaticaAttribute>() is not null).ToList();
+        Assert.NotEmpty(automaticas);
+        Assert.All(automaticas, e => Assert.Equal(["GET"], e.Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods));
     }
 
     [Fact]

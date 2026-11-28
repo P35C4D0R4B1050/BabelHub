@@ -542,7 +542,7 @@ public static class AnfitrionDelEcommerce
         app.UsarCredencialDeServicio();
         app.UsarSesionWeb();
         app.UsarContextoDeUsuarioDeServicio();
-        app.UsarLimitesGenerales();
+        app.UsarLimitesGeneralesDelEcommerce();
         app.UsarLimiteDeCuerpoDelCarrito();
         app.UsarPoliticaDeTextosPendientes();
         app.MapearSalud();

@@ -100,6 +100,8 @@ public sealed class SesionWebHandler(RequestDelegate siguiente, OpcionesDelHostW
         };
     }
 
+    private static bool ConservaLaSesion(HttpContext contexto) => contexto.GetEndpoint()?.Metadata.GetMetadata<ConservaLaSesionVencidaAttribute>() is not null;
+
     private static bool SinSesion(PathString ruta) => RutasSinSesion.Any(r => ruta.StartsWithSegments(r, StringComparison.OrdinalIgnoreCase));
 
     private static Decision Anonimo(HttpContext contexto, EstadoDeLaSesionEnLaSolicitud estado)
@@ -111,7 +113,11 @@ public sealed class SesionWebHandler(RequestDelegate siguiente, OpcionesDelHostW
     /// <summary>La cookie no sirve: se borra (una sesión cerrada o vencida nunca vuelve a usarse) y sigue como visita anónima.</summary>
     private Decision NoValida(HttpContext contexto, EstadoDeLaSesionEnLaSolicitud estado)
     {
-        CookieDeSesionWeb.Borrar(contexto.Response, host.Host);
+        if (!ConservaLaSesion(contexto))
+        {
+            CookieDeSesionWeb.Borrar(contexto.Response, host.Host);
+        }
+
         return Anonimo(contexto, estado);
     }
 
@@ -162,7 +168,12 @@ public sealed class SesionWebHandler(RequestDelegate siguiente, OpcionesDelHostW
         }
 
         contexto.Response.Headers.CacheControl = "no-store";
-        if (contexto.Request.EsHtmx())
+        if (ConservaLaSesion(contexto))
+        {
+            // Una consulta en segundo plano recibe el problema, nunca una redirección.
+            await ProblemasHttp.Escribir(contexto, ProblemasHttp.Crear(contexto, errores, CategoriaDeError.NoDisponible)).ConfigureAwait(false);
+        }
+        else if (contexto.Request.EsHtmx())
         {
             contexto.Response.StatusCode = StatusCodes.Status200OK;
             contexto.Response.Headers["HX-Redirect"] = "/no-disponible";
