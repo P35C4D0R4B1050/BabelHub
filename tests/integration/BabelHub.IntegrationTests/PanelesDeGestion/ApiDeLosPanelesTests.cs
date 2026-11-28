@@ -150,6 +150,8 @@ public sealed class ApiDeLosPanelesTests(PostgresDeReservasFixture bd) : IClassF
         var entrante = await Leer<TrasladoDto>(await Enviar(HttpMethod.Post, "/traslados", RolesDeUsuario.EncargadoDeSucursal, ayacucho, Solicitud("cusco", "ayacucho")));
         var saliente = await Leer<TrasladoDto>(await Administracion(HttpMethod.Post, "/traslados", Solicitud("ayacucho", "lima")));
         await Leer<TrasladoDto>(await Administracion(HttpMethod.Post, "/traslados", Solicitud("cusco", "lima")));
+        // Instantes distintos y fijos: el reloj del anfitrión puede dar el mismo a los tres y entonces el desempate es por identificador.
+        await bd.Ejecutar("UPDATE traslados.traslados SET solicitado_en = TIMESTAMPTZ '2026-11-01 00:00:00+00' + make_interval(hours => numero::int)");
 
         var entrantes = await Leer<PaginaDto<TrasladoDto>>(await Encargado(ayacucho, "/traslados?codigoDeDestino=ayacucho&estado=solicitado"));
         var salientes = await Leer<PaginaDto<TrasladoDto>>(await Encargado(ayacucho, "/traslados?codigoDeOrigen=ayacucho"));
