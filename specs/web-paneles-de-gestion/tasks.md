@@ -45,4 +45,4 @@ spec: web-paneles-de-gestion
 - [x] T22 [Web] Traslados de la sucursal, solicitud en dos pasos y acciones (cubre: AC-PNL-14, AC-PNL-15, AC-PNL-16, AC-PNL-17, AC-PNL-23, AC-PNL-24, PNL-16, PNL-17, PNL-29)
 - [x] T23 [Web] Traslados de la red para logística y administración, con guía y demorados (cubre: AC-PNL-19, AC-PNL-23, AC-PNL-29)
 - [x] T24 [Web] Sucursales, fuente de recepción y rutas, con 20 fuentes (cubre: AC-PNL-20, AC-PNL-21, AC-PNL-22, AC-PNL-23, AC-PNL-24, AC-PNL-29, PNL-21, PNL-22)
-- [ ] T25 [Pruebas] Permisos con envíos forjados, centinelas en registros, direcciones y borrador (recuperación y sin cruce entre recursos), alertas, dadas de baja y cambio de sucursal; E2E sin guiones, teclado, 375 px y accesibilidad en ambos temas, y `ui-review` (cubre: AC-PNL-02, AC-PNL-03, AC-PNL-25, AC-PNL-26, PNL-25)
+- [x] T25 [Pruebas] Permisos con envíos forjados, centinelas en registros, direcciones y borrador (recuperación y sin cruce entre recursos), alertas, dadas de baja y cambio de sucursal; E2E sin guiones, teclado, 375 px y accesibilidad en ambos temas, y `ui-review` (cubre: AC-PNL-02, AC-PNL-03, AC-PNL-25, AC-PNL-26, PNL-25)
