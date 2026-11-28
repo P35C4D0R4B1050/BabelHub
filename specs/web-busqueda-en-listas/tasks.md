@@ -31,7 +31,7 @@ spec: web-busqueda-en-listas
 - [ ] T11 [Infraestructura] Usuarios por nombre o correo con cursor cifrado y clientes solo exactos, y solicitudes sobre datos (cubre: AC-BUS-11, AC-BUS-12, AC-BUS-13, AC-BUS-27, AC-BUS-28, BUS-12, BUS-13)
 - [x] T12 [Infraestructura] Catálogo de la tienda por ISBN y texto único, de administración, ingresos y sugerencias del catálogo (cubre: AC-BUS-01, AC-BUS-08)
 - [x] T13 [Infraestructura] Biblioteca sobre las ediciones propias y reclamaciones, conservando auditoría y escrituras de la consulta (cubre: AC-BUS-25, BUS-25)
-- [ ] T14 [Infraestructura] Costos de envío y alertas (cubre: AC-BUS-01)
+- [x] T14 [Infraestructura] Costos de envío y alertas (cubre: AC-BUS-01)
 
 ## Interfaz (carril P)
 

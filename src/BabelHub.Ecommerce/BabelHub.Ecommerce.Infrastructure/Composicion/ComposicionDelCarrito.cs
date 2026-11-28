@@ -97,6 +97,7 @@ public static class ComposicionDelCarrito
             sp.GetRequiredService<IRepositorioDeTarifasDeEnvio>()));
 
         // ---------- Contratos públicos y receptores ----------
+        servicios.TryAddEnumerable(ServiceDescriptor.Scoped<IProveedorDeSugerencias, ProveedorDeSugerenciasDeEnvios>(sp => new ProveedorDeSugerenciasDeEnvios(sp.GetRequiredService<AutorizadorDelCarrito>())));
         servicios.TryAddScoped<IAdministracionDeEnvios>(sp => new AdministracionDeEnvios(
             sp.GetRequiredService<AutorizadorDelCarrito>(),
             sp.GetRequiredService<ISucursalesRegistradas>(),

@@ -89,6 +89,7 @@ public static class ComposicionDeAuditoria
         servicios.TryAddScoped<IClienteDeAuditoriaDelInventario, HttpClienteDeAuditoriaDelInventario>();
         servicios.TryAddScoped<IConsultasDeAuditoria, ConsultasDeAuditoriaUnificadas>();
         servicios.TryAddScoped<IConsultaDeAlertas, ConsultaDeAlertasUnificada>();
+        servicios.TryAddScoped<IListaDeAlertasFiltrada>(sp => (ConsultaDeAlertasUnificada)sp.GetRequiredService<IConsultaDeAlertas>());
         servicios.TryAddScoped<IHistorialDeSucursal, HistorialDeSucursalUnificado>();
 
         // Trabajos de fondo (T27): cada corrida en su propio alcance y con el actor «sistema» fijado de forma explícita.

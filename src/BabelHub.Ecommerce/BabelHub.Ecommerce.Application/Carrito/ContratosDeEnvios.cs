@@ -10,6 +10,10 @@ public interface IAdministracionDeEnvios
     /// <summary>El costo vigente de cada sucursal registrada, ordenadas por nombre; sin ninguna lista de sucursales, «servicio no disponible».</summary>
     Task<Resultado<CostosDeEnvio>> Listar(CancellationToken cancelacion = default);
 
+    /// <summary>Como <see cref="Listar"/>, solo con las sucursales cuyo nombre contiene el texto, sin tildes ni mayúsculas (<c>web-busqueda-en-listas</c> BUS-03).</summary>
+    Task<Resultado<CostosDeEnvio>> Buscar(string? sucursal, CancellationToken cancelacion = default) =>
+        Task.FromResult(Resultado<CostosDeEnvio>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "contrato-pendiente")));
+
     /// <summary>Fija el costo propio de una sucursal registrada: de 0,00 a 500,00 soles con a lo más dos decimales.</summary>
     Task<Resultado<CostoDeEnvioDeSucursal>> Cambiar(CambiarCostoDeEnvioEntrada entrada, CancellationToken cancelacion = default);
 }
