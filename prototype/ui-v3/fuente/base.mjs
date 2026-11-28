@@ -121,14 +121,14 @@ export const campoContrasena = ({ etiqueta, nombre, nueva = false, repite = '', 
 </div>`;
 
 // QR del segundo factor: dibujado como lo dibuja el servidor (rectángulos), con datos de ejemplo
-export function qrSvg() {
-  let r = 5381;
+export function qrSvg({ etiqueta = 'Código QR para agregar esta cuenta a tu aplicación de autenticación', semilla = 5381, clase = '' } = {}) {
+  let r = semilla;
   const azar = () => ((r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
   const n = 29, celdas = [];
   const enMarca = (x, y) => [[0, 0], [n - 7, 0], [0, n - 7]].some(([a, b]) => x >= a && x < a + 7 && y >= b && y < b + 7);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!enMarca(x, y) && azar() > 0.52) celdas.push(`<rect class="bh-qr-tinta" x="${x + 4}" y="${y + 4}" width="1" height="1"/>`);
   const marcaQr = (a, b) => `<rect class="bh-qr-tinta" x="${a + 4}" y="${b + 4}" width="7" height="7"/><rect class="bh-qr-fondo" x="${a + 5}" y="${b + 5}" width="5" height="5"/><rect class="bh-qr-tinta" x="${a + 6}" y="${b + 6}" width="3" height="3"/>`;
-  return `<svg class="bh-qr" data-bh-qr role="img" aria-label="Código QR para agregar esta cuenta a tu aplicación de autenticación" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges"><rect class="bh-qr-fondo" width="37" height="37"/>${marcaQr(0, 0)}${marcaQr(n - 7, 0)}${marcaQr(0, n - 7)}${celdas.join('')}</svg>`;
+  return `<svg class="bh-qr ${clase}" data-bh-qr role="img" aria-label="${etiqueta}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges"><rect class="bh-qr-fondo" width="37" height="37"/>${marcaQr(0, 0)}${marcaQr(n - 7, 0)}${marcaQr(0, n - 7)}${celdas.join('')}</svg>`;
 }
 
 // ---------- Buscador de tablas y listas (js/buscador.js lo hace funcionar; sin JavaScript es un formulario GET) ----------
@@ -206,8 +206,11 @@ const MENU_TIENDA = (sesion) => [
 
 const MENU_GESTION = {
   admin: [
+    ['admin-indicadores', 'Indicadores', 'admin-indicadores.html', 'grafico'],
     ['admin-catalogo', 'Catálogo nacional', 'admin-catalogo.html', 'libro'],
+    ['admin-sucursales', 'Sucursales y rutas', 'admin-sucursales.html', 'sucursal'],
     ['admin-pedidos', 'Pedidos', 'admin-pedidos.html', 'bandeja'],
+    ['admin-comprobantes', 'Comprobantes', 'admin-comprobantes.html', 'documento'],
     ['admin-devoluciones', 'Devoluciones', 'admin-devoluciones.html', 'devolver'],
     ['admin-reembolsos', 'Reembolsos', 'admin-reembolsos.html', 'bandeja'],
     ['admin-costos-de-envio', 'Costos de envío', 'admin-costos-de-envio.html', 'camion'],
@@ -219,16 +222,20 @@ const MENU_GESTION = {
     ['admin-alertas', 'Alertas de seguridad', 'admin-alertas.html', 'aviso']
   ],
   encargado: [
+    ['sucursal-resumen', 'Resumen', 'sucursal-resumen.html', 'inicio'],
+    ['sucursal-inventario', 'Inventario', 'sucursal-inventario.html', 'cajas'],
+    ['sucursal-ajustes', 'Ajustes', 'sucursal-ajustes.html', 'ajustes'],
     ['sucursal-pedidos-de-recojo', 'Pedidos de recojo', 'sucursal-pedidos-de-recojo.html', 'bandeja'],
-    ['sucursal-devoluciones', 'Devoluciones', 'sucursal-devoluciones.html', 'bandeja'],
-    ['logistica-envios', 'Envíos', 'logistica-envios.html', 'camion']
+    ['sucursal-traslados', 'Traslados', 'sucursal-traslados.html', 'traslado'],
+    ['sucursal-devoluciones', 'Devoluciones', 'sucursal-devoluciones.html', 'devolver'],
+    ['sucursal-indicadores', 'Indicadores', 'sucursal-indicadores.html', 'grafico']
   ],
   logistica: [
+    ['logistica-traslados', 'Traslados', 'logistica-traslados.html', 'traslado'],
     ['logistica-envios', 'Envíos', 'logistica-envios.html', 'camion'],
     ['logistica-pedidos', 'Pedidos a domicilio', 'logistica-pedidos.html', 'bandeja']
   ]
 };
-
 const ROLES = { admin: ['Administración', 'Administración central'], encargado: ['Sucursal', 'Encargado · Ayacucho'], logistica: ['Sucursal', 'Logística'] };
 
 function cabeceraTienda(sesion, activo) {
@@ -259,7 +266,7 @@ function cabeceraGestion(rol) {
   const items = MENU_GESTION[rol];
   return `<header class="bh-cabecera relative">
   <div class="max-w-[90rem] mx-auto px-4 py-3 flex items-center gap-3">
-    ${marca(rol === 'admin' ? 'admin-catalogo.html' : rol === 'logistica' ? 'logistica-envios.html' : 'sucursal-pedidos-de-recojo.html')}
+    ${marca(rol === 'admin' ? 'admin-indicadores.html' : rol === 'logistica' ? 'logistica-traslados.html' : 'sucursal-resumen.html')}
     <span class="bh-insignia">${insignia}</span>
     <span class="hidden xl:inline text-sm bh-suave">${quien}</span>
     <div class="ml-auto flex items-center gap-2">
@@ -299,8 +306,8 @@ const pie = (tienda) => `<footer class="bh-pie bh-laberinto bg-neutral text-neut
   </div>
 </footer>`;
 
-const barraPrototipo = (id) => `<div class="bh-proto bh-no-imprimir"><div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap gap-x-4 gap-y-1 justify-between"><span>Prototipo v3 · datos ficticios · <code>${id}</code></span><span><a class="link" href="../index.html">Índice de pantallas</a> · <a class="link" href="../componentes.html">Componentes</a></span></div></div>`;
-
+const ACTORES = [['visitante', 'Visitante', 'tienda-inicio.html'], ['cliente', 'Cliente', 'tienda-mis-pedidos.html'], ['encargado', 'Encargado de sucursal', 'sucursal-resumen.html'], ['logistica', 'Logística', 'logistica-traslados.html'], ['admin', 'Administración central', 'admin-indicadores.html']];
+const barraPrototipo = (id, actor) => `<div class="bh-proto bh-no-imprimir"><div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap gap-x-6 gap-y-1.5 justify-between items-center"><span>Prototipo v3 · datos ficticios · <code>${id}</code></span><nav aria-label="Cambiar de actor (prototipo)" class="bh-actores"><span>Ver como:</span>${ACTORES.map(([k, t, h]) => `<a class="link" href="${h}"${k === actor ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav><span><a class="link" href="../index.html">Índice de pantallas</a> · <a class="link" href="../componentes.html">Componentes</a></span></div></div>`;
 const variantesHtml = (variantes) => !variantes?.length ? '' : `
 <section class="bh-variantes mt-14 pt-8" aria-labelledby="titulo-variantes">
   <h2 id="titulo-variantes" class="bh-subtitulo">Otros estados de esta pantalla</h2>
@@ -344,7 +351,7 @@ ${spriteMarca()}
 ${cab}
 ${sinMain ? `<main id="contenido" tabindex="-1" class="flex-1">${contenido}</main>` : contenido}
 ${pie(tienda)}
-${barraPrototipo(id)}
+${barraPrototipo(id, area === 'gestion' ? rol : area === 'tienda' ? sesion : '')}
 </body>
 </html>
 `;

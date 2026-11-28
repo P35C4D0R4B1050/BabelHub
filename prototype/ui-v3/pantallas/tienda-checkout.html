@@ -64,6 +64,23 @@
       <p class="mt-1">Despacharemos tus impresos a la dirección que indicaste.</p>
       <form method="get" action="tienda-pago.html" novalidate class="bh-caja mt-4 space-y-4">
         <input type="hidden" name="pedidoId" value="p-000123"><input type="hidden" name="totalVisto" value="918.50">
+        <fieldset class="bh-comprobante-datos space-y-3" aria-describedby="ayuda-comprobante"><legend class="font-semibold mb-1">Datos del comprobante</legend>
+  <p id="ayuda-comprobante" class="text-sm">Emitimos un comprobante de demostración, sin valor tributario.</p>
+  <div class="grid grid-cols-2 gap-3 max-w-md">
+    <label class="bh-caja-suave flex items-center gap-3 cursor-pointer has-[:checked]:border-[var(--color-base-content)] has-[:checked]:border-2"><input type="radio" name="tipoDeComprobante" value="boleta" class="radio radio-sm" checked>Boleta</label>
+    <label class="bh-caja-suave flex items-center gap-3 cursor-pointer has-[:checked]:border-[var(--color-base-content)] has-[:checked]:border-2"><input type="radio" name="tipoDeComprobante" value="factura" class="radio radio-sm">Factura</label>
+  </div>
+  <div class="grid sm:grid-cols-[12rem_minmax(0,1fr)] gap-3" data-bh-solo-boleta>
+    <label class="flex flex-col gap-1 text-sm"><span class="font-medium">Documento de identidad</span><select name="tipoDeDocumento" class="select w-full"><option value="dni">DNI</option><option value="ce">Carné de extranjería</option></select></label>
+    <label class="flex flex-col gap-1 text-sm"><span class="font-medium">Número de documento (obligatorio)</span><input name="numeroDeDocumento" class="input w-full" inputmode="numeric" maxlength="12" autocomplete="off" required aria-describedby="ayuda-documento"><span id="ayuda-documento">DNI: 8 dígitos. Carné de extranjería: hasta 12 caracteres.</span></label>
+  </div>
+  <div class="grid gap-3" data-bh-solo-factura>
+    <p class="text-sm">Para factura pedimos los datos de la empresa en lugar del DNI.</p>
+    <label class="flex flex-col gap-1 text-sm max-w-xs"><span class="font-medium">RUC (11 dígitos)</span><input name="ruc" class="input w-full" inputmode="numeric" maxlength="11" pattern="[0-9]{11}" autocomplete="off"></label>
+    <label class="flex flex-col gap-1 text-sm"><span class="font-medium">Razón social</span><input name="razonSocial" class="input w-full" maxlength="200" autocomplete="organization"></label>
+    <label class="flex flex-col gap-1 text-sm"><span class="font-medium">Dirección fiscal</span><input name="direccionFiscal" class="input w-full" maxlength="200"></label>
+  </div>
+</fieldset>
         <fieldset class="space-y-2"><legend class="font-semibold mb-1">Para continuar, acepta:</legend>
           <label class="flex items-start gap-3"><input type="checkbox" name="terminosVersion" value="2026-11" class="checkbox checkbox-sm mt-0.5" required><span>Acepto los términos y condiciones. <a class="link text-sm" href="comun-texto-legal.html" target="_blank" rel="noopener">Leer (se abre en otra pestaña)</a></span></label><label class="flex items-start gap-3"><input type="checkbox" name="privacidadVersion" value="2026-11" class="checkbox checkbox-sm mt-0.5" required><span>Acepto la política de privacidad y datos personales. <a class="link text-sm" href="comun-texto-legal.html" target="_blank" rel="noopener">Leer (se abre en otra pestaña)</a></span></label><label class="flex items-start gap-3"><input type="checkbox" name="reembolsoDigitalVersion" value="2026-11" class="checkbox checkbox-sm mt-0.5" required><span>Acepto la política de cambios y devoluciones de libros digitales. <a class="link text-sm" href="comun-texto-legal.html" target="_blank" rel="noopener">Leer (se abre en otra pestaña)</a></span></label>
         </fieldset>
@@ -115,6 +132,6 @@
     </nav>
   </div>
 </footer>
-<div class="bh-proto bh-no-imprimir"><div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap gap-x-4 gap-y-1 justify-between"><span>Prototipo v3 · datos ficticios · <code>tienda-checkout</code></span><span><a class="link" href="../index.html">Índice de pantallas</a> · <a class="link" href="../componentes.html">Componentes</a></span></div></div>
+<div class="bh-proto bh-no-imprimir"><div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap gap-x-6 gap-y-1.5 justify-between items-center"><span>Prototipo v3 · datos ficticios · <code>tienda-checkout</code></span><nav aria-label="Cambiar de actor (prototipo)" class="bh-actores"><span>Ver como:</span><a class="link" href="tienda-inicio.html">Visitante</a><a class="link" href="tienda-mis-pedidos.html" aria-current="page">Cliente</a><a class="link" href="sucursal-resumen.html">Encargado de sucursal</a><a class="link" href="logistica-traslados.html">Logística</a><a class="link" href="admin-indicadores.html">Administración central</a></nav><span><a class="link" href="../index.html">Índice de pantallas</a> · <a class="link" href="../componentes.html">Componentes</a></span></div></div>
 </body>
 </html>

@@ -4,6 +4,9 @@ import * as comprar from './tienda-comprar.mjs';
 import * as despues from './tienda-despues.mjs';
 import * as comunes from './comunes.mjs';
 import * as gestion from './gestion.mjs';
+import * as comprobantes from './comprobantes.mjs';
+import * as sucursal from './sucursal.mjs';
+import * as indicadores from './indicadores.mjs';
 import { ic, chip, alerta, estado, errorEstado, noDisponible, cargando, tabla, marca, marcaSvg, spriteMarca, greca, portada, campoContrasena, qrSvg, paginacion, soles } from './base.mjs';
 import { libro } from './datos.mjs';
 
@@ -23,6 +26,7 @@ export const ENTRADAS = [
   ['Tienda: después de comprar', 'tienda-mis-pedidos', 'Mis pedidos', 'Filtros por estado y sucursales que atienden.', despues.misPedidos],
   ['Tienda: después de comprar', 'tienda-pedido-detalle', 'Detalle del pedido', 'Sucursal por línea, línea anulada y seguimiento.', despues.pedidoDetalle],
   ['Tienda: después de comprar', 'tienda-pedido-envios', 'Seguimiento del envío', 'Un envío por sucursal.', despues.pedidoEnvios],
+  ['Tienda: después de comprar', 'tienda-comprobante', 'Comprobante', 'Boleta o factura de demostración, imprimible, con QR de verificación.', comprobantes.tiendaComprobante],
   ['Tienda: después de comprar', 'tienda-devolver', 'Devolver un pedido', 'Impresos y digitales por separado.', despues.devolver],
   ['Tienda: después de comprar', 'tienda-devoluciones', 'Mis devoluciones', 'Estado por línea.', despues.devoluciones],
   ['Tienda: después de comprar', 'tienda-devolucion-detalle', 'Detalle de devolución', 'Motivo y libros.', despues.devolucionDetalle],
@@ -52,16 +56,21 @@ export const ENTRADAS = [
   ['Comunes: información y estados', 'comun-aceptar-textos', 'Aceptar textos', 'Versiones vigentes.', comunes.aceptarTextos],
   ['Comunes: información y estados', 'comun-texto-legal', 'Texto legal', 'Ancho de lectura.', comunes.textoLegal],
   ['Comunes: información y estados', 'comun-contacto', 'Contacto', 'Teléfono, correo y dirección.', comunes.contacto],
+  ['Comunes: información y estados', 'comun-comprobante-verificacion', 'Verificación de comprobante', 'La abre el QR: tipo, serie, fecha, total y estado, sin datos personales.', comprobantes.verificacionComprobante],
   ['Comunes: información y estados', 'comun-estado-error', 'Error', 'Algo salió mal.', comunes.estadoError],
   ['Comunes: información y estados', 'comun-estado-sin-permiso', 'Sin permiso', 'No tienes acceso.', comunes.estadoSinPermiso],
   ['Comunes: información y estados', 'comun-estado-no-disponible', 'No disponible', 'Y no encontrado, límite y validación.', comunes.estadoNoDisponible],
+  ['Gestión: administración', 'admin-indicadores', 'Indicadores', 'Red, región o sucursal: ventas, unidades, pedidos, formato, títulos, stock, traslados y reembolsos.', indicadores.adminIndicadores],
   ['Gestión: administración', 'admin-catalogo', 'Catálogo nacional', 'Obras, ediciones y licencias.', gestion.adminCatalogo],
   ['Gestión: administración', 'admin-obra-nueva', 'Nueva obra', 'Alta con portada y ediciones.', gestion.adminObraNueva],
   ['Gestión: administración', 'admin-obra', 'Obra', 'Editar, retirar y dar de baja.', gestion.adminObra],
   ['Gestión: administración', 'admin-ingresos-de-edicion', 'Ingresos de mercadería', 'Registrar y conciliar.', gestion.adminIngresos],
+  ['Gestión: administración', 'admin-sucursales', 'Sucursales y rutas', 'Fuentes, vendidos por sucursal y total, fuente de recepción y rutas.', sucursal.adminSucursales],
   ['Gestión: administración', 'admin-pedidos', 'Pedidos', 'Toda la red, con códigos de sucursal.', gestion.adminPedidos],
   ['Gestión: administración', 'admin-pedido-detalle', 'Detalle del pedido', 'Anulación parcial avisada.', gestion.adminPedidoDetalle],
   ['Gestión: administración', 'admin-operaciones-fallidas', 'Operaciones fallidas', 'Pasos hechos.', gestion.adminOperacionesFallidas],
+  ['Gestión: administración', 'admin-comprobantes', 'Comprobantes', 'Lista con buscador; sin buscar por nombre, DNI ni correo.', comprobantes.adminComprobantes],
+  ['Gestión: administración', 'admin-comprobante', 'Comprobante (gestión)', 'La misma vista imprimible desde el pedido.', comprobantes.adminComprobante],
   ['Gestión: administración', 'admin-devoluciones', 'Devoluciones', 'Todas.', gestion.adminDevoluciones],
   ['Gestión: administración', 'admin-devoluciones-reportes', 'Reportes de archivos', 'Defectuosos.', gestion.adminDevolucionesReportes],
   ['Gestión: administración', 'admin-devolucion-detalle', 'Detalle de devolución', 'Aprobar, rechazar, recibir.', gestion.adminDevolucionDetalle],
@@ -76,13 +85,20 @@ export const ENTRADAS = [
   ['Gestión: administración', 'admin-solicitud-detalle', 'Detalle de solicitud', 'Responder.', gestion.adminSolicitudDetalle],
   ['Gestión: administración', 'admin-auditoria', 'Auditoría', 'Filtros y registros.', gestion.adminAuditoria],
   ['Gestión: administración', 'admin-alertas', 'Alertas de seguridad', 'Marcar como revisada.', gestion.adminAlertas],
-  ['Gestión: sucursal y logística', 'sucursal-pedidos-de-recojo', 'Pedidos de recojo', 'Encargado de Ayacucho.', gestion.sucursalPedidos],
-  ['Gestión: sucursal y logística', 'sucursal-pedido-detalle', 'Detalle (sucursal)', 'Preparar, marcar listas y entregar.', gestion.sucursalPedidoDetalle],
-  ['Gestión: sucursal y logística', 'sucursal-devoluciones', 'Devoluciones de impresos', 'De esta sucursal.', gestion.sucursalDevoluciones],
-  ['Gestión: sucursal y logística', 'sucursal-devolucion-detalle', 'Detalle (sucursal)', 'Aprobar y recibir.', gestion.sucursalDevolucionDetalle],
-  ['Gestión: sucursal y logística', 'logistica-envios', 'Envíos', 'Guía, reparto y entrega.', gestion.logisticaEnvios],
-  ['Gestión: sucursal y logística', 'logistica-pedidos', 'Pedidos a domicilio', 'Toda la red.', gestion.logisticaPedidos],
-  ['Gestión: sucursal y logística', 'logistica-pedido-detalle', 'Detalle (logística)', 'Preparar y marcar listas.', gestion.logisticaPedidoDetalle]
+  ['Gestión: encargado de sucursal', 'sucursal-resumen', 'Resumen', 'Cifras, alertas y accesos rápidos de Ayacucho.', sucursal.sucursalResumen],
+  ['Gestión: encargado de sucursal', 'sucursal-inventario', 'Inventario', 'Físico, reservado, vendible, vendidos 30 días y estado.', sucursal.sucursalInventario],
+  ['Gestión: encargado de sucursal', 'sucursal-ajustes', 'Ajustes', 'Ajustar (merma, daño, conteo) e historial.', sucursal.sucursalAjustes],
+  ['Gestión: encargado de sucursal', 'sucursal-pedidos-de-recojo', 'Pedidos de recojo', 'Encargado de Ayacucho.', gestion.sucursalPedidos],
+  ['Gestión: encargado de sucursal', 'sucursal-pedido-detalle', 'Detalle (sucursal)', 'Preparar, marcar listas y entregar.', gestion.sucursalPedidoDetalle],
+  ['Gestión: encargado de sucursal', 'sucursal-devoluciones', 'Devoluciones de impresos', 'De esta sucursal.', gestion.sucursalDevoluciones],
+  ['Gestión: encargado de sucursal', 'sucursal-devolucion-detalle', 'Detalle (sucursal)', 'Aprobar y recibir.', gestion.sucursalDevolucionDetalle],
+  ['Gestión: encargado de sucursal', 'sucursal-traslados', 'Traslados', 'Entrantes y salientes: aprobar, rechazar, despachar, recibir y cancelar.', sucursal.sucursalTraslados],
+  ['Gestión: encargado de sucursal', 'sucursal-traslado-nuevo', 'Pedir mercadería', 'Nueva solicitud de traslado.', sucursal.sucursalTrasladoNuevo],
+  ['Gestión: encargado de sucursal', 'sucursal-indicadores', 'Indicadores', 'Solo su sucursal.', indicadores.sucursalIndicadores],
+  ['Gestión: logística', 'logistica-traslados', 'Traslados nacionales', 'Toda la red, con registro de guía.', sucursal.logisticaTraslados],
+  ['Gestión: logística', 'logistica-envios', 'Envíos', 'Guía, reparto y entrega.', gestion.logisticaEnvios],
+  ['Gestión: logística', 'logistica-pedidos', 'Pedidos a domicilio', 'Toda la red.', gestion.logisticaPedidos],
+  ['Gestión: logística', 'logistica-pedido-detalle', 'Detalle (logística)', 'Preparar y marcar listas.', gestion.logisticaPedidoDetalle]
 ];
 
 export const agregar = (entradas) => ENTRADAS.push(...entradas);

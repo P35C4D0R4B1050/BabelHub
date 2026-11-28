@@ -847,6 +847,359 @@ body {
   line-height: 1;
 }
 
+/* ---------- Indicadores: tiles y gráficos propios (bh-kpi, bh-grafico) ---------- */
+.bh-kpis {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+.bh-kpi {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--bh-linea);
+  border-radius: var(--radius-box);
+  background: var(--color-base-100);
+}
+
+.bh-kpi > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-bottom: 0.35rem;
+  color: var(--bh-coral-texto);
+}
+
+.bh-kpi-rotulo {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.bh-kpi-valor {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1.1;
+  margin-top: 0.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bh-kpi-nota {
+  font-size: 0.8125rem;
+  margin-top: 0.25rem;
+  color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+}
+
+.bh-grafico {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--bh-linea);
+  border-radius: var(--radius-box);
+  background: var(--color-base-100);
+  min-width: 0;
+}
+
+.bh-grafico figcaption {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.bh-grafico-titulo {
+  font-weight: 700;
+}
+
+.bh-grafico-desc {
+  font-size: 0.8125rem;
+  color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+}
+
+.bh-serie-1 { fill: var(--color-secondary); }
+.bh-serie-2 { fill: var(--bh-coral-texto); }
+.bh-eje { stroke: color-mix(in oklab, var(--color-base-content) 55%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.bh-rejilla { stroke: var(--bh-linea); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+
+.bh-barras {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.bh-barras > li {
+  display: grid;
+  grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+}
+
+.bh-barra-etiqueta {
+  overflow-wrap: anywhere;
+}
+
+.bh-barra {
+  display: block;
+  width: 100%;
+  height: 0.85rem;
+}
+
+.bh-barra rect {
+  rx: 0.6;
+}
+
+.bh-barra-valor {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+  min-width: 3.5rem;
+}
+
+.bh-columnas {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.bh-columnas-max {
+  font-size: 0.75rem;
+  color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+}
+
+.bh-columnas svg {
+  display: block;
+  width: 100%;
+  height: 9rem;
+}
+
+.bh-columnas-eje {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+}
+
+.bh-proporcion {
+  display: block;
+  width: 100%;
+  height: 1.5rem;
+}
+
+.bh-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  font-size: 0.8125rem;
+}
+
+.bh-leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.bh-leyenda-proporcion {
+  font-size: 0.875rem;
+}
+
+.bh-muestra {
+  display: inline-block;
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 0.2rem;
+}
+
+.bh-muestra-1 { background: var(--color-secondary); }
+.bh-muestra-2 { background: var(--bh-coral-texto); }
+
+.bh-ver-tabla > summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  width: fit-content;
+}
+
+.bh-ver-tabla[open] > summary {
+  margin-bottom: 0.6rem;
+}
+
+@media (forced-colors: active) {
+  .bh-serie-1, .bh-serie-2 { fill: CanvasText; }
+  .bh-muestra-1, .bh-muestra-2 { background: CanvasText; }
+}
+
+/* ---------- Comprobantes de demostración (bh-comprobante) ---------- */
+.bh-comprobante-datos:has(input[value="factura"]:checked) [data-bh-solo-boleta],
+.bh-comprobante-datos:not(:has(input[value="factura"]:checked)) [data-bh-solo-factura] {
+  display: none;
+}
+
+.bh-comprobante {
+  position: relative;
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  background: var(--color-base-100);
+  border: 1px solid var(--bh-linea);
+  border-radius: var(--radius-box);
+  overflow: hidden;
+}
+
+.bh-comprobante::after {
+  content: attr(data-bh-marca);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 11vw, 6rem);
+  rotate: -24deg;
+  color: color-mix(in oklab, var(--color-base-content) 7%, transparent);
+  pointer-events: none;
+}
+
+.bh-demo-banda {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+  border: 2px dashed var(--color-base-content);
+  border-radius: var(--radius-field);
+}
+
+.bh-demo-anulado {
+  border-style: solid;
+  color: var(--bh-coral-texto);
+  border-color: var(--bh-coral-texto);
+}
+
+.bh-comprobante-cabecera {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+.bh-comprobante-cabecera .bh-logo {
+  height: 2.75rem;
+}
+
+.bh-comprobante-recuadro {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.9rem 1.1rem;
+  text-align: center;
+  border: 2px solid var(--color-base-content);
+  border-radius: var(--radius-box);
+}
+
+@media (min-width: 40rem) {
+  .bh-comprobante-cabecera {
+    grid-template-columns: minmax(0, 1fr) 16rem;
+  }
+}
+
+.bh-comprobante-pie {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 40rem) {
+  .bh-comprobante-pie {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+  }
+}
+
+.bh-comprobante-totales {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.bh-comprobante-totales > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bh-comprobante-total {
+  border-top: 2px solid var(--color-base-content);
+  padding-top: 0.4rem;
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.bh-comprobante-qr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bh-linea);
+}
+
+.bh-qr-chico {
+  width: 7.5rem;
+}
+
+@media print {
+  .bh-comprobante {
+    border: 0;
+    padding: 0;
+  }
+}
+
+/* ---------- Gestión de sucursal: accesos rápidos y acciones con motivo ---------- */
+.bh-acceso {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--bh-linea);
+  border-radius: var(--radius-box);
+  background: var(--color-base-100);
+  text-decoration: none;
+}
+
+.bh-acceso:hover {
+  background: var(--color-base-200);
+  border-color: var(--color-base-content);
+}
+
+.bh-acceso > svg {
+  flex: none;
+  color: var(--bh-coral-texto);
+}
+
+.bh-motivo > summary {
+  list-style: none;
+}
+
+.bh-motivo > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bh-ajuste:has(input[value="correccion-de-conteo"]:checked) [data-bh-solo-descuento],
+.bh-ajuste:not(:has(input[value="correccion-de-conteo"]:checked)) [data-bh-solo-conteo] {
+  display: none;
+}
+
+/* ---------- Cambiador de actor del prototipo ---------- */
+.bh-actores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.bh-actores a[aria-current="page"] {
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 2px solid currentColor;
+}
+
 /* ---------- Varios ---------- */
 .bh-descripcion {
   white-space: pre-line;

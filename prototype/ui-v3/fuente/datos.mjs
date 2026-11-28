@@ -2,12 +2,12 @@
 // Stock: vendible por sucursal (físico − reservado). Precios en soles.
 
 export const sucursales = [
-  { codigo: 'LIM', nombre: 'Lima Centro' },
-  { codigo: 'AQP', nombre: 'Arequipa' },
-  { codigo: 'CUS', nombre: 'Cusco' },
-  { codigo: 'AYA', nombre: 'Ayacucho' },
-  { codigo: 'TRU', nombre: 'Trujillo' },
-  { codigo: 'PIU', nombre: 'Piura' }
+  { codigo: 'LIM', nombre: 'Lima Centro', region: 'Lima', contacto: '999 000 101' },
+  { codigo: 'AQP', nombre: 'Arequipa', region: 'Arequipa', contacto: '999 000 102' },
+  { codigo: 'CUS', nombre: 'Cusco', region: 'Cusco', contacto: '999 000 103' },
+  { codigo: 'AYA', nombre: 'Ayacucho', region: 'Ayacucho', contacto: '999 000 104' },
+  { codigo: 'TRU', nombre: 'Trujillo', region: 'La Libertad', contacto: '999 000 105' },
+  { codigo: 'PIU', nombre: 'Piura', region: 'Piura', contacto: '999 000 106' }
 ];
 
 const S = (lim, aqp, cus, aya, tru, piu) => ({ LIM: lim, AQP: aqp, CUS: cus, AYA: aya, TRU: tru, PIU: piu });

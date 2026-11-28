@@ -1,6 +1,7 @@
 // Tienda: comprar (carrito, checkout, pago y estado del pago). Venta por sucursal de v0.1.3.
 import { libro } from './datos.mjs';
 import { ic, chip, esc, soles, portada, pagina, estado, noDisponible, alerta, nombreSucursal } from './base.mjs';
+import { datosDelComprobante } from './comprobantes.mjs';
 
 // Compra de ejemplo: dos sucursales que atienden, dos líneas del mismo libro en la misma sucursal (lotes) y un digital
 export const COMPRA = [
@@ -137,6 +138,7 @@ ${pasos(1)}
       <p class="mt-1">Despacharemos tus impresos a la dirección que indicaste.</p>
       <form method="get" action="tienda-pago.html" novalidate class="bh-caja mt-4 space-y-4">
         <input type="hidden" name="pedidoId" value="p-000123"><input type="hidden" name="totalVisto" value="${TOTAL.toFixed(2)}">
+        ${datosDelComprobante()}
         <fieldset class="space-y-2"><legend class="font-semibold mb-1">Para continuar, acepta:</legend>
           ${[['terminosVersion', 'los términos y condiciones'], ['privacidadVersion', 'la política de privacidad y datos personales'], ['reembolsoDigitalVersion', 'la política de cambios y devoluciones de libros digitales']].map(([n, t]) => `<label class="flex items-start gap-3"><input type="checkbox" name="${n}" value="2026-11" class="checkbox checkbox-sm mt-0.5" required><span>Acepto ${t}. <a class="link text-sm" href="comun-texto-legal.html" target="_blank" rel="noopener">Leer (se abre en otra pestaña)</a></span></label>`).join('')}
         </fieldset>

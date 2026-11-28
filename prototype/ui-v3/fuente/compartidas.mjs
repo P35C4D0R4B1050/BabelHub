@@ -76,6 +76,7 @@ export function detallePedido({ modo = 'tienda', volver = 'tienda-mis-pedidos.ht
       <div class="flex justify-between gap-3"><dt>Entrega</dt><dd>Entrega a domicilio</dd></div>
       ${modo === 'sucursal' ? '' : `<div class="flex justify-between gap-3"><dt>Envío</dt><dd class="tabular-nums">${soles(60)}</dd></div>`}
       <div class="flex justify-between gap-3 border-t border-[var(--bh-linea)] pt-2 font-semibold"><dt>Total</dt><dd class="font-display text-2xl">${soles(918.5)}</dd></div></dl></div>
+    ${modo === 'tienda' || modo === 'admin' ? `<a class="btn btn-outline w-full" href="${modo === 'tienda' ? 'tienda-comprobante.html' : 'admin-comprobante.html'}">${ic('documento', 'size-4')}Ver el comprobante B001-00000123</a>` : ''}
     ${contacto}
   </aside>`;
   return `<nav aria-label="Migas de pan" class="text-sm mb-3"><a class="link" href="${volver}">← Volver a la lista</a></nav>
