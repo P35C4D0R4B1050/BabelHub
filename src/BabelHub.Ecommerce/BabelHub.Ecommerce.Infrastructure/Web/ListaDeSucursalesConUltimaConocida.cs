@@ -67,7 +67,11 @@ public sealed class ListaDeSucursalesConUltimaConocida(IFuenteDeSucursales fuent
     private Task<bool>? _enCurso;
     private DateTimeOffset _iniciadaEn;
 
-    public async Task<ListaDeSucursales?> Obtener(CancellationToken cancelacion = default)
+    public Task<ListaDeSucursales?> Obtener(CancellationToken cancelacion = default) => Leer(paraAutorizar: false, cancelacion);
+
+    public Task<ListaDeSucursales?> ObtenerParaAutorizar(CancellationToken cancelacion = default) => Leer(paraAutorizar: true, cancelacion);
+
+    private async Task<ListaDeSucursales?> Leer(bool paraAutorizar, CancellationToken cancelacion)
     {
         var ahora = _reloj.GetUtcNow();
         TaskCompletionSource<bool>? propia = null;
@@ -94,6 +98,11 @@ public sealed class ListaDeSucursalesConUltimaConocida(IFuenteDeSucursales fuent
 
             consulta = _enCurso;
             restante = _esperaMaxima - (ahora - _iniciadaEn);
+            if (paraAutorizar && _ultima is null)
+            {
+                // Sin ninguna lista, un permiso no se puede decidir: se espera a la consulta, que tiene su propio tope.
+                restante = PlazoDeLaConsulta;
+            }
         }
 
         if (propia is not null)

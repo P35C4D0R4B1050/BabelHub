@@ -296,6 +296,32 @@ public sealed class NginxDelBordeTests : IAsyncLifetime
         Assert.Contains("404 Not Found", respuesta.Stdout, StringComparison.Ordinal);
         Assert.DoesNotContain("Content-Encoding", respuesta.Stdout, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("secreto-de-pagina", respuesta.Stdout, StringComparison.Ordinal);
+        Assert.Contains("Content-Security-Policy: default-src 'none'", respuesta.Stdout, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Strict-Transport-Security: max-age=31536000", respuesta.Stdout, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("X-Content-Type-Options: nosniff", respuesta.Stdout, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>nginx decide la ruta con la dirección normalizada y reenvía la original: una que solo normalizada parece un archivo no pasa, o una página de la aplicación saldría comprimida.</summary>
+    [Theory]
+    [Trait("Criterio", "AC-WEB-16")]
+    [InlineData("tienda.example.org", "/pagina/..%2Fcss%2Fa.css")]
+    [InlineData("tienda.example.org", "/indice-infinito/..%2fjs%2fa.js")]
+    [InlineData("gestion.example.org", "/pagina/..%2Fcss%2Fa.css")]
+    [InlineData("tienda.example.org", "/css/%61pp.css")]
+    public async Task UnaDireccionQueSoloNormalizadaPareceUnArchivo_NoLlegaALaAplicacionNiSeComprime(string servidor, string ruta)
+    {
+        var respuesta = await _tunel!.ExecAsync(["sh", "-c", $"(printf '%s\r\n' 'GET {ruta} HTTP/1.1' 'Host: {servidor}' 'Accept-Encoding: gzip' 'Connection: close' ''; sleep 2) | nc -w 5 borde 8080"]);
+
+        Assert.Contains("404 Not Found", respuesta.Stdout, StringComparison.Ordinal);
+        Assert.DoesNotContain("Content-Encoding", respuesta.Stdout, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("relleno", respuesta.Stdout, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-WEB-16")]
+    public async Task UnArchivoPedidoConSuVersionEnLaConsulta_SaleComprimido()
+    {
+        Assert.Contains("Content-Encoding: gzip", await Respuesta("tienda.example.org", "/css/app.css?v=abc123"), StringComparison.OrdinalIgnoreCase);
     }
 
     private static string BuscarRaiz()

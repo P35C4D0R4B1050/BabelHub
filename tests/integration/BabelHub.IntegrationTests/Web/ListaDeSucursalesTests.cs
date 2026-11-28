@@ -157,6 +157,24 @@ public sealed class ListaDeSucursalesTests
 
     [Fact]
     [Trait("Criterio", "AC-WEB-16")]
+    public async Task Para_decidir_un_permiso_sin_ninguna_lista_se_espera_la_respuesta_aunque_tarde_mas_que_una_pagina()
+    {
+        var fuente = new FuenteLenta();
+        var lista = new ListaDeSucursalesConUltimaConocida(fuente, new RelojManual(DateTimeOffset.UnixEpoch), TimeSpan.FromMilliseconds(10));
+
+        var pagina = await lista.Obtener().WaitAsync(TimeSpan.FromSeconds(30));
+        var permiso = lista.ObtenerParaAutorizar();
+        await Task.Delay(100);
+        var respondio = permiso.IsCompleted;
+        fuente.Respuesta.SetResult([new("AYA", "Ayacucho")]);
+
+        Assert.Null(pagina);
+        Assert.False(respondio);
+        Assert.Equal("AYA", Assert.Single((await permiso.WaitAsync(TimeSpan.FromSeconds(30)))!.Sucursales).Codigo);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-WEB-16")]
     public void La_espera_por_la_lista_es_de_un_segundo() => Assert.Equal(TimeSpan.FromSeconds(1), ListaDeSucursalesConUltimaConocida.EsperaMaxima);
 
     [Fact]

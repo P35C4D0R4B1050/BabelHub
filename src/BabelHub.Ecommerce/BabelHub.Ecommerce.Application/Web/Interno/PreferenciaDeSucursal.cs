@@ -7,6 +7,9 @@ namespace BabelHub.Ecommerce.Application.Web.Interno;
 public interface IListaDeSucursales
 {
     Task<ListaDeSucursales?> Obtener(CancellationToken cancelacion = default);
+
+    /// <summary>La lista para decidir un permiso: si todavía no se obtuvo ninguna, se espera a la consulta en curso en vez de negar por no tenerla (AM04).</summary>
+    Task<ListaDeSucursales?> ObtenerParaAutorizar(CancellationToken cancelacion = default) => Obtener(cancelacion);
 }
 
 /// <summary>Implementa <see cref="IPreferenciaDeSucursal"/>: valida contra la lista y nunca afirma una sucursal que no está en ella.</summary>
