@@ -13,7 +13,10 @@ public sealed record RegistrarAjusteDto(
     [property: JsonPropertyName("motivo")] string Motivo,
     [property: JsonPropertyName("cantidad")] int? Cantidad,
     [property: JsonPropertyName("conteoReal")] int? ConteoReal,
-    [property: JsonPropertyName("nota")] string? Nota);
+    [property: JsonPropertyName("nota")] string? Nota)
+{
+    public override string ToString() => nameof(RegistrarAjusteDto);
+}
 
 /// <summary>Un ajuste ya aplicado: quién, cuándo, con qué motivo y el físico anterior y posterior (AJU-01, AJU-17).</summary>
 public sealed record AjusteRegistradoDto(
@@ -26,7 +29,10 @@ public sealed record AjusteRegistradoDto(
     [property: JsonPropertyName("fisicoAnterior")] int FisicoAnterior,
     [property: JsonPropertyName("fisicoPosterior")] int FisicoPosterior,
     [property: JsonPropertyName("nota")] string? Nota,
-    [property: JsonPropertyName("referencia")] string? Referencia);
+    [property: JsonPropertyName("referencia")] string? Referencia)
+{
+    public override string ToString() => nameof(AjusteRegistradoDto);
+}
 
 /// <summary>Cuerpo del <c>422</c> <c>INV-CONTEO-MENOR-QUE-RESERVAS</c>: los pedidos que reservan las unidades (AJU-06) y cuántos son en total, que pueden ser más que los de la lista (PNL-28).</summary>
 public sealed record ProblemaDeConteoDto : ProblemaDto
@@ -47,7 +53,10 @@ public sealed record RegistrarIngresoDto(
     [property: JsonPropertyName("codigoDeFuente")] string? CodigoDeFuente,
     [property: JsonPropertyName("cantidad")] int Cantidad,
     [property: JsonPropertyName("referencia")] string? Referencia,
-    [property: JsonPropertyName("nota")] string? Nota);
+    [property: JsonPropertyName("nota")] string? Nota)
+{
+    public override string ToString() => nameof(RegistrarIngresoDto);
+}
 
 /// <summary>Un ingreso de mercadería registrado, con su fecha y su usuario (AJU-20).</summary>
 public sealed record IngresoDeMercaderiaDto(
@@ -58,7 +67,10 @@ public sealed record IngresoDeMercaderiaDto(
     [property: JsonPropertyName("referencia")] string? Referencia,
     [property: JsonPropertyName("nota")] string? Nota,
     [property: JsonPropertyName("usuarioId")] Guid? UsuarioId,
-    [property: JsonPropertyName("instante")] DateTimeOffset Instante);
+    [property: JsonPropertyName("instante")] DateTimeOffset Instante)
+{
+    public override string ToString() => nameof(IngresoDeMercaderiaDto);
+}
 
 /// <summary>Los últimos ingresos de mercadería, del más reciente al más antiguo.</summary>
 public sealed record ListaDeIngresosDto(
@@ -90,7 +102,10 @@ public sealed record SolicitarTrasladoDto(
     [property: JsonPropertyName("cantidad")] int Cantidad,
     [property: JsonPropertyName("codigoDeOrigen")] string CodigoDeOrigen,
     [property: JsonPropertyName("codigoDeDestino")] string CodigoDeDestino,
-    [property: JsonPropertyName("motivo")] string Motivo);
+    [property: JsonPropertyName("motivo")] string Motivo)
+{
+    public override string ToString() => nameof(SolicitarTrasladoDto);
+}
 
 /// <summary>
 /// Un traslado con su estado, su vínculo con un pedido (el que trae <c>pedidoId</c>), su guía y su fecha estimada (TRA-01 a TRA-21). <c>numero</c> es el correlativo que ven las pantallas («TR-0042», PNL-30); ausente si quien responde no lo informa.
@@ -109,7 +124,10 @@ public sealed record TrasladoDto(
     [property: JsonPropertyName("guia")] string? Guia,
     [property: JsonPropertyName("solicitadoEn")] DateTimeOffset SolicitadoEn,
     [property: JsonPropertyName("fechaEstimadaDeLlegada")] DateOnly? FechaEstimadaDeLlegada,
-    [property: JsonPropertyName("numero"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? Numero = null);
+    [property: JsonPropertyName("numero"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? Numero = null)
+{
+    public override string ToString() => nameof(TrasladoDto);
+}
 
 /// <summary>
 /// Una fuente que puede ser el origen de un traslado de una edición (TRA-02): solo su código y su nombre, <b>sin cantidades</b> (quien solicita no averigua cuánto tiene cada sucursal).
@@ -124,11 +142,17 @@ public sealed record OrigenesPosiblesDto(
 
 /// <summary>El motivo de rechazar o cancelar un traslado (TRA-05, TRA-18).</summary>
 public sealed record MotivoDeTrasladoDto(
-    [property: JsonPropertyName("motivo")] string Motivo);
+    [property: JsonPropertyName("motivo")] string Motivo)
+{
+    public override string ToString() => nameof(MotivoDeTrasladoDto);
+}
 
 /// <summary>La guía de un traslado aprobado o en tránsito, que no cambia su estado (TRA-12).</summary>
 public sealed record RegistrarGuiaDto(
-    [property: JsonPropertyName("guia")] string Guia);
+    [property: JsonPropertyName("guia")] string Guia)
+{
+    public override string ToString() => nameof(RegistrarGuiaDto);
+}
 
 /// <summary>Los ajustes y traslados de la sucursal del token, paginados con los mismos <c>pagina</c> y <c>tamano</c> (AJU-17).</summary>
 public sealed record HistorialDeSucursalDto(

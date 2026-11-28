@@ -34,13 +34,13 @@ public sealed record FichaDeEdicionRegistrada(Guid EdicionId, FormatoDeEdicionRe
 /// Físico, reservado y vendible de una edición en una fuente, con su estado. El vendible ya descuenta lo reservado y devuelve las reservas
 /// pendientes vencidas que nadie procesó (FUE-03): <c>max(0, físico − reservado + vencidas)</c>.
 /// </summary>
-public sealed record ExistenciaEnFuente(Guid FuenteId, string CodigoDeFuente, string NombreDeFuente, Guid EdicionId, int Fisico, int Reservado, int Vendible, EstadoDeExistencia Estado);
+public sealed record ExistenciaEnFuente(Guid FuenteId, string CodigoDeFuente, string NombreDeFuente, Guid EdicionId, int Fisico, int Reservado, int Vendible, EstadoDeExistencia Estado, int? Vendidas30 = null);
 
 /// <summary>El vendible de una edición en toda la red y su desglose por fuente (FUE-05). Las fuentes sin fila figuran en cero.</summary>
 public sealed record DisponibilidadDeEdicion(Guid EdicionId, int VendibleDeLaRed, IReadOnlyList<ExistenciaEnFuente> PorFuente);
 
-/// <summary>Lo que se pide de las existencias de una fuente: filtros por edición y por estado, y una página de 1 a 100 elementos (FUE-09).</summary>
-public sealed record ConsultaDeExistenciasDeFuente(Guid FuenteId, IReadOnlyCollection<Guid>? EdicionIds, EstadoDeExistencia? Estado, int Pagina, int Tamano);
+/// <summary>Lo que se pide de las existencias de una fuente: filtros por edición, por estado y «solo con stock físico», y una página de 1 a 100 elementos (FUE-09, PNL-06).</summary>
+public sealed record ConsultaDeExistenciasDeFuente(Guid FuenteId, IReadOnlyCollection<Guid>? EdicionIds, EstadoDeExistencia? Estado, int Pagina, int Tamano, bool ConFisico = false);
 
 /// <summary>Una página de existencias de una fuente y el total que cumple los filtros.</summary>
 public sealed record PaginaDeExistencias(IReadOnlyList<ExistenciaEnFuente> Elementos, int Total, int Pagina, int Tamano);

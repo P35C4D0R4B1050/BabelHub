@@ -17,8 +17,8 @@ public sealed record EditarFuenteEntrada(string Codigo, string Nombre, string Re
 }
 
 /// <summary>
-/// Una fuente con sus totales de stock (FUE-11): físico, reservado y vendible sumados de todas sus ediciones. El contacto de notificación solo lo ve la
-/// administración central y nunca se imprime.
+/// Una fuente con sus totales de stock (FUE-11, PNL-05): físico, reservado y vendible sumados de todas sus ediciones. El contacto de notificación solo lo ve la
+/// administración central (nulo para el encargado de la fuente) y nunca se imprime.
 /// </summary>
 public sealed record DetalleDeFuente(
     Guid Id,
@@ -83,22 +83,23 @@ public sealed record ListarSucursalesEntrada;
 /// <summary>Una sucursal como la ve cualquier visitante: sin contacto ni cifras de stock.</summary>
 public sealed record SucursalPublica(string Codigo, string Nombre, string Region);
 
-/// <summary>Consulta una fuente con sus totales (FUE-11). Solo la administración central; ninguna operación de esta consulta escribe stock.</summary>
+/// <summary>Consulta una fuente con sus totales (FUE-11, PNL-05): la administración central o el encargado de esa fuente; ninguna operación de esta consulta escribe stock.</summary>
 public sealed record ConsultarFuenteEntrada(string Codigo);
 
 /// <summary>Lista las fuentes visibles: todas para la administración central y solo la suya para un encargado (FUE-08).</summary>
 public sealed record ListarFuentesEntrada;
 
 /// <summary>
-/// Pide las existencias de una fuente (FUE-09): filtradas por las ediciones que el Catálogo resolvió (hasta 50) y por estado, paginadas de 1 a 100. La
-/// administración central y el encargado de esa fuente.
+/// Pide las existencias de una fuente (FUE-09): filtradas por las ediciones que el Catálogo resolvió (hasta 50), por estado y, con <see cref="ConFisico"/>, solo las que tienen stock físico (PNL-06), paginadas de 1 a 100. Cada una trae sus
+/// unidades vendidas de los últimos 30 días (PNL-07, PNL-09). La administración central y el encargado de esa fuente.
 /// </summary>
 public sealed record ConsultarExistenciasDeSucursalEntrada(
     string CodigoDeFuente,
     IReadOnlyCollection<Guid>? EdicionIds,
     EstadoDeExistencia? Estado,
     int Pagina,
-    int Tamano);
+    int Tamano,
+    bool ConFisico = false);
 
 /// <summary>
 /// Pide las unidades vendidas de los últimos 30 días (FUE-21): de una fuente (el encargado, la suya) o, sin código, de toda la red (solo la administración central).

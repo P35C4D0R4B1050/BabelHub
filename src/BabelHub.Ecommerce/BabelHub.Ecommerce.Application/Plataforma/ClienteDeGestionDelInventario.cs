@@ -133,11 +133,14 @@ public sealed record SolicitudDeTraslado(Guid EdicionId, int Cantidad, string Co
 /// El puerto con el que las pantallas de gestión llaman al Inventario (contratos v1), <b>una operación por llamada</b> y siempre con el token del usuario de la sesión (D10): el permiso lo decide el Inventario. Los nombres de las sucursales
 /// para filtros y selectores salen de <see cref="IClienteDelInventario.ListarSucursales"/>. <b>Una falla nunca es una excepción</b> y el resultado distingue:
 /// <list type="bullet">
-/// <item><see cref="EstadoDeLlamadaAlInventario.Rechazada"/>: respondió que no, con su <c>INV-…</c> estable, también un 503 <c>INV-SERVICIO-NO-DISPONIBLE</c> propio del Inventario, que garantiza que nada se aplicó;
-/// en un dato inválido trae <see cref="ResultadoDelInventario.CamposInvalidos"/> y en un conteo menor que lo reservado, <see cref="ResultadoDelInventario.Conteo"/>.</item>
+/// <item><see cref="EstadoDeLlamadaAlInventario.Rechazada"/>: respondió que no (400, 401, 403, 404, 409 o 422), con su <c>INV-…</c> estable: nada se aplicó; en un dato inválido trae
+/// <see cref="ResultadoDelInventario.CamposInvalidos"/> y en un conteo menor que lo reservado, <see cref="ResultadoDelInventario.Conteo"/>.</item>
 /// <item><see cref="EstadoDeLlamadaAlInventario.LimiteExcedido"/>: 429, con <see cref="ResultadoDelInventario.Limite"/>.</item>
-/// <item><see cref="EstadoDeLlamadaAlInventario.NoDisponible"/>: sin respuesta; en una escritura <b>no se sabe si se aplicó</b> (PNL-24).</item>
+/// <item><see cref="EstadoDeLlamadaAlInventario.NoDisponible"/>: sin respuesta o cualquier 5xx, <b>también un 503 <c>INV-SERVICIO-NO-DISPONIBLE</c></b>: el Inventario lo devuelve igual si la conexión cae al confirmar la transacción, así que en
+/// una escritura <b>no se sabe si se aplicó</b> (PNL-24).</item>
 /// </list>
+/// <b>Única excepción:</b> en <see cref="RegistrarAjuste"/>, que lleva clave de idempotencia y por eso se puede reenviar sin riesgo, un 503 <c>INV-SERVICIO-NO-DISPONIBLE</c> propio del Inventario es
+/// <see cref="EstadoDeLlamadaAlInventario.Rechazada"/> con su código: la pantalla dice «servicio no disponible» y conserva la clave (PNL-18).
 /// Solo se reintentan las lecturas y la escritura con clave de idempotencia (el ajuste).
 /// </summary>
 public interface IClienteDeGestionDelInventario

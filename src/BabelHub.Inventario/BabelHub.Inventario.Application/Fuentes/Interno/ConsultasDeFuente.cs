@@ -4,7 +4,8 @@ using BabelHub.Inventario.Domain.Fuentes;
 namespace BabelHub.Inventario.Application.Fuentes.Interno;
 
 /// <summary>
-/// Una fuente con sus totales de stock y su contacto (FUE-11): solo la administración central. Es una consulta pura: este caso de uso no depende de ninguna operación que
+/// Una fuente con sus totales de stock (FUE-11): la administración central, cualquiera y con su contacto de notificación; el encargado, solo la suya y <b>sin el contacto</b> (PNL-05). El alcance se compara en la Aplicación y va antes que
+/// el 404: para un encargado, una fuente ajena, inexistente o con el código mal formado recibe el mismo rechazo con su evento. Es una consulta pura: este caso de uso no depende de ninguna operación que
 /// escriba stock (<see cref="IMovimientosDeStock"/>, <see cref="IAplicadorDeMovimientos"/>), así que desde esa vista no se puede modificar el stock (AC-FUE-09). El
 /// encargado asignado lo compone la web con Identidad (D08).
 /// </summary>
@@ -19,7 +20,16 @@ internal sealed class ConsultarFuente(
     {
         ArgumentNullException.ThrowIfNull(entrada);
 
-        if (await autorizador.ExigirAdministracionCentral(cancelacion).ConfigureAwait(false) is { } rechazo)
+        // Primero el rol (sin leer nada); la fuente se resuelve solo para comparar el alcance fino.
+        if (await autorizador.ExigirAdministracionOEncargado(cancelacion).ConfigureAwait(false) is { } sinRol)
+        {
+            return FallosDeFuentes.Fallo<DetalleDeFuente>(sinRol);
+        }
+
+        var pedida = Fuente.EsCodigoValido(entrada.Codigo)
+            ? await fuentes.PorCodigo(entrada.Codigo, cancelacion).ConfigureAwait(false)
+            : null;
+        if (await autorizador.ExigirFuente(pedida?.Id, cancelacion).ConfigureAwait(false) is { } rechazo)
         {
             return FallosDeFuentes.Fallo<DetalleDeFuente>(rechazo);
         }
@@ -30,6 +40,7 @@ internal sealed class ConsultarFuente(
             return FallosDeFuentes.Validacion<DetalleDeFuente>(validacion);
         }
 
+        var conContacto = autorizador.Actor!.EsAdministracionCentral();
         return await lectura.EjecutarLectura(
             async token =>
             {
@@ -40,7 +51,8 @@ internal sealed class ConsultarFuente(
                 }
 
                 var (fisico, reservado, vendible) = await totales.De(fuente, token).ConfigureAwait(false);
-                return Resultado<DetalleDeFuente>.Exito(RegistrarFuente.Detalle(fuente, fisico, reservado, vendible));
+                var detalle = RegistrarFuente.Detalle(fuente, fisico, reservado, vendible);
+                return Resultado<DetalleDeFuente>.Exito(conContacto ? detalle : detalle with { ContactoDeNotificacion = null });
             },
             cancelacion).ConfigureAwait(false);
     }
@@ -88,7 +100,10 @@ internal sealed class ConsultarExistenciasDeSucursal(
     AutorizadorDeFuentes autorizador,
     IValidador<ConsultarExistenciasDeSucursalEntrada> validador,
     IRepositorioDeFuentes fuentes,
-    IExistencias existencias) : ICasoDeUso<ConsultarExistenciasDeSucursalEntrada, PaginaDeExistencias>
+    IExistencias existencias,
+    IOrigenDeUnidadesVendidas ventas,
+    IReingresosPorDevolucion reingresos,
+    IReloj reloj) : ICasoDeUso<ConsultarExistenciasDeSucursalEntrada, PaginaDeExistencias>
 {
     public async Task<Resultado<PaginaDeExistencias>> Ejecutar(ConsultarExistenciasDeSucursalEntrada entrada, CancellationToken cancelacion = default)
     {
@@ -122,10 +137,17 @@ internal sealed class ConsultarExistenciasDeSucursal(
 
         var pagina = await existencias
             .DeLaFuente(
-                new ConsultaDeExistenciasDeFuente(fuente.Id, entrada.EdicionIds?.Distinct().ToList(), entrada.Estado, entrada.Pagina, entrada.Tamano),
+                new ConsultaDeExistenciasDeFuente(fuente.Id, entrada.EdicionIds?.Distinct().ToList(), entrada.Estado, entrada.Pagina, entrada.Tamano, entrada.ConFisico),
                 cancelacion)
             .ConfigureAwait(false);
 
-        return Resultado<PaginaDeExistencias>.Exito(pagina);
+        if (pagina.Elementos.Count == 0)
+        {
+            return Resultado<PaginaDeExistencias>.Exito(pagina);
+        }
+
+        // La misma función que la cifra de la sucursal (D03): la suma de sus ediciones es esa cifra (PNL-09).
+        var vendidas = await VentasDeLaVentana.Calcular(ventas, reingresos, reloj, cancelacion).ConfigureAwait(false);
+        return Resultado<PaginaDeExistencias>.Exito(pagina with { Elementos = [.. pagina.Elementos.Select(e => e with { Vendidas30 = vendidas.De(fuente.Id, e.EdicionId) })] });
     }
 }

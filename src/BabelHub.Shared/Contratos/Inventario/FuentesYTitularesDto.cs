@@ -32,20 +32,29 @@ public sealed record FuenteDetalleDto(
     [property: JsonPropertyName("esFuenteDeRecepcion")] bool EsFuenteDeRecepcion,
     [property: JsonPropertyName("fisicoTotal")] int FisicoTotal,
     [property: JsonPropertyName("reservadoTotal")] int ReservadoTotal,
-    [property: JsonPropertyName("vendibleTotal")] int VendibleTotal);
+    [property: JsonPropertyName("vendibleTotal")] int VendibleTotal)
+{
+    public override string ToString() => nameof(FuenteDetalleDto);
+}
 
 /// <summary>Registra una fuente nueva con stock cero (FUE-06): código único, nombre, región y contacto de notificación (FUE-01).</summary>
 public sealed record RegistrarFuenteDto(
     [property: JsonPropertyName("codigo")] string Codigo,
     [property: JsonPropertyName("nombre")] string Nombre,
     [property: JsonPropertyName("region")] string Region,
-    [property: JsonPropertyName("contactoDeNotificacion")] string? ContactoDeNotificacion);
+    [property: JsonPropertyName("contactoDeNotificacion")] string? ContactoDeNotificacion)
+{
+    public override string ToString() => nameof(RegistrarFuenteDto);
+}
 
 /// <summary>Edita los datos de una fuente; el código no cambia (FUE-16).</summary>
 public sealed record EditarFuenteDto(
     [property: JsonPropertyName("nombre")] string Nombre,
     [property: JsonPropertyName("region")] string Region,
-    [property: JsonPropertyName("contactoDeNotificacion")] string? ContactoDeNotificacion);
+    [property: JsonPropertyName("contactoDeNotificacion")] string? ContactoDeNotificacion)
+{
+    public override string ToString() => nameof(EditarFuenteDto);
+}
 
 /// <summary>Designa la única fuente de recepción de mercadería nueva (FUE-19, FUE-20).</summary>
 public sealed record DesignarRecepcionDto(

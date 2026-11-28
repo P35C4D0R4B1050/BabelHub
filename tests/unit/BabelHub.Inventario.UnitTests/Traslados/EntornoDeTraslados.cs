@@ -117,8 +117,15 @@ internal sealed class RepositorioDeTrasladosEnMemoria : IRepositorioDeTraslados
             .Where(t => filtro.FuenteId is null || t.OrigenId == filtro.FuenteId || t.DestinoId == filtro.FuenteId)
             .Where(t => filtro.Vinculado is null || t.EsVinculado == filtro.Vinculado)
             .Where(t => filtro.SolicitadoAntesDe is null || (t.Estado == EstadoDeTraslado.Solicitado && t.SolicitadoEn <= filtro.SolicitadoAntesDe))
+            .Where(t => filtro.OrigenId is null || t.OrigenId == filtro.OrigenId)
+            .Where(t => filtro.DestinoId is null || t.DestinoId == filtro.DestinoId)
             .OrderByDescending(t => t.SolicitadoEn).ThenByDescending(t => t.Id)
             .ToList();
+        if (filtro.MasAntiguosPrimero)
+        {
+            todos.Reverse();
+        }
+
         return Task.FromResult(new PaginaDeTrasladosGuardados([.. todos.Skip((pagina - 1) * tamano).Take(tamano).Select(Copiar)], todos.Count));
     }
 

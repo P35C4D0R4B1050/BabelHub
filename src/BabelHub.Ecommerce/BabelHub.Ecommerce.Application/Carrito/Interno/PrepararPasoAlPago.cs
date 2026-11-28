@@ -340,13 +340,13 @@ internal sealed class PrepararPasoAlPago(ServiciosDelCheckout servicios) : ICaso
         var vigentes = new Dictionary<TextoLegal, string>();
         foreach (var texto in requeridos)
         {
-            var obtenido = await servicios.Textos.Obtener(ServiciosDelCheckout.TipoDeTextoWeb(texto), cancelacion).ConfigureAwait(false);
+            var obtenido = await servicios.Textos.VersionVigente(ServiciosDelCheckout.DeTexto(texto), cancelacion).ConfigureAwait(false);
             if (!obtenido.EsExito)
             {
                 return (new ErrorDeAplicacion(CategoriaDeError.NoDisponible, ClavesDelCarrito.ServicioNoDisponible), vigentes);
             }
 
-            vigentes[texto] = obtenido.Valor.Version;
+            vigentes[texto] = obtenido.Valor;
         }
 
         var vistos = entrada.TextosVistos.ToDictionary(v => ServiciosDelCheckout.DeTextoDeCompra(v.Texto), v => v.VersionVista);

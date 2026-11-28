@@ -110,7 +110,7 @@ public sealed class ConsultaDeExistencias(
 
                 var existenciasDeLaFuente = filas
                     .Select(f => Existencia(fuente, f.EdicionId, f, vencidas))
-                    .Where(e => consulta.Estado is null || e.Estado == consulta.Estado)
+                    .Where(e => (consulta.Estado is null || e.Estado == consulta.Estado) && (!consulta.ConFisico || e.Fisico > 0))
                     .OrderBy(e => e.EdicionId, OrdenDeBloqueo.DeIdentificadores)
                     .ToList();
 

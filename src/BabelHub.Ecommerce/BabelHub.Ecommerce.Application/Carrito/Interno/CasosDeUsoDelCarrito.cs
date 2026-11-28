@@ -2,7 +2,6 @@ using System.Globalization;
 using BabelHub.Ecommerce.Application.Catalogo;
 using BabelHub.Ecommerce.Application.Identidad;
 using BabelHub.Ecommerce.Application.Plataforma;
-using BabelHub.Ecommerce.Application.Web;
 using BabelHub.Ecommerce.Domain.Carrito;
 using CarritoDeDominio = BabelHub.Ecommerce.Domain.Carrito.Carrito;
 
@@ -27,12 +26,12 @@ internal sealed class ServiciosDelCarrito(
     IUnidadDeTrabajo unidad,
     EdicionConCheckoutVivo edicionConCheckoutVivo,
     IAuditoriaDelCarrito auditoria,
-    IPreferenciaDeSucursal sucursales)
+    ISucursalesRegistradas sucursales)
 {
     public IAuditoriaDelCarrito Auditoria => auditoria;
 
     /// <summary>La lista de sucursales registradas que alimenta la ficha (la última conocida, que no caduca, CAR-43): contra ella se comprueba la sucursal de cada línea (CAR-39).</summary>
-    public IPreferenciaDeSucursal Sucursales => sucursales;
+    public ISucursalesRegistradas Sucursales => sucursales;
 
     /// <summary>
     /// Lo vendible de un impreso en una sucursal con dato (reciente o de hasta 10 minutos): cero si está agotado o la sucursal no aparece. <see langword="null"/> si no se puede confirmar (la línea se acepta y decide el checkout, D03,
@@ -52,7 +51,7 @@ internal sealed class ServiciosDelCarrito(
     /// <summary>Los nombres de las sucursales conocidas por su código; vacío si no hay ninguna lista.</summary>
     public async Task<IReadOnlyDictionary<string, string>> NombresDeSucursales(CancellationToken cancelacion)
     {
-        var lista = await sucursales.Resolver(null, cancelacion).ConfigureAwait(false);
+        var lista = await sucursales.Conocidas(cancelacion).ConfigureAwait(false);
         return lista.Sucursales.GroupBy(s => s.Codigo).ToDictionary(g => g.Key, g => g.First().Nombre);
     }
 
@@ -593,7 +592,7 @@ internal sealed class AgregarLinea(ServiciosDelCarrito servicios) : EdicionDeLin
 
         if (await Servicios.Sucursales.Validar(entrada.CodigoDeSucursal, cancelacion).ConfigureAwait(false) is null)
         {
-            var lista = await Servicios.Sucursales.Resolver(null, cancelacion).ConfigureAwait(false);
+            var lista = await Servicios.Sucursales.Conocidas(cancelacion).ConfigureAwait(false);
             return (
                 lista.ListaDisponible ? SucursalInvalida(ConstructorDeValidacion.FormatoInvalido) : new ErrorDeAplicacion(CategoriaDeError.NoDisponible, ClavesDelCarrito.ServicioNoDisponible),
                 terreno);

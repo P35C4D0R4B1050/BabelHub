@@ -32,7 +32,7 @@ internal sealed class AutorizadorDeFuentes(IActorActual actores, IDenegacionDeAc
     /// </summary>
     public Task<ErrorDeAplicacion?> ExigirContexto(CancellationToken cancelacion) => Evaluar(_ => null, cancelacion);
 
-    /// <summary>Solo la administración central (registrar y editar fuentes, rutas y fichas, designar la recepción, consultar una fuente).</summary>
+    /// <summary>Solo la administración central (registrar y editar fuentes, rutas y fichas y designar la recepción).</summary>
     public Task<ErrorDeAplicacion?> ExigirAdministracionCentral(CancellationToken cancelacion) =>
         Evaluar(actor => actor.EsAdministracionCentral() ? null : MotivosDeDenegacionDeFuentes.FueraDeRol, cancelacion);
 

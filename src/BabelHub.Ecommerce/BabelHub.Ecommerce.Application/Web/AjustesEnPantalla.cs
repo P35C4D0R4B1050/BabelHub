@@ -33,8 +33,12 @@ public sealed record HistorialDeAjustesEnPantalla(SucursalEnPantalla Sucursal, b
 /// <summary>El stock de la edición que se va a ajustar; sin registro de stock en la sucursal, <see cref="TieneRegistro"/> es falso y los totales son cero.</summary>
 public sealed record ExistenciaEnPantalla(bool TieneRegistro, TotalesDeStock Totales);
 
-/// <summary>El formulario de un ajuste: <see cref="Envio"/> es la clave aleatoria de 128 bits del campo oculto <c>envio</c> (plan §5), nueva en cada formulario que se abre.</summary>
-public sealed record FormularioDeAjusteEnPantalla(SucursalEnPantalla Sucursal, LibroEnPantalla Libro, BloqueDePantalla<ExistenciaEnPantalla> Existencia, string Envio);
+/// <summary>
+/// El formulario de un ajuste: <see cref="MotivosAdmitidos"/> son los que se registran a mano (AJU-02: la pantalla no los decide) y <see cref="Envio"/> es la clave aleatoria de 128 bits del campo oculto <c>envio</c> (plan §5), nueva en cada
+/// formulario que se abre.
+/// </summary>
+public sealed record FormularioDeAjusteEnPantalla(
+    SucursalEnPantalla Sucursal, LibroEnPantalla Libro, BloqueDePantalla<ExistenciaEnPantalla> Existencia, IReadOnlyList<MotivoDeAjusteDeGestion> MotivosAdmitidos, string Envio);
 
 /// <summary>Un ajuste enviado: la cantidad (merma o daño) o el conteo real (corrección), la nota opcional y la clave <see cref="Envio"/> del formulario.</summary>
 public sealed record RegistrarAjusteEnPantallaEntrada(string CodigoDeSucursal, Guid EdicionId, MotivoDeAjusteDeGestion? MotivoDelAjuste, int? Cantidad, int? ConteoReal, string? Nota, string Envio)

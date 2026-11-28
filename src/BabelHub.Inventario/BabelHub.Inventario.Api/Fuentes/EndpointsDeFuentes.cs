@@ -172,6 +172,13 @@ public static class EndpointsDeFuentes
             }
         }
 
+        var conFisico = false;
+        var textoDeConFisico = consulta["conFisico"];
+        if (textoDeConFisico.Count > 0 && (textoDeConFisico.Count != 1 || !bool.TryParse(textoDeConFisico[0], out conFisico)))
+        {
+            return await AutorizarAntes(caso, new ConsultarExistenciasDeSucursalEntrada(codigo, null, null, 0, 0), c, e, "conFisico", "formato-invalido").ConfigureAwait(false);
+        }
+
         if (!Entero(consulta["pagina"], 1, out var pagina))
         {
             return await AutorizarAntes(caso, new ConsultarExistenciasDeSucursalEntrada(codigo, null, null, 0, 0), c, e, "pagina", "no-es-numero").ConfigureAwait(false);
@@ -182,7 +189,7 @@ public static class EndpointsDeFuentes
             return await AutorizarAntes(caso, new ConsultarExistenciasDeSucursalEntrada(codigo, null, null, 0, 0), c, e, "tamano", "no-es-numero").ConfigureAwait(false);
         }
 
-        var resultado = await caso.Ejecutar(new ConsultarExistenciasDeSucursalEntrada(codigo, ediciones.Count == 0 ? null : ediciones, estado, pagina, tamano), c.RequestAborted).ConfigureAwait(false);
+        var resultado = await caso.Ejecutar(new ConsultarExistenciasDeSucursalEntrada(codigo, ediciones.Count == 0 ? null : ediciones, estado, pagina, tamano, conFisico), c.RequestAborted).ConfigureAwait(false);
         if (!resultado.EsExito)
         {
             return await ErroresDeFuentes.Falla(c, e, resultado.Error!).ConfigureAwait(false);
@@ -190,7 +197,7 @@ public static class EndpointsDeFuentes
 
         var pag = resultado.Valor;
         return Results.Json(new PaginaDto<ExistenciaDto>(
-            [.. pag.Elementos.Select(x => new ExistenciaDto(x.EdicionId, x.Fisico, x.Reservado, x.Vendible, EstadoComoTexto(x.Estado)))],
+            [.. pag.Elementos.Select(x => new ExistenciaDto(x.EdicionId, x.Fisico, x.Reservado, x.Vendible, EstadoComoTexto(x.Estado), x.Vendidas30))],
             pag.Pagina,
             pag.Tamano,
             pag.Total));

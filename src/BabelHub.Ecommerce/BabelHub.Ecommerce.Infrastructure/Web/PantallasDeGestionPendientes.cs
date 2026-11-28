@@ -13,8 +13,6 @@ internal sealed class PantallasDeGestionPendientes : IResumenDeSucursal, IInvent
 {
     private static Task<Resultado<T>> Pendiente<T>() => Task.FromResult(Resultado<T>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "contrato-pendiente")));
 
-    Task<Resultado<string>> IResumenDeSucursal.ObtenerSucursalPropia(CancellationToken cancelacion) => Pendiente<string>();
-
     Task<Resultado<ResumenDeSucursalEnPantalla>> IResumenDeSucursal.Consultar(string codigoDeSucursal, CancellationToken cancelacion) => Pendiente<ResumenDeSucursalEnPantalla>();
 
     Task<Resultado<InventarioEnPantalla>> IInventarioEnPantalla.Consultar(ConsultaDeInventarioEnPantalla consulta, CancellationToken cancelacion) => Pendiente<InventarioEnPantalla>();
@@ -53,7 +51,7 @@ internal sealed class PantallasDeGestionPendientes : IResumenDeSucursal, IInvent
 }
 
 /// <summary>El respaldo de las pantallas de gestión; no pisa a una implementación ya registrada.</summary>
-public static class PantallasDeGestionPendientesExtensiones
+internal static class PantallasDeGestionPendientesExtensiones
 {
     public static IServiceCollection AgregarPantallasDeGestionPendientes(this IServiceCollection servicios)
     {

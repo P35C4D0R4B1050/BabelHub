@@ -16,7 +16,7 @@ internal sealed class EdicionesParaLaGestionPendiente : IEdicionesParaLaGestion
 }
 
 /// <summary>El respaldo del contrato de gestión del Catálogo; no pisa a una implementación ya registrada.</summary>
-public static class EdicionesParaLaGestionPendienteExtensiones
+internal static class EdicionesParaLaGestionPendienteExtensiones
 {
     public static IServiceCollection AgregarEdicionesParaLaGestionPendientes(this IServiceCollection servicios)
     {

@@ -92,3 +92,18 @@ Rama de integración: `claude/v014` (local). Alcance y decisiones: `decisiones-d
 | Specs de 0.1.4 (Sonnet) | Specs, planes y tareas de paneles, búsqueda en tablas, indicadores, muestrario y comprobantes de demostración (DD-182 a DD-184) | `specs/` nuevas o reabiertas (salvo `web-base`) y el resto de `docs/` |
 
 Después de las specs, los carriles de servidor y pantallas nuevas ocupan los puestos que se liberen.
+
+**Relevo en modo automático (DD-199, desde las 05:08 del 2026-11-28).** Orden de trabajo: paneles, muestrario, indicadores, búsqueda y comprobantes. Cada carril, al terminar, recibe de la coordinación su siguiente encargo (el servidor sigue con el E-commerce de paneles y el servidor de indicadores; las pantallas, con las de indicadores). Máximo tres a la vez (DD-181). Con el uso semanal en 92 % no se encarga nada nuevo: se deja cada rama compilando, se integra y se anota lo pendiente.
+
+**Pausa (2026-11-28, por la mañana), pedida por la persona.** Termina el modo automático (DD-199). Los tres carriles de código reciben la orden de detenerse sin descartar trabajo y no se encarga nada nuevo hasta que la persona lo pida.
+
+| Parte | Integrado en `claude/v014` | En su rama, sin integrar |
+| :--- | :--- | :--- |
+| Identidad visual, prototipo y las cinco specs | Sí | — |
+| Paneles: Inventario (T01–T08), contratos (T09) y separación del carrito | Sí | — |
+| Paneles: E-commerce (T10–T16 confirmadas) | No | `claude/sleepy-haslett-3c1587` (`0c7af66e`). Sin confirmar en su worktree: ajuste del anfitrión y pruebas nuevas; faltan 2 hallazgos Importantes de las revisiones y terminar integración y E2E |
+| Paneles: pantallas (T17–T21 hechas; faltan T22–T25) | No | `claude/pantallas-paneles-8432b2` (`d94963a8`, árbol limpio; informe `paneles-carril-p-informe.md`) |
+| Muestrario (T01–T05 confirmadas) | No | `claude/great-davinci-62299a` (`e63cd5ef`, árbol limpio). Falta arreglar una prueba nueva inestable con carga, repetir la batería completa y `spec-verify` |
+| Indicadores, búsqueda y comprobantes | Sin programar | — |
+
+Para retomar: leer el informe de cada carril; fundir primero el muestrario, luego el E-commerce de paneles y al final sus pantallas (las implementaciones reales se registran antes de `AgregarContratosPendientesDeLosPaneles`); compilar y correr `dotnet test BabelHub.sln --filter "Categoria!=Lanzamiento&Categoria!=Guiones"`.
