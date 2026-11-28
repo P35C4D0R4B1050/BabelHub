@@ -121,19 +121,31 @@ internal sealed class NpgsqlRepositorioDeAjustes(AccesoAAjustes acceso) : IRepos
             },
             cancelacion);
 
-    public Task<PaginaDeAjustesGuardados> Historial(Guid fuenteId, int pagina, int tamano, CancellationToken cancelacion = default) =>
+    public Task<PaginaDeAjustesGuardados> Historial(Guid fuenteId, MotivoDeAjuste? motivo, int pagina, int tamano, CancellationToken cancelacion = default) =>
         acceso.ConAlcanceDelActor(
             async (conexion, transaccion, token) =>
             {
-                await using var total = new NpgsqlCommand("SELECT count(*) FROM ajustes.ajustes WHERE fuente_id = @f", conexion, transaccion);
+                // El filtro es texto fijo y el motivo, un parámetro: nada de lo que llega de fuera entra en la sentencia.
+                var filtro = motivo is null ? "WHERE fuente_id = @f" : "WHERE fuente_id = @f AND motivo = @motivo";
+                await using var total = new NpgsqlCommand($"SELECT count(*) FROM ajustes.ajustes {filtro}", conexion, transaccion);
                 total.Parameters.AddWithValue("f", fuenteId);
+                if (motivo is { } contado)
+                {
+                    total.Parameters.AddWithValue("motivo", contado.Identificador());
+                }
+
                 var cuenta = (long)(await total.ExecuteScalarAsync(token).ConfigureAwait(false))!;
 
                 await using var comando = new NpgsqlCommand(
-                    $"SELECT {Columnas} FROM ajustes.ajustes WHERE fuente_id = @f ORDER BY fecha DESC, id DESC LIMIT @limite OFFSET @desde",
+                    $"SELECT {Columnas} FROM ajustes.ajustes {filtro} ORDER BY fecha DESC, id DESC LIMIT @limite OFFSET @desde",
                     conexion,
                     transaccion);
                 comando.Parameters.AddWithValue("f", fuenteId);
+                if (motivo is { } pedido)
+                {
+                    comando.Parameters.AddWithValue("motivo", pedido.Identificador());
+                }
+
                 comando.Parameters.AddWithValue("limite", tamano);
                 comando.Parameters.AddWithValue("desde", (pagina - 1) * tamano);
                 var elementos = new List<Ajuste>();

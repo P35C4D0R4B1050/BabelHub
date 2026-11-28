@@ -372,6 +372,49 @@ public sealed class IngresosReingresosEHistorialTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-PNL-12")]
+    public async Task ElHistorialSeFiltraPorMotivoYPagina_YLaNotaSoloLlegaALaAdministracionCentral()
+    {
+        var libro = _e.Impresa();
+        _e.Poner(_e.Ayacucho, libro, 100, 0);
+        var inicio = _e.Base.Reloj.Ahora;
+        _e.ComoEncargadoDe(_e.Ayacucho);
+        for (var i = 0; i < 25; i++)
+        {
+            _e.Base.Reloj.Ahora = inicio.AddMinutes(i);
+            var motivo = i % 5 == 0 ? "danio" : "merma";
+            Assert.True((await _e.AjusteManual().Ejecutar(new("ayacucho", libro, motivo, 1, null, $"nota {i}", EntornoDeAjustes.Clave()))).EsExito);
+        }
+
+        var delEncargado = (await _e.Historial().Ejecutar(new ConsultarHistorialDeAjustesEntrada("ayacucho", 1, 20))).Valor;
+        var segunda = (await _e.Historial().Ejecutar(new ConsultarHistorialDeAjustesEntrada("ayacucho", 2, 20))).Valor;
+        var mermas = (await _e.Historial().Ejecutar(new ConsultarHistorialDeAjustesEntrada("ayacucho", 1, 20, "merma"))).Valor;
+        _e.Como(RolesDeUsuario.AdministradorCentral);
+        var deLaAdministracion = (await _e.Historial().Ejecutar(new ConsultarHistorialDeAjustesEntrada("ayacucho", 1, 20, "danio"))).Valor;
+
+        Assert.Equal((20, 5, 25), (delEncargado.Elementos.Count, segunda.Elementos.Count, delEncargado.Total));
+        Assert.Equal(delEncargado.Elementos.Concat(segunda.Elementos).Select(a => a.Instante).OrderDescending(), delEncargado.Elementos.Concat(segunda.Elementos).Select(a => a.Instante));
+        Assert.All(delEncargado.Elementos.Concat(segunda.Elementos), a => Assert.Null(a.Nota));
+        Assert.Equal(20, mermas.Total);
+        Assert.All(mermas.Elementos, a => Assert.Equal("merma", a.Motivo));
+        Assert.All(mermas.Elementos, a => Assert.Null(a.Nota));
+        Assert.Equal(["nota 20", "nota 15", "nota 10", "nota 5", "nota 0"], deLaAdministracion.Elementos.Select(a => a.Nota));
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PNL-12")]
+    [InlineData("regalo")]
+    [InlineData("Merma")]
+    [InlineData("")]
+    public async Task UnMotivoDesconocidoEnElFiltroEsValidacion(string motivo)
+    {
+        var resultado = await _e.Historial().Ejecutar(new ConsultarHistorialDeAjustesEntrada("lima", 1, 20, motivo));
+
+        Assert.Equal(CategoriaDeError.Validacion, resultado.Error!.Categoria);
+        Assert.Contains(resultado.Error.Errores, e => e.Campo == "motivo");
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-AJU-08")]
     public async Task ElHistorialDeOtraFuenteLogisticaYClienteSeRechazanConAccesoDenegado()
     {
