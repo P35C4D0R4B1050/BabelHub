@@ -37,7 +37,7 @@ public sealed class MisPedidosController(IPedidosDelCliente pedidos, ContextoDeP
 
         if (LeerElFiltro(Request, out var clave, out var filtro) is { } invalido)
         {
-            return await BusquedaRechazada(invalido, cancelacion);
+            return await Rechazada(invalido, cancelacion);
         }
 
         var texto = Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
@@ -45,7 +45,7 @@ public sealed class MisPedidosController(IPedidosDelCliente pedidos, ContextoDeP
         var resultado = await pedidos.Listar(filtro with { Texto = texto, CodigoDeSucursal = sucursal }, cancelacion);
         if (!resultado.EsExito)
         {
-            return await BusquedaRechazada(resultado.Error!, cancelacion);
+            return await Rechazada(resultado.Error!, cancelacion);
         }
 
         var buscador = BuscadorDePedidos(RutaDeLaLista, ClavesDeListas.MisPedidos, texto, clave);
@@ -112,9 +112,6 @@ public sealed class MisPedidosController(IPedidosDelCliente pedidos, ContextoDeP
         return resultado.EsExito ? Redirigir($"{ruta}?hecho=cancelar") : await Falla(resultado.Error!, ruta, cancelacion);
     }
 
-    /// <summary>Un texto demasiado largo o un estado desconocido se explican en pantalla sin repetirlos (BUS-15); cualquier otro fallo sigue su camino.</summary>
-    private async Task<IActionResult> BusquedaRechazada(ErrorDeAplicacion error, CancellationToken cancelacion) =>
-        PantallasDePedidos.PrefiereHtml(Request) && RechazoDeBusquedaEnPantalla.Mensaje(error, "texto", "estado") is { } mensaje
-            ? await this.PintarBusquedaRechazada(Pagina, BuscadorDePedidos(RutaDeLaLista, ClavesDeListas.MisPedidos, null, null), mensaje, "Mis pedidos", cancelacion)
-            : await Falla(error, RutaDeLaLista, cancelacion);
+    private Task<IActionResult> Rechazada(ErrorDeAplicacion error, CancellationToken cancelacion) =>
+        BusquedaRechazada(error, BuscadorDePedidos(RutaDeLaLista, ClavesDeListas.MisPedidos, null, null), "Mis pedidos", cancelacion);
 }

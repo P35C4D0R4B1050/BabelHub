@@ -1,6 +1,7 @@
 using System.Globalization;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
@@ -66,7 +67,32 @@ public abstract class ControladorDeTraslados(ITrasladosEnPantalla traslados, Con
 
     private const int TextoMaximo = 100;
 
+    private const string TituloDeLaRed = "Traslados de la red";
+
     protected ITrasladosEnPantalla Traslados => traslados;
+
+    /// <summary>Lo escrito en el buscador, o nulo.</summary>
+    protected string? TextoEscrito() => Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
+
+    protected static FiltroDeLista FiltroDeEstado(string? estado) =>
+        new("estado", "Estado", estado, [.. EtiquetasDeGestion.Traslados.Select(e => new OpcionDeFiltro(e.Clave, e.Texto))]);
+
+    /// <summary>El buscador de la red: origen y destino se ofrecen con la lista de sucursales; sin ella solo se conserva lo ya elegido, para poder verlo y quitarlo.</summary>
+    private static BuscadorVista BuscadorDeLaRed(
+        string ruta, string? texto, string? estado, string? origen, string? destino, bool soloDemorados, IReadOnlyList<OpcionDeSucursal>? sucursales)
+    {
+        IReadOnlyList<OpcionDeFiltro> opciones = [.. (sucursales ?? []).Select(s => new OpcionDeFiltro(s.Codigo, s.Nombre))];
+        FiltroDeLista[] extremos = [FiltroDeLista.DeSucursal("origen", "Origen", origen, opciones), FiltroDeLista.DeSucursal("destino", "Destino", destino, opciones)];
+        return new BuscadorVista(
+            ruta,
+            "Buscar en los traslados",
+            new CampoDeBusquedaEnPantalla("Buscar por número, título, ISBN o sucursal", texto, BuscadorVista.SugerenciasDe(ClavesDeListas.TrasladosDeLaRed)),
+            [
+                FiltroDeEstado(estado),
+                .. extremos.Where(f => f.Opciones.Count > 0),
+                FiltroDeLista.Casilla("demorados", "Solo de pedidos con más de 48 horas sin aprobar", soloDemorados),
+            ]);
+    }
 
     /// <summary>El aviso de la lista tras una acción: solo valores de una lista cerrada y un número.</summary>
     protected bool LeerElAviso(out AvisoDeTraslado? aviso)
@@ -102,43 +128,55 @@ public abstract class ControladorDeTraslados(ITrasladosEnPantalla traslados, Con
     /// <summary>La lista de toda la red (PNL-19), con sus filtros y las acciones que la Aplicación ofrece a quien mira.</summary>
     protected async Task<IActionResult> ListaDeLaRed(string ruta, string plantillaDeAccion, bool ofreceSolicitud, CancellationToken cancelacion)
     {
-        if (!LaConsultaSoloTrae("estado", "origen", "destino", "demorados", "pagina", "hecho", "numero"))
+        if (!LaConsultaSoloTrae("q", "estado", "origen", "destino", "demorados", "pagina", "hecho", "numero"))
         {
             return await DatoInvalido("consulta", ruta, cancelacion);
         }
 
-        var filtro = Request.Query["estado"].ToString();
-        if (!EtiquetasDeGestion.Leer(EtiquetasDeGestion.Traslados, filtro, out var estado))
-        {
-            return await DatoInvalido("estado", ruta, cancelacion);
-        }
+        Task<IActionResult> Rechazada(string mensaje, IReadOnlyList<OpcionDeSucursal>? sucursales = null) =>
+            BusquedaRechazada(BuscadorDeLaRed(ruta, null, null, null, null, false, sucursales), mensaje, TituloDeLaRed, cancelacion);
 
+        var filtro = Request.Query["estado"].ToString();
         var origen = Request.Query["origen"].ToString();
         var destino = Request.Query["destino"].ToString();
         var demorados = Request.Query["demorados"].ToString();
-        if (origen.Length > TextoMaximo || destino.Length > TextoMaximo || demorados is not ("" or "si") || NumeroDePagina(Request.Query["pagina"]) is not { } numero || !LeerElAviso(out var aviso))
+        if (!EtiquetasDeGestion.Leer(EtiquetasDeGestion.Traslados, filtro, out var estado)
+            || origen.Length > TextoMaximo || destino.Length > TextoMaximo || demorados is not ("" or FiltroDeLista.Marcada))
+        {
+            return await Rechazada(RechazoDeBusquedaEnPantalla.FiltroDesconocido);
+        }
+
+        if (NumeroDePagina(Request.Query["pagina"]) is not { } numero || !LeerElAviso(out var aviso))
         {
             return await DatoInvalido("consulta", ruta, cancelacion);
         }
 
-        var consulta = new ConsultaDeTrasladosDeLaRed(estado, origen.Length == 0 ? null : origen, destino.Length == 0 ? null : destino, demorados.Length > 0, numero);
+        var consulta = new ConsultaDeTrasladosDeLaRed(estado, origen.Length == 0 ? null : origen, destino.Length == 0 ? null : destino, demorados.Length > 0, numero, TextoEscrito());
         var resultado = await traslados.ConsultarDeLaRed(consulta, cancelacion);
         if (!resultado.EsExito)
         {
-            return await Falla(resultado.Error!, ruta, cancelacion);
+            return RechazoDeBusquedaEnPantalla.Mensaje(resultado.Error!, "texto") is { } mensaje
+                ? await Rechazada(mensaje)
+                : await Falla(resultado.Error!, ruta, cancelacion);
+        }
+
+        // Una sucursal que no figura en la lista es un filtro desconocido (BUS-15); sin la lista no se puede saber y la consulta sigue.
+        var red = resultado.Valor.Sucursales is { Disponible: true } disponible ? disponible.Valor : null;
+        if (red is not null && new[] { consulta.Origen, consulta.Destino }.Any(codigo => codigo is not null && red.All(s => s.Codigo != codigo)))
+        {
+            return await Rechazada(RechazoDeBusquedaEnPantalla.FiltroDesconocido, red);
         }
 
         var vista = new TrasladosDeLaRedVista
         {
             Datos = resultado.Valor,
             Ruta = ruta,
-            Consulta = consulta,
-            Filtro = estado is null ? null : filtro,
+            Buscador = BuscadorDeLaRed(ruta, consulta.Texto, estado is null ? null : filtro, consulta.Origen, consulta.Destino, consulta.SoloDemorados, red),
             Aviso = aviso,
             OfreceSolicitud = ofreceSolicitud,
             Escrito = await RecuperarBorrador(plantillaDeAccion, null, cancelacion),
         };
-        return await Pantalla("~/Views/Gestion/TrasladosDeLaRed.cshtml", vista, "Traslados de la red", cancelacion);
+        return await Pantalla("~/Views/Gestion/TrasladosDeLaRed.cshtml", vista, TituloDeLaRed, cancelacion);
     }
 
     private static string RutaTrasAplicar(string rutaDeLaLista, string hecho, long? numero) =>

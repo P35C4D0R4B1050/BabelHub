@@ -68,6 +68,9 @@ public sealed record AvisoDeBloque(string Parte, EstadoDeBloque Estado, int? Esp
 /// <summary>El desenlace de una escritura que no se aplicó o no se sabe, con el sitio donde comprobarlo antes de repetirla (PNL-24, PNL-29).</summary>
 public sealed record AvisoDeEscritura(RechazoEnPantalla? Rechazo, bool SinConfirmar, string DondeComprobar);
 
+/// <summary>Cómo fue una búsqueda y qué se ve quitando su texto, para su aviso.</summary>
+public sealed record AvisoDeBusqueda(EstadoDeLaBusqueda Estado, string QueSeVeSinTexto);
+
 /// <summary>La paginación de una tabla: la ruta, sus filtros vigentes y el nombre del parámetro de página.</summary>
 public sealed record PaginacionDeGestion(string Ruta, IReadOnlyList<KeyValuePair<string, string?>> Filtros, int Pagina, int Tamano, int Total, string Parametro = "pagina", string Etiqueta = "Paginación")
 {

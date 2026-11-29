@@ -1,8 +1,10 @@
 using BabelHub.Ecommerce.Api.Pedidos;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Application.Pedidos;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BabelHub.Ecommerce.Api.Areas.Sucursal.Controllers;
@@ -20,36 +22,44 @@ public sealed class PedidosDeSucursalController(IGestionDeRecojo recojo, Context
 {
     private const string Plantilla = "/sucursal/{codigo:minlength(1):maxlength(32)}/pedidos";
 
+    private const string Titulo = "Pedidos de recojo";
+
     [HttpGet(Plantilla)]
     public async Task<IActionResult> Lista(string codigo, CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
         var lista = RutaDeLaLista(codigo);
-        if (RechazarConsulta(Request, ["estado", "pagina"]) is { } consulta)
+        // «sucursal» no es un filtro de esta lista: se pasa a la Aplicación, que rechaza y anota la que no es la del encargado (BUS-24).
+        var forzada = Request.Query["sucursal"].ToString() is { Length: > 0 } otra ? otra : null;
+        var vacio = BuscadorDeRecojo(codigo, null, null);
+        Task<IActionResult> MalEscrita(ErrorDeAplicacion error) => SinBuscar(error, f => recojo.Listar(codigo, f, cancelacion), forzada, vacio, Titulo, cancelacion);
+        if (RechazarConsulta(Request, ["q", "estado", "pagina", "sucursal"]) is { } consulta)
         {
-            return await Falla(consulta, lista, cancelacion);
+            return await MalEscrita(consulta);
         }
 
         if (LeerElFiltro(Request, out var clave, out var filtro) is { } invalido)
         {
-            return await Falla(invalido, lista, cancelacion);
+            return await MalEscrita(invalido);
         }
 
-        var resultado = await recojo.Listar(codigo, filtro, cancelacion);
+        var texto = Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
+        var resultado = await recojo.Listar(codigo, filtro with { Texto = texto, CodigoDeSucursal = forzada }, cancelacion);
         if (!resultado.EsExito)
         {
-            return await Falla(resultado.Error!, lista, cancelacion);
+            return await BusquedaRechazada(resultado.Error!, vacio, Titulo, cancelacion);
         }
 
         var vista = await ListaComoVista(
             resultado.Valor,
             clave,
-            "Pedidos de recojo",
+            Titulo,
             "Los pedidos que los clientes recogen en esta sucursal. Aquí no se muestran datos de contacto del cliente.",
             lista,
             id => $"{lista}/{id:D}",
             "Los pedidos de recojo de esta sucursal aparecerán aquí.",
-            cancelacion);
+            cancelacion,
+            BuscadorDeRecojo(codigo, texto, clave));
         return View("~/Areas/Sucursal/Views/PedidosDeSucursal/Lista.cshtml", vista);
     }
 
@@ -114,4 +124,7 @@ public sealed class PedidosDeSucursalController(IGestionDeRecojo recojo, Context
     }
 
     private static string RutaDeLaLista(string codigo) => $"/sucursal/{Uri.EscapeDataString(codigo)}/pedidos";
+
+    private static BuscadorVista BuscadorDeRecojo(string codigo, string? texto, string? estado) =>
+        BuscadorDePedidos(RutaDeLaLista(codigo), ClavesDeListas.PedidosDeRecojo, texto, estado, codigo);
 }

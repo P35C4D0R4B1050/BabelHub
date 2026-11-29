@@ -20,14 +20,7 @@
 <partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
 
 <div class="mt-4">
-    @if (datos.Busqueda == EstadoDeLaBusqueda.Recortada)
-    {
-        <div class="alert alert-warning alert-soft mb-4" role="status"><bh-icono nombre="aviso" /><span>Hay más de 50 coincidencias: se muestran las primeras por título; afina la búsqueda.</span></div>
-    }
-    else if (datos.Busqueda == EstadoDeLaBusqueda.NoDisponible)
-    {
-        <div class="alert alert-warning alert-soft mb-4" role="status"><bh-icono nombre="aviso" /><span>La búsqueda no está disponible ahora. Quita el texto para ver las existencias.</span></div>
-    }
+    <partial name="~/Views/Gestion/_AvisoDeBusqueda.cshtml" model='new AvisoDeBusqueda(datos.Busqueda, "las existencias")' />
 
     @if (!datos.Existencias.Disponible)
     {

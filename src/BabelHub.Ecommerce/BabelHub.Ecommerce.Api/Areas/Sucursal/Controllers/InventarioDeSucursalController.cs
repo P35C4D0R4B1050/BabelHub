@@ -14,5 +14,5 @@ public sealed class InventarioDeSucursalController(IInventarioEnPantalla inventa
     [HttpGet("/sucursal/" + RestriccionDeCodigo + "/inventario")]
     public Task<IActionResult> Index(string codigo, CancellationToken cancelacion) => Inventario(codigo, $"/sucursal/{Uri.EscapeDataString(codigo)}", cancelacion);
 
-    protected override Task<ErrorDeAplicacion?> AlcanceDeLaPantalla(CancellationToken cancelacion) => Alcance(PantallaDeGestion.InventarioYAjustes, cancelacion);
+    protected override Task<ErrorDeAplicacion?> AlcanceDeLaPantalla(CancellationToken cancelacion) => AlcanceDeLaSucursal(PantallaDeGestion.InventarioYAjustes, cancelacion);
 }

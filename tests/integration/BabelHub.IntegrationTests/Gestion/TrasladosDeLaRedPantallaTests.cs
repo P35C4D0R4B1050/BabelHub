@@ -92,7 +92,9 @@ public sealed class TrasladosDeLaRedPantallaTests
         Assert.Contains("Sucursales: no disponible", html, StringComparison.Ordinal);
         Assert.Contains("Traslados: no disponible", html, StringComparison.Ordinal);
         Assert.DoesNotContain("No hay traslados", html, StringComparison.Ordinal);
-        Assert.Contains("type=\"hidden\" name=\"origen\" value=\"lima\"", html, StringComparison.Ordinal);
+        // Lo elegido no se pierde: sigue marcado en el embudo, contado y quitable.
+        Assert.Contains("<option value=\"lima\" selected>", html, StringComparison.Ordinal);
+        Assert.Contains("1 aplicado", html, StringComparison.Ordinal);
     }
 
     [Fact]

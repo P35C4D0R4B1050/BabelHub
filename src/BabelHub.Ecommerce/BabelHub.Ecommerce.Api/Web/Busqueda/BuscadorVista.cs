@@ -27,6 +27,10 @@ public sealed record FiltroDeLista(string Nombre, string Titulo, string? Valor, 
     public static FiltroDeLista Escrito(string nombre, string titulo, string? valor, int maximo = ReglasDeBusqueda.MaximoDeCaracteres, string? modoDeEntrada = null) =>
         new(nombre, titulo, valor, []) { EsEscrito = true, Maximo = maximo, ModoDeEntrada = modoDeEntrada };
 
+    /// <summary>Un filtro por sucursal; la elegida figura aunque la lista conocida no la traiga, para poder verla y quitarla. Sin opciones no se ofrece.</summary>
+    public static FiltroDeLista DeSucursal(string nombre, string titulo, string? elegida, IReadOnlyList<OpcionDeFiltro> conocidas) =>
+        new(nombre, titulo, elegida, elegida is null || conocidas.Any(o => o.Valor == elegida) ? conocidas : [.. conocidas, new OpcionDeFiltro(elegida, elegida)], "Todas");
+
     /// <summary>Lo elegido, como se lee en la ficha del filtro activo.</summary>
     public string? TextoElegido => Valor is null ? null : EsCasilla ? Titulo : $"{Titulo}: {Opciones.FirstOrDefault(o => o.Valor == Valor)?.Texto ?? Valor}";
 }
@@ -131,14 +135,15 @@ public static class RechazoDeBusquedaEnPantalla
     }
 }
 
-/// <summary>La búsqueda rechazada de una lista de la tienda o de la cuenta (las de la gestión la pintan con <c>ControladorDeGestion</c>).</summary>
+/// <summary>La búsqueda rechazada de una lista (las de <c>web-paneles-de-gestion</c> la pintan con <c>ControladorDeGestion</c>, que antes comprueba el alcance).</summary>
 public static class BusquedaRechazadaEnPantalla
 {
-    public static async Task<IActionResult> PintarBusquedaRechazada(this Controller controlador, ContextoDePagina pagina, BuscadorVista buscador, string mensaje, string titulo, CancellationToken cancelacion)
+    public static async Task<IActionResult> PintarBusquedaRechazada(
+        this Controller controlador, ContextoDePagina pagina, BuscadorVista buscador, string mensaje, string titulo, CancellationToken cancelacion, AreaDeLaPagina area = AreaDeLaPagina.Tienda)
     {
         ArgumentNullException.ThrowIfNull(controlador);
         ArgumentNullException.ThrowIfNull(pagina);
-        var vista = await pagina.Completar(new BusquedaRechazadaVista { Encabezado = titulo, Buscador = buscador with { Error = mensaje } }, titulo, AreaDeLaPagina.Tienda, cancelacion);
+        var vista = await pagina.Completar(new BusquedaRechazadaVista { Encabezado = titulo, Buscador = buscador with { Error = mensaje } }, titulo, area, cancelacion);
         controlador.Response.Headers.CacheControl = "no-store";
         controlador.Response.StatusCode = StatusCodes.Status400BadRequest;
         return controlador.View("~/Views/Shared/Busqueda/Rechazada.cshtml", vista);

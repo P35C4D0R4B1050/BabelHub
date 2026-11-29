@@ -154,6 +154,20 @@ public abstract class ControladorDeGestion(ContextoDePagina pagina, OpcionesDeEr
     protected Task<ErrorDeAplicacion?> Alcance(PantallaDeGestion pantallaPedida, CancellationToken cancelacion, string? destino = null) =>
         HttpContext.RequestServices.GetRequiredService<IAlcanceDeGestion>().Comprobar(pantallaPedida, RouteData.Values["codigo"] as string, destino, cancelacion);
 
+    /// <summary>El alcance de una pantalla de sucursal con búsqueda: la de la ruta y, si la dirección nombra otra en <c>sucursal</c>, también esa, porque pedirla es forzar el alcance (<c>web-busqueda-en-listas</c> BUS-24).</summary>
+    protected async Task<ErrorDeAplicacion?> AlcanceDeLaSucursal(PantallaDeGestion pantallaPedida, CancellationToken cancelacion, string? destino = null)
+    {
+        if (await Alcance(pantallaPedida, cancelacion, destino) is { } negado)
+        {
+            return negado;
+        }
+
+        var forzada = Request.Query["sucursal"].ToString();
+        return forzada.Length == 0 || string.Equals(forzada, RouteData.Values["codigo"] as string, StringComparison.Ordinal)
+            ? null
+            : await HttpContext.RequestServices.GetRequiredService<IAlcanceDeGestion>().Comprobar(pantallaPedida, forzada, null, cancelacion);
+    }
+
     /// <summary>Cuando no se debe mostrar ningún dato: sin sesión, sin permiso, un recurso que no existe, una consulta inválida o la pantalla entera sin responder.</summary>
     protected async Task<IActionResult> Falla(ErrorDeAplicacion error, string rutaDeReintento, CancellationToken cancelacion)
     {

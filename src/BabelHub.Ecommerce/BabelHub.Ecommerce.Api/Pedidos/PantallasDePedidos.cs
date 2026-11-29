@@ -8,6 +8,7 @@ using BabelHub.Ecommerce.Api.Web.Estados;
 using BabelHub.Ecommerce.Api.Web.Formato;
 using BabelHub.Ecommerce.Application.Pedidos;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using BabelHub.Shared.Errores;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
@@ -537,12 +538,39 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
 
     protected static string Corto(Guid id) => id.ToString("N")[..8].ToUpperInvariant();
 
-    /// <summary>El buscador de una lista de pedidos que busca por número, título o ISBN y filtra por estado (<c>web-busqueda-en-listas</c> spec §5).</summary>
-    protected static BuscadorVista BuscadorDePedidos(string ruta, string lista, string? texto, string? estado) => new(
+    /// <summary>
+    /// El buscador de una lista de pedidos que busca por número, título o ISBN y filtra por estado (<c>web-busqueda-en-listas</c> spec §5). La de recojo pide las sugerencias de su sucursal; la de domicilio busca además por sucursal y filtra por ella.
+    /// </summary>
+    protected static BuscadorVista BuscadorDePedidos(string ruta, string lista, string? texto, string? estado, string? sucursalDeLaPantalla = null, FiltroDeLista? filtroDeSucursal = null) => new(
         ruta,
         "Buscar en los pedidos",
-        new CampoDeBusquedaEnPantalla("Buscar por número, título o ISBN", texto, BuscadorVista.SugerenciasDe(lista)),
-        [new FiltroDeLista("estado", "Estado", estado, [.. TextosDePedidos.Filtros.Select(f => new OpcionDeFiltro(f.Clave, f.Texto))])]);
+        new CampoDeBusquedaEnPantalla(
+            lista == ClavesDeListas.PedidosADomicilio ? "Buscar por número, título, ISBN o sucursal" : "Buscar por número, título o ISBN",
+            texto,
+            BuscadorVista.SugerenciasDe(lista, sucursalDeLaPantalla)),
+        [
+            new FiltroDeLista("estado", "Estado", estado, [.. TextosDePedidos.Filtros.Select(f => new OpcionDeFiltro(f.Clave, f.Texto))]),
+            .. filtroDeSucursal is { Opciones.Count: > 0 } sucursal ? new[] { sucursal } : [],
+        ]);
+
+    /// <summary>Un texto demasiado largo o un filtro desconocido se explican en pantalla sin repetirlos (BUS-15); cualquier otro fallo sigue su camino.</summary>
+    protected async Task<IActionResult> BusquedaRechazada(ErrorDeAplicacion error, BuscadorVista buscador, string titulo, CancellationToken cancelacion) =>
+        PantallasDePedidos.PrefiereHtml(Request) && RechazoDeBusquedaEnPantalla.Mensaje(error, "texto", "estado", "sucursal") is { } mensaje
+            ? await this.PintarBusquedaRechazada(pagina, buscador, mensaje, titulo, cancelacion, area)
+            : await Falla(error, buscador.Ruta, cancelacion);
+
+    /// <summary>
+    /// Una consulta mal escrita de una lista del personal no se busca (BUS-15), pero antes la Aplicación comprueba el acceso (BUS-19, BUS-24): pedir lo ajeno con un dato mal escrito sigue siendo un acceso denegado. La comprobación va con un estado que no
+    /// existe, que la Aplicación rechaza después de autorizar y sin leer ningún pedido.
+    /// </summary>
+    protected async Task<IActionResult> SinBuscar(
+        ErrorDeAplicacion invalido, Func<FiltroDePedidos, Task<Resultado<PaginaDePedidos>>> listar, string? sucursalForzada, BuscadorVista buscador, string titulo, CancellationToken cancelacion)
+    {
+        var comprobacion = await listar(new FiltroDePedidos((EstadoVisibleDelPedido)(-1), CodigoDeSucursal: sucursalForzada));
+        return !comprobacion.EsExito && comprobacion.Error!.Categoria != CategoriaDeError.Validacion
+            ? await Falla(comprobacion.Error, buscador.Ruta, cancelacion)
+            : await BusquedaRechazada(invalido, buscador, titulo, cancelacion);
+    }
 
     /// <summary>El listado de un conjunto de pedidos como vista: sin contacto ni cuenta; vacío con el estado estándar y el filtro conservado.</summary>
     protected async Task<ListaDePedidosVista> ListaComoVista(PaginaDePedidos resultado, string? filtro, string encabezado, string descripcion, string rutaDeLaLista, Func<Guid, string> rutaDelDetalle, string textoVacio, CancellationToken cancelacion, BuscadorVista? buscador = null)

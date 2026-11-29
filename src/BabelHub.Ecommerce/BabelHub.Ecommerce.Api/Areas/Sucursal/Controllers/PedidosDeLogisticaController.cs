@@ -1,8 +1,10 @@
 using BabelHub.Ecommerce.Api.Pedidos;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Application.Pedidos;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BabelHub.Ecommerce.Api.Areas.Sucursal.Controllers;
@@ -15,39 +17,53 @@ namespace BabelHub.Ecommerce.Api.Areas.Sucursal.Controllers;
 /// </summary>
 [Area("Sucursal")]
 [RequestSizeLimit(4096)]
-public sealed class PedidosDeLogisticaController(IGestionDeDespacho despacho, ContextoDePagina pagina, OpcionesDeErrores errores) : ControladorDePedidos(pagina, errores, AreaDeLaPagina.Sucursal)
+public sealed class PedidosDeLogisticaController(IGestionDeDespacho despacho, IPreferenciaDeSucursal sucursales, ContextoDePagina pagina, OpcionesDeErrores errores) : ControladorDePedidos(pagina, errores, AreaDeLaPagina.Sucursal)
 {
     private const string RutaDeLaLista = "/logistica/pedidos";
+
+    private const string Titulo = "Pedidos a domicilio";
+
+    /// <summary>El buscador con las sucursales de la lista pública para su filtro; quién ve la lista y qué sucursal vale lo decide la Aplicación.</summary>
+    private async Task<BuscadorVista> BuscadorADomicilio(string? texto, string? estado, string? sucursal, CancellationToken cancelacion)
+    {
+        var conocidas = await sucursales.Resolver(null, cancelacion);
+        var filtro = FiltroDeLista.DeSucursal("sucursal", "Sucursal", sucursal, [.. conocidas.Sucursales.Select(s => new OpcionDeFiltro(s.Codigo, s.Nombre))]);
+        return BuscadorDePedidos(RutaDeLaLista, ClavesDeListas.PedidosADomicilio, texto, estado, filtroDeSucursal: filtro);
+    }
 
     [HttpGet(RutaDeLaLista)]
     public async Task<IActionResult> Lista(CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        if (RechazarConsulta(Request, ["estado", "pagina"]) is { } consulta)
+        if (RechazarConsulta(Request, ["q", "estado", "sucursal", "pagina"]) is { } consulta)
         {
             return await Falla(consulta, RutaDeLaLista, cancelacion);
         }
 
         if (LeerElFiltro(Request, out var clave, out var filtro) is { } invalido)
         {
-            return await Falla(invalido, RutaDeLaLista, cancelacion);
+            var vacio = await BuscadorADomicilio(null, null, null, cancelacion);
+            return await SinBuscar(invalido, f => despacho.Listar(f, cancelacion), null, vacio, Titulo, cancelacion);
         }
 
-        var resultado = await despacho.Listar(filtro, cancelacion);
+        var texto = Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
+        var sucursal = Request.Query["sucursal"].ToString() is { Length: > 0 } elegida ? elegida : null;
+        var resultado = await despacho.Listar(filtro with { Texto = texto, CodigoDeSucursal = sucursal }, cancelacion);
         if (!resultado.EsExito)
         {
-            return await Falla(resultado.Error!, RutaDeLaLista, cancelacion);
+            return await BusquedaRechazada(resultado.Error!, await BuscadorADomicilio(null, null, null, cancelacion), Titulo, cancelacion);
         }
 
         var vista = await ListaComoVista(
             resultado.Valor,
             clave,
-            "Pedidos a domicilio",
+            Titulo,
             "Los pedidos a domicilio de toda la red. La lista no muestra datos de contacto: se ven en el detalle del pedido y cada lectura queda auditada.",
             RutaDeLaLista,
             id => $"{RutaDeLaLista}/{id:D}",
             "Los pedidos a domicilio aparecerán aquí cuando los clientes los compren.",
-            cancelacion);
+            cancelacion,
+            await BuscadorADomicilio(texto, clave, sucursal, cancelacion));
         return View("~/Areas/Sucursal/Views/PedidosDeLogistica/Lista.cshtml", vista);
     }
 

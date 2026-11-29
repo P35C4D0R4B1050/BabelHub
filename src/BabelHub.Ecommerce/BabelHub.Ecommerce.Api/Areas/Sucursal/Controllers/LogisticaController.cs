@@ -2,11 +2,13 @@ using System.Globalization;
 using BabelHub.Ecommerce.Api.Envios;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Api.Web.Estados;
 using BabelHub.Ecommerce.Api.Web.Formato;
 using BabelHub.Ecommerce.Application.Envios;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using BabelHub.Shared.Errores;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,10 +32,10 @@ public sealed record FilaDeEnvioVista(
     string? UltimaFechaTexto,
     AccionDeEnvioVista? Accion);
 
-/// <summary>La lista de envíos de logística: el filtro por estado, las páginas, el aviso de la última acción y el estado que reemplaza a la tabla si hace falta.</summary>
+/// <summary>La lista de envíos de logística: su buscador, las páginas, el aviso de la última acción y el estado que reemplaza a la tabla si hace falta.</summary>
 public sealed class ListaDeEnviosVista : ModeloBaseDePagina
 {
-    public string? Filtro { get; set; }
+    public required BuscadorVista Buscador { get; set; }
 
     public IReadOnlyList<FilaDeEnvioVista> Envios { get; set; } = [];
 
@@ -47,26 +49,23 @@ public sealed class ListaDeEnviosVista : ModeloBaseDePagina
 
     public string? Aviso { get; set; }
 
-    public IReadOnlyList<(string Clave, string Texto)> Filtros => LogisticaController.Filtros;
-
-    public string RutaDeLaPagina(int pagina) => "/logistica/envios?" + string.Join('&', new[] { Filtro is { Length: > 0 } f ? "estado=" + f : null, pagina > 1 ? $"pagina={pagina}" : null }.Where(x => x is not null));
 }
 
 /// <summary>
-/// Las pantallas y acciones de <b>logística</b> sobre los envíos (T16, T18; ENV-02, ENV-08, ENV-10, ENV-11, ENV-14; plan §4): <c>GET /logistica/envios</c> (sin efectos, con <c>estado</c> y <c>pagina</c>), y los <c>POST</c>
+/// Las pantallas y acciones de <b>logística</b> sobre los envíos (T16, T18; ENV-02, ENV-08, ENV-10, ENV-11, ENV-14; plan §4): <c>GET /logistica/envios</c> (sin efectos, con <c>q</c>, <c>estado</c>, <c>sucursal</c> y <c>pagina</c>), y los <c>POST</c>
 /// <c>/logistica/envios/{id}/guia</c>, <c>/reparto</c> y <c>/entregado</c>. <b>Presentación pura</b>: no lleva identificadores del actor, rechaza una consulta o un cuerpo con campos que no declara (validación, sin repetir lo
 /// recibido) y llama a <see cref="IEnviosDeLogistica"/>; quién puede qué lo decide la Aplicación con el actor verificado. Tras un <c>POST</c> exitoso responde <c>303</c> a la lista (o <c>HX-Redirect</c>); un fallo se pinta en
 /// pantalla para un navegador y sale como <c>application/problem+json</c> para quien no pide HTML, con el código <c>ECO-ENV-…</c> del plan y sin datos de contacto. Cada respuesta es <c>no-store</c>.
 /// </summary>
 [Area("Sucursal")]
 [RequestSizeLimit(4096)]
-public sealed class LogisticaController(IEnviosDeLogistica envios, ContextoDePagina pagina, OpcionesDeErrores errores) : Controller
+public sealed class LogisticaController(IEnviosDeLogistica envios, IPreferenciaDeSucursal sucursales, ContextoDePagina pagina, OpcionesDeErrores errores) : Controller
 {
     private const string RutaDeLaLista = "/logistica/envios";
 
     private const int TamanoDePagina = 20;
 
-    private static readonly string[] ClavesDeConsulta = ["estado", "pagina", "hecho"];
+    private static readonly string[] ClavesDeConsulta = ["q", "estado", "sucursal", "pagina", "hecho"];
 
     /// <summary>Los filtros de la lista, en el orden de <see cref="EstadoDelEnvio"/>: la clave de la ruta y su texto.</summary>
     public static readonly IReadOnlyList<(string Clave, string Texto)> Filtros =
@@ -105,15 +104,18 @@ public sealed class LogisticaController(IEnviosDeLogistica envios, ContextoDePag
 
         EstadoDelEnvio? estado = null;
         string? filtro = null;
+        var estadoDesconocido = false;
         if (Request.Query["estado"].ToString() is { Length: > 0 } pedido)
         {
-            if (!EstadoPorFiltro.TryGetValue(pedido, out var elegido))
+            if (EstadoPorFiltro.TryGetValue(pedido, out var elegido))
             {
-                return await Falla(Invalido("estado"), cancelacion);
+                estado = elegido;
+                filtro = pedido;
             }
-
-            estado = elegido;
-            filtro = pedido;
+            else
+            {
+                estadoDesconocido = true;
+            }
         }
 
         var numeroDePagina = 1;
@@ -128,14 +130,27 @@ public sealed class LogisticaController(IEnviosDeLogistica envios, ContextoDePag
             return await Falla(Invalido("hecho"), cancelacion);
         }
 
-        var resultado = await envios.Listar(new ListarEnviosEntrada(estado, numeroDePagina, TamanoDePagina), cancelacion);
-        if (!resultado.EsExito)
+        if (estadoDesconocido)
         {
-            return await Falla(resultado.Error!, cancelacion);
+            // La Aplicación comprueba el acceso antes de rechazar un estado que no existe, y no lee ningún envío (BUS-15, BUS-19).
+            var comprobacion = await envios.Listar(new ListarEnviosEntrada((EstadoDelEnvio)(-1)), cancelacion);
+            return !comprobacion.EsExito && comprobacion.Error!.Categoria != CategoriaDeError.Validacion
+                ? await Falla(comprobacion.Error, cancelacion)
+                : await Rechazada(Invalido("estado"), RechazoDeBusquedaEnPantalla.FiltroDesconocido, cancelacion);
         }
 
-        var vista = await pagina.Completar(new ListaDeEnviosVista(), "Envíos", AreaDeLaPagina.Sucursal, cancelacion);
-        vista.Filtro = filtro;
+        var texto = Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
+        var sucursal = Request.Query["sucursal"].ToString() is { Length: > 0 } origen ? origen : null;
+        var resultado = await envios.Listar(new ListarEnviosEntrada(estado, numeroDePagina, TamanoDePagina, texto, sucursal), cancelacion);
+        if (!resultado.EsExito)
+        {
+            return RechazoDeBusquedaEnPantalla.Mensaje(resultado.Error!, "texto", "sucursal") is { } mensaje
+                ? await Rechazada(resultado.Error!, mensaje, cancelacion)
+                : await Falla(resultado.Error!, cancelacion);
+        }
+
+        var buscador = await Buscador(texto, filtro, sucursal, cancelacion);
+        var vista = await pagina.Completar(new ListaDeEnviosVista { Buscador = buscador }, "Envíos", AreaDeLaPagina.Sucursal, cancelacion);
         vista.Aviso = AvisoPorAccion.GetValueOrDefault(hecho);
         vista.Envios = [.. resultado.Valor.Envios.Select(AFila)];
         vista.Total = resultado.Valor.Total;
@@ -143,13 +158,34 @@ public sealed class LogisticaController(IEnviosDeLogistica envios, ContextoDePag
         vista.TotalDePaginas = Math.Max(1, (int)Math.Ceiling(resultado.Valor.Total / (double)Math.Max(1, resultado.Valor.Tamano)));
         if (resultado.Valor.Total == 0 || resultado.Valor.Envios.Count == 0)
         {
-            vista.Estado = filtro is null
-                ? EstadoVista.Vacio("Aún no hay envíos", "Los pedidos a domicilio aparecerán aquí cuando sus libros estén listos para despachar.")
-                : EstadoVista.Vacio("No hay envíos en este estado", "Prueba con otro estado.", "Ver todos", RutaDeLaLista);
+            vista.Estado = buscador.HayCriterio
+                ? EstadoVista.Vacio("Sin coincidencias", "Ningún envío coincide con tu búsqueda y tus filtros.", "Quitar la búsqueda y los filtros", buscador.RutaSinNada)
+                : EstadoVista.Vacio("Aún no hay envíos", "Los pedidos a domicilio aparecerán aquí cuando sus libros estén listos para despachar.");
         }
 
         return View("~/Areas/Sucursal/Views/Logistica/Lista.cshtml", vista);
     }
+
+    /// <summary>El buscador de los envíos: por número de envío o de pedido y por sucursal, con los filtros de estado y de sucursal de origen (<c>web-busqueda-en-listas</c> spec §5).</summary>
+    private async Task<BuscadorVista> Buscador(string? texto, string? estado, string? sucursal, CancellationToken cancelacion)
+    {
+        var conocidas = await sucursales.Resolver(null, cancelacion);
+        var origen = FiltroDeLista.DeSucursal("sucursal", "Sucursal de origen", sucursal, [.. conocidas.Sucursales.Select(s => new OpcionDeFiltro(s.Codigo, s.Nombre))]);
+        return new BuscadorVista(
+            RutaDeLaLista,
+            "Buscar en los envíos",
+            new CampoDeBusquedaEnPantalla("Buscar por número de envío o de pedido, o por sucursal", texto, BuscadorVista.SugerenciasDe(ClavesDeListas.Envios)),
+            [
+                new FiltroDeLista("estado", "Estado", estado, [.. Filtros.Select(f => new OpcionDeFiltro(f.Clave, f.Texto))]),
+                .. origen.Opciones.Count > 0 ? new[] { origen } : [],
+            ]);
+    }
+
+    /// <summary>Un texto demasiado largo o un filtro desconocido se explican en pantalla sin repetirlos (BUS-15); a quien no pide HTML le llega el problema de siempre.</summary>
+    private async Task<IActionResult> Rechazada(ErrorDeAplicacion error, string mensaje, CancellationToken cancelacion) =>
+        PantallasDeEnvios.PrefiereHtml(Request)
+            ? await this.PintarBusquedaRechazada(pagina, await Buscador(null, null, null, cancelacion), mensaje, "Envíos", cancelacion, AreaDeLaPagina.Sucursal)
+            : await Falla(error, cancelacion);
 
     [HttpPost(RutaDeLaLista + "/{id:guid}/guia")]
     public async Task<IActionResult> SolicitarGuia(Guid id, CancellationToken cancelacion) =>

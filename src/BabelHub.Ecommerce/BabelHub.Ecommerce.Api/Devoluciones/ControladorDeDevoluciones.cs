@@ -231,10 +231,10 @@ public abstract class ControladorDeDevoluciones(ContextoDePagina pagina, Opcione
     protected static TipoDeLaDevolucion? TipoDelFiltro(string clave) => clave switch { "impreso" => TipoDeLaDevolucion.Impreso, "digital" => TipoDeLaDevolucion.Digital, _ => null };
 
     /// <summary>El buscador de una lista de devoluciones que busca por número de devolución o de pedido y título, y filtra por tipo (<c>web-busqueda-en-listas</c> spec §5).</summary>
-    protected static BuscadorVista BuscadorDeDevoluciones(string ruta, string lista, string? texto, string? tipo) => new(
+    protected static BuscadorVista BuscadorDeDevoluciones(string ruta, string lista, string? texto, string? tipo, string? sucursalDeLaPantalla = null) => new(
         ruta,
         "Buscar en las devoluciones",
-        new CampoDeBusquedaEnPantalla("Buscar por número de devolución o de pedido, o por título", texto, BuscadorVista.SugerenciasDe(lista)),
+        new CampoDeBusquedaEnPantalla("Buscar por número de devolución o de pedido, o por título", texto, BuscadorVista.SugerenciasDe(lista, sucursalDeLaPantalla)),
         [new FiltroDeLista("tipo", "Tipo", tipo, [new OpcionDeFiltro("impreso", "Libro impreso"), new OpcionDeFiltro("digital", "Libro digital")])]);
 
     protected async Task<ListaDeDevolucionesVista> ComoLista(PaginaDeDevoluciones paginaDeDevoluciones, string titulo, string descripcion, string rutaDeLaLista, string rutaDelDetalle, string? hecho, string vacio, CancellationToken cancelacion, BuscadorVista? buscador = null)
@@ -257,6 +257,12 @@ public abstract class ControladorDeDevoluciones(ContextoDePagina pagina, Opcione
 
         return vista;
     }
+
+    /// <summary>Un texto demasiado largo o un filtro desconocido se explican en pantalla sin repetirlos (BUS-15); cualquier otro fallo sigue su camino.</summary>
+    protected async Task<IActionResult> BusquedaRechazada(ErrorDeAplicacion error, BuscadorVista buscador, string titulo, CancellationToken cancelacion) =>
+        PantallasDeEnvios.PrefiereHtml(Request) && RechazoDeBusquedaEnPantalla.Mensaje(error, "texto", "tipo") is { } mensaje
+            ? await this.PintarBusquedaRechazada(Pagina, buscador, mensaje, titulo, cancelacion, area)
+            : await Falla(error, buscador.Ruta, cancelacion);
 
     /// <summary>Una acción de cambio exitosa: <c>303</c> al destino (o <c>HX-Redirect</c> con htmx).</summary>
     protected IActionResult Redirigir(string destino)

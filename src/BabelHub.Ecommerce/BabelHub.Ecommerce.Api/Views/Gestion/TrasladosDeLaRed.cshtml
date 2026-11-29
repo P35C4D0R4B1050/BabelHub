@@ -1,13 +1,12 @@
 @using BabelHub.Ecommerce.Api.Gestion
+@using BabelHub.Ecommerce.Api.Web.Busqueda
 @using BabelHub.Ecommerce.Api.Web.Estados
 @model TrasladosDeLaRedVista
 @{
     var datos = Model.Datos;
-    var consulta = Model.Consulta;
-    var filtrado = Model.Filtro is not null || consulta.Origen is not null || consulta.Destino is not null || consulta.SoloDemorados;
+    var rutaConCriterio = Model.Buscador.RutaDePagina(1);
     const string parteDeLasSucursales = "Sucursales";
     const string parteDeLosTraslados = "Traslados";
-    (string Parametro, string Rotulo, string? Elegida)[] extremos = [("origen", "Origen", consulta.Origen), ("destino", "Destino", consulta.Destino)];
 }
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div class="max-w-3xl">
@@ -25,70 +24,34 @@
     <div class="alert alert-success alert-soft mt-4" role="status"><bh-icono nombre="exito" /><span>@aviso.Texto@(aviso.Numero is { } n ? ": " + TextosDeGestion.Numero(n) : string.Empty).</span></div>
 }
 
-<form method="get" action="@Model.Ruta" class="mt-6 flex flex-wrap items-end gap-3">
-    <div>
-        <label for="estado" class="block text-sm font-medium mb-1">Estado</label>
-        <select id="estado" name="estado" class="select">
-            <option value="">Todos</option>
-            @foreach (var opcion in EtiquetasDeGestion.Traslados)
-            {
-                <option value="@opcion.Clave" selected="@(Model.Filtro == opcion.Clave)">@opcion.Texto</option>
-            }
-        </select>
-    </div>
-    @foreach (var extremo in extremos)
-    {
-        if (datos.Sucursales.Disponible)
-        {
-            <div>
-                <label for="@extremo.Parametro" class="block text-sm font-medium mb-1">@extremo.Rotulo</label>
-                <select id="@extremo.Parametro" name="@extremo.Parametro" class="select">
-                    <option value="">Todas</option>
-                    @foreach (var sucursal in datos.Sucursales.Valor)
-                    {
-                        <option value="@sucursal.Codigo" selected="@(extremo.Elegida == sucursal.Codigo)">@sucursal.Nombre</option>
-                    }
-                </select>
-            </div>
-        }
-        else if (extremo.Elegida is not null)
-        {
-            <input type="hidden" name="@extremo.Parametro" value="@extremo.Elegida" />
-        }
-    }
-    <label class="flex items-center gap-2 py-2">
-        <input type="checkbox" name="demorados" value="si" class="checkbox checkbox-sm" checked="@consulta.SoloDemorados" />
-        <span class="text-sm">Solo de pedidos con más de 48 horas sin aprobar</span>
-    </label>
-    <button type="submit" class="btn btn-primary">Filtrar</button>
-    @if (filtrado)
-    {
-        <a class="btn btn-ghost" href="@Model.Ruta">Quitar filtros</a>
-    }
-</form>
+<partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
 
 <div class="mt-4 space-y-3">
+    <partial name="~/Views/Gestion/_AvisoDeBusqueda.cshtml" model='new AvisoDeBusqueda(datos.Busqueda, "los traslados")' />
     @if (!datos.Sucursales.Disponible)
     {
-        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Sucursales, parteDeLasSucursales, Model.Ruta)" />
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Sucursales, parteDeLasSucursales, rutaConCriterio)" />
     }
     @if (!datos.Traslados.Disponible)
     {
-        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Traslados, parteDeLosTraslados, Model.Ruta)" />
+        <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Traslados, parteDeLosTraslados, rutaConCriterio)" />
     }
     else if (datos.Traslados.Valor.Elementos.Count == 0)
     {
-        <vc:bh-estado modelo="@EstadoVista.Vacio("No hay traslados", filtrado ? "Ninguno cumple los filtros en esta página." : "Aparecerán aquí cuando los haya.", filtrado ? "Ver todos" : null, filtrado ? Model.Ruta : null)" />
+        var vacio = Model.Buscador.HayCriterio
+            ? EstadoVista.Vacio("Sin coincidencias", "Ningún traslado coincide con tu búsqueda y tus filtros.", "Quitar la búsqueda y los filtros", Model.Buscador.RutaSinNada)
+            : EstadoVista.Vacio("No hay traslados", "Aparecerán aquí cuando los haya.");
+        <vc:bh-estado modelo="@vacio" />
     }
     else
     {
         var paginaActual = datos.Traslados.Valor;
-        <p class="text-sm bh-suave">@paginaActual.Total @(paginaActual.Total == 1 ? "traslado" : "traslados")</p>
+        <p class="text-sm bh-suave" role="status">@BuscadorVista.Conteo(paginaActual.Total, "traslado", "traslados")</p>
         @foreach (var fila in paginaActual.Elementos)
         {
             <partial name="~/Views/Gestion/_Traslado.cshtml" model="new TarjetaDeTraslado(fila, Model.Ruta, !Model.TextosPendientes, Model.Escrito)" />
         }
-        var paginacion = new PaginacionDeGestion(Model.Ruta, [new("estado", Model.Filtro), new("origen", consulta.Origen), new("destino", consulta.Destino), new("demorados", consulta.SoloDemorados ? "si" : null)], paginaActual.Pagina, paginaActual.Tamano, paginaActual.Total, Etiqueta: "Páginas de traslados");
+        var paginacion = new PaginacionDeGestion(Model.Ruta, Model.Buscador.Parametros, paginaActual.Pagina, paginaActual.Tamano, paginaActual.Total, Etiqueta: "Páginas de traslados");
         <partial name="~/Views/Gestion/_Paginacion.cshtml" model="paginacion" />
     }
 </div>

@@ -42,13 +42,13 @@ public sealed class DevolucionesController(IDevolucionesDelCliente devoluciones,
         var tipo = clave is null ? null : TipoDelFiltro(clave);
         if (clave is not null && tipo is null)
         {
-            return await BusquedaRechazada(Invalido("tipo"), cancelacion);
+            return await Rechazada(Invalido("tipo"), cancelacion);
         }
 
         var resultado = await devoluciones.ListarMias(new ListarDevolucionesEntrada(numero, TamanoDePagina, texto, tipo), cancelacion);
         if (!resultado.EsExito)
         {
-            return await BusquedaRechazada(resultado.Error!, cancelacion);
+            return await Rechazada(resultado.Error!, cancelacion);
         }
 
         var vista = await ComoLista(
@@ -168,10 +168,8 @@ public sealed class DevolucionesController(IDevolucionesDelCliente devoluciones,
     }
 
     /// <summary>Un texto demasiado largo o un tipo desconocido se explican en pantalla sin repetirlos (BUS-15); cualquier otro fallo sigue su camino.</summary>
-    private async Task<IActionResult> BusquedaRechazada(ErrorDeAplicacion error, CancellationToken cancelacion) =>
-        PantallasDeEnvios.PrefiereHtml(Request) && RechazoDeBusquedaEnPantalla.Mensaje(error, "texto", "tipo") is { } mensaje
-            ? await this.PintarBusquedaRechazada(Pagina, BuscadorDeDevoluciones(RutaDeLaLista, ClavesDeListas.MisDevoluciones, null, null), mensaje, "Mis devoluciones", cancelacion)
-            : await Falla(error, RutaDeLaLista, cancelacion);
+    private Task<IActionResult> Rechazada(ErrorDeAplicacion error, CancellationToken cancelacion) =>
+        BusquedaRechazada(error, BuscadorDeDevoluciones(RutaDeLaLista, ClavesDeListas.MisDevoluciones, null, null), "Mis devoluciones", cancelacion);
 
     private async Task<IActionResult> Terminar(Resultado<DevolucionVista> resultado, CancellationToken cancelacion)
     {
