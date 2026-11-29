@@ -46,16 +46,16 @@ public sealed class SerieDeLaPortadaTests
     [Trait("Criterio", "AC-MUE-02")]
     public void Repartir_DestacadoEstanteYNuevos_SinRepetirEnOrdenDeRegistroYElEmpatePorTitulo()
     {
-        // Diez obras; «Beta» y «álamo» comparten fecha: el empate lo ordena el título, sin mirar tildes ni mayúsculas.
-        var obras = Enumerable.Range(1, 8).Select(n => Obra($"Libro {n}", n)).ToList();
-        obras.Add(Obra("Beta", 9));
-        obras.Add(Obra("álamo", 9));
+        // Quince obras; «Beta» y «álamo» comparten fecha: el empate lo ordena el título, sin mirar tildes ni mayúsculas.
+        var obras = Enumerable.Range(1, 13).Select(n => Obra($"Libro {n}", n)).ToList();
+        obras.Add(Obra("Beta", 14));
+        obras.Add(Obra("álamo", 14));
 
         var reparto = SerieDeLaPortada.Repartir(obras, Hoy, SinStock);
 
         Assert.Equal("álamo", reparto.Destacado!.Titulo);
-        Assert.Equal(["Beta", "Libro 8", "Libro 7", "Libro 6"], Titulos(reparto.Estante));
-        Assert.Equal(["Libro 5", "Libro 4", "Libro 3", "Libro 2"], Titulos(reparto.NuevosYDestacados));
+        Assert.Equal(["Beta", "Libro 13", "Libro 12", "Libro 11"], Titulos(reparto.Estante));
+        Assert.Equal(["Libro 10", "Libro 9", "Libro 8", "Libro 7", "Libro 6", "Libro 5", "Libro 4", "Libro 3"], Titulos(reparto.NuevosYDestacados));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class SerieDeLaPortadaTests
 
     [Fact]
     [Trait("Criterio", "AC-MUE-03")]
-    public void Repartir_AlInstante_LasCuatroPrimerasConDigitalEnVentaOStockConfirmado()
+    public void Repartir_AlInstante_LasOchoPrimerasConDigitalEnVentaOStockConfirmado()
     {
         var digital = Obra("Digital", 70);
         var soloDigital = Obra("Solo digital", 60, Digital());
@@ -99,14 +99,15 @@ public sealed class SerieDeLaPortadaTests
         var mixta = Obra("Mixta", 30, Impresa(), Digital());
         var otraConStock = Obra("Otra con stock", 20);
         var quinta = Obra("Quinta", 10, Digital());
+        var resto = Enumerable.Range(1, 5).Select(n => Obra($"Resto {n}", 10 - n, Digital())).ToList();
 
         var reparto = SerieDeLaPortada.Repartir(
-            [quinta, otraConStock, mixta, vencidaSinStock, agotada, conStock, soloDigital, digital],
+            [quinta, otraConStock, mixta, vencidaSinStock, agotada, conStock, soloDigital, digital, .. resto],
             Hoy,
             ConStock(conStock, otraConStock));
 
         // «Digital» es impresa sin stock pese a su nombre; repite obras del destacado y del estante (DD-196).
-        Assert.Equal(["Solo digital", "Con stock", "Mixta", "Otra con stock"], Titulos(reparto.AlInstante));
+        Assert.Equal(["Solo digital", "Con stock", "Mixta", "Otra con stock", "Quinta", "Resto 1", "Resto 2", "Resto 3"], Titulos(reparto.AlInstante));
     }
 
     [Fact]

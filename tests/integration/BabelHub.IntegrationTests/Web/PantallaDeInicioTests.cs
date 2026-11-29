@@ -232,6 +232,22 @@ public sealed partial class PantallaDeInicioTests
         Assert.All(imagenes, imagen => Assert.Matches("alt=\"Portada de Libro \\d\"", imagen));
     }
 
+    [Fact]
+    [Trait("Criterio", "AC-MUE-18")]
+    public async Task Las_dos_secciones_son_filas_enfocables_con_sus_controles_ocultos_hasta_que_un_guion_los_muestra()
+    {
+        await using var anfitrion = await Iniciar(Completo());
+
+        var (_, html) = await Portada(anfitrion);
+
+        Assert.Equal(2, Regex.Matches(html, "<ul id=\"fila-[a-z-]+\" class=\"bh-fila\" data-bh-fila(=\"\")? tabindex=\"0\" aria-label=").Count);
+        var controles = Regex.Matches(html, "<div [^>]*data-bh-controles[^>]*>").Select(m => m.Value).ToList();
+        Assert.Equal(2, controles.Count);
+        Assert.All(controles, c => Assert.Contains("hidden", c, StringComparison.Ordinal));
+        Assert.Contains("aria-label=\"Siguiente en Nuevos y destacados\"", html, StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"Anterior en Disponibles al instante\"", html, StringComparison.Ordinal);
+    }
+
     private sealed class ListaQueNoResponde :BabelHub.Ecommerce.Application.Web.Interno.IListaDeSucursales
     {
         public int Consultas { get; private set; }

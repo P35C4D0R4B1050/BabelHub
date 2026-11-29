@@ -1,0 +1,18 @@
+@model IReadOnlyList<BabelHub.Ecommerce.Api.Areas.Tienda.Controllers.TarjetaDeObra>
+@* Una fila de la portada que se desplaza en horizontal (MUE-18, MUE-19): la fila funciona sin guiones (dedo, puntero y teclado) y los controles llegan ocultos; bh.js los muestra si hay obras fuera de la vista. *@
+@{
+    var titulo = (string)ViewData["Titulo"]!;
+    var id = (string)ViewData["Id"]!;
+}
+<div data-bh-carrusel>
+    <div class="bh-controles mb-3" data-bh-controles hidden>
+        <button type="button" class="btn btn-outline btn-square btn-sm" data-bh-paso="-1" aria-controls="@id" aria-label="Anterior en @titulo"><bh-icono nombre="flecha-atras" /></button>
+        <button type="button" class="btn btn-outline btn-square btn-sm" data-bh-paso="1" aria-controls="@id" aria-label="Siguiente en @titulo"><bh-icono nombre="flecha" /></button>
+    </div>
+    <ul id="@id" class="bh-fila" data-bh-fila tabindex="0" aria-label="@titulo">
+        @foreach (var obra in Model)
+        {
+            <partial name="_CeldaDeObra" model="obra" view-data='new ViewDataDictionary(ViewData) { { "NivelDeTitulo", 3 } }' />
+        }
+    </ul>
+</div>

@@ -456,6 +456,48 @@ body {
   min-width: 0;
 }
 
+/* Fila de la portada (MUE-18): desplazamiento horizontal ajustado por celda; a lo más 4 a la vista. Sin guiones se desplaza igual y no hay controles. */
+.bh-fila {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  border-top: 1px solid var(--bh-linea);
+  border-left: 1px solid var(--bh-linea);
+}
+
+.bh-fila > .bh-celda {
+  flex: 0 0 66%;
+  scroll-snap-align: start;
+}
+
+@media (width >= 40rem) {
+  .bh-fila > .bh-celda {
+    flex-basis: calc(100% / 3);
+  }
+}
+
+@media (width >= 64rem) {
+  .bh-fila > .bh-celda {
+    flex-basis: 25%;
+  }
+}
+
+.bh-controles {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.bh-controles[hidden] {
+  display: none;
+}
+
+.bh-controles [aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* En una celda estrecha (dos columnas en el teléfono) la disponibilidad pasa a varias líneas en vez de ensanchar la página. */
 .bh-celda .bh-chip {
   max-width: 100%;

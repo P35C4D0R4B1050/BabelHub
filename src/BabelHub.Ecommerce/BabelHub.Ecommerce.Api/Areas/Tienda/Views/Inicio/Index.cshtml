@@ -65,12 +65,7 @@
             <h2 id="portada-nuevos" class="bh-subtitulo">Nuevos y destacados</h2>
             <a class="link text-sm" href="/catalogo">Ver todo el catálogo</a>
         </div>
-        <ul class="bh-grid grid-cols-2 lg:grid-cols-4">
-            @foreach (var obra in Model.NuevosYDestacados)
-            {
-                <partial name="_CeldaDeObra" model="obra" view-data='new ViewDataDictionary(ViewData) { { "NivelDeTitulo", 3 } }' />
-            }
-        </ul>
+        <partial name="_FilaDeObras" model="Model.NuevosYDestacados" view-data='new ViewDataDictionary(ViewData) { { "Titulo", "Nuevos y destacados" }, { "Id", "fila-nuevos" } }' />
     </section>
 }
 
@@ -82,12 +77,7 @@
             <a class="link text-sm" href="/catalogo?formato=digital">Todos los digitales</a>
         </div>
         <p class="bh-suave mb-4 text-sm">Libros digitales en venta e impresos con stock confirmado.</p>
-        <ul class="bh-grid grid-cols-2 lg:grid-cols-4">
-            @foreach (var obra in Model.DisponiblesAlInstante)
-            {
-                <partial name="_CeldaDeObra" model="obra" view-data='new ViewDataDictionary(ViewData) { { "NivelDeTitulo", 3 } }' />
-            }
-        </ul>
+        <partial name="_FilaDeObras" model="Model.DisponiblesAlInstante" view-data='new ViewDataDictionary(ViewData) { { "Titulo", "Disponibles al instante" }, { "Id", "fila-al-instante" } }' />
     </section>
 }
 

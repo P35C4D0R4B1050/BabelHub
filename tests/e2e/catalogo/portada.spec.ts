@@ -129,6 +129,21 @@ test.describe('Portada con el muestrario', () => {
     await test.info().attach('portada-sin-imagenes', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
+  test('AC-MUE-18: las filas muestran a lo más 4 obras y los controles avanzan', async ({ page }) => {
+    await page.goto('/');
+    const fila = page.locator('[data-bh-fila]').first();
+    const ancho = (await fila.boundingBox())!.width;
+    const celda = (await fila.locator('li.bh-celda').first().boundingBox())!.width;
+    expect(Math.round(ancho / celda)).toBeLessThanOrEqual(4);
+    const anterior = page.getByRole('button', { name: 'Anterior en Nuevos y destacados' });
+    const siguiente = page.getByRole('button', { name: 'Siguiente en Nuevos y destacados' });
+    await expect(anterior).toHaveAttribute('aria-disabled', 'true');
+    await siguiente.press('Enter');
+    await expect.poll(() => fila.evaluate((f) => f.scrollLeft)).toBeGreaterThan(0);
+    await expect(anterior).toHaveAttribute('aria-disabled', 'false');
+    await sinDesplazamientoHorizontal(page);
+  });
+
   test('AC-MUE-12: la primera visita a la portada seguida del catálogo no recibe rechazo del límite de visitante', async ({ page }) => {
     const estados: { ruta: string; estado: number }[] = [];
     page.on('response', (r) => estados.push({ ruta: new URL(r.url()).pathname, estado: r.status() }));
@@ -138,6 +153,11 @@ test.describe('Portada con el muestrario', () => {
       for (let i = 0; i < 12; i++) {
         await page.mouse.wheel(0, 700);
         await page.waitForTimeout(150);
+      }
+      // AC-MUE-18: también se recorren en horizontal las filas de la portada.
+      for (const fila of await page.locator('[data-bh-fila]').all()) {
+        await fila.evaluate((f) => f.scrollTo({ left: f.scrollWidth }));
+        await page.waitForTimeout(300);
       }
       await page.waitForLoadState('networkidle');
     }

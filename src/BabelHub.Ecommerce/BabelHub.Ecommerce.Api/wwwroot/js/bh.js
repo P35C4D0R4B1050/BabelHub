@@ -41,6 +41,37 @@
     }
   });
 
+  // Filas de la portada (MUE-19): los controles aparecen solo si hay obras fuera de la vista y quedan inactivos en su extremo (aria-disabled, para no perder el foco). La fila funciona sin este guion.
+  Array.prototype.forEach.call(document.querySelectorAll('[data-bh-carrusel]'), function (carrusel) {
+    var fila = carrusel.querySelector('[data-bh-fila]');
+    var controles = carrusel.querySelector('[data-bh-controles]');
+    if (!fila || !controles) {
+      return;
+    }
+
+    var pintar = function () {
+      var resto = fila.scrollWidth - fila.clientWidth;
+      controles.hidden = resto <= 1;
+      Array.prototype.forEach.call(controles.querySelectorAll('[data-bh-paso]'), function (boton) {
+        var alExtremo = boton.getAttribute('data-bh-paso') === '-1' ? fila.scrollLeft <= 1 : fila.scrollLeft >= resto - 1;
+        boton.setAttribute('aria-disabled', alExtremo ? 'true' : 'false');
+      });
+    };
+
+    controles.addEventListener('click', function (evento) {
+      var boton = evento.target instanceof Element ? evento.target.closest('[data-bh-paso]') : null;
+      if (!boton || boton.getAttribute('aria-disabled') === 'true') {
+        return;
+      }
+
+      var quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      fila.scrollBy({ left: Number(boton.getAttribute('data-bh-paso')) * fila.clientWidth, behavior: quieto ? 'auto' : 'smooth' });
+    });
+    fila.addEventListener('scroll', pintar, { passive: true });
+    window.addEventListener('resize', pintar);
+    pintar();
+  });
+
   // El foco pasa al mensaje de error de una pantalla repintada por el servidor (docs/06 §8): el aviso marcado con data-bh-foco-inicial.
   var avisoInicial = document.querySelector('[data-bh-foco-inicial]');
   if (avisoInicial) {

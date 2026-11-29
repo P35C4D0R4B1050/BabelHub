@@ -11,7 +11,7 @@ public sealed record RepartoDeLaPortada(
 
 /// <summary>
 /// El muestrario automático de la portada (<c>web-muestrario-de-portada</c>): la <b>serie</b> son las obras ofrecibles de la más recientemente registrada a la más antigua, en empate por título, y de ella solo se
-/// examinan las 50 primeras (MUE-15). El destacado es la primera, el estante las 4 siguientes y «Nuevos y destacados» las 4 que les siguen, sin repetir (DD-189); «Disponibles al instante» son las 4 primeras
+/// examinan las 50 primeras (MUE-15). El destacado es la primera, el estante las 4 siguientes y «Nuevos y destacados» las 8 que les siguen, sin repetir (DD-189); «Disponibles al instante» son las 8 primeras
 /// con una digital en venta o una impresa con stock confirmado, y puede repetirlas (DD-196).
 /// </summary>
 public static class SerieDeLaPortada
@@ -20,9 +20,9 @@ public static class SerieDeLaPortada
 
     public const int ObrasDelEstante = 4;
 
-    public const int ObrasNuevas = 4;
+    public const int ObrasNuevas = 8;
 
-    public const int ObrasAlInstante = 4;
+    public const int ObrasAlInstante = 8;
 
     /// <summary>El orden de los títulos y las categorías en la portada: sin distinguir mayúsculas ni tildes.</summary>
     public static readonly StringComparer OrdenDeTextos = CultureInfo.InvariantCulture.CompareInfo.GetStringComparer(CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace);
