@@ -33,6 +33,11 @@ internal sealed class RepositorioDeDocumentosEnMemoria : IRepositorioDeDocumento
 
     public Dictionary<Guid, NotaPorEmitir> Pendientes { get; } = [];
 
+    public bool Caido { get; set; }
+
+    public Task<DocumentoEmitido?> PorCodigo(CodigoDeVerificacion codigo, CancellationToken cancelacion = default) =>
+        Caido ? Task.FromException<DocumentoEmitido?>(new InvalidOperationException("sin base de datos")) : Task.FromResult(Documentos.SingleOrDefault(d => d.Codigo == codigo));
+
     public List<bool> Bloqueos { get; } = [];
 
     public Task<IReadOnlyList<DocumentoEmitido>> DeUnPedido(Guid pedidoId, bool conBloqueo, CancellationToken cancelacion = default)

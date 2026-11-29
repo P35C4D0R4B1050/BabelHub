@@ -42,11 +42,18 @@ internal static class AuditoriaDeDocumentos
         _ => "nota-de-factura",
     };
 
-    public static SolicitudDeRegistro Emision(DocumentoEmitido documento) =>
-        new(AccionesAuditables.DocumentoDeCompraEmitido)
+    public static SolicitudDeRegistro Emision(DocumentoEmitido documento) => DelDocumento(AccionesAuditables.DocumentoDeCompraEmitido, documento);
+
+    public static SolicitudDeRegistro Consulta(DocumentoEmitido documento, string rol) => DelDocumento(AccionesAuditables.DocumentoDeCompraConsultado, documento, rol);
+
+    private static SolicitudDeRegistro DelDocumento(AccionAuditable accion, DocumentoEmitido documento, string? rol = null)
+    {
+        var detalle = new Dictionary<string, string?> { ["tipo"] = Tipo(documento.Numero), ["numero"] = documento.Numero.ToString() };
+        if (rol is not null)
         {
-            ObjetoTipo = "pedido",
-            ObjetoId = documento.PedidoId.ToString("D"),
-            Detalle = new Dictionary<string, string?> { ["tipo"] = Tipo(documento.Numero), ["numero"] = documento.Numero.ToString() },
-        };
+            detalle["rol"] = rol;
+        }
+
+        return new SolicitudDeRegistro(accion) { ObjetoTipo = "pedido", ObjetoId = documento.PedidoId.ToString("D"), Detalle = detalle };
+    }
 }

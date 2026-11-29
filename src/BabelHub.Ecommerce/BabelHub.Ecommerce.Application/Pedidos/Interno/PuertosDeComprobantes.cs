@@ -16,6 +16,9 @@ public interface IRepositorioDeDocumentos
     /// <summary>El comprobante del pedido y sus notas, o ninguno. Con <paramref name="conBloqueo"/>, la fila del comprobante queda bloqueada: anonimizar y emitir una nota se ordenan sobre ella.</summary>
     Task<IReadOnlyList<DocumentoEmitido>> DeUnPedido(Guid pedidoId, bool conBloqueo, CancellationToken cancelacion = default);
 
+    /// <summary>El documento con ese código de verificación, o ninguno.</summary>
+    Task<DocumentoEmitido?> PorCodigo(CodigoDeVerificacion codigo, CancellationToken cancelacion = default);
+
     /// <summary>De esos reembolsos, los que ya tienen su nota.</summary>
     Task<IReadOnlySet<Guid>> ReembolsosConNota(IReadOnlyCollection<Guid> reembolsoIds, CancellationToken cancelacion = default);
 
@@ -29,6 +32,12 @@ public interface IRepositorioDeDocumentos
 
     /// <summary>Las notas por emitir, de la del reembolso completado hace más tiempo a la más reciente.</summary>
     Task<IReadOnlyList<NotaPorEmitir>> NotasPorEmitir(int maximo, CancellationToken cancelacion = default);
+}
+
+/// <summary>La dirección web de verificación de un documento en la tienda, formada con la dirección configurada y nunca con la de la solicitud (CPB-13).</summary>
+public interface IDireccionDeVerificacion
+{
+    string De(CodigoDeVerificacion codigo);
 }
 
 /// <summary>Un reembolso completado cuya nota aún no se emitió.</summary>
