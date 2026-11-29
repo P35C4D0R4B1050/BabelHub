@@ -27,6 +27,8 @@ public sealed class NotasDeAnulacionTests
     private EmitirNotasDeAnulacion Trabajo(ActorDePrueba? actor = null) =>
         new(Autorizador(actor ?? ActorDePrueba.DelSistema()), _documentos, _reembolsos, new UnidadDeTrabajoEspia(), new GeneradorDeCodigosFalso(), new EmisorFalso(), _auditoria, _alertas, _reloj);
 
+    private ControlesDeGestionDePedidos Controles() => new(new LimitesPermisivosDePedidos(), new EstadoDeCuentaFalso(), new RepositorioDePedidosFalso());
+
     /// <summary>Un comprobante de 100,00: una línea de 88,20 y el envío de 11,80.</summary>
     private Comprobante Sembrar()
     {
@@ -69,6 +71,11 @@ public sealed class NotasDeAnulacionTests
         Assert.All(_documentos.Bloqueos, Assert.True);
         Assert.Empty(_documentos.Pendientes);
         Assert.Empty(_alertas.Alertas);
+        // Una anotación que quedó de una pasada solapada se limpia al ver que la nota ya existe.
+        await _documentos.AnotarNotaPendiente(new NotaPorEmitir(primero.ReembolsoId, comprobante.PedidoId, Ahora.AddDays(-3)));
+        await Trabajo().Emitir();
+        Assert.Empty(_documentos.Pendientes);
+        Assert.Empty(_alertas.Alertas);
         Assert.Equal(2, _auditoria.Solicitudes.Count(s => s.Accion == AccionesAuditables.DocumentoDeCompraEmitido && s.Detalle!["tipo"] == "nota-de-boleta"));
     }
 
@@ -84,7 +91,7 @@ public sealed class NotasDeAnulacionTests
         var sinAlerta = _alertas.Alertas.Count;
         _reloj.Ahora = _reloj.Ahora.AddHours(2);
         await Trabajo().Emitir();
-        var vista = (await new ConsultaDeNotasPendientes(Autorizador(ActorDePrueba.DeAdministradorCentral()), _documentos, _reloj).Listar()).Valor;
+        var vista = (await new ConsultaDeNotasPendientes(Autorizador(ActorDePrueba.DeAdministradorCentral()), Controles(), _documentos, _reloj).Listar()).Valor;
 
         Assert.Equal((0, 1, 0), (primera.Emitidas, primera.Pendientes, sinAlerta));
         Assert.Equal(EmitirNotasDeAnulacion.AlertaPendiente, Assert.Single(_alertas.Alertas).Motivo);
@@ -108,7 +115,7 @@ public sealed class NotasDeAnulacionTests
 
         var sinPagos = await Trabajo().Emitir();
         var porUnaPersona = await Trabajo(ActorDePrueba.DeAdministradorCentral()).Emitir();
-        var deUnCliente = await new ConsultaDeNotasPendientes(Autorizador(ActorDePrueba.DeCliente()), _documentos, _reloj).Listar();
+        var deUnCliente = await new ConsultaDeNotasPendientes(Autorizador(ActorDePrueba.DeCliente()), Controles(), _documentos, _reloj).Listar();
 
         Assert.Equal(CategoriaDeError.NoDisponible, sinPagos.Error!.Categoria);
         Assert.Equal((CategoriaDeError.Prohibido, CategoriaDeError.Prohibido), (porUnaPersona.Error!.Categoria, deUnCliente.Error!.Categoria));

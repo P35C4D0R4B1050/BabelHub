@@ -22,13 +22,17 @@ internal static class AnonimizacionDeDocumentos
             Detalle = new Dictionary<string, string?> { ["causa"] = causa, ["cantidad"] = cantidad.ToString(CultureInfo.InvariantCulture) },
         };
 
-    public static SolicitudDeRegistro APedido(Comprobante comprobante, int cantidad) =>
-        new(AccionesAuditables.ComprobanteAnonimizado)
+    /// <summary>La anonimización a pedido, con la solicitud que la justificó; al reaplicarla tras restaurar no hay solicitud que citar.</summary>
+    public static SolicitudDeRegistro APedido(Comprobante comprobante, int cantidad, Guid? solicitudId = null)
+    {
+        var detalle = new Dictionary<string, string?> { ["numero"] = comprobante.Numero.ToString(), ["cantidad"] = cantidad.ToString(CultureInfo.InvariantCulture) };
+        if (solicitudId is { } solicitud)
         {
-            ObjetoTipo = "pedido",
-            ObjetoId = comprobante.PedidoId.ToString("D"),
-            Detalle = new Dictionary<string, string?> { ["numero"] = comprobante.Numero.ToString(), ["cantidad"] = cantidad.ToString(CultureInfo.InvariantCulture) },
-        };
+            detalle["solicitudId"] = solicitud.ToString("D");
+        }
+
+        return new SolicitudDeRegistro(AccionesAuditables.ComprobanteAnonimizado) { ObjetoTipo = "pedido", ObjetoId = comprobante.PedidoId.ToString("D"), Detalle = detalle };
+    }
 
     public static async Task Guardar(IRepositorioDeDocumentos repositorio, IEnumerable<DocumentoEmitido> documentos, CancellationToken cancelacion)
     {
@@ -151,6 +155,7 @@ internal sealed class PasoDeRestauracionDeComprobantes(DepurarComprobantesVencid
 /// </summary>
 internal sealed class AnonimizarComprobanteAPedido(
     AutorizadorDePedidos autorizador,
+    ControlesDeGestionDePedidos controles,
     ILecturaDeSolicitudesDeDatos solicitudes,
     IRepositorioDePedidos pedidos,
     IRepositorioDeDocumentos documentos,
@@ -166,6 +171,11 @@ internal sealed class AnonimizarComprobanteAPedido(
         if (!quien.EsExito)
         {
             return Resultado<ResumenDeDocumento>.Fallo(quien.Error!);
+        }
+
+        if (await controles.LimiteDeGestion(quien.Valor, cancelacion).ConfigureAwait(false) is { } limite)
+        {
+            return Resultado<ResumenDeDocumento>.Fallo(limite);
         }
 
         try
@@ -192,7 +202,7 @@ internal sealed class AnonimizarComprobanteAPedido(
 
             await registro.Agregar(
                 AnonimizacionDeDocumentos.IdentificadorOpaco(comprobante), ClaseDeSupresion.AnonimizacionDeComprobante, EtapaDeSupresion.Intencion, reloj.Ahora, cancelacion).ConfigureAwait(false);
-            var resumen = await unidad.Ejecutar(token => AnonimizarEnLaTransaccion(comprobante.PedidoId, token), cancelacion).ConfigureAwait(false);
+            var resumen = await unidad.Ejecutar(token => AnonimizarEnLaTransaccion(comprobante.PedidoId, solicitudId, token), cancelacion).ConfigureAwait(false);
             await cierre.Intentar(comprobante.PedidoId, cancelacion).ConfigureAwait(false);
             return Resultado<ResumenDeDocumento>.Exito(resumen);
         }
@@ -202,7 +212,7 @@ internal sealed class AnonimizarComprobanteAPedido(
         }
     }
 
-    private async Task<ResumenDeDocumento> AnonimizarEnLaTransaccion(Guid pedidoId, CancellationToken cancelacion)
+    private async Task<ResumenDeDocumento> AnonimizarEnLaTransaccion(Guid pedidoId, Guid solicitudId, CancellationToken cancelacion)
     {
         var ahora = reloj.Ahora;
         var guardados = await documentos.DeUnPedido(pedidoId, conBloqueo: true, cancelacion).ConfigureAwait(false);
@@ -213,7 +223,7 @@ internal sealed class AnonimizarComprobanteAPedido(
             cambiados.Add(comprobante);
         }
 
-        await auditoria.Registrar(AnonimizacionDeDocumentos.APedido(comprobante, cambiados.Count), cancelacion).ConfigureAwait(false);
+        await auditoria.Registrar(AnonimizacionDeDocumentos.APedido(comprobante, cambiados.Count, solicitudId), cancelacion).ConfigureAwait(false);
         await AnonimizacionDeDocumentos.Guardar(documentos, cambiados, cancelacion).ConfigureAwait(false);
         return ConsultasDeComprobantes.Resumen(comprobante, guardados);
     }

@@ -94,9 +94,13 @@ internal sealed class RepositorioDeDocumentosEnMemoria : IRepositorioDeDocumento
         return Task.CompletedTask;
     }
 
-    public Task QuitarNotaPendiente(Guid reembolsoId, CancellationToken cancelacion = default)
+    public Task QuitarNotasPendientes(IReadOnlyCollection<Guid> reembolsoIds, CancellationToken cancelacion = default)
     {
-        Pendientes.Remove(reembolsoId);
+        foreach (var reembolsoId in reembolsoIds)
+        {
+            Pendientes.Remove(reembolsoId);
+        }
+
         return Task.CompletedTask;
     }
 

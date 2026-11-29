@@ -155,6 +155,22 @@ public sealed class ConsultasDeComprobantesTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CPB-12")]
+    public async Task ConElCupoDeConsultasAgotadoNiSiquieraSeSondeaUnPedidoAjeno()
+    {
+        var comprobante = Sembrar("AYA");
+        _limites.Consultas = new ResultadoDeLimiteDePedidos(DecisionDeLimiteDePedidos.Excedido, Ahora);
+        _pedidos.Llamadas.Clear();
+
+        var ajeno = await Consultas(ActorDePrueba.DeCliente()).Listar(comprobante.PedidoId);
+        var inexistente = await Consultas(ActorDePrueba.DeCliente()).Abrir(Guid.NewGuid(), Guid.NewGuid());
+
+        Assert.Equal((CategoriaDeError.Limite, CategoriaDeError.Limite), (ajeno.Error!.Categoria, inexistente.Error!.Categoria));
+        Assert.Empty(_pedidos.Llamadas);
+        Assert.Empty(_denegaciones.Eventos);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-CPB-14")]
     public async Task CualquieraVerificaSinDatosNiDenegaciones_YSoloElTitularConSusTextosAlDiaRecibeSuDocumento()
     {

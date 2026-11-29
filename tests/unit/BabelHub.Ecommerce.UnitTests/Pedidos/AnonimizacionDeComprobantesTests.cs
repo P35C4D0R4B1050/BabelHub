@@ -74,8 +74,10 @@ public sealed class AnonimizacionDeComprobantesTests
 
     private CierreDeAnonimizaciones Cierre() => new(_documentos, _registro, new UnidadDeTrabajoEspia(), _reloj);
 
+    private readonly LimitesPermisivosDePedidos _limites = new();
+
     private AnonimizarComprobanteAPedido APedido(ActorDePrueba? actor = null) => new(
-        Autorizador(actor ?? ActorDePrueba.DeAdministradorCentral()), _solicitudes, _pedidos, _documentos, _registro, Cierre(), new UnidadDeTrabajoEspia(), _auditoria, _reloj);
+        Autorizador(actor ?? ActorDePrueba.DeAdministradorCentral()), new ControlesDeGestionDePedidos(_limites, new EstadoDeCuentaFalso(), _pedidos), _solicitudes, _pedidos, _documentos, _registro, Cierre(), new UnidadDeTrabajoEspia(), _auditoria, _reloj);
 
     private DepurarComprobantesVencidos Depuracion(ActorDePrueba? actor = null) =>
         new(Autorizador(actor ?? ActorDePrueba.DelSistema()), _documentos, new UnidadDeTrabajoEspia(), _auditoria, _alertas, _reloj);
@@ -186,7 +188,9 @@ public sealed class AnonimizacionDeComprobantesTests
     {
         var (comprobante, nota) = Sembrar();
 
-        var resumen = (await APedido().Anonimizar(_solicitudes.Agregar(Titular, TipoDeSolicitudDeDatos.Rectificacion), "b001-1")).Valor;
+        var solicitud = _solicitudes.Agregar(Titular, TipoDeSolicitudDeDatos.Rectificacion);
+
+        var resumen = (await APedido().Anonimizar(solicitud, "b001-1")).Valor;
 
         SinDatos(comprobante, nota);
         Assert.Equal(("B001-1", 50m), (resumen.Numero, resumen.Total));
@@ -197,7 +201,21 @@ public sealed class AnonimizacionDeComprobantesTests
         Assert.NotNull(comprobante.CerradoEnElRegistroEn);
         var registro = Assert.Single(_auditoria.Solicitudes);
         Assert.Equal(AccionesAuditables.ComprobanteAnonimizado, registro.Accion);
-        Assert.Equal(["cantidad:2", "numero:B001-1"], registro.Detalle!.Select(d => $"{d.Key}:{d.Value}").Order(StringComparer.Ordinal));
+        Assert.Equal(["cantidad:2", "numero:B001-1", $"solicitudId:{solicitud:D}"], registro.Detalle!.Select(d => $"{d.Key}:{d.Value}").Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CPB-31")]
+    public async Task ConElCupoDeGestionAgotadoNoSeAnonimiza()
+    {
+        var (comprobante, _) = Sembrar();
+        _limites.Gestion = new ResultadoDeLimiteDePedidos(DecisionDeLimiteDePedidos.Excedido, Emision);
+
+        var resultado = await APedido().Anonimizar(_solicitudes.Agregar(Titular), "B001-1");
+
+        Assert.Equal(CategoriaDeError.Limite, resultado.Error!.Categoria);
+        Assert.NotNull(comprobante.Adquirente);
+        Assert.Empty(_registro.Entradas);
     }
 
     [Theory]

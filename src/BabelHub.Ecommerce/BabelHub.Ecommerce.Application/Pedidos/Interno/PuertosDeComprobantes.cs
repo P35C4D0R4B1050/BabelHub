@@ -13,7 +13,10 @@ public interface IRepositorioDeDocumentos
     /// <summary>Guarda un documento nuevo. Hay a lo sumo un comprobante por pedido y una nota por reembolso.</summary>
     Task Agregar(DocumentoEmitido documento, CancellationToken cancelacion = default);
 
-    /// <summary>El comprobante del pedido y sus notas, o ninguno. Con <paramref name="conBloqueo"/>, la fila del comprobante queda bloqueada: anonimizar y emitir una nota se ordenan sobre ella.</summary>
+    /// <summary>
+    /// El comprobante del pedido y sus notas, o ninguno. Con <paramref name="conBloqueo"/>, <b>primero</b> bloquea la fila del comprobante en una sentencia propia y <b>después</b> lee las notas, de modo que quien esperó el bloqueo ve la nota que otro
+    /// acaba de emitir: anonimizar y emitir una nota se ordenan sobre esa fila (plan §5).
+    /// </summary>
     Task<IReadOnlyList<DocumentoEmitido>> DeUnPedido(Guid pedidoId, bool conBloqueo, CancellationToken cancelacion = default);
 
     /// <summary>Guarda lo único que cambia en un documento: la anonimización y su cierre en el registro.</summary>
@@ -23,7 +26,7 @@ public interface IRepositorioDeDocumentos
 
     Task<DocumentoEmitido?> PorNumero(NumeroDelDocumento numero, CancellationToken cancelacion = default);
 
-    /// <summary>Los pedidos con un comprobante sin anonimizar que a esa fecha de Lima ya cumplió su plazo.</summary>
+    /// <summary>Los pedidos cuyo comprobante ya cumplió su plazo a esa fecha de Lima y que conservan algún documento sin anonimizar (el comprobante o una nota).</summary>
     Task<IReadOnlyList<Guid>> PedidosConComprobanteVencido(DateOnly hoyEnLima, int maximo, CancellationToken cancelacion = default);
 
     /// <summary>Los comprobantes anonimizados a pedido que aún no tienen su cierre en el registro de supresiones, del más antiguo al más reciente.</summary>
@@ -45,7 +48,7 @@ public interface IRepositorioDeDocumentos
     /// <summary>Anota que falta la nota de un reembolso; anotarlo otra vez no cambia nada.</summary>
     Task AnotarNotaPendiente(NotaPorEmitir pendiente, CancellationToken cancelacion = default);
 
-    Task QuitarNotaPendiente(Guid reembolsoId, CancellationToken cancelacion = default);
+    Task QuitarNotasPendientes(IReadOnlyCollection<Guid> reembolsoIds, CancellationToken cancelacion = default);
 
     /// <summary>Las notas por emitir, de la del reembolso completado hace más tiempo a la más reciente.</summary>
     Task<IReadOnlyList<NotaPorEmitir>> NotasPorEmitir(int maximo, CancellationToken cancelacion = default);

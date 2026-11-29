@@ -51,13 +51,14 @@ internal sealed class EmitirNotasDeAnulacion(
 
                 foreach (var reembolso in await SinNota(pagina.Valor.Reembolsos, cancelacion).ConfigureAwait(false))
                 {
-                    if (await IntentarEmitir(reembolso, cancelacion).ConfigureAwait(false))
+                    switch (await IntentarEmitir(reembolso, cancelacion).ConfigureAwait(false))
                     {
-                        emitidas++;
-                    }
-                    else
-                    {
-                        pendientes++;
+                        case true:
+                            emitidas++;
+                            break;
+                        case false:
+                            pendientes++;
+                            break;
                     }
                 }
 
@@ -85,6 +86,12 @@ internal sealed class EmitirNotasDeAnulacion(
         }
 
         var conNota = await documentos.ReembolsosConNota([.. pagina.Select(r => r.ReembolsoId)], cancelacion).ConfigureAwait(false);
+        if (conNota.Count > 0)
+        {
+            // Dos pasadas solapadas pueden dejar anotada una nota que ya se emitió: se quita aquí.
+            await documentos.QuitarNotasPendientes([.. conNota], cancelacion).ConfigureAwait(false);
+        }
+
         var sinNota = pagina.Where(r => !conNota.Contains(r.ReembolsoId)).ToList();
         if (sinNota.Count == 0)
         {
@@ -95,7 +102,8 @@ internal sealed class EmitirNotasDeAnulacion(
         return [.. sinNota.Where(r => conComprobante.Contains(r.PedidoId))];
     }
 
-    private async Task<bool> IntentarEmitir(ReembolsoDeLoComprado reembolso, CancellationToken cancelacion)
+    /// <summary>Verdadero si emitió, falso si queda pendiente y nulo si otra pasada ya la había emitido.</summary>
+    private async Task<bool?> IntentarEmitir(ReembolsoDeLoComprado reembolso, CancellationToken cancelacion)
     {
         try
         {
@@ -109,16 +117,16 @@ internal sealed class EmitirNotasDeAnulacion(
         }
     }
 
-    /// <summary>Verdadero si emitió la nota; falso si otra pasada ya lo había hecho. Todo lo demás lanza y revierte, así que ningún número se consume.</summary>
-    private async Task<bool> EmitirEnLaTransaccion(ReembolsoDeLoComprado reembolso, CancellationToken cancelacion)
+    /// <summary>Verdadero si emitió la nota; nulo si otra pasada ya lo había hecho. Todo lo demás lanza y revierte, así que ningún número se consume.</summary>
+    private async Task<bool?> EmitirEnLaTransaccion(ReembolsoDeLoComprado reembolso, CancellationToken cancelacion)
     {
         var guardados = await documentos.DeUnPedido(reembolso.PedidoId, conBloqueo: true, cancelacion).ConfigureAwait(false);
         var comprobante = guardados.OfType<Comprobante>().Single();
         var notas = guardados.OfType<NotaDeAnulacion>().ToList();
         if (notas.Any(n => n.ReembolsoId == reembolso.ReembolsoId))
         {
-            await documentos.QuitarNotaPendiente(reembolso.ReembolsoId, cancelacion).ConfigureAwait(false);
-            return false;
+            await documentos.QuitarNotasPendientes([reembolso.ReembolsoId], cancelacion).ConfigureAwait(false);
+            return null;
         }
 
         var numero = await documentos.SiguienteNumero(SerieDeDocumento.DeNota(comprobante.Tipo), cancelacion).ConfigureAwait(false);
@@ -133,7 +141,7 @@ internal sealed class EmitirNotasDeAnulacion(
             reloj.Ahora);
         var nota = resultado.Nota ?? throw new InvalidOperationException($"La nota de un reembolso no se puede emitir: {resultado.Rechazo}.");
         await documentos.Agregar(nota, cancelacion).ConfigureAwait(false);
-        await documentos.QuitarNotaPendiente(reembolso.ReembolsoId, cancelacion).ConfigureAwait(false);
+        await documentos.QuitarNotasPendientes([reembolso.ReembolsoId], cancelacion).ConfigureAwait(false);
         await auditoria.Registrar(AuditoriaDeDocumentos.Emision(nota), cancelacion).ConfigureAwait(false);
         return true;
     }
@@ -157,7 +165,7 @@ internal sealed class EmitirNotasDeAnulacion(
 }
 
 /// <summary>Las notas que faltan, para la administración central (CPB-26).</summary>
-internal sealed class ConsultaDeNotasPendientes(AutorizadorDePedidos autorizador, IRepositorioDeDocumentos documentos, IReloj reloj)
+internal sealed class ConsultaDeNotasPendientes(AutorizadorDePedidos autorizador, ControlesDeGestionDePedidos controles, IRepositorioDeDocumentos documentos, IReloj reloj)
 {
     public const int Maximo = 200;
 
@@ -167,6 +175,11 @@ internal sealed class ConsultaDeNotasPendientes(AutorizadorDePedidos autorizador
         if (!quien.EsExito)
         {
             return Resultado<IReadOnlyList<NotaPendiente>>.Fallo(quien.Error!);
+        }
+
+        if (await controles.LimiteDeConsultas(quien.Valor, cancelacion).ConfigureAwait(false) is { } limite)
+        {
+            return Resultado<IReadOnlyList<NotaPendiente>>.Fallo(limite);
         }
 
         try

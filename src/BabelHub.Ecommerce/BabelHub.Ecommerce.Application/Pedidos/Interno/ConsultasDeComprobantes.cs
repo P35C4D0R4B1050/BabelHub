@@ -103,14 +103,15 @@ internal sealed class ConsultasDeComprobantes(
 
     private async Task<(SolicitanteDePedidos? Solicitante, ErrorDeAplicacion? Error)> Acceder(Guid pedidoId, CancellationToken cancelacion)
     {
-        var pedido = await pedidos.Obtener(pedidoId, conBloqueo: false, cancelacion).ConfigureAwait(false);
-        var acceso = await autorizador.ComprobarAccesoALosDocumentos(pedido, cancelacion).ConfigureAwait(false);
-        if (acceso.Solicitante is not { } solicitante)
+        // El cupo de consultas se consume antes de leer: sondear pedidos ajenos también lo agota (SEG-07).
+        if (actores.Actual is { Tipo: TipoDeActor.Usuario, UsuarioId: { } usuario, Rol: { } rol } actor
+            && await controles.LimiteDeConsultas(new SolicitanteDePedidos(rol, usuario, actor.SucursalId), cancelacion).ConfigureAwait(false) is { } limite)
         {
-            return acceso;
+            return (null, limite);
         }
 
-        return await controles.LimiteDeConsultas(solicitante, cancelacion).ConfigureAwait(false) is { } limite ? (null, limite) : acceso;
+        var pedido = await pedidos.Obtener(pedidoId, conBloqueo: false, cancelacion).ConfigureAwait(false);
+        return await autorizador.ComprobarAccesoALosDocumentos(pedido, cancelacion).ConfigureAwait(false);
     }
 
     /// <summary>La cuenta titular con sesión en la tienda y sus textos al día; cualquier duda deja solo los datos públicos, sin denegar nada (CPB-14, CPB-15).</summary>

@@ -24,7 +24,7 @@ public static partial class CatalogoDeAccionesDeAuditoria
         yield return Auditada(nameof(AccionesAuditables.ContactoDeEntregaLiberado), false, false, new ClaveDeDetalle("origen", personal: false) { Valores = ["pedido", "retencion"] }, Clave("cantidad", 12));
         yield return Auditada(nameof(AccionesAuditables.DocumentoDeCompraEmitido), false, false, TipoDeDocumentoDeCompra(), Clave("numero", 16));
         yield return Auditada(nameof(AccionesAuditables.DocumentoDeCompraConsultado), false, false, Clave("rol", 32), TipoDeDocumentoDeCompra(), Clave("numero", 16));
-        yield return Auditada(nameof(AccionesAuditables.ComprobanteAnonimizado), false, false, Clave("numero", 16), Clave("cantidad", 12));
+        yield return Auditada(nameof(AccionesAuditables.ComprobanteAnonimizado), false, false, Clave("numero", 16), Clave("cantidad", 12), Clave("solicitudId", 40));
         yield return Auditada(nameof(AccionesAuditables.DocumentosDeCompraDepurados), false, false, new ClaveDeDetalle("causa", personal: false) { Valores = ["cancelacion", "plazo"] }, Clave("cantidad", 12));
         yield return Auditada(nameof(AccionesAuditables.CobroIniciado), false, false, new ClaveDeDetalle("medio", personal: false) { Valores = ["yape", "tarjeta"] }, Clave("importe", 12));
         yield return Auditada(nameof(AccionesAuditables.CobroResuelto), false, false, new ClaveDeDetalle("resultado", personal: false) { Valores = ["aprobado", "rechazado", "pendiente"] }, Clave("motivo", 40), new ClaveDeDetalle("duda", personal: false) { Valores = ["referencia", "moneda", "importe"] });
