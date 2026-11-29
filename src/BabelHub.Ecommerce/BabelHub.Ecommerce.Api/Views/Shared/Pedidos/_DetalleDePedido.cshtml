@@ -189,6 +189,30 @@
             <a class="btn btn-sm btn-outline self-start" href="@Model.RutaDeDevolver"><bh-icono nombre="sucursal" clase="size-4" />Devolver libros</a>
         }
 
+        @if (Model.Comprobantes is { } comprobantes)
+        {
+            <div class="bh-caja text-sm">
+                <h2 class="font-semibold">Comprobante</h2>
+                @if (!comprobantes.Disponible)
+                {
+                    <p class="mt-2" role="status">No podemos mostrar los comprobantes ahora. Vuelve a intentarlo en unos minutos.</p>
+                }
+                else if (comprobantes.SinComprobante)
+                {
+                    <p class="mt-2">Este pedido no tiene comprobante: su compra empezó antes de que los emitiéramos.</p>
+                }
+                else
+                {
+                    <ul class="mt-2 space-y-2">
+                        @foreach (var documento in comprobantes.Enlaces)
+                        {
+                            <li><a class="link" href="@documento.Ruta">@documento.Titulo @documento.Numero</a> <span class="opacity-70">· @documento.TotalTexto · @documento.EstadoTexto</span></li>
+                        }
+                    </ul>
+                }
+            </div>
+        }
+
         @if (Model.RutaDeAnular is not null)
         {
             <bh-accion-de-cambio>

@@ -807,4 +807,137 @@ public sealed class PantallasDePedidosTests
         Assert.Matches(@"(?s)El propio.*?Atiende: ayacucho.*?El trasladado.*?Sucursal de origen cusco.*?Atiende: ayacucho", detalle);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(detalle, "Sucursal de origen"));
     }
+
+    // ---------- Comprobantes (ecommerce-comprobantes T17) ----------
+
+    private static readonly Guid Documento = Guid.Parse("c1000000-0000-0000-0000-000000000001");
+
+    private const string DireccionDeVerificacion = "https://tienda.ejemplo.test/comprobante/0123456789abcdef0123456789abcdef";
+
+    private sealed class ComprobantesFalsos : IComprobantesDelPedido
+    {
+        public List<string> Llamadas { get; } = [];
+
+        public Resultado<DocumentosDelPedido?> ParaElDetalle { get; set; } = Resultado<DocumentosDelPedido?>.Exito(
+            new DocumentosDelPedido(Pedido, [new ResumenDeDocumento(Documento, ClaseDeDocumento.Boleta, "B001-1", Creado, 85.50m, EstadoDeDocumento.Vigente, null)], false));
+
+        public Resultado<DocumentoCompleto> Completo { get; set; } = Resultado<DocumentoCompleto>.Exito(DeBoleta(new AdquirenteDeDocumento("Lectora de Ejemplo", BabelHub.Ecommerce.Application.Carrito.TipoDeDocumentoDeCompra.Dni, "87654321", "Jr. Entrega 45", null, null, null)));
+
+        public Task<Resultado<DocumentosDelPedido?>> ListarParaElDetalle(Guid pedidoId, CancellationToken cancelacion = default) => Task.FromResult(ParaElDetalle);
+
+        public Task<Resultado<DocumentoCompleto>> Abrir(Guid pedidoId, Guid documentoId, CancellationToken cancelacion = default)
+        {
+            Llamadas.Add($"abrir:{pedidoId:D}:{documentoId:D}");
+            return Task.FromResult(Completo);
+        }
+
+        public Task<Resultado<DocumentosDelPedido>> Listar(Guid pedidoId, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+        public Task<Resultado<VerificacionDeDocumento>> Verificar(string? codigo, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+        public Task<Resultado<IReadOnlyList<NotaPendiente>>> NotasPendientes(CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+        public Task<Resultado<ResumenDeDocumento>> Anonimizar(Guid solicitudId, string numero, CancellationToken cancelacion = default) => throw new NotSupportedException();
+    }
+
+    private static DocumentoCompleto DeBoleta(AdquirenteDeDocumento? adquirente) => new(
+        new ResumenDeDocumento(Documento, ClaseDeDocumento.Boleta, "B001-1", Creado, 85.50m, EstadoDeDocumento.Vigente, null),
+        new EmisorDeDocumento("Razón social no configurada — demostración", "RUC no configurado — demostración", "987654321 · atencion@tienda.example"),
+        adquirente,
+        adquirente is null ? null : "4e7b21d04e7b",
+        [new FilaDeDocumento(1, "9786123456789", "Cien años de soledad", 2, 42.75m, 0m, 85.50m)],
+        85.50m,
+        0m,
+        85.50m,
+        "OCHENTA Y CINCO CON 50/100 SOLES",
+        DireccionDeVerificacion);
+
+    private static Task<AnfitrionWeb> ComoTitularConComprobantes(PedidosDelClienteFalso pedidos, ComprobantesFalsos comprobantes) => AnfitrionConSesion.Iniciar(
+        new SesionesWebDePrueba().ConSesionValida(RolWeb.Cliente, null),
+        HostWeb.Tienda,
+        servicios: s =>
+        {
+            s.AddSingleton<IListaDeSucursales>(new ListaVacia());
+            s.AgregarCabecerasDeSeguridad();
+        s.AddSingleton<IPedidosDelCliente>(pedidos);
+        s.AddSingleton<IComprobantesDelPedido>(comprobantes);
+        s.AddSingleton<IGeneradorDeCodigoQr, BabelHub.Ecommerce.Infrastructure.Web.CodecreteGeneradorDeCodigoQr>();
+        },
+        antesDeLasRutas: app => app.UsarCabecerasDeSeguridad());
+
+    [Fact]
+    [Trait("Criterio", "AC-CPB-11")]
+    public async Task El_detalle_enlaza_los_documentos_dice_si_no_hay_comprobante_y_no_pinta_nada_a_quien_no_los_ve()
+    {
+        var comprobantes = new ComprobantesFalsos();
+        await using var anfitrion = await ComoTitularConComprobantes(new PedidosDelClienteFalso(), comprobantes);
+        var ruta = $"/cuenta/pedidos/{Pedido:D}";
+
+        var (_, conDocumento) = await Pedir(anfitrion, ruta, HostWeb.Tienda);
+        comprobantes.ParaElDetalle = Resultado<DocumentosDelPedido?>.Exito(new DocumentosDelPedido(Pedido, [], true));
+        var (_, anterior) = await Pedir(anfitrion, ruta, HostWeb.Tienda);
+        comprobantes.ParaElDetalle = Resultado<DocumentosDelPedido?>.Exito(null);
+        var (_, sinPermiso) = await Pedir(anfitrion, ruta, HostWeb.Tienda);
+        comprobantes.ParaElDetalle = Resultado<DocumentosDelPedido?>.Fallo(Error(CategoriaDeError.NoDisponible, "servicio-no-disponible"));
+        var (estado, caido) = await Pedir(anfitrion, ruta, HostWeb.Tienda);
+
+        Assert.Contains($"href=\"{ruta}/comprobantes/{Documento:D}\">Boleta de venta B001-1</a>", conDocumento, StringComparison.Ordinal);
+        Assert.Contains("Este pedido no tiene comprobante", anterior, StringComparison.Ordinal);
+        Assert.DoesNotContain(">Comprobante</h2>", sinPermiso, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains("No podemos mostrar los comprobantes ahora", caido, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CPB-10")]
+    [Trait("Criterio", "AC-CPB-11")]
+    [Trait("Criterio", "AC-CPB-13")]
+    public async Task El_documento_completo_se_pinta_con_su_leyenda_y_un_qr_que_otro_lector_lee_sin_cache_ni_referencia()
+    {
+        var comprobantes = new ComprobantesFalsos();
+        await using var anfitrion = await ComoTitularConComprobantes(new PedidosDelClienteFalso(), comprobantes);
+        using var solicitud = new HttpRequestMessage(HttpMethod.Get, $"/cuenta/pedidos/{Pedido:D}/comprobantes/{Documento:D}");
+        solicitud.Headers.TryAddWithoutValidation("Accept", "text/html");
+        solicitud.Headers.TryAddWithoutValidation("Cookie", AnfitrionConSesion.Cookie(HostWeb.Tienda));
+
+        var respuesta = await anfitrion.Cliente.SendAsync(solicitud);
+        var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal([$"abrir:{Pedido:D}:{Documento:D}"], comprobantes.Llamadas);
+        foreach (var texto in new[]
+        {
+            "Boleta de venta", "B001-1", "Razón social no configurada — demostración", "RUC no configurado — demostración", "987654321 · atencion@tienda.example", "Lectora de Ejemplo", "87654321", "Jr. Entrega 45",
+            "4e7b21d04e7b", "Cien años de soledad", "9786123456789", "OCHENTA Y CINCO CON 50/100 SOLES", FormatoPeruano.Soles(0m), "(hora de Lima)", DireccionDeVerificacion,
+        })
+        {
+            Assert.Contains(texto, html, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(2, html.Split("Documento de demostración, sin valor tributario").Length - 1);
+        Assert.DoesNotContain("SUNAT", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("resolución", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(DireccionDeVerificacion, CodigoQrDelSegundoFactorTests.LeerElQr(html).Texto);
+        Assert.Contains("aria-label=\"Código QR con la dirección para verificar este documento\"", html, StringComparison.Ordinal);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
+        Assert.Equal("no-referrer", respuesta.Headers.GetValues("Referrer-Policy").Single());
+        Assert.Equal("noindex", respuesta.Headers.GetValues("X-Robots-Tag").Single());
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CPB-12")]
+    public async Task Un_documento_anonimizado_lo_dice_y_uno_que_no_se_puede_ver_responde_no_encontrado()
+    {
+        var comprobantes = new ComprobantesFalsos { Completo = Resultado<DocumentoCompleto>.Exito(DeBoleta(null)) };
+        await using var anfitrion = await ComoTitularConComprobantes(new PedidosDelClienteFalso(), comprobantes);
+        var ruta = $"/cuenta/pedidos/{Pedido:D}/comprobantes/{Documento:D}";
+
+        var (_, anonimizado) = await Pedir(anfitrion, ruta, HostWeb.Tienda);
+        comprobantes.Completo = Resultado<DocumentoCompleto>.Fallo(Error(CategoriaDeError.NoEncontrado, "no-encontrado"));
+        var (estado, ajeno) = await Pedir(anfitrion, ruta, HostWeb.Tienda);
+
+        Assert.Contains("Datos anonimizados", anonimizado, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, estado);
+        Assert.DoesNotContain("B001-1", ajeno, StringComparison.Ordinal);
+    }
 }

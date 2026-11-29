@@ -1,0 +1,117 @@
+@using BabelHub.Ecommerce.Application.Carrito
+@using BabelHub.Ecommerce.Application.Pedidos
+@using BabelHub.Ecommerce.Api.Pedidos
+@using BabelHub.Ecommerce.Api.Web.Formato
+@model DocumentoVista
+@* Un comprobante o su nota, completo y listo para imprimir, sin guiones (ecommerce-comprobantes CPB-10, CPB-11, CPB-13; prototype/ui-v3 tienda-comprobante). *@
+@{
+    var documento = Model.Documento;
+    var resumen = documento.Resumen;
+    var titulo = TextosDeComprobantes.Titulo(resumen.Clase);
+    var adquirente = documento.Adquirente;
+    var anulado = resumen.Estado == EstadoDeDocumento.Anulado;
+}
+<nav class="bh-no-imprimir mb-3 text-sm" aria-label="Migas de pan"><a class="link" href="@Model.RutaDelPedido">← Volver al pedido</a></nav>
+<div class="bh-no-imprimir mb-5 flex flex-wrap items-center justify-between gap-3">
+    <h1 class="bh-titulo">@titulo @resumen.Numero</h1>
+    <button type="button" class="btn btn-primary" data-bh-imprimir>Imprimir</button>
+</div>
+<p class="bh-no-imprimir mb-4 text-sm bh-suave">También puedes imprimirlo con la opción de tu navegador.</p>
+
+<article class="bh-comprobante" data-bh-marca="DEMOSTRACIÓN" aria-labelledby="titulo-del-documento">
+    <p class="bh-demo-banda"><bh-icono nombre="info" clase="size-4" />@TextosDeComprobantes.Leyenda</p>
+    @if (anulado)
+    {
+        <p class="bh-demo-banda bh-demo-anulado"><bh-icono nombre="aviso" clase="size-4" />Comprobante anulado</p>
+    }
+    <header class="bh-comprobante-cabecera">
+        <div class="space-y-1">
+            <p class="font-semibold">@documento.Emisor.RazonSocial</p>
+            @if (documento.Emisor.Contacto is not null)
+            {
+                <p class="text-sm">@documento.Emisor.Contacto</p>
+            }
+        </div>
+        <div class="bh-comprobante-recuadro">
+            <p class="text-sm">RUC @documento.Emisor.Ruc</p>
+            <h2 id="titulo-del-documento" class="font-display text-2xl leading-tight">@titulo</h2>
+            <p class="font-mono text-lg font-semibold">@resumen.Numero</p>
+        </div>
+    </header>
+    <dl class="bh-datos bh-comprobante-adquirente">
+        @if (adquirente is null)
+        {
+            <dt>Adquirente</dt><dd>Datos anonimizados</dd>
+        }
+        else if (adquirente.Ruc is not null)
+        {
+            <dt>Razón social</dt><dd>@adquirente.RazonSocial</dd>
+            <dt>RUC</dt><dd>@adquirente.Ruc</dd>
+            <dt>Dirección fiscal</dt><dd>@adquirente.DireccionFiscal</dd>
+        }
+        else
+        {
+            <dt>Adquirente</dt><dd>@adquirente.Nombre</dd>
+            <dt>@(adquirente.TipoDeDocumento == TipoDeDocumentoDeCompra.CarneDeExtranjeria ? "Carné de extranjería" : "DNI")</dt><dd>@adquirente.NumeroDeDocumento</dd>
+            @if (adquirente.DireccionDeEntrega is not null)
+            {
+                <dt>Dirección de entrega</dt><dd>@adquirente.DireccionDeEntrega</dd>
+            }
+        }
+        <dt>Fecha de emisión</dt><dd>@FormatoPeruano.FechaYHora(resumen.EmitidoEn) (hora de Lima)</dd>
+        @if (documento.CodigoDeCliente is not null)
+        {
+            <dt>Código de cliente</dt><dd>@documento.CodigoDeCliente</dd>
+        }
+        @if (resumen.ComprobanteCitado is not null)
+        {
+            <dt>Anula</dt><dd>@resumen.ComprobanteCitado</dd>
+        }
+        <dt>Moneda</dt><dd>Soles</dd>
+    </dl>
+    <div class="bh-tabla" tabindex="0" role="region" aria-label="Detalle del documento (se desplaza en horizontal)">
+        <table class="table table-sm">
+            <caption class="sr-only">Detalle del documento</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Ítem</th><th scope="col">Código</th><th scope="col">Descripción</th>
+                    <th scope="col" class="text-right">Cant.</th><th scope="col" class="text-right">P. unitario</th><th scope="col" class="text-right">Descuento</th><th scope="col" class="text-right">Valor de venta</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var fila in documento.Filas)
+                {
+                    <tr>
+                        <td class="tabular-nums">@fila.Numero</td>
+                        <td class="font-mono text-xs">@fila.Isbn</td>
+                        <td>@fila.Descripcion</td>
+                        <td class="text-right tabular-nums">@fila.Cantidad</td>
+                        <td class="text-right tabular-nums">@FormatoPeruano.Soles(fila.PrecioUnitario)</td>
+                        <td class="text-right tabular-nums">@FormatoPeruano.Soles(fila.Descuento)</td>
+                        <td class="text-right tabular-nums">@FormatoPeruano.Soles(fila.Importe)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="bh-comprobante-pie">
+        <p class="text-sm"><span class="font-semibold">Son:</span> @documento.ImporteEnLetras</p>
+        <dl class="bh-comprobante-totales">
+            <div><dt>Subtotal</dt><dd>@FormatoPeruano.Soles(documento.Subtotal)</dd></div>
+            <div><dt>IGV</dt><dd>@FormatoPeruano.Soles(documento.Igv)</dd></div>
+            <div class="bh-comprobante-total"><dt>Total</dt><dd>@FormatoPeruano.Soles(documento.Total)</dd></div>
+        </dl>
+    </div>
+    <footer class="bh-comprobante-qr">
+        @if (Model.Qr is { } qr)
+        {
+            <div class="bh-qr-chico"><partial name="_CodigoQr" model="qr" view-data='new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { { "EtiquetaDelQr", "Código QR con la dirección para verificar este documento" } }' /></div>
+        }
+        <div class="min-w-[14rem] flex-1 space-y-1 text-sm">
+            <p class="font-semibold">Verifica este documento</p>
+            <p class="break-all font-mono text-xs" data-bh-direccion-de-verificacion>@documento.DireccionDeVerificacion</p>
+            <p>La verificación muestra solo el tipo, la serie, la fecha, el total y el estado; sin datos personales.</p>
+        </div>
+    </footer>
+    <p class="bh-demo-banda">@TextosDeComprobantes.Leyenda</p>
+</article>

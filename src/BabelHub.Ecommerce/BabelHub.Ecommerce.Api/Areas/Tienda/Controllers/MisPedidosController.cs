@@ -88,8 +88,15 @@ public sealed class MisPedidosController(IPedidosDelCliente pedidos, ContextoDeP
             vista.AlternativaTexto = TextosDePedidos.Alternativa(detalle.Alternativa);
         }
 
+        vista.Comprobantes = await ComprobantesDelDetalle(pedidoId, ruta, cancelacion);
         return View("~/Areas/Tienda/Views/MisPedidos/Detalle.cshtml", vista);
     }
+
+    [HttpGet(RutaDeLaLista + "/{pedidoId:guid}/comprobantes/{documentoId:guid}")]
+    [RequiereSesion]
+    [SinCacheNiReferencia]
+    public Task<IActionResult> Comprobante(Guid pedidoId, Guid documentoId, CancellationToken cancelacion) =>
+        MostrarElDocumento(pedidoId, documentoId, $"{RutaDeLaLista}/{pedidoId:D}", cancelacion);
 
     [HttpPost(RutaDeLaLista + "/{pedidoId:guid}/cancelar")]
     [RequiereSesion]

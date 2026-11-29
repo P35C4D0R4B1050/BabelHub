@@ -182,12 +182,7 @@ internal sealed class AutorizadorDePedidos(IActorActual actores, IDenegacionDeAc
         if (actor is { Tipo: TipoDeActor.Usuario, UsuarioId: { } usuario, Rol: { } rol })
         {
             var solicitante = new SolicitanteDePedidos(rol, usuario, actor.SucursalId);
-            var puede = pedido is not null
-                && (solicitante.EsAdministracion
-                    || (solicitante.EsCliente && pedido.CuentaId == usuario)
-                    || (solicitante.EsEncargado && pedido.SucursalQueRecogeTodo() is { } codigo
-                        && await sucursales.IdentificadorDe(codigo, cancelacion).ConfigureAwait(false) is { } id && actor.SucursalId == id));
-            if (puede)
+            if (pedido is not null && await PuedeVerLosDocumentos(pedido, solicitante, cancelacion).ConfigureAwait(false))
             {
                 return (solicitante, null);
             }
@@ -256,6 +251,13 @@ internal sealed class AutorizadorDePedidos(IActorActual actores, IDenegacionDeAc
         await Denegar(MotivosDeDenegacionDePedidos.RecursoAjeno, "ECO-NO-ENCONTRADO", cancelacion).ConfigureAwait(false);
         return NoEncontrado();
     }
+
+    /// <summary>La regla de los documentos sin registrar nada: para decidir qué pinta una pantalla que la persona ya ve (<c>ecommerce-comprobantes</c> CPB-12).</summary>
+    public async Task<bool> PuedeVerLosDocumentos(Pedido pedido, SolicitanteDePedidos solicitante, CancellationToken cancelacion) =>
+        solicitante.EsAdministracion
+        || (solicitante.EsCliente && pedido.CuentaId == solicitante.UsuarioId)
+        || (solicitante.EsEncargado && pedido.SucursalQueRecogeTodo() is { } codigo
+            && await sucursales.IdentificadorDe(codigo, cancelacion).ConfigureAwait(false) is { } id && solicitante.SucursalId == id);
 
     private async Task<bool> EsDelAlcance(Pedido pedido, SolicitanteDePedidos solicitante, CancellationToken cancelacion)
     {

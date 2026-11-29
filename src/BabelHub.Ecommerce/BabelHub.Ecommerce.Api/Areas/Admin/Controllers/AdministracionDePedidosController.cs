@@ -91,8 +91,14 @@ public sealed class AdministracionDePedidosController(IAdministracionDePedidos a
             }
         }
 
+        vista.Comprobantes = await ComprobantesDelDetalle(pedidoId, ruta, cancelacion);
         return View("~/Areas/Admin/Views/AdministracionDePedidos/Detalle.cshtml", vista);
     }
+
+    [HttpGet(RutaDeLaLista + "/{pedidoId:guid}/comprobantes/{documentoId:guid}")]
+    [SinCacheNiReferencia]
+    public Task<IActionResult> Comprobante(Guid pedidoId, Guid documentoId, CancellationToken cancelacion) =>
+        MostrarElDocumento(pedidoId, documentoId, $"{RutaDeLaLista}/{pedidoId:D}", cancelacion);
 
     [HttpPost(RutaDeLaLista + "/{pedidoId:guid}/anular")]
     public async Task<IActionResult> Anular(Guid pedidoId, CancellationToken cancelacion)
