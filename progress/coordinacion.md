@@ -109,3 +109,15 @@ Después de las specs, los carriles de servidor y pantallas nuevas ocupan los pu
 Para retomar: leer el informe de cada carril; fundir primero el muestrario, luego el E-commerce de paneles y al final sus pantallas (las implementaciones reales se registran antes de `AgregarContratosPendientesDeLosPaneles`); compilar y correr `dotnet test BabelHub.sln --filter "Categoria!=Lanzamiento&Categoria!=Guiones"`.
 
 **Reanudación (2026-11-28, 15:22), pedida por la persona.** Los tres carriles cierran su parte sin correr la batería completa; la coordinación la corre una vez tras fundir. Orden de fusión: muestrario, E-commerce de paneles y pantallas. DD-199 (modo automático) terminó con la pausa: las preguntas de negocio vuelven a la persona.
+
+**Pausa (2026-11-28, noche), pedida por la persona.** No se encarga ni se reanuda nada hasta que lo pida. Sustituye al estado de la pausa de la mañana.
+
+| Parte | En `claude/v014` | Falta |
+| :--- | :--- | :--- |
+| Identidad, paneles y muestrario | Integrados (specs de paneles y muestrario en `Done`) | — |
+| Indicadores | Integrados; su cierre a `Done` (`4317dcc8`) está en la rama de pantallas | Fundir y regenerar la matriz |
+| Búsqueda | Contratos y servidor integrados | Pantallas T15–T20 en `claude/pantallas-paneles-8432b2`; T21 y 3 hallazgos Importantes de seguridad (cupo de sugerencias sin contar las peticiones cortadas, sesión vencida que hace perder lo escrito y texto buscado en el registro de errores de Nginx); `spec-verify` |
+| Boletas y facturas | T01–T14 integradas | T15 en `claude/great-davinci-62299a` con sus revisiones; pantallas T16–T20 en `claude/sleepy-haslett-3c1587`; T21 (activación), T22 y `spec-verify` |
+| Versión | Última batería completa en `528cf6db` (verde salvo 2 fallas de entorno) | Batería final con `Guiones`, guía §15 de `v0.1.2` a `v0.1.4`, PR, etiqueta y despliegue (con permiso de la persona) |
+
+Abierto desde antes y a decidir antes de publicar: ningún anfitrión reaplica las supresiones tras restaurar un respaldo (`hallazgos.md`). Uso semanal al pausar: 84 % o más (se renueva el 2 de diciembre).
