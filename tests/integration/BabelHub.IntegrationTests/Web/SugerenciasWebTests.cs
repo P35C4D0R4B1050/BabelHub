@@ -166,15 +166,17 @@ public sealed class SugerenciasWebTests
     [InlineData("?lista=mis-pedidos&q=abc&otro=1")]
     [InlineData("?lista=mis-pedidos&lista=pedidos&q=abc")]
     [InlineData("?lista=biblioteca-de-un-cliente&q=abc&cuenta=no-es-un-id")]
-    public async Task UnParametroDeMasORepetido_SeRechazaSinPreguntarANadie(string consulta)
+    [Trait("Criterio", "AC-BUS-22")]
+    public async Task UnParametroDeMasORepetido_SeRechazaSinBuscar_PeroCuentaParaElCupo(string consulta)
     {
-        var sugerencias = new SugerenciasFalsas();
+        var sugerencias = new SugerenciasFalsas { Respuesta = _ => Resultado<IReadOnlyList<Sugerencia>>.Fallo(RechazosDeBusqueda.Campo("lista", ConstructorDeValidacion.FormatoInvalido)) };
         await using var anfitrion = await Iniciar(sugerencias, new SesionesWebDePrueba().ConSesionValida());
 
         using var respuesta = await Pedir(anfitrion, consulta);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
-        Assert.Empty(sugerencias.Consultas);
+        // La Aplicación recibe una consulta sin lista ni texto: reserva el cupo y no busca nada.
+        Assert.Equal(new ConsultaDeSugerencias(null, null), Assert.Single(sugerencias.Consultas));
     }
 
     private sealed class RegistroEnMemoria : ILoggerProvider, ILogger

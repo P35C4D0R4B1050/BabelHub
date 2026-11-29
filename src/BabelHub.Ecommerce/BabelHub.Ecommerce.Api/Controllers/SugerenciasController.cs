@@ -28,7 +28,9 @@ public sealed class SugerenciasController(ISugerenciasDeBusqueda sugerencias, Op
         if (consulta.Any(p => !Admitidos.Contains(p.Key, StringComparer.Ordinal) || p.Value.Count != 1)
             || (consulta.ContainsKey("cuenta") && !TryCuenta(consulta["cuenta"].ToString(), out cuenta)))
         {
-            return await Problema(RechazosDeBusqueda.Campo("consulta", ConstructorDeValidacion.FormatoInvalido));
+            // Esta ruta no cuenta para los límites generales, así que también lo mal escrito reserva su cupo: la Aplicación lo cuenta y lo rechaza sin buscar (BUS-22).
+            var rechazo = await sugerencias.Sugerir(new ConsultaDeSugerencias(null, null), cancelacion);
+            return await Problema(rechazo.EsExito ? RechazosDeBusqueda.Campo("consulta", ConstructorDeValidacion.FormatoInvalido) : rechazo.Error!);
         }
 
         var resultado = await sugerencias.Sugerir(
