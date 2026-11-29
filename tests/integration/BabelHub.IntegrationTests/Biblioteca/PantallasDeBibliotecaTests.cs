@@ -269,6 +269,7 @@ public sealed class PantallasDeBibliotecaTests
 
     // ---------- El buscador de Mi biblioteca (web-busqueda-en-listas T18) ----------
 
+    [Trait("Criterio", "AC-BUS-18")]
     [Theory]
     [Trait("Criterio", "AC-BUS-01")]
     [InlineData("q=+Aleph+", "Aleph", null)]

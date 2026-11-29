@@ -362,6 +362,7 @@ public sealed class PantallasDeDevolucionesTests
 
     // ---------- El buscador de Mis devoluciones (web-busqueda-en-listas T18) ----------
 
+    [Trait("Criterio", "AC-BUS-18")]
     [Fact]
     [Trait("Criterio", "AC-BUS-01")]
     [Trait("Criterio", "AC-BUS-05")]

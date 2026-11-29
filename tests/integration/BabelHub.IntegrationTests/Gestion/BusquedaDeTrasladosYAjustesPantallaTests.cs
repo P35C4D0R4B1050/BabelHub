@@ -77,6 +77,7 @@ public sealed class BusquedaDeTrasladosYAjustesPantallaTests
         Assert.Contains($"<option value=\"{clave}\" selected>", principal, StringComparison.Ordinal);
     }
 
+    [Trait("Criterio", "AC-BUS-18")]
     [Theory]
     [Trait("Criterio", "AC-BUS-01")]
     [Trait("Criterio", "AC-BUS-05")]

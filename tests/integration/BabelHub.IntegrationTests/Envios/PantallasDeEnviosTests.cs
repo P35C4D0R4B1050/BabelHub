@@ -158,6 +158,7 @@ public sealed class PantallasDeEnviosTests
                 s.AddSingleton<IListaDeSucursales>(new ListaConSucursales());
             });
 
+    [Trait("Criterio", "AC-BUS-18")]
     [Theory]
     [Trait("Criterio", "AC-BUS-01")]
     [Trait("Criterio", "AC-BUS-05")]
