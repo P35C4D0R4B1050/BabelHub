@@ -1,4 +1,5 @@
 using BabelHub.Ecommerce.Application.Auditoria;
+using BabelHub.Ecommerce.Application.Carrito;
 using BabelHub.Ecommerce.Application.Identidad;
 using BabelHub.Ecommerce.Application.Pagos;
 using BabelHub.Ecommerce.Application.Pedidos;
@@ -42,6 +43,8 @@ public static class ComposicionDePedidos
         }
 
         // T30: la sucursal por su código, los generadores y los casos de uso de los trabajos de fondo (el anfitrión de la Api los hospeda, T32).
+        // Las reglas de los datos del comprobante que Carrito pide por su puerto (ecommerce-comprobantes D04); van antes que los respaldos pendientes.
+        servicios.TryAddSingleton<IReglasDelComprobante, ReglasDelComprobanteDePedidos>();
         servicios.TryAddSingleton<IGeneradorDeNumerosDePedido, AleatorioGeneradorDeNumerosDePedido>();
         servicios.TryAddSingleton<IGeneradorDeIdentificadoresDePedidos, GeneradorDeIdentificadoresDePedidos>();
         servicios.TryAddSingleton<IResolucionDeSucursal, CodigoResolucionDeSucursal>();
