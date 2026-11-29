@@ -159,7 +159,7 @@ public sealed class AdministracionDePedidosController(IAdministracionDePedidos a
     {
         const string ruta = RutaDeLaLista + "/notas-pendientes";
         Response.Headers.CacheControl = "no-store";
-        if (RechazarConsulta(Request, []) is { } consulta)
+        if (await RechazarConsulta(Request, []) is { } consulta)
         {
             return await Falla(consulta, ruta, cancelacion);
         }

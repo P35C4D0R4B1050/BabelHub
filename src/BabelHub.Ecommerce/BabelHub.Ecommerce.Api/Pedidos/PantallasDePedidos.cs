@@ -546,7 +546,7 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
     protected async Task<IActionResult> MostrarElDocumento(Guid pedidoId, Guid documentoId, string rutaDelDetalle, CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        if (RechazarConsulta(Request, []) is { } consulta)
+        if (await RechazarConsulta(Request, []) is { } consulta)
         {
             return await Falla(consulta, rutaDelDetalle, cancelacion);
         }
