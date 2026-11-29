@@ -10,7 +10,7 @@ namespace BabelHub.Ecommerce.Application.Pedidos.Interno;
 /// la marca de la cuenta es de Identidad y va antes; los pedidos se leen con bloqueo y en orden de identificador. Es <b>idempotente y reaplicable</b> (un pedido de recojo, digital o ya anonimizado por la depuración termina sin error y sin cambios; tras restaurar un respaldo, un contacto que reapareció se vuelve a anonimizar). Si algo no se puede anonimizar o auditar <b>lanza</b>: Identidad lo informa, no ejecuta
 /// la cancelación y revierte la transacción, así que ningún pedido queda anonimizado a medias y la cancelación puede reintentarse.
 /// </summary>
-internal sealed class AnonimizarContactoDeUnaCuenta(IRepositorioDePedidos pedidos, IAuditoria auditoria, IReloj reloj) : IAplicadorDeCancelacion
+internal sealed class AnonimizarContactoDeUnaCuenta(IRepositorioDePedidos pedidos, IAuditoria auditoria, IReloj reloj, IRepositorioDeDocumentos? documentos = null) : IAplicadorDeCancelacion
 {
     public const string CausaDeLaCancelacion = "cancelacion-de-la-cuenta";
 
@@ -25,8 +25,16 @@ internal sealed class AnonimizarContactoDeUnaCuenta(IRepositorioDePedidos pedido
 
         var ahora = reloj.Ahora;
         var anonimizados = 0;
+        var documentosAnonimizados = new List<Domain.Pedidos.DocumentoEmitido>();
         foreach (var pedido in await pedidos.ListarDeLaCuentaConBloqueo(usuarioId, cancelacion).ConfigureAwait(false))
         {
+            // Los comprobantes y sus notas pierden el adquirente y el código de cliente en la misma transacción (ecommerce-comprobantes CPB-18).
+            if (documentos is not null)
+            {
+                var guardados = await documentos.DeUnPedido(pedido.Id, conBloqueo: true, cancelacion).ConfigureAwait(false);
+                documentosAnonimizados.AddRange(AnonimizacionDeDocumentos.Anonimizar(guardados, ahora));
+            }
+
             if (pedido.AnonimizarContacto(ahora))
             {
                 await pedidos.Actualizar(pedido, cancelacion).ConfigureAwait(false);
@@ -35,6 +43,12 @@ internal sealed class AnonimizarContactoDeUnaCuenta(IRepositorioDePedidos pedido
 
             // Junto con el contacto (plan §3): la identidad de quien inició sus anulaciones y entregas.
             await pedidos.AnonimizarIniciadoresDeOperaciones(pedido.Id, cancelacion).ConfigureAwait(false);
+        }
+
+        if (documentosAnonimizados.Count > 0)
+        {
+            await auditoria.Registrar(AnonimizacionDeDocumentos.Depuracion(AnonimizacionDeDocumentos.PorCancelacion, documentosAnonimizados.Count), cancelacion).ConfigureAwait(false);
+            await AnonimizacionDeDocumentos.Guardar(documentos!, documentosAnonimizados, cancelacion).ConfigureAwait(false);
         }
 
         if (anonimizados > 0)

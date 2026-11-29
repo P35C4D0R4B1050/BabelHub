@@ -54,6 +54,10 @@ internal sealed class ControlesDeGestionDePedidos(ILimitadorDePedidos limites, I
     public async Task<bool> PuedeLeerElContacto(SolicitanteDePedidos solicitante, CancellationToken cancelacion) =>
         (await Pedir(() => limites.LeerContacto(solicitante.UsuarioId, cancelacion)).ConfigureAwait(false)).Decision == DecisionDeLimiteDePedidos.Permitido;
 
+    /// <summary>El mismo presupuesto, compartido, para abrir un documento completo (<c>ecommerce-comprobantes</c> CPB-29): aquí al agotarse se rechaza.</summary>
+    public async Task<ErrorDeAplicacion?> LimiteDeLecturaDelPersonal(SolicitanteDePedidos solicitante, CancellationToken cancelacion) =>
+        ComoError(await Pedir(() => limites.LeerContacto(solicitante.UsuarioId, cancelacion)).ConfigureAwait(false));
+
     /// <summary>
     /// La cancelación del cliente exige los textos legales al día (IDE-58, R13): se lee <b>sin bloqueo</b> y antes de bloquear el pedido. Una cuenta que no existe, cancelada o con textos pendientes es «textos pendientes» o «no disponible» según el caso; si Identidad no responde, falla cerrado.
     /// </summary>

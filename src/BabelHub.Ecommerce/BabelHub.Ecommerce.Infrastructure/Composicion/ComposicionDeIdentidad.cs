@@ -185,6 +185,8 @@ public static class ComposicionDeIdentidad
         servicios.TryAddScoped<ICambioDeCorreo, CambioDeCorreo>();
         servicios.TryAddScoped<IDispositivosDeLaCuenta, DispositivosDeLaCuenta>();
         servicios.TryAddScoped<ISolicitudesDeDatos, AtencionDeSolicitudesDeDatos>();
+        // La lectura de una solicitud para Pedidos (ecommerce-comprobantes CPB-31); va antes que los respaldos pendientes.
+        servicios.TryAddScoped<ILecturaDeSolicitudesDeDatos, LecturaDeSolicitudesDeDatos>();
         servicios.TryAddScoped<CancelacionDeCuenta>(sp => ConPendientes<CancelacionDeCuenta>(sp));
         servicios.TryAddScoped<ICancelacionDeCuenta>(sp => sp.GetRequiredService<CancelacionDeCuenta>());
         servicios.TryAddScoped<IMarcaDeCancelacionDeCuenta>(sp => sp.GetRequiredService<CancelacionDeCuenta>());

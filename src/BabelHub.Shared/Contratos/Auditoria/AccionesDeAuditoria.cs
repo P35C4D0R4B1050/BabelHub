@@ -87,6 +87,14 @@ public static class AccionesDeAuditoria
 
     public const string ContactoDePedidoAnonimizado = "ContactoDePedidoAnonimizado";
 
+    public const string DocumentoDeCompraEmitido = "DocumentoDeCompraEmitido";
+
+    public const string DocumentoDeCompraConsultado = "DocumentoDeCompraConsultado";
+
+    public const string ComprobanteAnonimizado = "ComprobanteAnonimizado";
+
+    public const string DocumentosDeCompraDepurados = "DocumentosDeCompraDepurados";
+
     public const string ContactoDePedidoConsultado = "ContactoDePedidoConsultado";
 
     public const string LineaDePedidoEntregada = "LineaDePedidoEntregada";
@@ -303,6 +311,10 @@ public static class AccionesDeAuditoria
         EstadoDeEnvioCambiado,
         EstadoDePedidoCambiado,
         ContactoDePedidoAnonimizado,
+        DocumentoDeCompraEmitido,
+        DocumentoDeCompraConsultado,
+        ComprobanteAnonimizado,
+        DocumentosDeCompraDepurados,
         ContactoDePedidoConsultado,
         LineaDePedidoEntregada,
         OperacionDePedidoIniciada,

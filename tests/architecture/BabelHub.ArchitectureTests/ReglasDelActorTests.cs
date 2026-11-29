@@ -36,6 +36,28 @@ public class ReglasDelActorTests
         Assert.True(infraestructura.Count == 0, $"Solo la Infraestructura de Plataforma y de Auditoría fijan el actor: {string.Join(", ", infraestructura)}.");
     }
 
+    /// <summary><c>AlcanceComoSistema</c> ejecuta lo que reciba como «sistema»: solo lo usan los envoltorios de restauración y quien lo registra. Ampliar la lista es una decisión explícita (aquí).</summary>
+    [Fact]
+    public void Solo_la_restauracion_depende_del_alcance_como_sistema()
+    {
+        const string servicio = "BabelHub.Ecommerce";
+        string[] permitidos =
+        [
+            $"{servicio}.Infrastructure.Composicion.PasoDeRestauracionDeComprobantesEnAlcance",
+            $"{servicio}.Infrastructure.Composicion.AplicadorDeAnonimizacionEnAlcance",
+            $"{servicio}.Infrastructure.Composicion.ComposicionDePedidos",
+        ];
+        var clase = $"{servicio}.Infrastructure.Plataforma.AlcanceComoSistema";
+
+        var otros = new[] { "Infrastructure", "Api" }
+            .SelectMany(capa => Types.InAssembly(Cargar($"{servicio}.{capa}")).That().HaveDependencyOn(clase).GetTypes())
+            .Select(t => t.FullName ?? string.Empty)
+            .Where(nombre => !nombre.StartsWith(clase, StringComparison.Ordinal) && !permitidos.Any(p => nombre == p || nombre.StartsWith(p + "+", StringComparison.Ordinal)))
+            .ToList();
+
+        Assert.True(otros.Count == 0, $"Solo la restauración ejecuta como sistema con ese alcance: {string.Join(", ", otros)}.");
+    }
+
     /// <summary>
     /// <c>IEjecutorComoSistema</c> pone «sistema» como actor mientras dura un trabajo dentro del flujo de otro actor (la liberación de vencidas se audita como sistema aunque la transacción sea de un cliente). Es un puerto
     /// estrecho a propósito: dentro del bloque una autorización vería a «sistema» y concedería, así que <b>solo la lista blanca</b> lo usa y ampliarla es una decisión explícita (aquí). Hoy: el expirador de <c>Reservas</c>

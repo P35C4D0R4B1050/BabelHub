@@ -173,6 +173,35 @@ internal sealed class AutorizadorDePedidos(IActorActual actores, IDenegacionDeAc
     }
 
     /// <summary>
+    /// Quién puede ver los documentos de un pedido (<c>ecommerce-comprobantes</c> CPB-12): su cuenta titular, la administración central y el encargado si <b>todo</b> el pedido es recojo en su sucursal. Cualquier otro —también sin sesión— recibe el mismo
+    /// «no encontrado» que ante un pedido inexistente, con un evento por cada intento.
+    /// </summary>
+    public async Task<(SolicitanteDePedidos? Solicitante, ErrorDeAplicacion? Error)> ComprobarAccesoALosDocumentos(Pedido? pedido, CancellationToken cancelacion)
+    {
+        var actor = actores.Actual;
+        if (actor is { Tipo: TipoDeActor.Usuario, UsuarioId: { } usuario, Rol: { } rol })
+        {
+            var solicitante = new SolicitanteDePedidos(rol, usuario, actor.SucursalId);
+            var puede = pedido is not null
+                && (solicitante.EsAdministracion
+                    || (solicitante.EsCliente && pedido.CuentaId == usuario)
+                    || (solicitante.EsEncargado && pedido.SucursalQueRecogeTodo() is { } codigo
+                        && await sucursales.IdentificadorDe(codigo, cancelacion).ConfigureAwait(false) is { } id && actor.SucursalId == id));
+            if (puede)
+            {
+                return (solicitante, null);
+            }
+
+            var deUnRolConAcceso = solicitante.EsAdministracion || solicitante.EsCliente || solicitante.EsEncargado;
+            await Denegar(deUnRolConAcceso ? MotivosDeDenegacionDePedidos.RecursoAjeno : MotivosDeDenegacionDePedidos.FueraDeRol, "ECO-NO-ENCONTRADO", cancelacion).ConfigureAwait(false);
+            return (null, NoEncontrado());
+        }
+
+        await Denegar(actor is null or { Tipo: TipoDeActor.Anonimo } ? MotivosDeDenegacionDePedidos.SinSesion : MotivosDeDenegacionDePedidos.FueraDeRol, "ECO-NO-ENCONTRADO", cancelacion).ConfigureAwait(false);
+        return (null, NoEncontrado());
+    }
+
+    /// <summary>
     /// Las líneas del pedido que quien pide puede ver y operar: todas, salvo al encargado de sucursal, que solo ve las impresas que atiende su sucursal en un pedido de recojo (PED-08, PED-42, PED-43). Una sucursal que no se puede resolver no es suya.
     /// </summary>
     public async Task<IReadOnlyList<LineaDePedido>> LineasDelAlcance(Pedido pedido, SolicitanteDePedidos solicitante, CancellationToken cancelacion)

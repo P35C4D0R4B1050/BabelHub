@@ -5,11 +5,14 @@ using System.Text.RegularExpressions;
 
 namespace BabelHub.Ecommerce.Domain.Plataforma;
 
-/// <summary>Qué se hizo con la cuenta (PLA-37).</summary>
+/// <summary>Qué se suprimió o anonimizó (PLA-37).</summary>
 public enum TipoDeSupresion
 {
     Cancelacion,
     Anonimizacion,
+
+    /// <summary>La anonimización a pedido de un comprobante (<c>ecommerce-comprobantes</c> D06): su identificador opaco es el del comprobante, no el de una cuenta.</summary>
+    AnonimizacionDeComprobante,
 }
 
 /// <summary>La intención se agrega antes de completar la supresión y el cierre al completarla (PLA-37).</summary>
@@ -85,6 +88,7 @@ public sealed partial record EntradaDeSupresion
     {
         TipoDeSupresion.Cancelacion => "cancelacion",
         TipoDeSupresion.Anonimizacion => "anonimizacion",
+        TipoDeSupresion.AnonimizacionDeComprobante => "anonimizacion-de-comprobante",
         _ => throw new ArgumentOutOfRangeException(nameof(tipo)),
     };
 

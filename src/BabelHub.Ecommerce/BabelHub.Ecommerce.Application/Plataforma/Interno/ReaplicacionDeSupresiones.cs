@@ -9,6 +9,7 @@ internal static class ConversionesDeSupresion
     {
         ClaseDeSupresion.Cancelacion => TipoDeSupresion.Cancelacion,
         ClaseDeSupresion.Anonimizacion => TipoDeSupresion.Anonimizacion,
+        ClaseDeSupresion.AnonimizacionDeComprobante => TipoDeSupresion.AnonimizacionDeComprobante,
         _ => throw new ArgumentOutOfRangeException(nameof(clase)),
     };
 
@@ -156,7 +157,8 @@ public sealed class ReaplicarSupresiones(
     IRegistroDeSupresiones registro,
     IAplicadorDeSupresion aplicador,
     ISellosDelRegistro sellos,
-    OpcionesDeReaplicacion opciones) : IReaplicadorDeSupresiones
+    OpcionesDeReaplicacion opciones,
+    IAplicadorDeAnonimizacionDeComprobante? comprobantes = null) : IReaplicadorDeSupresiones
 {
     public async Task<InformeDeReaplicacion> Reaplicar(CancellationToken cancelacion = default)
     {
@@ -168,13 +170,14 @@ public sealed class ReaplicarSupresiones(
             .ThenBy(g => g.Key.Clase)
             .Select(g => (g.Key.IdentificadorOpaco, g.Key.Clase, Intencion: g.Any(e => e.Entrada.Etapa == EtapaDeSupresion.Intencion), Cierre: g.Any(e => e.Entrada.Etapa == EtapaDeSupresion.Cierre)))
             .ToList();
-        var intencionesSinCierre = Identificadores(porCuenta.Where(c => c.Intencion && !c.Cierre).Select(c => c.IdentificadorOpaco));
+        var intencionesSinCierre = Identificadores(porCuenta.Where(c => c.Intencion && !c.Cierre && c.Clase != ClaseDeSupresion.AnonimizacionDeComprobante).Select(c => c.IdentificadorOpaco));
+        var comprobantesSinCierre = Identificadores(porCuenta.Where(c => c.Intencion && !c.Cierre && c.Clase == ClaseDeSupresion.AnonimizacionDeComprobante).Select(c => c.IdentificadorOpaco));
         var cierresSinIntencion = Identificadores(porCuenta.Where(c => c.Cierre && !c.Intencion).Select(c => c.IdentificadorOpaco));
 
         var superaElUmbral = await EntradasNuevas(entradas, cancelacion).ConfigureAwait(false) > opciones.MaximoDeEntradasNuevas;
         if (superaElUmbral && !opciones.ConfirmaConteoAnomalo)
         {
-            return new InformeDeReaplicacion(0, 0, intencionesSinCierre, cierresSinIntencion, [], RequiereConfirmacion: true, ConfirmadaPorUmbral: false);
+            return new InformeDeReaplicacion(0, 0, intencionesSinCierre, cierresSinIntencion, [], RequiereConfirmacion: true, ConfirmadaPorUmbral: false) { ComprobantesSinCierre = comprobantesSinCierre };
         }
 
         var reaplicadas = 0;
@@ -182,7 +185,13 @@ public sealed class ReaplicarSupresiones(
         var fallidas = new List<string>();
         foreach (var cuenta in porCuenta.Where(c => c.Intencion && c.Cierre))
         {
-            switch (await aplicador.Aplicar(cuenta.IdentificadorOpaco, cuenta.Clase, cancelacion).ConfigureAwait(false))
+            // La anonimización de un comprobante la aplica Pedidos y nunca llega a Identidad; sin quien la aplique, falla y el servicio no se abre.
+            var aplicada = cuenta.Clase != ClaseDeSupresion.AnonimizacionDeComprobante
+                ? await aplicador.Aplicar(cuenta.IdentificadorOpaco, cuenta.Clase, cancelacion).ConfigureAwait(false)
+                : comprobantes is null
+                    ? ResultadoDeAplicacionDeSupresion.Fallida
+                    : await comprobantes.Aplicar(cuenta.IdentificadorOpaco, cancelacion).ConfigureAwait(false);
+            switch (aplicada)
             {
                 case ResultadoDeAplicacionDeSupresion.Aplicada:
                     reaplicadas++;
@@ -196,7 +205,10 @@ public sealed class ReaplicarSupresiones(
             }
         }
 
-        return new InformeDeReaplicacion(reaplicadas, yaAplicadas, intencionesSinCierre, cierresSinIntencion, Identificadores(fallidas), RequiereConfirmacion: false, ConfirmadaPorUmbral: superaElUmbral);
+        return new InformeDeReaplicacion(reaplicadas, yaAplicadas, intencionesSinCierre, cierresSinIntencion, Identificadores(fallidas), RequiereConfirmacion: false, ConfirmadaPorUmbral: superaElUmbral)
+        {
+            ComprobantesSinCierre = comprobantesSinCierre,
+        };
     }
 
     private async Task<int> EntradasNuevas(IReadOnlyList<EntradaLeidaDto> entradas, CancellationToken cancelacion)

@@ -47,6 +47,18 @@ public static partial class AccionesAuditables
     /// <summary>Pagos eliminó el contacto de entrega de una o varias intenciones (cantidad, sin datos personales, PAG-27).</summary>
     public static readonly AccionAuditable ContactoDeEntregaLiberado = new(nameof(ContactoDeEntregaLiberado));
 
+    /// <summary>Pedidos emitió un comprobante o una nota de anulación: tipo y número, sin datos personales (<c>ecommerce-comprobantes</c> CPB-21).</summary>
+    public static readonly AccionAuditable DocumentoDeCompraEmitido = new(nameof(DocumentoDeCompraEmitido));
+
+    /// <summary>Alguien del personal abrió un documento completo: tipo, número y rol, sin datos personales (CPB-29).</summary>
+    public static readonly AccionAuditable DocumentoDeCompraConsultado = new(nameof(DocumentoDeCompraConsultado));
+
+    /// <summary>La administración central anonimizó a pedido un comprobante y sus notas (CPB-31).</summary>
+    public static readonly AccionAuditable ComprobanteAnonimizado = new(nameof(ComprobanteAnonimizado));
+
+    /// <summary>Se anonimizaron documentos por la cancelación de una cuenta o por el plazo de conservación: causa y cantidad (CPB-18, CPB-30).</summary>
+    public static readonly AccionAuditable DocumentosDeCompraDepurados = new(nameof(DocumentosDeCompraDepurados));
+
     /// <summary>Carrito aplicó una fusión del carrito de visitante a la cuenta (cuántas líneas aportó y los motivos de los ajustes; sin identificar al visitante).</summary>
     public static readonly AccionAuditable FusionDeCarritoAplicada = new(nameof(FusionDeCarritoAplicada));
 

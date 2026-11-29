@@ -278,7 +278,7 @@ public sealed class AtencionDeSolicitudesDeDatos(
     private static bool Cumple(SolicitudDeDatos solicitud, FiltroDeSolicitudes filtro) =>
         (filtro.Tipo is null || (TipoDelContrato)solicitud.Tipo == filtro.Tipo) && (string.IsNullOrWhiteSpace(filtro.Estado) || ClaveDelEstado(solicitud.Estado) == filtro.Estado);
 
-    private static string ClaveDelEstado(DominioEstado estado) => estado switch
+    internal static string ClaveDelEstado(DominioEstado estado) => estado switch
     {
         DominioEstado.Recibida => "recibida",
         DominioEstado.EnAtencion => "en-atencion",

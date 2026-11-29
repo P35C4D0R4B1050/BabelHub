@@ -157,6 +157,15 @@ public static class MotivosDeAlerta
     /// <summary>Pasaron 24 horas sin liberar el contacto de una intención de pago que Pedidos ya guardó (PED-35).</summary>
     public const string ContactoDePedidoSinLiberar = "contacto-de-pedido-sin-liberar";
 
+    /// <summary>Una nota de anulación lleva más de 24 horas sin poder emitirse desde que se completó su reembolso (<c>ecommerce-comprobantes</c> CPB-26).</summary>
+    public const string NotaDeAnulacionPendiente = "nota-de-anulacion-pendiente";
+
+    /// <summary>La depuración de los datos de los comprobantes lleva más de 24 horas sin lograrse (<c>ecommerce-comprobantes</c> CPB-30).</summary>
+    public const string DepuracionDeComprobantesSinExito = "depuracion-de-comprobantes-sin-exito";
+
+    /// <summary>Una anonimización a pedido de un comprobante lleva más de 24 horas sin su cierre en el registro de supresiones (<c>ecommerce-comprobantes</c> CPB-31).</summary>
+    public const string AnonimizacionDeComprobanteSinCierre = "anonimizacion-de-comprobante-sin-cierre";
+
     /// <summary>Una anulación o una entrega de pedido quedó fallida: su reanudación no pudo completarla y alguien debe revisarla.</summary>
     public const string PedidoOperacionFallida = "pedido-operacion-fallida";
 
@@ -257,6 +266,9 @@ public static class CatalogoDeAlertasDeAuditoria
         new(MotivosDeAlerta.TrabajoDePedidosSinCorrer, ClaseDeAlerta.Tecnica),
         new(MotivosDeAlerta.DepuracionDePedidosSinExito, ClaseDeAlerta.Tecnica),
         new(MotivosDeAlerta.ContactoDePedidoSinLiberar, ClaseDeAlerta.Tecnica),
+        new(MotivosDeAlerta.NotaDeAnulacionPendiente, ClaseDeAlerta.Tecnica),
+        new(MotivosDeAlerta.DepuracionDeComprobantesSinExito, ClaseDeAlerta.Tecnica),
+        new(MotivosDeAlerta.AnonimizacionDeComprobanteSinCierre, ClaseDeAlerta.Tecnica),
         new(MotivosDeAlerta.PedidoOperacionFallida, ClaseDeAlerta.Tecnica),
         new(MotivosDeAlerta.PedidoLiberacionNoRecogidoYaCerrada, ClaseDeAlerta.Tecnica),
         new(MotivosDeAlerta.PedidoLiberacionDeAnulacionYaCerrada, ClaseDeAlerta.Tecnica),
