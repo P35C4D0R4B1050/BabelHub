@@ -2,6 +2,7 @@ using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Application.Identidad;
+using BabelHub.Ecommerce.Application.Pedidos;
 using BabelHub.Ecommerce.Application.Plataforma;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,6 +26,13 @@ public sealed class SolicitudesDeDatosVista : ModeloBaseDePagina
     public string? Mensaje { get; set; }
 
     public bool EsError { get; set; }
+
+    /// <summary>A dónde volver desde un aviso que no muestra la solicitud.</summary>
+    public string? VolverA { get; set; }
+
+    /// <summary>Se ofrece anonimizar un comprobante: solicitud de rectificación o cancelación todavía abierta (<c>ecommerce-comprobantes</c> CPB-31); quien decide es la Aplicación.</summary>
+    public bool OfreceAnonimizar =>
+        Detalle?.Solicitud is { Tipo: TipoDeSolicitudDeDatos.Rectificacion or TipoDeSolicitudDeDatos.Cancelacion, Estado: "recibida" or "en-atencion" };
 }
 
 /// <summary>
@@ -32,7 +40,7 @@ public sealed class SolicitudesDeDatosVista : ModeloBaseDePagina
 /// (la decide Identidad). <b>Presentación pura</b>: el esquema del cuerpo es estricto y nada de lo escrito vuelve en un error.
 /// </summary>
 [Area("Admin")]
-public sealed class SolicitudesDeDatosController(ISolicitudesDeDatos solicitudes, ContextoDePagina pagina) : Controller
+public sealed class SolicitudesDeDatosController(ISolicitudesDeDatos solicitudes, ContextoDePagina pagina, IComprobantesDelPedido? comprobantes = null) : Controller
 {
     public const string Ruta = "/administracion/solicitudes";
 
@@ -60,9 +68,9 @@ public sealed class SolicitudesDeDatosController(ISolicitudesDeDatos solicitudes
     }
 
     [HttpGet(Ruta + "/{id:guid}")]
-    public async Task<IActionResult> Detalle(Guid id, CancellationToken cancelacion)
+    public async Task<IActionResult> Detalle(Guid id, [FromQuery] string? aviso, CancellationToken cancelacion)
     {
-        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext) is not null)
+        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, ["aviso"]) is not null)
         {
             return await Pintar(new SolicitudesDeDatosVista { Mensaje = "La consulta no es válida.", EsError = true }, StatusCodes.Status400BadRequest, cancelacion);
         }
@@ -74,8 +82,59 @@ public sealed class SolicitudesDeDatosController(ISolicitudesDeDatos solicitudes
 
         var resultado = await Llamar(() => solicitudes.Consultar(actor.UsuarioId, id, cancelacion), cancelacion);
         return resultado.EsExito
-            ? await Pintar(new SolicitudesDeDatosVista { Pantalla = PantallaDeSolicitudes.Detalle, Detalle = resultado.Valor }, StatusCodes.Status200OK, cancelacion)
+            ? await Pintar(
+                new SolicitudesDeDatosVista
+                {
+                    Pantalla = PantallaDeSolicitudes.Detalle,
+                    Detalle = resultado.Valor,
+                    Mensaje = aviso == "anonimizado" ? "Anonimizamos los datos del comprobante y de sus notas. Registra la respuesta para avisar a su titular." : null,
+                },
+                StatusCodes.Status200OK,
+                cancelacion)
             : await Falla(resultado.Error!, cancelacion);
+    }
+
+    /// <summary>
+    /// Anonimiza a pedido un comprobante y sus notas (<c>ecommerce-comprobantes</c> CPB-31). No se puede deshacer: exige marcar la confirmación. El alcance, la solicitud y el comprobante los comprueba la Aplicación.
+    /// </summary>
+    [HttpPost(Ruta + "/{id:guid}/anonimizar-comprobante")]
+    public async Task<IActionResult> AnonimizarElComprobante(Guid id, CancellationToken cancelacion)
+    {
+        if (HttpContext.ActorDeLaSolicitud() is null)
+        {
+            return HttpContext.RedirigirAlIngreso();
+        }
+
+        var detalle = $"{Ruta}/{id:D}";
+        var (campos, _) = await EntradasHttpDeAdministracion.Leer(HttpContext, ["numero", "confirmar"], cancelacion);
+        if (campos is null || campos.GetValueOrDefault("confirmar") != "si" || campos.GetValueOrDefault("numero") is not { Length: > 0 and <= 20 } numero)
+        {
+            return await FallaAlAnonimizar("Escribe el número del comprobante y marca la confirmación.", StatusCodes.Status400BadRequest, detalle, cancelacion);
+        }
+
+        const string NoDisponible = "No pudimos anonimizar el comprobante ahora. Vuelve a intentarlo en unos minutos.";
+        if (comprobantes is null)
+        {
+            return await FallaAlAnonimizar(NoDisponible, StatusCodes.Status503ServiceUnavailable, detalle, cancelacion);
+        }
+
+        var resultado = await Llamar(() => comprobantes.Anonimizar(id, numero, cancelacion), cancelacion);
+        if (!resultado.EsExito)
+        {
+            var error = resultado.Error!;
+            var (texto, estado) = error.Categoria switch
+            {
+                CategoriaDeError.Prohibido or CategoriaDeError.NoAutenticado => ("No tienes permiso para anonimizar comprobantes.", StatusCodes.Status403Forbidden),
+                CategoriaDeError.NoEncontrado => ("No encontramos esa solicitud.", StatusCodes.Status404NotFound),
+                CategoriaDeError.Limite => ("Demasiadas operaciones seguidas. Espera un momento.", StatusCodes.Status429TooManyRequests),
+                CategoriaDeError.NoDisponible => (NoDisponible, StatusCodes.Status503ServiceUnavailable),
+                _ when error.Errores.Any(e => e.Campo == "solicitudId") => ("Esta solicitud no permite anonimizar: debe ser de rectificación o cancelación y seguir abierta.", StatusCodes.Status400BadRequest),
+                _ => ("Ese número no es un comprobante de un pedido de quien presentó la solicitud.", StatusCodes.Status400BadRequest),
+            };
+            return await FallaAlAnonimizar(texto, estado, detalle, cancelacion);
+        }
+
+        return Redirigir(detalle + "?aviso=anonimizado");
     }
 
     [HttpPost(Ruta + "/{id:guid}/responder")]
@@ -101,16 +160,24 @@ public sealed class SolicitudesDeDatosController(ISolicitudesDeDatos solicitudes
             return await Falla(resultado.Error!, cancelacion);
         }
 
+        return Redirigir(Ruta + "?aviso=respondida");
+    }
+
+    private IActionResult Redirigir(string destino)
+    {
         Response.Headers.CacheControl = "no-store";
         if (Request.EsHtmx())
         {
-            return new HxRedirectResult(Ruta + "?aviso=respondida");
+            return new HxRedirectResult(destino);
         }
 
         Response.StatusCode = StatusCodes.Status303SeeOther;
-        Response.Headers.Location = Ruta + "?aviso=respondida";
+        Response.Headers.Location = destino;
         return new EmptyResult();
     }
+
+    private Task<IActionResult> FallaAlAnonimizar(string texto, int estado, string volverA, CancellationToken cancelacion) =>
+        Pintar(new SolicitudesDeDatosVista { Mensaje = texto, EsError = true, VolverA = volverA }, estado, cancelacion);
 
     private static async Task<Resultado<T>> Llamar<T>(Func<Task<Resultado<T>>> llamada, CancellationToken cancelacion)
     {

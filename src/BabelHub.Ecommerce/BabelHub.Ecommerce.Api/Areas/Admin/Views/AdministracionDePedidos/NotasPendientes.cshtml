@@ -1,0 +1,30 @@
+@using BabelHub.Ecommerce.Api.Pedidos
+@model NotasPendientesVista
+@* Las notas de anulación que aún no se pudieron emitir (ecommerce-comprobantes CPB-26): sin datos personales. *@
+<nav class="text-sm" aria-label="Migas de pan"><a class="link" href="/administracion/pedidos">← Volver a los pedidos</a></nav>
+<h1 class="bh-titulo mt-3">Notas pendientes</h1>
+<p class="mt-2 max-w-2xl bh-suave">Reembolsos completados cuya nota de anulación todavía no se emitió. El sistema la reintenta solo; no hace falta repetir el reembolso.</p>
+
+@if (Model.Notas.Count == 0)
+{
+    <p class="mt-6" role="status">No hay notas pendientes.</p>
+}
+else
+{
+    <div class="bh-tabla mt-6" tabindex="0" role="region" aria-label="Notas pendientes (se desplaza en horizontal)">
+        <table class="table">
+            <caption class="sr-only">Notas de anulación pendientes, de la más antigua a la más reciente</caption>
+            <thead><tr><th scope="col">Pedido</th><th scope="col">Reembolso completado</th><th scope="col">Situación</th></tr></thead>
+            <tbody>
+                @foreach (var nota in Model.Notas)
+                {
+                    <tr>
+                        <td><a class="link font-mono text-sm" href="@nota.RutaDelPedido">@nota.PedidoCorto</a></td>
+                        <td>@nota.CompletadoTexto</td>
+                        <td><span class="bh-chip"><bh-icono nombre="@(nota.Atrasada ? "aviso" : "reloj")" clase="size-3.5" />@(nota.Atrasada ? "Atrasada: más de 24 horas" : "En reintento")</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

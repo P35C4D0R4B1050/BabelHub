@@ -835,7 +835,9 @@ public sealed class PantallasDePedidosTests
 
         public Task<Resultado<VerificacionDeDocumento>> Verificar(string? codigo, CancellationToken cancelacion = default) => throw new NotSupportedException();
 
-        public Task<Resultado<IReadOnlyList<NotaPendiente>>> NotasPendientes(CancellationToken cancelacion = default) => throw new NotSupportedException();
+        public Task<Resultado<IReadOnlyList<NotaPendiente>>> NotasPendientes(CancellationToken cancelacion = default) => Task.FromResult(Pendientes);
+
+        public Resultado<IReadOnlyList<NotaPendiente>> Pendientes { get; set; } = Resultado<IReadOnlyList<NotaPendiente>>.Exito([]);
 
         public Task<Resultado<ResumenDeDocumento>> Anonimizar(Guid solicitudId, string numero, CancellationToken cancelacion = default) => throw new NotSupportedException();
     }
@@ -922,6 +924,28 @@ public sealed class PantallasDePedidosTests
         Assert.Contains("no-store", respuesta.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
         Assert.Equal("no-referrer", respuesta.Headers.GetValues("Referrer-Policy").Single());
         Assert.Equal("noindex", respuesta.Headers.GetValues("X-Robots-Tag").Single());
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CPB-26")]
+    public async Task La_administracion_ve_las_notas_pendientes_con_su_atraso_en_texto()
+    {
+        var comprobantes = new ComprobantesFalsos();
+        await using var anfitrion = await Iniciar(RolWeb.AdministradorCentral, HostWeb.Gestion, s =>
+        {
+            s.AddSingleton<IAdministracionDePedidos>(new AdministracionFalsa());
+            s.AddSingleton<IComprobantesDelPedido>(comprobantes);
+        });
+
+        var (_, vacia) = await Pedir(anfitrion, "/administracion/pedidos/notas-pendientes", HostWeb.Gestion);
+        comprobantes.Pendientes = Resultado<IReadOnlyList<NotaPendiente>>.Exito([new NotaPendiente(Guid.NewGuid(), Pedido, Creado, true), new NotaPendiente(Guid.NewGuid(), Pedido, Creado, false)]);
+        var (estado, llena) = await Pedir(anfitrion, "/administracion/pedidos/notas-pendientes", HostWeb.Gestion);
+
+        Assert.Contains("No hay notas pendientes.", vacia, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains($"href=\"/administracion/pedidos/{Pedido:D}\"", llena, StringComparison.Ordinal);
+        Assert.Contains("Atrasada: más de 24 horas", llena, StringComparison.Ordinal);
+        Assert.Contains("En reintento", llena, StringComparison.Ordinal);
     }
 
     [Fact]

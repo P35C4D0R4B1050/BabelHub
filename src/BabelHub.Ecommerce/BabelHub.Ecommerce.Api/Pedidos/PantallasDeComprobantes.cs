@@ -26,6 +26,14 @@ public sealed class DocumentoVista : ModeloBaseDePagina
     public string RutaDelPedido { get; set; } = string.Empty;
 }
 
+/// <summary>Una nota de anulación pendiente en pantalla, sin datos personales (CPB-26).</summary>
+public sealed record NotaPendienteVista(string PedidoCorto, string RutaDelPedido, string CompletadoTexto, bool Atrasada);
+
+public sealed class NotasPendientesVista : ModeloBaseDePagina
+{
+    public IReadOnlyList<NotaPendienteVista> Notas { get; set; } = [];
+}
+
 /// <summary>Los textos de los documentos en pantalla.</summary>
 public static class TextosDeComprobantes
 {

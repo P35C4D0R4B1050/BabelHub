@@ -9,6 +9,11 @@
     <div class="alert @(Model.EsError ? "alert-error" : "alert-success") alert-soft mt-4" role="@(Model.EsError ? "alert" : "status")" tabindex="-1" data-bh-foco-inicial><bh-icono nombre="@(Model.EsError ? "error" : "exito")" /><span>@Model.Mensaje</span></div>
 }
 
+@if (Model.VolverA is not null)
+{
+    <p class="mt-4"><a class="link" href="@Model.VolverA">← Volver a la solicitud</a></p>
+}
+
 @if (Model.Pantalla == PantallaDeSolicitudes.Lista && !Model.EsError)
 {
     @if (Model.Solicitudes.Count == 0)
@@ -48,6 +53,19 @@ else if (Model.Pantalla == PantallaDeSolicitudes.Detalle && Model.Detalle is { }
         <dt class="font-semibold">Respuesta</dt><dd class="whitespace-pre-line">@(d.Respuesta ?? "—")</dd>
         <dt class="font-semibold">Motivo</dt><dd class="whitespace-pre-line">@(d.Motivo ?? "—")</dd>
     </dl>
+    @if (Model.OfreceAnonimizar)
+    {
+        <details class="bh-caja mt-8 max-w-xl text-sm">
+            <summary class="cursor-pointer font-semibold">Anonimizar datos del comprobante</summary>
+            <p class="mt-2">Quita para siempre el nombre, el documento o RUC, las direcciones y el código de cliente de un comprobante de esta persona y de sus notas. El número y los importes se conservan. Un comprobante no se edita.</p>
+            <form method="post" action="/administracion/solicitudes/@d.Solicitud.Id.ToString("D")/anonimizar-comprobante" class="mt-3 flex flex-col gap-3">
+                <partial name="_TokenAntifalsificacion" />
+                <label class="flex flex-col gap-1"><span class="font-medium">Número del comprobante (por ejemplo, B001-1)</span><input type="text" name="numero" class="input w-full" maxlength="20" autocomplete="off" required /></label>
+                <label class="flex cursor-pointer items-start gap-3"><input type="checkbox" name="confirmar" value="si" class="checkbox checkbox-sm mt-0.5" required /><span>Entiendo que no se puede deshacer.</span></label>
+                <button type="submit" class="btn btn-error btn-sm self-start">Anonimizar</button>
+            </form>
+        </details>
+    }
     <h2 class="mt-8 bh-subtitulo">Responder</h2>
     <form method="post" action="/administracion/solicitudes/@d.Solicitud.Id.ToString("D")/responder" class="mt-3 flex max-w-xl flex-col gap-4">
         <partial name="_TokenAntifalsificacion" />
