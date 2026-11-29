@@ -45,6 +45,12 @@ public sealed class ConfirmarCompra(
             return ResultadoDeConfirmarCompra.CuentaEnCancelacion;
         }
 
+        // Una compra nueva sin los datos del comprobante no crea el pedido: lanza, y Pagos reintenta y, agotado su plazo, compensa (CPB-06, plan §5). Solo la anterior a esta versión llega sin ellos (CPB-23).
+        if (compra.Comprobante is null && !compra.CompraAnterior)
+        {
+            throw new InvalidOperationException("La compra no trae los datos de su comprobante.");
+        }
+
         // (c) El pedido, con su contacto obligatorio a domicilio.
         var ahora = reloj.Ahora;
         var datos = ArmarLosDatos(compra, ahora);

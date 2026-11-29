@@ -68,7 +68,7 @@ public sealed class EnvioPorSucursalDeLaAnulacionTests
         return new CompraAprobada(
             Guid.NewGuid(), Cuenta, TipoDeEntregaDeCompra.Domicilio, null, "ayacucho", 73.50m, 155m + 73.50m, new ContactoDeLaCompra("Ana Pérez", "987654321", "Jr. Lima 123", "ayacucho"),
             [new(TextoLegalDeCompra.Terminos, "t-1", Ahora), new(TextoLegalDeCompra.Privacidad, "p-1", Ahora)], lineas,
-            [new("ayacucho", 30m), new("cusco", 18.50m), new("huanta", 25m)]);
+            [new("ayacucho", 30m), new("cusco", 18.50m), new("huanta", 25m)], CompraAnterior: true);
     }
 
     private static void Despachar(Pedido pedido, params LineaDePedido[] lineas)

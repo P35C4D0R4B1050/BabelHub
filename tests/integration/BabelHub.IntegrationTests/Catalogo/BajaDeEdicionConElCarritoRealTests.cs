@@ -79,7 +79,7 @@ public sealed class BajaDeEdicionConElCarritoRealTests(PostgresDelEcommerceCompl
         var ahora = DateTimeOffset.UtcNow;
         var lineas = new List<LineaDeCompraAprobada> { new(Guid.NewGuid(), edicion, false, "El túnel", null, 1, 45m, 45m, "lima", false, null, null) };
         var aceptaciones = new List<AceptacionDeCompra> { new(TextoLegalDeCompra.Terminos, "v1", ahora), new(TextoLegalDeCompra.Privacidad, "v1", ahora) };
-        return new CompraAprobada(pedido, cuenta, TipoDeEntregaDeCompra.Domicilio, null, "ayacucho", 12m, 57m, new ContactoDeLaCompra("Ana Pérez", "987654321", "Jr. Lima 123", "ayacucho"), aceptaciones, lineas);
+        return new CompraAprobada(pedido, cuenta, TipoDeEntregaDeCompra.Domicilio, null, "ayacucho", 12m, 57m, new ContactoDeLaCompra("Ana Pérez", "987654321", "Jr. Lima 123", "ayacucho"), aceptaciones, lineas, CompraAnterior: true);
     }
 
     [Fact]

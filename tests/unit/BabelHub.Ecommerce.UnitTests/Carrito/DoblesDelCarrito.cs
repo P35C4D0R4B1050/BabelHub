@@ -510,6 +510,10 @@ internal sealed class EntornoDelCarrito
 {
     public static readonly DateTimeOffset Inicio = new(2026, 11, 18, 15, 0, 0, TimeSpan.Zero);
 
+    /// <summary>Los datos de la boleta del checkout vivo: sin ellos no se pasa al pago (<c>ecommerce-comprobantes</c> CPB-02).</summary>
+    public void ConComprobante() =>
+        Checkouts.Todos.Single(c => c.EsVivo).RegistrarComprobante(ComprobanteDelCheckout.DeBoleta("Rosa Quispe", DocumentoDelCheckout.Dni, "11111111"), Inicio);
+
     public EntornoDelCarrito(ActorDePrueba actor)
     {
         Actor = actor;

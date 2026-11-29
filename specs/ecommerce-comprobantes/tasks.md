@@ -44,5 +44,5 @@ spec: ecommerce-comprobantes
 
 ## Cierre (con todo fundido)
 
-- [ ] T21 [Aplicación] Exigir los datos al crear la intención y la emisión en toda compra nueva (cubre: AC-CPB-06, AC-CPB-23, CPB-23)
+- [x] T21 [Aplicación] Exigir los datos al crear la intención y la emisión en toda compra nueva (cubre: AC-CPB-06, AC-CPB-23, CPB-23)
 - [ ] T22 [Pruebas] Centinelas de los datos del adquirente y del código, y E2E de compra con boleta y factura, impresión, teclado, 375 px, accesibilidad y `ui-review` (cubre: AC-CPB-01, AC-CPB-11, AC-CPB-17, AC-CPB-22, AC-CPB-24, CPB-22, CPB-24)

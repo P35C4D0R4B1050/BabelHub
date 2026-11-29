@@ -83,7 +83,7 @@ public sealed class PedidosConModulosRealesTests(PostgresDelEcommerceCompletoFix
         }
 
         var total = lineas.Sum(l => l.Importe) + 12m;
-        return new CompraAprobada(pedido, cuenta, TipoDeEntregaDeCompra.Domicilio, null, "ayacucho", 12m, total, new ContactoDeLaCompra(NombreDelContacto, TelefonoDelContacto, DireccionDelContacto, "ayacucho"), aceptaciones, lineas);
+        return new CompraAprobada(pedido, cuenta, TipoDeEntregaDeCompra.Domicilio, null, "ayacucho", 12m, total, new ContactoDeLaCompra(NombreDelContacto, TelefonoDelContacto, DireccionDelContacto, "ayacucho"), aceptaciones, lineas, CompraAnterior: true);
     }
 
     /// <summary>Una cuenta de cliente real de Identidad (activa, con el correo verificado y los tres textos vigentes aceptados): Pedidos la consulta por la marca de cancelación y por el alcance, y una cuenta inexistente es «ejecutada».</summary>

@@ -33,6 +33,7 @@ public sealed class ReservarYAbortarTests
         }
 
         await new RegistrarAceptaciones(e.ServiciosDelCheckout()).Ejecutar(new RegistrarAceptacionesEntrada(soloDigital ? [.. Los2, new TextoVistoDeCompra(TextoLegalDeCompra.ReembolsoDigital, "r-1")] : Los2));
+        e.ConComprobante();
         var checkout = e.Checkouts.Todos.Single();
         var total = soloDigital ? 20m : 120m;
         var preparado = await new PrepararPasoAlPago(e.ServiciosDelCheckout()).Ejecutar(new PasarAlPagoEntrada(total, soloDigital ? [.. Los2, new TextoVistoDeCompra(TextoLegalDeCompra.ReembolsoDigital, "r-1")] : Los2));

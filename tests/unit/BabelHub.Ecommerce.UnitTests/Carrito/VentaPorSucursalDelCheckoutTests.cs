@@ -125,6 +125,7 @@ public sealed class VentaPorSucursalDelCheckoutTests
         e.Carritos.Sembrar(carrito);
         var inicio = await new IniciarCheckout(e.ServiciosDelCheckout()).Ejecutar(new IniciarCheckoutEntrada());
         Assert.True(inicio.EsExito, inicio.Error?.Clave);
+        e.ConComprobante();
         return (e, e.Checkouts.Todos.Single(), carrito, libro);
     }
 

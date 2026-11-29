@@ -188,7 +188,8 @@ public sealed class CompraDeDosSucursalesTests(PostgresDelEcommerceCompletoFixtu
             [new(TextoLegalDeCompra.Terminos, "v1", ahora), new(TextoLegalDeCompra.Privacidad, "v1", ahora)],
             [.. lineas.Select(l => new LineaDeInstantanea(l.Id, _libro, false, "Ficciones", null, l.Cantidad, Precio, l.Cantidad * Precio, l.Sucursal, false, null))],
             "huella-" + pedido.ToString("N"),
-            aDomicilio ? [.. sucursales.Select(s => new EnvioDeSucursalDeCompra(s, s, tarifa(s)))] : null);
+            aDomicilio ? [.. sucursales.Select(s => new EnvioDeSucursalDeCompra(s, s, tarifa(s)))] : null,
+            Comprobante: DatosDeComprobante.Boleta("Rosa Quispe Ficticia", TipoDeDocumentoDeCompra.Dni, "11111111"));
         var intencion = await Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICreadorDeIntencionesDePago>().Crear(cuenta, instantanea, instantanea.HuellaDeInstantanea, ahora + PlazosDelPago.VigenciaConImpresos));
         Assert.Equal(ResultadoDeCrearIntencion.Creada, intencion);
 

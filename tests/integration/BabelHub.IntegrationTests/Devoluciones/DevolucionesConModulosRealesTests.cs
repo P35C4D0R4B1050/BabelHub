@@ -121,7 +121,7 @@ public sealed class DevolucionesConModulosRealesTests(PostgresDelEcommerceComple
             new(lineaDigital, EdicionDigital, true, "El Aleph (digital)", null, 1, 30m, 30m, null, false, null, null),
         };
         var aceptaciones = new List<AceptacionDeCompra> { new(TextoLegalDeCompra.Terminos, "v1", ahora), new(TextoLegalDeCompra.Privacidad, "v1", ahora), new(TextoLegalDeCompra.ReembolsoDigital, "v1", ahora) };
-        var compra = new CompraAprobada(pedido, cuenta, TipoDeEntregaDeCompra.Recojo, SucursalT30, null, 0m, 80m, null, aceptaciones, lineas);
+        var compra = new CompraAprobada(pedido, cuenta, TipoDeEntregaDeCompra.Recojo, SucursalT30, null, 0m, 80m, null, aceptaciones, lineas, CompraAnterior: true);
         Assert.Equal(ResultadoDeConfirmarCompra.Creado, await anfitrion.Como(ActorActual.DelSistema(), sp => sp.GetRequiredService<IConfirmacionDeCompra>().Confirmar(compra)));
         return (pedido, cuenta, lineaDigital, lineaImpresa);
     }

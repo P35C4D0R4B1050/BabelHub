@@ -40,6 +40,7 @@ public sealed class PrepararPasoAlPagoTests
             : new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Recojo);
         Assert.True((await new ElegirEntrega(e.ServiciosDelCheckout()).Ejecutar(entrega)).EsExito);
         var registro = await new RegistrarAceptaciones(e.ServiciosDelCheckout()).Ejecutar(new RegistrarAceptacionesEntrada(conDigital && aceptarReembolso ? Los3 : Los2));
+        e.ConComprobante();
         Assert.True(registro.EsExito || !aceptarReembolso);
         var total = 111.90m + (conDigital ? 20m : 0m) + (domicilio ? 12m : 0m);
         return new Escenario(e, e.Checkouts.Todos.Single(), impreso, digital, total);
@@ -120,6 +121,7 @@ public sealed class PrepararPasoAlPagoTests
         await new AgregarLinea(e.Servicios()).Ejecutar(new AgregarLineaEntrada(e.Digital(20m), 1, CodigoDeSucursal: Sucursal.Principal));
         await new IniciarCheckout(e.ServiciosDelCheckout()).Ejecutar(new IniciarCheckoutEntrada());
         await new RegistrarAceptaciones(e.ServiciosDelCheckout()).Ejecutar(new RegistrarAceptacionesEntrada(Los3));
+        e.ConComprobante();
         var s = new Escenario(e, e.Checkouts.Todos.Single(), Guid.Empty, null, 20m);
 
         var p = (await Preparar(s)).Valor;
@@ -244,6 +246,19 @@ public sealed class PrepararPasoAlPagoTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CPB-02")]
+    public async Task Si_los_datos_del_comprobante_se_borran_entre_la_revision_y_el_pago_no_se_congela_la_compra()
+    {
+        var s = await Listo();
+        s.Entorno.Marca.AntesDeLeer = () => s.Checkout.EliminarComprobante(BabelHub.Ecommerce.Domain.Carrito.MotivoDeEliminacionDeContacto.CuentaReemplazada, EntornoDelCarrito.Inicio);
+
+        var resultado = await Preparar(s);
+
+        Assert.Equal(ClavesDelCarrito.ValidacionFallida, resultado.Error!.Clave);
+        SinEfectos(s);
+    }
+
+    [Fact]
     public async Task Si_no_se_puede_leer_la_marca_de_cancelacion_se_revierte_y_no_se_asume_libre()
     {
         var s = await Listo();
@@ -354,6 +369,7 @@ public sealed class PrepararPasoAlPagoTests
         await new AgregarLinea(e.Servicios()).Ejecutar(new AgregarLineaEntrada(e.Impreso(10, 37.30m), 3, CodigoDeSucursal: Sucursal.Principal));
         await new IniciarCheckout(e.ServiciosDelCheckout()).Ejecutar(new IniciarCheckoutEntrada());
         await new RegistrarAceptaciones(e.ServiciosDelCheckout()).Ejecutar(new RegistrarAceptacionesEntrada(Los2));
+        e.ConComprobante();
         var s = new Escenario(e, e.Checkouts.Todos.Single(), Guid.Empty, null, 111.90m);
 
         var resultado = await Preparar(s);
