@@ -14,6 +14,12 @@ export const COMPRA = [
 const precio = (x) => libro(x.libro)[x.formato].precio;
 export const SUBTOTAL = COMPRA.reduce((a, x) => a + precio(x) * x.cant, 0);
 export const ENVIO = 30;
+// Como la aplicación (CAR-04): lo vendible de la sucursal menos lo que piden las otras líneas del mismo libro, entre 1 y 20.
+function maximoDeLaLinea(l, x) {
+  const otras = COMPRA.filter((y) => y.id !== x.id && y.libro === x.libro && y.suc === x.suc).reduce((a, y) => a + y.cant, 0);
+  return Math.min(Math.max(l.impreso.stock[x.suc] - otras, 1), 20);
+}
+
 const SUCURSALES_COMPRA = [...new Set(COMPRA.filter((x) => x.suc).map((x) => x.suc))];
 export const TOTAL = SUBTOTAL + ENVIO * SUCURSALES_COMPRA.length;
 
@@ -31,11 +37,11 @@ function lineaCarrito(x, { aviso = '' } = {}) {
     ${aviso}
   </div>
   <div class="col-start-2 sm:col-start-3 sm:row-start-1 flex sm:flex-col items-end justify-between gap-3">
-    <p class="text-right"><span class="font-display text-2xl block" data-bh-importe>${soles(p * x.cant)}</span><span class="text-sm">${x.cant} × ${soles(p)}</span></p>
+    <p class="text-right"><span class="font-display text-2xl block" data-bh-importe>${soles(p * x.cant)}</span><span class="text-sm"><span data-bh-unidades>${x.cant}</span> × ${soles(p)}</span></p>
     <div class="flex items-end gap-2">
       ${imp ? `<form method="get" action="tienda-carrito.html" data-bh-cantidad data-precio="${p}" class="flex items-end gap-2">
         <label class="flex flex-col gap-1 text-sm"><span class="sr-only">Cantidad de «${esc(l.titulo)}» en ${suc}</span><span aria-hidden="true">Cantidad</span>
-          <input type="number" name="cantidad" value="${x.cant}" min="1" max="20" inputmode="numeric" class="input input-sm w-20" aria-describedby="ayuda-cantidad"></label>
+          <input type="number" name="cantidad" value="${x.cant}" min="1" max="${maximoDeLaLinea(l, x)}" inputmode="numeric" class="input input-sm w-20" aria-describedby="ayuda-cantidad"></label>
         <noscript><button class="btn btn-sm" type="submit">Actualizar</button></noscript></form>` : ''}
       <form method="get" action="tienda-carrito.html"><button type="submit" class="btn btn-ghost btn-sm" aria-label="Quitar «${esc(l.titulo)}»${imp ? ` de ${suc}` : ''} del carrito">${ic('cerrar', 'size-4')}Quitar</button></form>
     </div>

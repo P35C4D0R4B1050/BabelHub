@@ -22,7 +22,7 @@ export const libros = [
     impreso: { isbn: '9786123450038', precio: 38, stock: S(9, 2, 0, 5, 1, 2) }, digital: { isbn: '9786123451035', precio: 14.9, formato: 'EPUB' } },
   { id: 'aves-sin-nido', titulo: 'Aves sin nido', lineas: ['Aves', 'sin nido'], autor: 'Clorinda Matto de Turner', editorial: 'Escolar Andina', categoria: 'Escolar', motivo: 'sombrero',
     desc: 'Novela fundacional del indigenismo peruano, lectura habitual en el colegio.',
-    impreso: { isbn: '9786123450045', precio: 29.9, stock: S(20, 8, 9, 15, 6, 5) }, digital: { isbn: '9786123451042', precio: 9.9, formato: 'PDF' } },
+    impreso: { isbn: '9786123450045', precio: 29.9, stock: S(20, 8, 9, 30, 6, 5) }, digital: { isbn: '9786123451042', precio: 9.9, formato: 'PDF' } },
   { id: 'la-ciudad-y-los-perros', titulo: 'La ciudad y los perros', lineas: ['La ciudad', 'y los perros'], autor: 'Mario Vargas Llosa', editorial: 'Alfaguara', categoria: 'Narrativa', motivo: 'ciudad',
     desc: 'La vida en un colegio militar de Lima, retratada con crudeza y precisión.',
     impreso: { isbn: '9786123450052', precio: 64.9, stock: S(14, 6, 4, 0, 5, 3) }, digital: { isbn: '9786123451059', precio: 36.9, formato: 'EPUB' } },

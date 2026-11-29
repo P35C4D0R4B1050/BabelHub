@@ -68,13 +68,20 @@
       var anuncio = document.querySelector('[data-bh-anuncio]');
       if (!campo) return;
       campo.addEventListener('change', function () {
+        // Nunca más de lo que atiende la sucursal (atributo max) ni menos de una unidad, como hace la aplicación.
+        var max = Number(campo.max) || 20;
+        var pedido = Math.floor(Number(campo.value)) || 1;
+        var cantidad = Math.min(Math.max(pedido, 1), max);
+        campo.value = String(cantidad);
         var precio = Number(f.getAttribute('data-precio'));
         var total = f.closest('article') && f.closest('article').querySelector('[data-bh-importe]');
         if (total && precio) {
-          total.textContent = 'S/ ' + (precio * Number(campo.value)).toFixed(2).replace('.', ',');
+          total.textContent = 'S/ ' + (precio * cantidad).toFixed(2).replace('.', ',');
+          var unidades = total.parentElement.querySelector('[data-bh-unidades]');
+          if (unidades) unidades.textContent = String(cantidad);
           total.classList.remove('bh-bump'); void total.offsetWidth; total.classList.add('bh-bump');
         }
-        if (anuncio) anuncio.textContent = 'Cantidad actualizada.';
+        if (anuncio) anuncio.textContent = pedido > max ? 'Ajustamos la cantidad a ' + max + ', el máximo disponible en su sucursal.' : 'Cantidad actualizada.';
         campo.focus();
       });
     });
