@@ -2,9 +2,12 @@ using System.Globalization;
 using BabelHub.Ecommerce.Api.Pedidos;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
+using BabelHub.Ecommerce.Api.Web.Estados;
 using BabelHub.Ecommerce.Api.Web.Formato;
 using BabelHub.Ecommerce.Application.Pedidos;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BabelHub.Ecommerce.Api.Areas.Admin.Controllers;
@@ -17,41 +20,63 @@ namespace BabelHub.Ecommerce.Api.Areas.Admin.Controllers;
 /// </summary>
 [Area("Admin")]
 [RequestSizeLimit(4096)]
-public sealed class AdministracionDePedidosController(IAdministracionDePedidos administracion, ContextoDePagina pagina, OpcionesDeErrores errores) : ControladorDePedidos(pagina, errores, AreaDeLaPagina.Admin)
+public sealed class AdministracionDePedidosController(IAdministracionDePedidos administracion, IPreferenciaDeSucursal sucursales, ContextoDePagina pagina, OpcionesDeErrores errores) : ControladorDePedidos(pagina, errores, AreaDeLaPagina.Admin)
 {
     private const string RutaDeLaLista = "/administracion/pedidos";
 
     private const string RutaDeLasOperacionesFallidas = RutaDeLaLista + "/operaciones-fallidas";
 
+    private const string Titulo = "Pedidos";
+
+    private const string TituloDeLasOperacionesFallidas = "Operaciones fallidas";
+
+    /// <summary>El buscador con las sucursales de la lista pública para su filtro; quién ve la lista y qué sucursal vale lo decide la Aplicación.</summary>
+    private async Task<BuscadorVista> BuscadorDeTodos(string? texto, string? estado, string? sucursal, CancellationToken cancelacion)
+    {
+        var conocidas = await sucursales.Resolver(null, cancelacion);
+        var filtro = FiltroDeLista.DeSucursal("sucursal", "Sucursal", sucursal, [.. conocidas.Sucursales.Select(s => new OpcionDeFiltro(s.Codigo, s.Nombre))]);
+        return BuscadorDePedidos(RutaDeLaLista, ClavesDeListas.Pedidos, texto, estado, filtroDeSucursal: filtro);
+    }
+
+    private static BuscadorVista BuscadorDeOperaciones(string? texto, string? operacion) => new(
+        RutaDeLasOperacionesFallidas,
+        "Buscar en las operaciones fallidas",
+        new CampoDeBusquedaEnPantalla("Buscar por número de pedido", texto, BuscadorVista.SugerenciasDe(ClavesDeListas.OperacionesFallidas)),
+        [new FiltroDeLista("operacion", "Operación", operacion, [new OpcionDeFiltro("anulacion", "Anulación"), new OpcionDeFiltro("entrega", "Entrega")], "Todas")]);
+
     [HttpGet(RutaDeLaLista)]
     public async Task<IActionResult> Lista(CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        if (RechazarConsulta(Request, ["estado", "pagina"]) is { } consulta)
+        if (await RechazarConsulta(Request, ["q", "estado", "sucursal", "pagina"]) is { } consulta)
         {
             return await Falla(consulta, RutaDeLaLista, cancelacion);
         }
 
         if (LeerElFiltro(Request, out var clave, out var filtro) is { } invalido)
         {
-            return await Falla(invalido, RutaDeLaLista, cancelacion);
+            var vacio = await BuscadorDeTodos(null, null, null, cancelacion);
+            return await SinBuscar(invalido, f => administracion.Listar(f, cancelacion), null, vacio, Titulo, cancelacion);
         }
 
-        var resultado = await administracion.Listar(filtro, cancelacion);
+        var texto = Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
+        var sucursal = Request.Query["sucursal"].ToString() is { Length: > 0 } elegida ? elegida : null;
+        var resultado = await administracion.Listar(filtro with { Texto = texto, CodigoDeSucursal = sucursal }, cancelacion);
         if (!resultado.EsExito)
         {
-            return await Falla(resultado.Error!, RutaDeLaLista, cancelacion);
+            return await BusquedaRechazada(resultado.Error!, await BuscadorDeTodos(null, null, null, cancelacion), Titulo, cancelacion);
         }
 
         var vista = await ListaComoVista(
             resultado.Valor,
             clave,
-            "Pedidos",
+            Titulo,
             "Todos los pedidos de la red. La lista no muestra datos de contacto: se ven en el detalle del pedido y cada lectura queda auditada.",
             RutaDeLaLista,
             id => $"{RutaDeLaLista}/{id:D}",
             "Los pedidos aparecerán aquí cuando los clientes compren.",
-            cancelacion);
+            cancelacion,
+            await BuscadorDeTodos(texto, clave, sucursal, cancelacion));
         return View("~/Areas/Admin/Views/AdministracionDePedidos/Lista.cshtml", vista);
     }
 
@@ -60,7 +85,7 @@ public sealed class AdministracionDePedidosController(IAdministracionDePedidos a
     {
         Response.Headers.CacheControl = "no-store";
         var ruta = $"{RutaDeLaLista}/{pedidoId:D}";
-        if (RechazarConsulta(Request, ["hecho", "omitidas"]) is { } consulta)
+        if (await RechazarConsulta(Request, ["hecho", "omitidas"]) is { } consulta)
         {
             return await Falla(consulta, ruta, cancelacion);
         }
@@ -127,7 +152,7 @@ public sealed class AdministracionDePedidosController(IAdministracionDePedidos a
     public async Task<IActionResult> OperacionesFallidas(CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        if (RechazarConsulta(Request, ["pagina"]) is { } consulta)
+        if (await RechazarConsulta(Request, ["q", "operacion", "pagina"]) is { } consulta)
         {
             return await Falla(consulta, RutaDeLasOperacionesFallidas, cancelacion);
         }
@@ -138,13 +163,23 @@ public sealed class AdministracionDePedidosController(IAdministracionDePedidos a
             return await Falla(Invalido("pagina"), RutaDeLasOperacionesFallidas, cancelacion);
         }
 
-        var resultado = await administracion.ListarOperacionesFallidas(numero, TamanoDePagina, cancelacion);
-        if (!resultado.EsExito)
+        var clave = Request.Query["operacion"].ToString() is { Length: > 0 } pedida ? pedida : null;
+        TipoDeOperacionFallida? operacion = clave switch { "anulacion" => TipoDeOperacionFallida.Anulacion, "entrega" => TipoDeOperacionFallida.Entrega, _ => null };
+        if (clave is not null && operacion is null)
         {
-            return await Falla(resultado.Error!, RutaDeLasOperacionesFallidas, cancelacion);
+            // El área de la administración ya comprobó el rol: solo queda explicar el filtro, sin buscar (BUS-15).
+            return await OperacionesRechazadas(Invalido("operacion"), cancelacion);
         }
 
-        var vista = await Pagina.Completar(new OperacionesFallidasVista(), "Operaciones fallidas", AreaDeLaPagina.Admin, cancelacion);
+        var texto = Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
+        var resultado = await administracion.BuscarOperacionesFallidas(new FiltroDeOperacionesFallidas(texto, operacion, numero, TamanoDePagina), cancelacion);
+        if (!resultado.EsExito)
+        {
+            return await OperacionesRechazadas(resultado.Error!, cancelacion);
+        }
+
+        var buscador = BuscadorDeOperaciones(texto, clave);
+        var vista = await Pagina.Completar(new OperacionesFallidasVista { Buscador = buscador }, TituloDeLasOperacionesFallidas, AreaDeLaPagina.Admin, cancelacion);
         vista.Total = resultado.Valor.Total;
         vista.Pagina = resultado.Valor.Pagina;
         vista.TotalDePaginas = Math.Max(1, (int)Math.Ceiling(resultado.Valor.Total / (double)Math.Max(1, resultado.Valor.Tamano)));
@@ -152,7 +187,7 @@ public sealed class AdministracionDePedidosController(IAdministracionDePedidos a
         [
             .. resultado.Valor.Operaciones.Select(o => new OperacionFallidaVista(
                 o.Tipo == "anulacion" ? "Anulación" : o.Tipo == "entrega" ? "Entrega" : "Operación",
-                Corto(o.PedidoId),
+                o.Numero ?? Corto(o.PedidoId),
                 $"{RutaDeLaLista}/{o.PedidoId:D}",
                 o.Motivo,
                 o.PasosHechos,
@@ -160,16 +195,24 @@ public sealed class AdministracionDePedidosController(IAdministracionDePedidos a
         ];
         if (resultado.Valor.Total == 0 || vista.Operaciones.Count == 0)
         {
-            vista.Estado = BabelHub.Ecommerce.Api.Web.Estados.EstadoVista.Vacio("No hay operaciones fallidas", "Cuando una anulación o una entrega quede a medias, aparecerá aquí con los pasos que alcanzó a hacer.");
+            vista.Estado = buscador.HayCriterio
+                ? EstadoVista.Vacio("Sin coincidencias", "Ninguna operación fallida coincide con tu búsqueda y tus filtros.", "Quitar la búsqueda y los filtros", buscador.RutaSinNada)
+                : EstadoVista.Vacio("No hay operaciones fallidas", "Cuando una anulación o una entrega quede a medias, aparecerá aquí con los pasos que alcanzó a hacer.");
         }
 
         return View("~/Areas/Admin/Views/AdministracionDePedidos/OperacionesFallidas.cshtml", vista);
     }
 
+    /// <summary>Un texto demasiado largo o un filtro desconocido se explican en pantalla sin repetirlos (BUS-15); cualquier otro fallo sigue su camino.</summary>
+    private async Task<IActionResult> OperacionesRechazadas(ErrorDeAplicacion error, CancellationToken cancelacion) =>
+        PantallasDePedidos.PrefiereHtml(Request) && RechazoDeBusquedaEnPantalla.Mensaje(error, "texto", "operacion") is { } mensaje
+            ? await this.PintarBusquedaRechazada(Pagina, BuscadorDeOperaciones(null, null), mensaje, TituloDeLasOperacionesFallidas, cancelacion, AreaDeLaPagina.Admin)
+            : await Falla(error, RutaDeLasOperacionesFallidas, cancelacion);
+
     /// <summary>El cuerpo de la anulación: solo <c>motivo</c> y el token. El motivo (lista cerrada) lo valida la Aplicación; aquí solo se exige que venga una vez y acotado.</summary>
     private async Task<(string? Motivo, ErrorDeAplicacion? Error)> LeerElMotivo()
     {
-        if (RechazarConsulta(Request, []) is { } consulta)
+        if (await RechazarConsulta(Request, []) is { } consulta)
         {
             return (null, consulta);
         }

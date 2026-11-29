@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using BabelHub.Ecommerce.Application.Auditoria;
+using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Application.Biblioteca;
 using BabelHub.Ecommerce.Application.Catalogo;
@@ -24,10 +26,18 @@ public sealed class PantallasDeBibliotecaTests
 
         public (int Pagina, int Tamano)? UltimaConsulta { get; private set; }
 
+        public FiltroDeBiblioteca? UltimoFiltro { get; private set; }
+
         public Task<Resultado<PaginaDeAccesos>> Listar(int pagina, int tamano, CancellationToken cancelacion = default)
         {
             UltimaConsulta = (pagina, tamano);
             return Task.FromResult(Respuesta);
+        }
+
+        public Task<Resultado<PaginaDeAccesos>> Listar(int pagina, int tamano, FiltroDeBiblioteca filtro, CancellationToken cancelacion = default)
+        {
+            UltimoFiltro = filtro;
+            return Listar(pagina, tamano, cancelacion);
         }
 
         public Task<Resultado<AccesoDeBiblioteca>> Obtener(Guid accesoId, CancellationToken cancelacion = default) => throw new NotSupportedException();
@@ -71,6 +81,22 @@ public sealed class PantallasDeBibliotecaTests
             Llamadas.Add("ayudas");
             UltimoFiltro = estado;
             return Task.FromResult(RespuestaDeAyudas);
+        }
+
+        public string? UltimoNumeroDeAcceso { get; private set; }
+
+        public Task<Resultado<PaginaDeAyudas>> ListarAyudas(EstadoDeLaAyudaDeBiblioteca? estado, string? numeroDeAcceso, int pagina, int tamano, CancellationToken cancelacion = default)
+        {
+            UltimoNumeroDeAcceso = numeroDeAcceso;
+            return ListarAyudas(estado, pagina, tamano, cancelacion);
+        }
+
+        public FiltroDeBiblioteca? UltimaBusquedaDelCliente { get; private set; }
+
+        public Task<Resultado<IReadOnlyList<AccesoDeBiblioteca>>> ConsultarBibliotecaDeUnCliente(Guid cuentaId, FiltroDeBiblioteca filtro, CancellationToken cancelacion = default)
+        {
+            UltimaBusquedaDelCliente = filtro;
+            return ConsultarBibliotecaDeUnCliente(cuentaId, cancelacion);
         }
 
         public Task<Resultado<AccesoDeBiblioteca>> RestituirDescargas(RestituirDescargasEntrada entrada, CancellationToken cancelacion = default)
@@ -241,6 +267,101 @@ public sealed class PantallasDeBibliotecaTests
         Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString() ?? string.Empty, StringComparison.Ordinal);
     }
 
+    // ---------- El buscador de Mi biblioteca (web-busqueda-en-listas T18) ----------
+
+    [Trait("Criterio", "AC-BUS-18")]
+    [Theory]
+    [Trait("Criterio", "AC-BUS-01")]
+    [InlineData("q=+Aleph+", "Aleph", null)]
+    [InlineData("formato=epub", null, FormatoDeArchivoDigital.Epub)]
+    [InlineData("q=Aleph&formato=pdf", "Aleph", FormatoDeArchivoDigital.Pdf)]
+    public async Task Mi_biblioteca_envia_el_titulo_y_el_formato_a_la_Aplicacion(string consulta, string? texto, FormatoDeArchivoDigital? formato)
+    {
+        var biblioteca = new BibliotecaDelClienteFalsa { Respuesta = Resultado<PaginaDeAccesos>.Exito(new PaginaDeAccesos([Libro(null, "El Aleph", 1)], 1, 12, 1)) };
+        await using var anfitrion = await IniciarTienda(biblioteca, new AyudaFalsa());
+
+        var (estado, html, respuesta) = await Pedir(anfitrion, "/biblioteca?" + consulta, HostWeb.Tienda);
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Equal(new FiltroDeBiblioteca(texto, formato), biblioteca.UltimoFiltro);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString() ?? string.Empty, StringComparison.Ordinal);
+        Assert.Contains("<form method=\"get\" action=\"/biblioteca\" role=\"search\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-bh-sugerencias=\"/sugerencias?lista=mi-biblioteca\"", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">1 libro</p>", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-05")]
+    public async Task La_paginacion_de_Mi_biblioteca_conserva_el_titulo_el_formato_y_el_tamano()
+    {
+        var biblioteca = new BibliotecaDelClienteFalsa { Respuesta = Resultado<PaginaDeAccesos>.Exito(new PaginaDeAccesos([Libro(null, "El Aleph", 1)], 2, 6, 18)) };
+        await using var anfitrion = await IniciarTienda(biblioteca, new AyudaFalsa());
+
+        var (_, html, _) = await Pedir(anfitrion, "/biblioteca?q=Aleph&formato=epub&tamano=6&pagina=2", HostWeb.Tienda);
+
+        Assert.Equal((2, 6), biblioteca.UltimaConsulta);
+        Assert.Contains("href=\"/biblioteca?tamano=6&q=Aleph&formato=epub\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/biblioteca?tamano=6&q=Aleph&formato=epub&pagina=3\"", html, StringComparison.Ordinal);
+        Assert.Contains("<input type=\"hidden\" name=\"tamano\" value=\"6\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"pagina\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task Sin_coincidencias_en_Mi_biblioteca_no_es_lo_mismo_que_una_biblioteca_vacia()
+    {
+        await using var anfitrion = await IniciarTienda(new BibliotecaDelClienteFalsa(), new AyudaFalsa());
+
+        var (_, buscado, _) = await Pedir(anfitrion, "/biblioteca?q=zzz", HostWeb.Tienda);
+        var (_, vacio, _) = await Pedir(anfitrion, "/biblioteca", HostWeb.Tienda);
+
+        Assert.Contains("Sin coincidencias", buscado, StringComparison.Ordinal);
+        Assert.Matches(@"href=""/biblioteca""[^>]*>\s*Quitar la búsqueda y los filtros", buscado);
+        Assert.DoesNotContain("Aún no tienes libros digitales", buscado, StringComparison.Ordinal);
+        Assert.Contains("Aún no tienes libros digitales", vacio, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", vacio, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("formato", "no existe en esta lista", false)]
+    [InlineData("q", "demasiado largo", true)]
+    public async Task Una_busqueda_en_la_biblioteca_que_no_se_hace_se_explica_sin_repetir_el_valor(string campo, string explicacion, bool laRechazaLaAplicacion)
+    {
+        var biblioteca = new BibliotecaDelClienteFalsa();
+        if (laRechazaLaAplicacion)
+        {
+            // Como la Aplicación: rechaza sin decir el campo.
+            biblioteca.Respuesta = Resultado<PaginaDeAccesos>.Fallo(new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida"));
+        }
+
+        await using var anfitrion = await IniciarTienda(biblioteca, new AyudaFalsa());
+        var valor = new string('z', 101);
+
+        var (estado, html, respuesta) = await Pedir(anfitrion, $"/biblioteca?{campo}={valor}", HostWeb.Tienda);
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Contains(explicacion, html, StringComparison.Ordinal);
+        Assert.Contains("role=\"search\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(valor, html, StringComparison.Ordinal);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString() ?? string.Empty, StringComparison.Ordinal);
+        Assert.Equal(laRechazaLaAplicacion, biblioteca.UltimaConsulta is not null);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-17")]
+    public async Task Si_la_busqueda_en_la_biblioteca_no_se_puede_hacer_es_servicio_no_disponible_y_no_sin_coincidencias()
+    {
+        var biblioteca = new BibliotecaDelClienteFalsa { Respuesta = Resultado<PaginaDeAccesos>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "servicio-no-disponible")) };
+        await using var anfitrion = await IniciarTienda(biblioteca, new AyudaFalsa());
+
+        var (estado, html, _) = await Pedir(anfitrion, "/biblioteca?q=Aleph", HostWeb.Tienda);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, estado);
+        Assert.Contains("No podemos mostrar tu biblioteca", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+    }
+
     // ---------- Pedir ayuda ----------
 
     [Fact]
@@ -388,6 +509,125 @@ public sealed class PantallasDeBibliotecaTests
         Assert.Equal(EstadoDeLaAyudaDeBiblioteca.Abierta, administracion.UltimoFiltro);
         var (estado, _, _) = await Pedir(anfitrion, "/administracion/biblioteca/ayudas?estado=otro", HostWeb.Gestion);
         Assert.Equal(HttpStatusCode.BadRequest, estado);
+    }
+
+    // ---------- Los buscadores de la administración (web-busqueda-en-listas T20) ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-25")]
+    [Trait("Criterio", "AC-BUS-26")]
+    public async Task La_biblioteca_de_un_cliente_busca_por_titulo_formato_y_estado_por_la_consulta_auditada()
+    {
+        var cuenta = Guid.NewGuid();
+        var administracion = new AdministracionFalsa { RespuestaDelCliente = Resultado<IReadOnlyList<AccesoDeBiblioteca>>.Exito([Libro(null, "Rayuela", 0)]) };
+        await using var anfitrion = await IniciarAdministracion(administracion);
+
+        var (estado, html, respuesta) = await Pedir(anfitrion, $"/administracion/clientes/{cuenta:D}/biblioteca?q=+rayu+&formato=pdf&estado=suspendido", HostWeb.Gestion);
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString() ?? string.Empty, StringComparison.Ordinal);
+        Assert.Equal(new FiltroDeBiblioteca("rayu", FormatoDeArchivoDigital.Pdf, EstadoDelAccesoDigital.Suspendido), administracion.UltimaBusquedaDelCliente);
+        // Una sola consulta, la que se audita: nunca además la lista sin buscar.
+        Assert.Equal($"cliente:{cuenta:D}", Assert.Single(administracion.Llamadas));
+        Assert.Contains($"data-bh-sugerencias=\"/sugerencias?lista=biblioteca-de-un-cliente&cuenta={cuenta:D}\"", html, StringComparison.Ordinal);
+        Assert.Contains("queda registrada en la auditoría", html, StringComparison.Ordinal);
+        Assert.Contains("2 aplicados", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">1 libro</p>", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task Sin_coincidencias_en_la_biblioteca_de_un_cliente_no_es_lo_mismo_que_una_biblioteca_vacia()
+    {
+        await using var anfitrion = await IniciarAdministracion(new AdministracionFalsa());
+        var ruta = $"/administracion/clientes/{Guid.NewGuid():D}/biblioteca";
+
+        var (_, vacia, _) = await Pedir(anfitrion, ruta, HostWeb.Gestion);
+        var (_, buscada, _) = await Pedir(anfitrion, ruta + "?q=zzz", HostWeb.Gestion);
+
+        Assert.Contains("Este cliente no tiene libros digitales", vacia, StringComparison.Ordinal);
+        Assert.Contains("Sin coincidencias", buscada, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{ruta}\"", buscada, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-25")]
+    [InlineData("")]
+    [InlineData("?q=rayuela")]
+    public async Task Si_la_consulta_de_la_biblioteca_no_se_puede_auditar_la_busqueda_falla_igual(string consulta)
+    {
+        var administracion = new AdministracionFalsa
+        {
+            RespuestaDelCliente = Resultado<IReadOnlyList<AccesoDeBiblioteca>>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "servicio-no-disponible")),
+        };
+        await using var anfitrion = await IniciarAdministracion(administracion);
+
+        var (estado, html, _) = await Pedir(anfitrion, $"/administracion/clientes/{Guid.NewGuid():D}/biblioteca{consulta}", HostWeb.Gestion);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, estado);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-24")]
+    [InlineData("/biblioteca?sucursal=ayacucho")]
+    [InlineData("/biblioteca?q=abc&otra=1&cuenta=0a1b2c3d-0000-0000-0000-000000000001")]
+    public async Task Forzar_la_cuenta_o_la_sucursal_en_mi_biblioteca_se_rechaza_y_queda_un_solo_acceso_denegado(string ruta)
+    {
+        var denegaciones = new DenegacionesDePrueba();
+        await using var anfitrion = await AnfitrionConSesion.Iniciar(
+            new SesionesWebDePrueba().ConSesionValida(RolWeb.Cliente, null),
+            HostWeb.Tienda,
+            servicios: s =>
+            {
+                s.AddSingleton<IBibliotecaDelCliente>(new BibliotecaDelClienteFalsa());
+                s.AddSingleton<IAyudaDeLaBiblioteca>(new AyudaFalsa());
+                s.AddSingleton<IDenegacionDeAcceso>(denegaciones);
+                s.AgregarRegistroDeDenegaciones();
+            });
+
+        var (estado, _, _) = await Pedir(anfitrion, ruta, HostWeb.Tienda);
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Equal("recurso-ajeno", Assert.Single(denegaciones.Registradas).Motivo);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("formato=valor-rechazado")]
+    [InlineData("estado=valor-rechazado")]
+    public async Task Un_filtro_desconocido_de_la_biblioteca_de_un_cliente_se_explica_sin_consultarla(string consulta)
+    {
+        var administracion = new AdministracionFalsa();
+        await using var anfitrion = await IniciarAdministracion(administracion);
+
+        var (estado, html, _) = await Pedir(anfitrion, $"/administracion/clientes/{Guid.NewGuid():D}/biblioteca?{consulta}", HostWeb.Gestion);
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Contains("no existe en esta lista", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.Empty(administracion.Llamadas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    public async Task Las_ayudas_buscan_por_numero_de_acceso_y_estado_y_la_paginacion_los_conserva()
+    {
+        var abierta = new AyudaDeBiblioteca(Guid.NewGuid(), Guid.NewGuid(), "descargas-agotadas", EstadoDeLaAyudaDeBiblioteca.Abierta, Compra, null);
+        var administracion = new AdministracionFalsa { RespuestaDeAyudas = Resultado<PaginaDeAyudas>.Exito(new PaginaDeAyudas([abierta], 2, 20, 45)) };
+        await using var anfitrion = await IniciarAdministracion(administracion);
+
+        var (estado, html, _) = await Pedir(anfitrion, "/administracion/biblioteca/ayudas?q=a1b2&estado=cerradas&pagina=2", HostWeb.Gestion);
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Equal(("a1b2", (EstadoDeLaAyudaDeBiblioteca?)EstadoDeLaAyudaDeBiblioteca.Cerrada), (administracion.UltimoNumeroDeAcceso, administracion.UltimoFiltro));
+        Assert.Contains("1 aplicado", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">45 solicitudes de ayuda</p>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/administracion/biblioteca/ayudas?q=a1b2&estado=cerradas&pagina=3\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-bh-sugerencias=\"/", html, StringComparison.Ordinal);
     }
 
     [Fact]

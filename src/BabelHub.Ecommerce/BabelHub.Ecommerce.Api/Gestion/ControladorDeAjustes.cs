@@ -1,6 +1,7 @@
 using System.Globalization;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
@@ -64,7 +65,7 @@ public sealed class HistorialDeAjustesVista : ModeloBaseDePagina
 
     public required string Raiz { get; init; }
 
-    public string? Filtro { get; init; }
+    public required BuscadorVista Buscador { get; init; }
 
     /// <summary>El responsable sin nombre ni correo: el mismo identificador de cuenta que muestra la auditoría (PNL-13).</summary>
     public static string Responsable(ResponsableEnPantalla responsable)
@@ -91,10 +92,12 @@ public abstract class ControladorDeAjustes(IAjustesEnPantalla ajustes, ContextoD
 
     private const string Titulo = "Ajustar inventario";
 
+    private const string TituloDelHistorial = "Ajustes";
+
     protected async Task<IActionResult> Historial(string codigo, string raiz, CancellationToken cancelacion)
     {
         var ruta = raiz + "/ajustes";
-        if (!LaConsultaSoloTrae("motivo", "pagina"))
+        if (!LaConsultaSoloTrae("q", "motivo", "pagina"))
         {
             return await DatoInvalido("consulta", ruta, cancelacion);
         }
@@ -102,7 +105,7 @@ public abstract class ControladorDeAjustes(IAjustesEnPantalla ajustes, ContextoD
         var filtro = Request.Query["motivo"].ToString();
         if (!EtiquetasDeGestion.Leer(EtiquetasDeGestion.Ajustes, filtro, out var motivo))
         {
-            return await DatoInvalido("motivo", ruta, cancelacion);
+            return await BusquedaRechazada(Buscador(ruta, codigo, null, null), RechazoDeBusquedaEnPantalla.FiltroDesconocido, TituloDelHistorial, cancelacion);
         }
 
         if (NumeroDePagina(Request.Query["pagina"]) is not { } numero)
@@ -110,15 +113,24 @@ public abstract class ControladorDeAjustes(IAjustesEnPantalla ajustes, ContextoD
             return await DatoInvalido("pagina", ruta, cancelacion);
         }
 
-        var resultado = await ajustes.ConsultarHistorial(new ConsultaDeAjustesEnPantalla(codigo, motivo, numero), cancelacion);
+        var texto = Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
+        var resultado = await ajustes.ConsultarHistorial(new ConsultaDeAjustesEnPantalla(codigo, motivo, numero, texto), cancelacion);
         if (!resultado.EsExito)
         {
-            return await Falla(resultado.Error!, ruta, cancelacion);
+            return RechazoDeBusquedaEnPantalla.Mensaje(resultado.Error!, "texto") is { } mensaje
+                ? await BusquedaRechazada(Buscador(ruta, codigo, null, null), mensaje, TituloDelHistorial, cancelacion)
+                : await Falla(resultado.Error!, ruta, cancelacion);
         }
 
-        var vista = new HistorialDeAjustesVista { Datos = resultado.Valor, Raiz = raiz, Filtro = motivo is null ? null : filtro };
-        return await Pantalla("~/Views/Gestion/HistorialDeAjustes.cshtml", vista, "Ajustes", cancelacion);
+        var vista = new HistorialDeAjustesVista { Datos = resultado.Valor, Raiz = raiz, Buscador = Buscador(ruta, codigo, texto, motivo is null ? null : filtro) };
+        return await Pantalla("~/Views/Gestion/HistorialDeAjustes.cshtml", vista, TituloDelHistorial, cancelacion);
     }
+
+    private static BuscadorVista Buscador(string ruta, string codigo, string? texto, string? motivo) => new(
+        ruta,
+        "Buscar en los ajustes",
+        new CampoDeBusquedaEnPantalla("Buscar por título o ISBN", texto, BuscadorVista.SugerenciasDe(ClavesDeListas.HistorialDeAjustes, codigo)),
+        [new FiltroDeLista("motivo", "Motivo", motivo, [.. EtiquetasDeGestion.Ajustes.Select(a => new OpcionDeFiltro(a.Clave, a.Texto))])]);
 
     protected async Task<IActionResult> Formulario(string codigo, string raiz, string plantillaDelBorrador, CancellationToken cancelacion)
     {

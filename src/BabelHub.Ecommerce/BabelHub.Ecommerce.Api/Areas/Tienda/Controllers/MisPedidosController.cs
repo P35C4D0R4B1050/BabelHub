@@ -1,15 +1,17 @@
 using BabelHub.Ecommerce.Api.Pedidos;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Formato;
 using BabelHub.Ecommerce.Application.Pedidos;
+using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BabelHub.Ecommerce.Api.Areas.Tienda.Controllers;
 
 /// <summary>
-/// Los pedidos del titular (T31, T37; PED-04, PED-07, PED-17, PED-18, PED-40, PED-41): <c>GET /cuenta/pedidos</c> (lista con <c>estado</c> y <c>pagina</c>), <c>GET /cuenta/pedidos/{pedidoId}</c> (detalle con el contacto y el
+/// Los pedidos del titular (T31, T37; PED-04, PED-07, PED-17, PED-18, PED-40, PED-41): <c>GET /cuenta/pedidos</c> (lista con <c>q</c>, <c>estado</c> y <c>pagina</c>), <c>GET /cuenta/pedidos/{pedidoId}</c> (detalle con el contacto y el
 /// reembolso pendiente) y <c>POST /cuenta/pedidos/{pedidoId}/cancelar</c>. <b>Presentación pura</b>: no lleva el identificador de la cuenta (sale de la sesión verificada), rechaza una consulta o un cuerpo con campos que no
 /// declara (validación, sin repetir lo recibido) y llama a <see cref="IPedidosDelCliente"/>, que filtra siempre por el titular: un pedido ajeno o inexistente responde <b>igual</b> (<c>ECO-NO-ENCONTRADO</c>). Las dos lecturas se
 /// siguen sirviendo con los textos legales pendientes (<c>[PermitidaConTextosPendientes(Pedidos)]</c>); cancelar no. Un fallo se pinta en pantalla para un navegador y sale como <c>application/problem+json</c> para quien no pide
@@ -27,23 +29,27 @@ public sealed class MisPedidosController(IPedidosDelCliente pedidos, ContextoDeP
     public async Task<IActionResult> Lista(CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        if (RechazarConsulta(Request, ["estado", "pagina"]) is { } consulta)
+        // «sucursal» no es un filtro de esta lista: se pasa a la Aplicación, que la rechaza y anota el acceso denegado (BUS-24).
+        if (await RechazarConsulta(Request, ["q", "estado", "pagina", "sucursal"]) is { } consulta)
         {
             return await Falla(consulta, RutaDeLaLista, cancelacion);
         }
 
         if (LeerElFiltro(Request, out var clave, out var filtro) is { } invalido)
         {
-            return await Falla(invalido, RutaDeLaLista, cancelacion);
+            return await Rechazada(invalido, cancelacion);
         }
 
-        var resultado = await pedidos.Listar(filtro, cancelacion);
+        var texto = Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
+        var sucursal = Request.Query["sucursal"].ToString() is { Length: > 0 } forzada ? forzada : null;
+        var resultado = await pedidos.Listar(filtro with { Texto = texto, CodigoDeSucursal = sucursal }, cancelacion);
         if (!resultado.EsExito)
         {
-            return await Falla(resultado.Error!, RutaDeLaLista, cancelacion);
+            return await Rechazada(resultado.Error!, cancelacion);
         }
 
-        var vista = await ListaComoVista(resultado.Valor, clave, "Mis pedidos", "Aquí ves el estado de cada compra: cuándo llega tu traslado, cuándo puedes recogerla o cuándo sale a reparto.", RutaDeLaLista, id => $"{RutaDeLaLista}/{id:D}", "Cuando compres, tus pedidos aparecerán aquí.", cancelacion);
+        var buscador = BuscadorDePedidos(RutaDeLaLista, ClavesDeListas.MisPedidos, texto, clave);
+        var vista = await ListaComoVista(resultado.Valor, clave, "Mis pedidos", "Aquí ves el estado de cada compra: cuándo llega tu traslado, cuándo puedes recogerla o cuándo sale a reparto.", RutaDeLaLista, id => $"{RutaDeLaLista}/{id:D}", "Cuando compres, tus pedidos aparecerán aquí.", cancelacion, buscador);
         return View("~/Areas/Tienda/Views/MisPedidos/Lista.cshtml", vista);
     }
 
@@ -54,7 +60,7 @@ public sealed class MisPedidosController(IPedidosDelCliente pedidos, ContextoDeP
     {
         Response.Headers.CacheControl = "no-store";
         var ruta = $"{RutaDeLaLista}/{pedidoId:D}";
-        if (RechazarConsulta(Request, ["hecho", "omitidas"]) is { } consulta)
+        if (await RechazarConsulta(Request, ["hecho", "omitidas"]) is { } consulta)
         {
             return await Falla(consulta, ruta, cancelacion);
         }
@@ -105,4 +111,7 @@ public sealed class MisPedidosController(IPedidosDelCliente pedidos, ContextoDeP
         var resultado = await pedidos.Cancelar(pedidoId, cancelacion);
         return resultado.EsExito ? Redirigir($"{ruta}?hecho=cancelar") : await Falla(resultado.Error!, ruta, cancelacion);
     }
+
+    private Task<IActionResult> Rechazada(ErrorDeAplicacion error, CancellationToken cancelacion) =>
+        BusquedaRechazada(error, BuscadorDePedidos(RutaDeLaLista, ClavesDeListas.MisPedidos, null, null), "Mis pedidos", cancelacion);
 }

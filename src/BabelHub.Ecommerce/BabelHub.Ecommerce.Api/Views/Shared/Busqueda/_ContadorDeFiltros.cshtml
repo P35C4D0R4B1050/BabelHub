@@ -1,0 +1,12 @@
+@using BabelHub.Ecommerce.Api.Web.Busqueda
+@model ParteDelBuscador
+@{
+    var aplicados = Model.Buscador.Aplicados;
+}
+<span id="bh-contador-de-filtros" class="contents" hx-swap-oob="@(Model.FueraDeBanda ? "true" : null)">
+    @if (aplicados > 0)
+    {
+        <span class="badge badge-sm badge-secondary" aria-hidden="true">@aplicados</span>
+    }
+    <span class="sr-only">, @Model.Buscador.ResumenDeFiltros</span>
+</span>

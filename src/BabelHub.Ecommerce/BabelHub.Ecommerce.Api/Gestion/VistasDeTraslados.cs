@@ -1,4 +1,5 @@
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Application.Web;
 
 namespace BabelHub.Ecommerce.Api.Gestion;
@@ -31,7 +32,10 @@ public sealed class TrasladosDeSucursalVista : ModeloBaseDePagina
 
     public required string Raiz { get; init; }
 
-    public string? Filtro { get; init; }
+    public required BuscadorVista Buscador { get; init; }
+
+    /// <summary>El filtro entrante o saliente: deja solo esa lista.</summary>
+    public SentidoDeTraslado? Sentido { get; init; }
 
     public AvisoDeTraslado? Aviso { get; init; }
 
@@ -45,10 +49,7 @@ public sealed class TrasladosDeLaRedVista : ModeloBaseDePagina
 
     public required string Ruta { get; init; }
 
-    public required ConsultaDeTrasladosDeLaRed Consulta { get; init; }
-
-    /// <summary>La clave del estado filtrado.</summary>
-    public string? Filtro { get; init; }
+    public required BuscadorVista Buscador { get; init; }
 
     public AvisoDeTraslado? Aviso { get; init; }
 

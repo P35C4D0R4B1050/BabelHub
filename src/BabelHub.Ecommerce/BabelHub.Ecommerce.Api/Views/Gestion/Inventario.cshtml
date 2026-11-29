@@ -1,11 +1,12 @@
 @using BabelHub.Ecommerce.Api.Gestion
+@using BabelHub.Ecommerce.Api.Web.Busqueda
 @using BabelHub.Ecommerce.Api.Web.Estados
 @using BabelHub.Ecommerce.Application.Web
 @model InventarioVista
 @{
     var datos = Model.Datos;
     var ruta = Model.Raiz + "/inventario";
-    var filtrado = Model.Texto is not null || Model.Filtro is not null;
+    var filtrado = Model.Buscador.HayCriterio;
     const string parte = "Existencias";
 }
 <div class="flex flex-wrap items-end justify-between gap-4">
@@ -16,37 +17,10 @@
     <a class="btn btn-outline" href="@Model.Raiz/ajustes"><bh-icono nombre="documento" clase="size-4" />Ver ajustes</a>
 </div>
 
-<form method="get" action="@ruta" class="mt-6 flex flex-wrap items-end gap-3" role="search">
-    <div class="flex-1 min-w-60">
-        <label for="q" class="block text-sm font-medium mb-1">Buscar por título, autor o ISBN</label>
-        <input id="q" name="q" type="search" class="input w-full" maxlength="100" value="@Model.Texto" />
-    </div>
-    <div>
-        <label for="estado" class="block text-sm font-medium mb-1">Estado del stock</label>
-        <select id="estado" name="estado" class="select">
-            <option value="">Todos</option>
-            @foreach (var opcion in EtiquetasDeGestion.Stock)
-            {
-                <option value="@opcion.Clave" selected="@(Model.Filtro == opcion.Clave)">@opcion.Texto</option>
-            }
-        </select>
-    </div>
-    <button type="submit" class="btn btn-primary"><bh-icono nombre="buscar" clase="size-4" />Buscar</button>
-    @if (filtrado)
-    {
-        <a class="btn btn-ghost" href="@ruta">Quitar filtros</a>
-    }
-</form>
+<partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
 
 <div class="mt-4">
-    @if (datos.Busqueda == EstadoDeLaBusqueda.Recortada)
-    {
-        <div class="alert alert-warning alert-soft mb-4" role="status"><bh-icono nombre="aviso" /><span>Hay más de 50 coincidencias: se muestran las primeras por título; afina la búsqueda.</span></div>
-    }
-    else if (datos.Busqueda == EstadoDeLaBusqueda.NoDisponible)
-    {
-        <div class="alert alert-warning alert-soft mb-4" role="status"><bh-icono nombre="aviso" /><span>La búsqueda no está disponible ahora. Quita el texto para ver las existencias.</span></div>
-    }
+    <partial name="~/Views/Gestion/_AvisoDeBusqueda.cshtml" model='new AvisoDeBusqueda(datos.Busqueda, "las existencias")' />
 
     @if (!datos.Existencias.Disponible)
     {
@@ -54,17 +28,15 @@
     }
     else if (datos.Existencias.Valor.Elementos.Count == 0)
     {
-        var vacio = datos.Busqueda == EstadoDeLaBusqueda.SinCoincidencias
-            ? EstadoVista.Vacio("Sin coincidencias", "Ningún libro coincide con lo que buscaste.", "Ver todo el inventario", ruta)
-            : filtrado
-                ? EstadoVista.Vacio("Sin resultados con estos filtros", "Prueba con otro estado u otra búsqueda.", "Ver todo el inventario", ruta)
-                : EstadoVista.Vacio("No hay existencias en esta página", "Los libros con registro de stock en la sucursal aparecerán aquí.", datos.Existencias.Valor.Pagina > 1 ? "Ir a la primera página" : null, datos.Existencias.Valor.Pagina > 1 ? ruta : null);
+        var vacio = filtrado
+            ? EstadoVista.Vacio("Sin coincidencias", "Ningún libro coincide con tu búsqueda y tus filtros.", "Quitar la búsqueda y los filtros", Model.Buscador.RutaSinNada)
+            : EstadoVista.Vacio("No hay existencias en esta página", "Los libros con registro de stock en la sucursal aparecerán aquí.", datos.Existencias.Valor.Pagina > 1 ? "Ir a la primera página" : null, datos.Existencias.Valor.Pagina > 1 ? ruta : null);
         <vc:bh-estado modelo="@vacio" />
     }
     else
     {
         var paginaActual = datos.Existencias.Valor;
-        <p class="mb-2 text-sm bh-suave">@paginaActual.Total @(paginaActual.Total == 1 ? "edición" : "ediciones")</p>
+        <p class="mb-2 text-sm bh-suave" role="status">@BuscadorVista.Conteo(paginaActual.Total, "edición", "ediciones")</p>
         <div class="bh-tabla" tabindex="0" role="region" aria-label="Existencias (se desplaza en horizontal)">
             <table class="table">
                 <caption class="sr-only">Existencias de la sucursal por edición impresa</caption>
@@ -96,7 +68,7 @@
                 </tbody>
             </table>
         </div>
-        var paginacion = new PaginacionDeGestion(ruta, [new("q", Model.Texto), new("estado", Model.Filtro)], paginaActual.Pagina, paginaActual.Tamano, paginaActual.Total, Etiqueta: "Páginas del inventario");
+        var paginacion = new PaginacionDeGestion(ruta, Model.Buscador.Parametros, paginaActual.Pagina, paginaActual.Tamano, paginaActual.Total, Etiqueta: "Páginas del inventario");
         <partial name="~/Views/Gestion/_Paginacion.cshtml" model="paginacion" />
     }
 </div>

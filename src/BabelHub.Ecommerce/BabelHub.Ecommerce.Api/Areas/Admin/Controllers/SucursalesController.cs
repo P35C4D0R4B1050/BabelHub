@@ -1,6 +1,7 @@
 using BabelHub.Ecommerce.Api.Gestion;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
@@ -44,6 +45,9 @@ public sealed class SucursalesVista : ModeloBaseDePagina
     public required ListadoDeSucursales Datos { get; init; }
 
     public string? Aviso { get; init; }
+
+    /// <summary>El buscador común (BUS-01): por nombre de sucursal; los totales siguen siendo los de la red.</summary>
+    public required BuscadorVista Buscador { get; init; }
 }
 
 /// <summary>El alta (<see cref="Edicion"/> nula) o la edición de una sucursal.</summary>
@@ -91,26 +95,35 @@ public sealed class SucursalesController(ISucursalesEnPantalla sucursales, Conte
         ["recepcion"] = "Fuente de recepción designada",
     };
 
+    private static BuscadorVista Buscador(string? texto) => new(
+        Lista,
+        "Buscar en las sucursales",
+        new CampoDeBusquedaEnPantalla("Buscar por sucursal", texto, BuscadorVista.SugerenciasDe(ClavesDeListas.Sucursales)),
+        []);
+
     [HttpGet(Lista)]
     public async Task<IActionResult> Index(CancellationToken cancelacion)
     {
         var hecho = Request.Query["hecho"].ToString();
         var codigo = Request.Query["sucursal"].ToString();
-        if (!LaConsultaSoloTrae("hecho", "sucursal") || (hecho.Length > 0 && !Avisos.ContainsKey(hecho)))
+        if (!LaConsultaSoloTrae("hecho", "sucursal", "q") || (hecho.Length > 0 && !Avisos.ContainsKey(hecho)))
         {
             return await DatoInvalido("consulta", Lista, cancelacion);
         }
 
-        var resultado = await sucursales.Consultar(cancelacion);
+        var texto = Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
+        var resultado = texto is null ? await sucursales.Consultar(cancelacion) : await sucursales.Buscar(texto, cancelacion);
         if (!resultado.EsExito)
         {
-            return await Falla(resultado.Error!, Lista, cancelacion);
+            return RechazoDeBusquedaEnPantalla.Mensaje(resultado.Error!, "texto") is { } mensaje
+                ? await BusquedaRechazada(Buscador(null), mensaje, "Sucursales", cancelacion)
+                : await Falla(resultado.Error!, Lista, cancelacion);
         }
 
         // El aviso nombra la sucursal solo si está en la lista: nunca se repite un texto de la dirección.
         var nombre = resultado.Valor.Sucursales is { Disponible: true } filas ? filas.Valor.FirstOrDefault(f => f.Codigo == codigo)?.Nombre : null;
         var aviso = hecho.Length == 0 ? null : Avisos[hecho] + (nombre is null ? "." : $": {nombre}.");
-        return await Pantalla(Vistas + "Index.cshtml", new SucursalesVista { Datos = resultado.Valor, Aviso = aviso }, "Sucursales", cancelacion);
+        return await Pantalla(Vistas + "Index.cshtml", new SucursalesVista { Datos = resultado.Valor, Aviso = aviso, Buscador = Buscador(texto) }, "Sucursales", cancelacion);
     }
 
     [HttpGet(Nueva)]

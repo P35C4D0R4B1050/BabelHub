@@ -106,7 +106,7 @@ test.describe('Gestión de pedidos por el personal', () => {
 
     // El envío aparece en la lista de logística (sin guía todavía) y el titular ve el seguimiento de su pedido.
     await page.goto(`${urlDeLaGestion}/logistica/envios`);
-    await expect(page.getByText('Sin guía').first()).toBeVisible();
+    await expect(page.getByText('Sin guía').filter({ visible: true }).first()).toBeVisible();
     await page.goto(`/cuenta/pedidos/${id}`);
     await expect(page.getByText('Pendiente de guía')).toBeVisible();
 

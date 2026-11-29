@@ -1,6 +1,8 @@
 using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
+using BabelHub.Ecommerce.Api.Web.Formato;
 using BabelHub.Ecommerce.Application.Identidad;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
@@ -36,6 +38,9 @@ public sealed class CuentaVista : ModeloBaseDePagina
     public EstadoDeLaCancelacionDeCuenta? Cancelacion { get; set; }
 
     public IReadOnlyList<SolicitudDelCliente> Solicitudes { get; set; } = [];
+
+    /// <summary>El buscador de «Mis solicitudes sobre datos» (<c>web-busqueda-en-listas</c> BUS-01); solo en esa pantalla.</summary>
+    public BuscadorVista? Buscador { get; set; }
 
     public string? SecretoBase32 { get; set; }
 
@@ -93,6 +98,8 @@ public sealed class CuentaController(
     };
 
     private static readonly string[] SoloAviso = ["aviso"];
+
+    private static readonly string[] ConsultaDeLasSolicitudes = ["aviso", "tipo", "estado"];
 
     private static readonly PantallaDeLaCuenta[] PantallasDelPersonal = [PantallaDeLaCuenta.Resumen, PantallaDeLaCuenta.Datos, PantallaDeLaCuenta.Correo, PantallaDeLaCuenta.Avisos];
 
@@ -409,7 +416,7 @@ public sealed class CuentaController(
 
     private async Task<IActionResult> Mostrar(PantallaDeLaCuenta pantalla, string? aviso, CancellationToken cancelacionDeLaSolicitud)
     {
-        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, SoloAviso) is { } consulta)
+        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, pantalla == PantallaDeLaCuenta.Solicitudes ? ConsultaDeLasSolicitudes : SoloAviso) is { } consulta)
         {
             return await Volver(pantalla, consulta, cancelacionDeLaSolicitud);
         }
@@ -426,7 +433,7 @@ public sealed class CuentaController(
         }
 
         var vista = await Armar(pantalla, actor, aviso, cancelacionDeLaSolicitud);
-        return Pintar(vista, vista.EsError ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK);
+        return Pintar(vista, vista.EsError ? StatusCodes.Status503ServiceUnavailable : vista.Buscador?.Error is null ? StatusCodes.Status200OK : StatusCodes.Status400BadRequest);
     }
 
     private async Task<CuentaVista> Armar(PantallaDeLaCuenta pantalla, ActorVerificado actor, string? aviso, CancellationToken cancelacionDeLaSolicitud)
@@ -468,13 +475,11 @@ public sealed class CuentaController(
                     vista.Cancelacion = detalle.Valor;
                     break;
                 case PantallaDeLaCuenta.Solicitudes:
-                    var lista = await solicitudes.ListarLasDelCliente(actor.UsuarioId, cancelacionDeLaSolicitud);
-                    if (!lista.EsExito)
+                    if (!await LlenarLasSolicitudes(vista, actor, cancelacionDeLaSolicitud))
                     {
                         return Caida(vista);
                     }
 
-                    vista.Solicitudes = lista.Valor;
                     break;
                 case PantallaDeLaCuenta.Datos:
                     // Lo que la persona tenía escrito cuando venció su sesión (WEB-25), una sola vez y solo para ella.
@@ -489,6 +494,49 @@ public sealed class CuentaController(
 
         return vista;
     }
+
+    /// <summary>
+    /// Las solicitudes del titular con sus filtros por tipo y estado (BUS-01). Un valor que no existe se explica en el buscador, sin repetirlo y sin solicitudes (BUS-15). Falso si Identidad no responde: nunca «sin coincidencias» (BUS-17).
+    /// </summary>
+    private async Task<bool> LlenarLasSolicitudes(CuentaVista vista, ActorVerificado actor, CancellationToken cancelacionDeLaSolicitud)
+    {
+        // Al repintar tras una acción no hay consulta: la lista sale sin filtrar.
+        var clave = Request.Query["tipo"].ToString() is { Length: > 0 } pedido ? pedido : null;
+        var estado = Request.Query["estado"].ToString() is { Length: > 0 } elegido ? elegido : null;
+        var tipo = TextosDeSolicitudes.TiposDelFiltro.Where(t => t.Clave == clave).Select(t => (TipoDeSolicitudDeDatos?)t.Tipo).FirstOrDefault();
+        if (clave is not null && tipo is null)
+        {
+            vista.Buscador = BuscadorDeSolicitudes(null, null) with { Error = RechazoDeBusquedaEnPantalla.FiltroDesconocido };
+            return true;
+        }
+
+        var lista = tipo is null && estado is null
+            ? await solicitudes.ListarLasDelCliente(actor.UsuarioId, cancelacionDeLaSolicitud)
+            : await solicitudes.FiltrarLasDelCliente(actor.UsuarioId, new FiltroDeSolicitudes(tipo, estado), cancelacionDeLaSolicitud);
+        if (!lista.EsExito)
+        {
+            if (RechazoDeBusquedaEnPantalla.Mensaje(lista.Error!, "tipo", "estado") is not { } mensaje)
+            {
+                return false;
+            }
+
+            vista.Buscador = BuscadorDeSolicitudes(null, null) with { Error = mensaje };
+            return true;
+        }
+
+        vista.Buscador = BuscadorDeSolicitudes(clave, estado);
+        vista.Solicitudes = lista.Valor;
+        return true;
+    }
+
+    private static BuscadorVista BuscadorDeSolicitudes(string? tipo, string? estado) => new(
+        "/cuenta/solicitudes",
+        "Filtrar mis solicitudes",
+        Campo: null,
+        [
+            new FiltroDeLista("tipo", "Tipo", tipo, [.. TextosDeSolicitudes.TiposDelFiltro.Select(t => new OpcionDeFiltro(t.Clave, t.Texto))]),
+            new FiltroDeLista("estado", "Estado", estado, [.. TextosDeSolicitudes.EstadosDelFiltro.Select(e => new OpcionDeFiltro(e.Clave, e.Texto))]),
+        ]);
 
     private static CuentaVista Caida(CuentaVista vista)
     {

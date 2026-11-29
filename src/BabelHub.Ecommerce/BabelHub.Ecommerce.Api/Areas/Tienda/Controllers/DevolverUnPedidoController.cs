@@ -49,7 +49,7 @@ public sealed class DevolverUnPedidoController(IPedidosDelCliente pedidos, Conte
     {
         Response.Headers.CacheControl = "no-store";
         var ruta = $"/cuenta/pedidos/{pedidoId:D}";
-        if (RechazarConsulta(Request, []) is { } consulta)
+        if (await RechazarConsulta(Request, []) is { } consulta)
         {
             return await Falla(consulta, ruta, cancelacion);
         }

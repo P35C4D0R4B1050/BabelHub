@@ -14,6 +14,18 @@ public static class TextosDeSolicitudes
         _ => tipo.ToString(),
     };
 
+    /// <summary>El filtro por tipo de una lista de solicitudes: la clave de la dirección, su texto y el tipo.</summary>
+    public static readonly IReadOnlyList<(string Clave, string Texto, TipoDeSolicitudDeDatos Tipo)> TiposDelFiltro =
+    [
+        .. Enum.GetValues<TipoDeSolicitudDeDatos>().Select(t => (t.ToString().ToLowerInvariant(), Tipo(t), t)),
+    ];
+
+    /// <summary>El filtro por estado: la clave es la misma con la que Identidad nombra cada estado.</summary>
+    public static readonly IReadOnlyList<(string Clave, string Texto)> EstadosDelFiltro =
+    [
+        .. new[] { "recibida", "en-atencion", "atendida", "rechazada" }.Select(e => (e, Estado(e))),
+    ];
+
     public static string Estado(string estado) => estado switch
     {
         "recibida" => "Recibida",

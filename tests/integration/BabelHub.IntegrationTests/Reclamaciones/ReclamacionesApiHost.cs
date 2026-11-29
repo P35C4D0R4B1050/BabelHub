@@ -52,8 +52,11 @@ public sealed class HojasDelConsumidorFalso : IHojasDelConsumidor
 
     public Resultado<MiHoja> Hoja { get; set; } = Resultado<MiHoja>.Exito(new MiHoja("2026-000001", new DateTimeOffset(2026, 11, 19, 15, 0, 0, TimeSpan.Zero), "queja", EstadoDeLaHoja.Respondido, "Gracias por avisarnos.", new DateTimeOffset(2026, 11, 20, 15, 0, 0, TimeSpan.Zero)));
 
+    public ListarMisHojasEntrada? UltimaEntrada { get; private set; }
+
     public Task<Resultado<PaginaDeMisHojas>> Listar(ListarMisHojasEntrada entrada, CancellationToken cancelacion = default)
     {
+        UltimaEntrada = entrada;
         Llamadas.Add($"listar:{entrada.Pagina}:{entrada.Tamano}");
         return Task.FromResult(Pagina);
     }
@@ -194,8 +197,11 @@ public sealed class AdministracionDeReclamacionesFalso : IAdministracionDeReclam
     public Task<Resultado<PaginaDeHojas>> Listar(ListarHojasEntrada entrada, CancellationToken cancelacion = default)
     {
         Llamadas.Add($"listar:{entrada.Estado}:{entrada.Pagina}:{entrada.Tamano}");
+        Listados.Add(entrada);
         return Task.FromResult(Pagina);
     }
+
+    public List<ListarHojasEntrada> Listados { get; } = [];
 
     public Task<Resultado<DetalleDeHoja>> Obtener(Guid hojaId, CancellationToken cancelacion = default)
     {

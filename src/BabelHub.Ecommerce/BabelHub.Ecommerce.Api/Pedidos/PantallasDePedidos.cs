@@ -1,12 +1,15 @@
 using System.Globalization;
+using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Controllers;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Api.Web.Estados;
 using BabelHub.Ecommerce.Api.Web.Formato;
 using BabelHub.Ecommerce.Application.Pedidos;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using BabelHub.Shared.Errores;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
@@ -40,8 +43,16 @@ public sealed class ListaDePedidosVista : ModeloBaseDePagina
 
     public IReadOnlyList<(string Clave, string Texto)> Filtros => TextosDePedidos.Filtros;
 
+    /// <summary>El buscador común (BUS-01) de las listas que ya buscan; sin él la lista solo filtra por estado con enlaces.</summary>
+    public BuscadorVista? Buscador { get; set; }
+
     public string RutaDeLaPagina(int pagina)
     {
+        if (Buscador is not null)
+        {
+            return Buscador.RutaDePagina(pagina);
+        }
+
         var consulta = string.Join('&', new[] { Filtro is { Length: > 0 } f ? "estado=" + f : null, pagina > 1 ? $"pagina={pagina}" : null }.Where(x => x is not null));
         return consulta.Length == 0 ? RutaDeLaLista : RutaDeLaLista + "?" + consulta;
     }
@@ -157,7 +168,8 @@ public sealed class OperacionesFallidasVista : ModeloBaseDePagina
 
     public EstadoVista? Estado { get; set; }
 
-    public string RutaDeLaPagina(int pagina) => "/administracion/pedidos/operaciones-fallidas" + (pagina > 1 ? $"?pagina={pagina}" : string.Empty);
+    /// <summary>El buscador común (BUS-01): por número de pedido, con el filtro por operación.</summary>
+    public required BuscadorVista Buscador { get; set; }
 }
 
 /// <summary>Los textos de los estados, los tipos de entrega, los filtros y los motivos de Pedidos, en un solo lugar (estado con texto e icono; ningún texto sale de un dato del pedido).</summary>
@@ -355,8 +367,9 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
     protected static ErrorDeAplicacion Invalido(string campo) => new(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campo, "formato-invalido")]);
 
     /// <summary>Rechaza una consulta con claves que la pantalla no declara o con valores repetidos.</summary>
-    protected static ErrorDeAplicacion? RechazarConsulta(HttpRequest solicitud, IReadOnlyCollection<string> admitidas)
+    protected static async Task<ErrorDeAplicacion?> RechazarConsulta(HttpRequest solicitud, IReadOnlyCollection<string> admitidas)
     {
+        await EntradasHttpDelCarrito.RegistrarAlcanceForzado(solicitud.HttpContext, admitidas).ConfigureAwait(false);
         foreach (var (clave, valores) in solicitud.Query)
         {
             if (!admitidas.Contains(clave, StringComparer.Ordinal))
@@ -430,7 +443,7 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
     /// <summary>Un <c>POST</c> sin cuerpo (cancelar, reintentar): no lleva consulta ni más campos que el token antifalsificación.</summary>
     protected async Task<ErrorDeAplicacion?> CuerpoVacio()
     {
-        if (RechazarConsulta(Request, []) is { } consulta)
+        if (await RechazarConsulta(Request, []) is { } consulta)
         {
             return consulta;
         }
@@ -457,7 +470,7 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
     /// </summary>
     protected async Task<(IReadOnlyList<Guid>? Lineas, ErrorDeAplicacion? Error)> LeerLasLineas()
     {
-        if (RechazarConsulta(Request, []) is { } consulta)
+        if (await RechazarConsulta(Request, []) is { } consulta)
         {
             return (null, consulta);
         }
@@ -528,10 +541,45 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
 
     protected static string Corto(Guid id) => id.ToString("N")[..8].ToUpperInvariant();
 
+    /// <summary>
+    /// El buscador de una lista de pedidos que busca por número, título o ISBN y filtra por estado (<c>web-busqueda-en-listas</c> spec §5). La de recojo pide las sugerencias de su sucursal; la de domicilio y la de la administración buscan además por sucursal y filtran por ella.
+    /// </summary>
+    protected static BuscadorVista BuscadorDePedidos(string ruta, string lista, string? texto, string? estado, string? sucursalDeLaPantalla = null, FiltroDeLista? filtroDeSucursal = null) => new(
+        ruta,
+        "Buscar en los pedidos",
+        new CampoDeBusquedaEnPantalla(
+            lista is ClavesDeListas.PedidosADomicilio or ClavesDeListas.Pedidos ? "Buscar por número, título, ISBN o sucursal" : "Buscar por número, título o ISBN",
+            texto,
+            BuscadorVista.SugerenciasDe(lista, sucursalDeLaPantalla)),
+        [
+            new FiltroDeLista("estado", "Estado", estado, [.. TextosDePedidos.Filtros.Select(f => new OpcionDeFiltro(f.Clave, f.Texto))]),
+            .. filtroDeSucursal is { Opciones.Count: > 0 } sucursal ? new[] { sucursal } : [],
+        ]);
+
+    /// <summary>Un texto demasiado largo o un filtro desconocido se explican en pantalla sin repetirlos (BUS-15); cualquier otro fallo sigue su camino.</summary>
+    protected async Task<IActionResult> BusquedaRechazada(ErrorDeAplicacion error, BuscadorVista buscador, string titulo, CancellationToken cancelacion) =>
+        PantallasDePedidos.PrefiereHtml(Request) && RechazoDeBusquedaEnPantalla.Mensaje(error, "texto", "estado", "sucursal") is { } mensaje
+            ? await this.PintarBusquedaRechazada(pagina, buscador, mensaje, titulo, cancelacion, area)
+            : await Falla(error, buscador.Ruta, cancelacion);
+
+    /// <summary>
+    /// Una consulta mal escrita de una lista del personal no se busca (BUS-15), pero antes la Aplicación comprueba el acceso (BUS-19, BUS-24): pedir lo ajeno con un dato mal escrito sigue siendo un acceso denegado. La comprobación va con un estado que no
+    /// existe, que la Aplicación rechaza después de autorizar y sin leer ningún pedido.
+    /// </summary>
+    protected async Task<IActionResult> SinBuscar(
+        ErrorDeAplicacion invalido, Func<FiltroDePedidos, Task<Resultado<PaginaDePedidos>>> listar, string? sucursalForzada, BuscadorVista buscador, string titulo, CancellationToken cancelacion)
+    {
+        var comprobacion = await listar(new FiltroDePedidos((EstadoVisibleDelPedido)(-1), CodigoDeSucursal: sucursalForzada));
+        return !comprobacion.EsExito && comprobacion.Error!.Categoria != CategoriaDeError.Validacion
+            ? await Falla(comprobacion.Error, buscador.Ruta, cancelacion)
+            : await BusquedaRechazada(invalido, buscador, titulo, cancelacion);
+    }
+
     /// <summary>El listado de un conjunto de pedidos como vista: sin contacto ni cuenta; vacío con el estado estándar y el filtro conservado.</summary>
-    protected async Task<ListaDePedidosVista> ListaComoVista(PaginaDePedidos resultado, string? filtro, string encabezado, string descripcion, string rutaDeLaLista, Func<Guid, string> rutaDelDetalle, string textoVacio, CancellationToken cancelacion)
+    protected async Task<ListaDePedidosVista> ListaComoVista(PaginaDePedidos resultado, string? filtro, string encabezado, string descripcion, string rutaDeLaLista, Func<Guid, string> rutaDelDetalle, string textoVacio, CancellationToken cancelacion, BuscadorVista? buscador = null)
     {
         var vista = await pagina.Completar(new ListaDePedidosVista(), encabezado, area, cancelacion);
+        vista.Buscador = buscador;
         vista.Encabezado = encabezado;
         vista.Descripcion = descripcion;
         vista.RutaDeLaLista = rutaDeLaLista;
@@ -548,9 +596,11 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
         })];
         if (resultado.Total == 0 || resultado.Pedidos.Count == 0)
         {
-            vista.Estado = filtro is null
-                ? EstadoVista.Vacio("Aún no hay pedidos", textoVacio)
-                : EstadoVista.Vacio("No hay pedidos en este estado", "Prueba con otro estado.", "Ver todos", rutaDeLaLista);
+            vista.Estado = buscador is { HayCriterio: true }
+                ? EstadoVista.Vacio("Sin coincidencias", "Ningún pedido coincide con tu búsqueda y tus filtros.", "Quitar la búsqueda y los filtros", buscador.RutaSinNada)
+                : filtro is null
+                    ? EstadoVista.Vacio("Aún no hay pedidos", textoVacio)
+                    : EstadoVista.Vacio("No hay pedidos en este estado", "Prueba con otro estado.", "Ver todos", rutaDeLaLista);
         }
 
         return vista;

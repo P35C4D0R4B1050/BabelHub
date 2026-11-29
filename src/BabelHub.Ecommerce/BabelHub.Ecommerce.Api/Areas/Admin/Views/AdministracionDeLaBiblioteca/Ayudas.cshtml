@@ -3,12 +3,7 @@
 <h1 class="bh-titulo">Ayudas de la biblioteca</h1>
 <p class="mt-2 max-w-3xl bh-suave">Solicitudes de los clientes sobre sus libros digitales. No muestran datos de la cuenta: se atienden por el acceso. Restituir descargas queda en la auditoría con su motivo.</p>
 
-<nav class="join mt-4" aria-label="Filtro de ayudas">
-    @foreach (var (clave, texto) in new[] { ("abiertas", "Abiertas"), ("cerradas", "Cerradas"), ("todas", "Todas") })
-    {
-        <a class="btn btn-sm join-item @(Model.Filtro == clave ? "btn-primary" : string.Empty)" href="/administracion/biblioteca/ayudas?estado=@clave" aria-current="@(Model.Filtro == clave ? "page" : null)">@texto</a>
-    }
-</nav>
+<partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
 
 <section class="mt-4" aria-labelledby="ayudas-titulo" aria-live="polite">
     <h2 id="ayudas-titulo" class="sr-only">Solicitudes de ayuda</h2>
@@ -18,6 +13,7 @@
     }
     else
     {
+        <p class="text-sm bh-suave" role="status">@BabelHub.Ecommerce.Api.Web.Busqueda.BuscadorVista.Conteo(Model.Total, "solicitud de ayuda", "solicitudes de ayuda")</p>
         <div class="my-4 bh-tabla" tabindex="0" role="region" aria-label="Solicitudes de ayuda de la biblioteca (se desplaza en horizontal)">
             <table class="table">
                 <caption class="sr-only">Solicitudes de ayuda de la biblioteca</caption>
@@ -77,11 +73,11 @@
             <nav class="join" aria-label="Páginas de ayudas">
                 @if (Model.HayAnterior)
                 {
-                    <a class="btn join-item" href="@Model.Ruta(Model.Pagina - 1)">Anterior</a>
+                    <a class="btn join-item" href="@Model.Buscador.RutaDePagina(Model.Pagina - 1)">Anterior</a>
                 }
                 @if (Model.HaySiguiente)
                 {
-                    <a class="btn join-item" href="@Model.Ruta(Model.Pagina + 1)">Siguiente</a>
+                    <a class="btn join-item" href="@Model.Buscador.RutaDePagina(Model.Pagina + 1)">Siguiente</a>
                 }
             </nav>
         }

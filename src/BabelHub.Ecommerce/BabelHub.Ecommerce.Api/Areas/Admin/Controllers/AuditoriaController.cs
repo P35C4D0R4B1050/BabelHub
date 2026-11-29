@@ -2,6 +2,7 @@ using System.Globalization;
 using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Api.Web.Auditoria;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Api.Web.Estados;
 using BabelHub.Ecommerce.Application.Auditoria;
@@ -18,6 +19,29 @@ public sealed class AuditoriaVista : ModeloBaseDePagina
     public EstadoVista Estado { get; set; } = EstadoVista.Exito("Auditoría");
 
     public IReadOnlyDictionary<string, string> Filtros { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>Los filtros de siempre (WEB-30) en el embudo común, sin campo de búsqueda ni sugerencias (<c>web-busqueda-en-listas</c> §5).</summary>
+    public BuscadorVista Buscador
+    {
+        get
+        {
+            FiltroDeLista Escrito(string clave, string titulo, int maximo, string tipo = "text") =>
+                FiltroDeLista.Escrito(clave, titulo, Filtros.GetValueOrDefault(clave), maximo) with { TipoDeEntrada = tipo };
+
+            return new BuscadorVista(
+                "/administracion/auditoria",
+                "Filtrar la auditoría",
+                Campo: null,
+                [
+                    Escrito("accion", "Acción", 64),
+                    Escrito("usuario", "Usuario (identificador)", 36),
+                    Escrito("origen", "Origen", 64),
+                    Escrito("desde", "Desde", 10, "date"),
+                    Escrito("hasta", "Hasta", 10, "date"),
+                    Escrito("texto", "Texto", 100),
+                ]);
+        }
+    }
 
     public string EnlaceDeLaSiguiente => Pagina.SiguienteCursor is null ? string.Empty : "/administracion/auditoria?" + string.Join('&', Filtros.Where(f => f.Key != "cursor").Select(f => $"{f.Key}={Uri.EscapeDataString(f.Value)}").Append($"cursor={Uri.EscapeDataString(Pagina.SiguienteCursor)}"));
 }
@@ -163,6 +187,45 @@ public sealed class AlertasVista : ModeloBaseDePagina
     public string? Mensaje { get; set; }
 
     public bool EsError { get; set; }
+
+    /// <summary>El buscador común (BUS-01): solo los filtros por estado de revisión y servicio.</summary>
+    public BuscadorVista Buscador { get; set; } = BuscadorDeAlertas(null, null);
+
+    /// <summary>La página que sigue, con los filtros (el cursor solo vale con ellos, BUS-05).</summary>
+    public string EnlaceDeLaSiguiente
+    {
+        get
+        {
+            if (Pagina.SiguienteCursor is null)
+            {
+                return string.Empty;
+            }
+
+            var ruta = Buscador.RutaDePagina(1);
+            return ruta + (ruta.Contains('?', StringComparison.Ordinal) ? "&" : "?") + "cursor=" + Uri.EscapeDataString(Pagina.SiguienteCursor);
+        }
+    }
+
+    public static BuscadorVista BuscadorDeAlertas(string? estado, string? servicio) => new(
+        "/administracion/alertas",
+        "Filtrar las alertas",
+        Campo: null,
+        [
+            new FiltroDeLista("estado", "Estado de revisión", estado, [.. EstadosDelFiltro.Select(e => new OpcionDeFiltro(e.Clave, e.Texto))]),
+            new FiltroDeLista("servicio", "Servicio", servicio, [.. ServiciosDelFiltro.Select(s => new OpcionDeFiltro(s.Clave, s.Texto))]),
+        ]);
+
+    public static readonly IReadOnlyList<(string Clave, string Texto, EstadoDeAlertaConsultada Estado)> EstadosDelFiltro =
+    [
+        ("pendiente", "Pendiente de revisar", EstadoDeAlertaConsultada.Pendiente),
+        ("revisada", "Revisada", EstadoDeAlertaConsultada.Revisada),
+    ];
+
+    public static readonly IReadOnlyList<(string Clave, string Texto, ServicioAuditado Servicio)> ServiciosDelFiltro =
+    [
+        ("ecommerce", "E-commerce", ServicioAuditado.Ecommerce),
+        ("inventario", "Inventario", ServicioAuditado.Inventario),
+    ];
 }
 
 /// <summary>
@@ -175,17 +238,31 @@ public sealed class AlertasController(IConsultaDeAlertas alertas, ContextoDePagi
     public const string Ruta = "/administracion/alertas";
 
     [HttpGet(Ruta)]
-    public async Task<IActionResult> Index([FromQuery] string? cursor, [FromQuery] string? aviso, CancellationToken cancelacion)
+    public async Task<IActionResult> Index([FromQuery] string? cursor, [FromQuery] string? aviso, [FromQuery] string? estado, [FromQuery] string? servicio, CancellationToken cancelacion)
     {
-        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, ["cursor", "aviso"]) is not null || cursor?.Length > PaginaDeRegistros.MaximoDeCaracteresDelCursor)
+        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, ["cursor", "aviso", "estado", "servicio"]) is not null || cursor?.Length > PaginaDeRegistros.MaximoDeCaracteresDelCursor)
         {
             return await Pintar(new AlertasVista { Estado = EstadoVista.ErrorGenerico(Ruta) }, StatusCodes.Status400BadRequest, cancelacion);
         }
 
+        var estadoPedido = AlertasVista.EstadosDelFiltro.Where(e => e.Clave == estado).Select(e => (EstadoDeAlertaConsultada?)e.Estado).FirstOrDefault();
+        var servicioPedido = AlertasVista.ServiciosDelFiltro.Where(s => s.Clave == servicio).Select(s => (ServicioAuditado?)s.Servicio).FirstOrDefault();
+        if ((!string.IsNullOrEmpty(estado) && estadoPedido is null) || (!string.IsNullOrEmpty(servicio) && servicioPedido is null))
+        {
+            // El área de la administración ya comprobó el rol: solo queda explicar el filtro, sin buscar (BUS-15).
+            var rechazada = AlertasVista.BuscadorDeAlertas(null, null) with { Error = RechazoDeBusquedaEnPantalla.FiltroDesconocido };
+            return await Pintar(new AlertasVista { Buscador = rechazada }, StatusCodes.Status400BadRequest, cancelacion);
+        }
+
+        var buscador = AlertasVista.BuscadorDeAlertas(estado, servicio);
+        var desde = string.IsNullOrEmpty(cursor) ? null : cursor;
         Resultado<PaginaDeAlertas> resultado;
         try
         {
-            resultado = await alertas.Listar(string.IsNullOrEmpty(cursor) ? null : cursor, cancelacion);
+            // Sin filtros es la lista de siempre; con ellos, la filtrada (sin ella la búsqueda no está disponible: nunca la lista sin filtrar).
+            resultado = estadoPedido is null && servicioPedido is null
+                ? await alertas.Listar(desde, cancelacion)
+                : await HttpContext.RequestServices.GetRequiredService<IListaDeAlertasFiltrada>().Listar(desde, new FiltroDeAlertas(estadoPedido, servicioPedido), cancelacion);
         }
         catch (Exception) when (!cancelacion.IsCancellationRequested)
         {
@@ -194,11 +271,18 @@ public sealed class AlertasController(IConsultaDeAlertas alertas, ContextoDePagi
 
         if (!resultado.EsExito)
         {
-            return await Pintar(new AlertasVista { Estado = PresentadorDeAuditoria.EstadoDelFallo(resultado.Error!, Ruta, "las alertas de seguridad") }, Estado(resultado.Error!), cancelacion);
+            return await Pintar(new AlertasVista { Buscador = buscador, Estado = PresentadorDeAuditoria.EstadoDelFallo(resultado.Error!, buscador.RutaDePagina(1), "las alertas de seguridad") }, Estado(resultado.Error!), cancelacion);
         }
 
         var presentada = PresentadorDeAuditoria.Presentar(resultado.Valor);
-        var vista = new AlertasVista { Pagina = presentada, Estado = presentada.Estado };
+        var vista = new AlertasVista { Buscador = buscador, Pagina = presentada, Estado = presentada.Estado };
+        if (buscador.HayCriterio && presentada.Alertas.Count == 0)
+        {
+            // La Aplicación dice si «nada» es de verdad «sin coincidencias» (BUS-17).
+            vista.Estado = resultado.Valor.BusquedaIncompleta
+                ? PresentadorDeAuditoria.EstadoDelFallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "servicio-no-disponible"), buscador.RutaDePagina(1), "las alertas de seguridad")
+                : EstadoVista.Vacio("Sin coincidencias", "Ninguna alerta coincide con tus filtros.", "Quitar los filtros", buscador.RutaSinNada);
+        }
         if (aviso == "revisada")
         {
             vista.Mensaje = "Marcamos la alerta como revisada.";

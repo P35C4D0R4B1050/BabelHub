@@ -21,9 +21,14 @@
 <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
     <section aria-labelledby="definidas">
         <h2 id="definidas" class="bh-subtitulo mb-3">Rutas definidas</h2>
+        <div class="mb-4"><partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" /></div>
         @if (!datos.Rutas.Disponible)
         {
             <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Rutas, parteDeLasRutas, ruta)" />
+        }
+        else if (datos.Rutas.Valor.Count == 0 && Model.Buscador.HayCriterio)
+        {
+            <vc:bh-estado modelo="@EstadoVista.Vacio("Sin coincidencias", "Ninguna ruta coincide con tu búsqueda y tus filtros.", "Quitar la búsqueda y los filtros", Model.Buscador.RutaSinNada)" />
         }
         else if (datos.Rutas.Valor.Count == 0)
         {
@@ -31,6 +36,7 @@
         }
         else
         {
+            <p class="mb-2 text-sm bh-suave" role="status">@BabelHub.Ecommerce.Api.Web.Busqueda.BuscadorVista.Conteo(datos.Rutas.Valor.Count, "ruta", "rutas")</p>
             <div class="bh-tabla" tabindex="0" role="region" aria-label="Rutas definidas (se desplaza en horizontal)">
                 <table class="table">
                     <caption class="sr-only">Rutas con su origen, su destino y su plazo</caption>

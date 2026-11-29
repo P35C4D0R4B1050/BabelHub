@@ -9,6 +9,11 @@ import { clave, conOrigenPropio, ingresarComoClienteNuevo, ingresarComoPersonal,
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(90_000);
 
+// Los filtros de las listas viven en el embudo del buscador común (web-busqueda-en-listas BUS-04).
+async function abrirElEmbudo(page: Page) {
+  await page.getByRole('search').locator('summary', { hasText: 'Filtros' }).click();
+}
+
 async function sinDesplazamientoHorizontal(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), 'la página no se desplaza en horizontal').toBe(false);
 }
@@ -52,7 +57,7 @@ test.describe('Administración central: usuarios, solicitudes, auditoría y aler
 
     // La respuesta no se guarda en el navegador y trae la contraseña temporal una sola vez.
     expect((await respuesta).headers()['cache-control']).toContain('no-store');
-    await expect(page.getByRole('status')).toContainText('Creamos el usuario.');
+    await expect(page.getByRole('status').filter({ hasText: 'Creamos el usuario.' })).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: 'Contraseña temporal' })).toBeVisible();
     const resultado = page.getByRole('region', { name: 'Resultado' });
     await expect(resultado).toContainText(correo);
@@ -69,8 +74,9 @@ test.describe('Administración central: usuarios, solicitudes, auditoría y aler
 
     // La auditoría de ese usuario tiene su registro y no guarda la contraseña ni el correo.
     await page.goto(`${urlDeLaGestion}/administracion/auditoria`);
+    await abrirElEmbudo(page);
     await page.getByLabel('Usuario (identificador)').fill(usuarioId);
-    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await page.getByRole('button', { name: 'Aplicar filtros' }).click();
     await expect(page.getByRole('table', { name: 'Registros de auditoría' }).getByRole('row')).not.toHaveCount(1);
     await expect(page.locator('body')).not.toContainText(temporal);
     await expect(page.locator('body')).not.toContainText(correo);
@@ -81,8 +87,11 @@ test.describe('Administración central: usuarios, solicitudes, auditoría y aler
     page.on('pageerror', (e) => errores.push(e.message));
     await ingresarComoPersonal(page, 'administrador');
     await page.goto(`${urlDeLaGestion}/administracion/auditoria`);
+    await abrirElEmbudo(page);
     await page.getByLabel('Texto').fill('<script>window.__xss = 1</script>');
-    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+    // El filtro se aplicó y su ficha lo repite como texto.
+    await expect(page.getByRole('link', { name: /^Texto: <script>.*\(quitar\)$/ })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
     expect(errores).toEqual([]);
   });
@@ -98,7 +107,7 @@ test.describe('Administración central: usuarios, solicitudes, auditoría y aler
     await page.goto('/cuenta/solicitudes');
     await page.getByLabel('Tipo de solicitud').selectOption('Acceso');
     await page.getByRole('button', { name: 'Presentar la solicitud' }).click();
-    await expect(page.getByRole('status')).toContainText('Presentamos tu solicitud');
+    await expect(page.getByRole('status').filter({ hasText: 'Presentamos tu solicitud' })).toBeVisible();
 
     // La administración la ve en su lista, ordenada por fecha límite, la reconoce por su titular (otras corridas dejan solicitudes de otras cuentas) y la responde.
     const contexto = await browser.newContext({ ignoreHTTPSErrors: true });
@@ -122,7 +131,7 @@ test.describe('Administración central: usuarios, solicitudes, auditoría y aler
     await admin.getByLabel('Resolución').selectOption('Atendida');
     await admin.getByLabel('Respuesta al titular').fill('Te enviamos tus datos por el canal acordado.');
     await admin.getByRole('button', { name: 'Registrar la respuesta' }).click();
-    await expect(admin.getByRole('status')).toContainText('Registramos la respuesta.');
+    await expect(admin.getByRole('status').filter({ hasText: 'Registramos la respuesta.' })).toBeVisible();
     await contexto.close();
   });
 
@@ -136,7 +145,7 @@ test.describe('Administración central: usuarios, solicitudes, auditoría y aler
       await expect(page.locator('body')).toContainText(/No hay alertas|Sin alertas|todavía no/i);
     } else {
       await marcar.first().click();
-      await expect(page.getByRole('status')).toContainText('Marcamos la alerta como revisada.');
+      await expect(page.getByRole('status').filter({ hasText: 'Marcamos la alerta como revisada.' })).toBeVisible();
     }
   });
 });

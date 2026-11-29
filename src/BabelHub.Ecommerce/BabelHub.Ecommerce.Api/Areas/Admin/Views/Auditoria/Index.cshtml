@@ -1,20 +1,9 @@
 @using BabelHub.Ecommerce.Api.Web.Estados
 @model BabelHub.Ecommerce.Api.Areas.Admin.Controllers.AuditoriaVista
-@{
-    string F(string clave) => Model.Filtros.GetValueOrDefault(clave) ?? string.Empty;
-}
 <h1 class="bh-titulo">Auditoría</h1>
 <p class="mt-2 max-w-2xl bh-suave">Registros del E-commerce y del Inventario, de lo más reciente a lo más antiguo. Las horas son de Lima.</p>
 
-<form method="get" action="/administracion/auditoria" class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="search" aria-label="Filtrar la auditoría">
-    <div><label class="block text-sm font-semibold" for="f-accion">Acción</label><input id="f-accion" name="accion" type="text" class="input w-full" maxlength="64" value="@F("accion")" /></div>
-    <div><label class="block text-sm font-semibold" for="f-usuario">Usuario (identificador)</label><input id="f-usuario" name="usuario" type="text" class="input w-full" maxlength="36" value="@F("usuario")" /></div>
-    <div><label class="block text-sm font-semibold" for="f-origen">Origen</label><input id="f-origen" name="origen" type="text" class="input w-full" maxlength="64" value="@F("origen")" /></div>
-    <div><label class="block text-sm font-semibold" for="f-desde">Desde</label><input id="f-desde" name="desde" type="date" class="input w-full" value="@F("desde")" /></div>
-    <div><label class="block text-sm font-semibold" for="f-hasta">Hasta</label><input id="f-hasta" name="hasta" type="date" class="input w-full" value="@F("hasta")" /></div>
-    <div><label class="block text-sm font-semibold" for="f-texto">Texto</label><input id="f-texto" name="texto" type="search" class="input w-full" maxlength="100" value="@F("texto")" /></div>
-    <div class="flex items-end gap-2"><button type="submit" class="btn btn-primary btn-sm">Filtrar</button><a class="btn btn-ghost btn-sm" href="/administracion/auditoria">Limpiar</a></div>
-</form>
+<partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
 
 @if (Model.Pagina.Aviso is not null)
 {

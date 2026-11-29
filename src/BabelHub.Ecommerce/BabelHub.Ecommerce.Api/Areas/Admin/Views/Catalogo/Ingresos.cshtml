@@ -61,16 +61,28 @@ else
 
 <section class="mt-10" aria-labelledby="h-historial">
     <h2 id="h-historial" class="text-xl font-semibold">Últimos ingresos</h2>
-    @if (Model.InventarioNoRespondio)
+    <partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
+    @if (Model.InventarioNoRespondio && !Model.FiltroNoDisponible)
     {
         <div class="alert alert-warning alert-soft mt-2" role="status"><bh-icono nombre="aviso" /><span>El Inventario no respondió: solo vemos los ingresos pedidos desde aquí. Intenta de nuevo en unos minutos.</span></div>
     }
-    @if (Model.Ingresos.Count == 0)
+    @if (Model.FiltroNoDisponible)
     {
-        <p class="mt-2 bh-suave">Aún no hay ingresos de esta edición.</p>
+        <div class="alert alert-warning alert-soft mt-4" role="status"><bh-icono nombre="aviso" /><span>Servicio no disponible: el Inventario no respondió y no podemos filtrar los ingresos registrados. Intenta de nuevo en unos minutos.</span></div>
+    }
+    else if (Model.Ingresos.Count == 0 && Model.Buscador.HayCriterio)
+    {
+        <div class="mt-4">
+            <vc:bh-estado modelo="@BabelHub.Ecommerce.Api.Web.Estados.EstadoVista.Vacio("Sin coincidencias", "Ningún ingreso de esta edición tiene ese estado.", "Quitar los filtros", Model.Buscador.RutaSinNada)" />
+        </div>
+    }
+    else if (Model.Ingresos.Count == 0)
+    {
+        <p class="mt-4 bh-suave">Aún no hay ingresos de esta edición.</p>
     }
     else
     {
+        <p class="mt-4 text-sm bh-suave" role="status">@BabelHub.Ecommerce.Api.Web.Busqueda.BuscadorVista.Conteo(Model.Ingresos.Count, "ingreso", "ingresos")</p>
         <div class="mt-2 bh-tabla" tabindex="0" role="region" aria-label="Ingresos de la edición (se desplaza en horizontal)">
             <table class="table table-sm">
                 <caption class="sr-only">Ingresos de la edición con su fecha, cantidad, referencia, usuario y estado</caption>

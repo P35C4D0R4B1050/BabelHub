@@ -2,6 +2,7 @@ using System.Globalization;
 using BabelHub.Ecommerce.Api.Gestion;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
@@ -34,6 +35,9 @@ public sealed class RutasVista : ModeloBaseDePagina
 
     public bool Guardada { get; init; }
 
+    /// <summary>El buscador común (BUS-01) de las rutas definidas: por sucursal, con los filtros por origen y destino.</summary>
+    public required BuscadorVista Buscador { get; init; }
+
     public string Valor(string campo) => Valores.TryGetValue(campo, out var valor) ? valor : string.Empty;
 }
 
@@ -46,22 +50,48 @@ public sealed class RutasController(IRutasEnPantalla rutas, ContextoDePagina pag
     private const string Vista = "~/Areas/Admin/Views/Rutas/Index.cshtml";
     private const string Titulo = "Rutas";
 
+    /// <summary>Origen y destino se ofrecen con la lista de sucursales; sin ella solo se conserva lo ya elegido, para poder verlo y quitarlo.</summary>
+    private static BuscadorVista Buscador(string? texto, string? origen, string? destino, IReadOnlyList<OpcionDeSucursal>? sucursales)
+    {
+        IReadOnlyList<OpcionDeFiltro> opciones = [.. (sucursales ?? []).Select(s => new OpcionDeFiltro(s.Codigo, s.Nombre))];
+        FiltroDeLista[] extremos = [FiltroDeLista.DeSucursal("origen", "Origen", origen, opciones), FiltroDeLista.DeSucursal("destino", "Destino", destino, opciones)];
+        return new BuscadorVista(
+            Ruta,
+            "Buscar en las rutas",
+            new CampoDeBusquedaEnPantalla("Buscar por sucursal", texto, BuscadorVista.SugerenciasDe(ClavesDeListas.Rutas)),
+            [.. extremos.Where(f => f.Opciones.Count > 0)]);
+    }
+
+    private static IReadOnlyList<OpcionDeSucursal>? Conocidas(ListadoDeRutas datos) => datos.Sucursales.Disponible ? datos.Sucursales.Valor : null;
+
     [HttpGet(Ruta)]
     public async Task<IActionResult> Index(CancellationToken cancelacion)
     {
         var hecho = Request.Query["hecho"].ToString();
-        if (!LaConsultaSoloTrae("hecho") || hecho is not ("" or "definir"))
+        if (!LaConsultaSoloTrae("hecho", "q", "origen", "destino") || hecho is not ("" or "definir"))
         {
             return await DatoInvalido("consulta", Ruta, cancelacion);
         }
 
-        var resultado = await rutas.Consultar(cancelacion);
+        string? Valor(string clave) => Request.Query[clave].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
+        var (texto, origen, destino) = (Valor("q"), Valor("origen"), Valor("destino"));
+        var resultado = texto is null && origen is null && destino is null
+            ? await rutas.Consultar(cancelacion)
+            : await rutas.Buscar(new ConsultaDeRutas(texto, origen, destino), cancelacion);
         if (!resultado.EsExito)
         {
-            return await Falla(resultado.Error!, Ruta, cancelacion);
+            return RechazoDeBusquedaEnPantalla.Mensaje(resultado.Error!, "texto", "origen", "destino") is { } mensaje
+                ? await BusquedaRechazada(Buscador(null, null, null, null), mensaje, Titulo, cancelacion)
+                : await Falla(resultado.Error!, Ruta, cancelacion);
         }
 
-        var vista = new RutasVista { Datos = resultado.Valor, Guardada = hecho.Length > 0, Valores = await RecuperarBorrador(Ruta, null, cancelacion) };
+        var vista = new RutasVista
+        {
+            Datos = resultado.Valor,
+            Guardada = hecho.Length > 0,
+            Valores = await RecuperarBorrador(Ruta, null, cancelacion),
+            Buscador = Buscador(texto, origen, destino, Conocidas(resultado.Valor)),
+        };
         return await Pantalla(Vista, vista, Titulo, cancelacion);
     }
 
@@ -109,6 +139,7 @@ public sealed class RutasController(IRutasEnPantalla rutas, ContextoDePagina pag
         var vista = new RutasVista
         {
             Datos = listado.Valor,
+            Buscador = Buscador(null, null, null, Conocidas(listado.Valor)),
             Valores = campos,
             Rechazo = escritura?.Rechazo,
             SinConfirmar = escritura?.Desenlace == DesenlaceDeEscritura.SinConfirmar,

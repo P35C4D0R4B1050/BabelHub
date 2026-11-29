@@ -133,7 +133,6 @@ public sealed class LogisticaApiTests
 
     [Theory]
     [Trait("Criterio", "AC-ENV-08")]
-    [InlineData("/logistica/envios?estado=inexistente")]
     [InlineData("/logistica/envios?pagina=0")]
     [InlineData("/logistica/envios?hecho=borrar")]
     [InlineData("/logistica/envios?cuentaId=x")]
@@ -146,6 +145,26 @@ public sealed class LogisticaApiTests
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         Assert.Empty(host.Envios.Llamadas);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-ENV-08")]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData(CategoriaDeError.Validacion, "validacion-fallida", HttpStatusCode.BadRequest, "ECO-VALIDACION-INVALIDA")]
+    [InlineData(CategoriaDeError.Prohibido, "prohibido", HttpStatusCode.Forbidden, "ECO-PROHIBIDO")]
+    public async Task Un_estado_desconocido_no_se_busca_y_antes_la_Aplicacion_comprueba_el_acceso(CategoriaDeError categoria, string clave, HttpStatusCode codigo, string codigoDeError)
+    {
+        await using var host = await LogisticaApiHost.Crear();
+        host.Envios.RespuestaDeLista = Resultado<Ecommerce.Application.Envios.PaginaDeEnvios>.Fallo(Error(categoria, clave));
+
+        using var respuesta = await host.Consultar("/logistica/envios?estado=inexistente&q=guia");
+
+        Assert.Equal(codigo, respuesta.StatusCode);
+        Assert.Equal(codigoDeError, (await LogisticaApiHost.Leer(respuesta)).GetProperty("code").GetString());
+        // La única llamada es la comprobación: lleva un estado que no existe y ningún texto.
+        Assert.Equal(["listar"], host.Envios.Llamadas);
+        Assert.False(Enum.IsDefined(host.Envios.UltimaConsulta!.Estado!.Value));
+        Assert.Null(host.Envios.UltimaConsulta.Texto);
     }
 
     [Fact]

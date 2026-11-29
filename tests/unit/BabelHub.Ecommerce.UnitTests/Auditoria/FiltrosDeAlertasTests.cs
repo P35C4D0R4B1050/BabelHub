@@ -69,4 +69,30 @@ public sealed class FiltrosDeAlertasTests
         Assert.Equal(CategoriaDeError.Validacion, estado.Error!.Categoria);
         Assert.Equal(CategoriaDeError.Validacion, servicio.Error!.Categoria);
     }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-17")]
+    [InlineData(null, true)]
+    [InlineData(ServicioAuditado.Inventario, true)]
+    [InlineData(ServicioAuditado.Ecommerce, false)]
+    public async Task SinElInventario_NadaEncontrado_EsUnaBusquedaIncompleta_SalvoQueSoloSePidanLasDelEcommerce(ServicioAuditado? servicio, bool incompleta)
+    {
+        _inventario.Estado = EstadoDeRespuestaDelInventario.NoDisponible;
+
+        var pagina = (await Consulta().Listar(null, new FiltroDeAlertas(EstadoDeAlertaConsultada.Revisada, servicio))).Valor;
+
+        Assert.Empty(pagina.Alertas);
+        Assert.Equal(incompleta, pagina.BusquedaIncompleta);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-17")]
+    public async Task SinElInventario_LaListaSinFiltrosOConResultados_NoEsUnaBusquedaIncompleta()
+    {
+        _inventario.Estado = EstadoDeRespuestaDelInventario.NoDisponible;
+
+        Assert.False((await Consulta().Listar(null)).Valor.BusquedaIncompleta);
+        Propia(1, revisada: true);
+        Assert.False((await Consulta().Listar(null, new FiltroDeAlertas(EstadoDeAlertaConsultada.Revisada))).Valor.BusquedaIncompleta);
+    }
 }

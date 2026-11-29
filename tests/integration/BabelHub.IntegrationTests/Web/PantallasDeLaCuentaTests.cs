@@ -24,6 +24,7 @@ public sealed class PantallasDeLaCuentaTests : IAsyncLifetime
     private bool _reconocida;
     private BabelHub.Ecommerce.Api.Web.Acceso.DireccionDelAccesoDelPersonal? _accesoDelPersonal;
     private ErrorDeAplicacion? _falla;
+    private Resultado<IReadOnlyList<SolicitudDelCliente>> _filtradas = Resultado<IReadOnlyList<SolicitudDelCliente>>.Exito([]);
 
     private static readonly Guid Aviso = Guid.Parse("a1000000-0000-0000-0000-000000000001");
 
@@ -62,6 +63,7 @@ public sealed class PantallasDeLaCuentaTests : IAsyncLifetime
         var solicitudes = DobleDeMetodos.Crear<ISolicitudesDeDatos>(out var dSolicitudes);
         dSolicitudes.Con(nameof(ISolicitudesDeDatos.Presentar), a => { _llamadas.Add("solicitud"); _argumentos["tipo"] = a[1]; return Task.FromResult(De(new SolicitudSobreDatos(Guid.NewGuid(), TipoDeSolicitudDeDatos.Acceso, "en atención", new DateOnly(2026, 11, 19), new DateOnly(2026, 12, 4), false))); });
         dSolicitudes.Con(nameof(ISolicitudesDeDatos.ListarLasDelCliente), _ => Task.FromResult(Resultado<IReadOnlyList<SolicitudDelCliente>>.Exito([new SolicitudDelCliente(new SolicitudSobreDatos(Guid.NewGuid(), TipoDeSolicitudDeDatos.Acceso, "en atención", new DateOnly(2026, 11, 19), new DateOnly(2026, 12, 4), false), null, null)])));
+        dSolicitudes.Con(nameof(ISolicitudesDeDatos.FiltrarLasDelCliente), a => { _llamadas.Add("filtrar"); _argumentos["filtro"] = a[1]; return Task.FromResult(_filtradas); });
         var borradores = DobleDeMetodos.Crear<IBorradoresDePantalla>(out var dBorradores);
         dBorradores.Con(nameof(IBorradoresDePantalla.Recuperar), _ => Task.FromResult<IReadOnlyDictionary<string, string>?>(new Dictionary<string, string> { ["nombre"] = "Ana recuperada" }));
         if (rol != RolWeb.Cliente)
@@ -364,6 +366,80 @@ public sealed class PantallasDeLaCuentaTests : IAsyncLifetime
         var html = await Html(lista);
         Assert.Contains("Fecha límite", html, StringComparison.Ordinal);
         Assert.Contains("04/12/2026", html, StringComparison.Ordinal);
+    }
+
+    // ---------- Los filtros de Mis solicitudes (web-busqueda-en-listas T18) ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    [Trait("Criterio", "AC-BUS-26")]
+    public async Task Mis_solicitudes_se_filtran_por_tipo_y_estado_a_la_vez_conservando_lo_elegido_y_sin_guardarse()
+    {
+        _filtradas = Resultado<IReadOnlyList<SolicitudDelCliente>>.Exito([new SolicitudDelCliente(new SolicitudSobreDatos(Guid.NewGuid(), TipoDeSolicitudDeDatos.Oposicion, "en-atencion", new DateOnly(2026, 11, 19), new DateOnly(2026, 12, 4), false), null, null)]);
+
+        using var respuesta = await Pedir("/cuenta/solicitudes?tipo=oposicion&estado=en-atencion");
+        var html = await Html(respuesta);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal(new FiltroDeSolicitudes(TipoDeSolicitudDeDatos.Oposicion, "en-atencion"), _argumentos["filtro"]);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        Assert.Contains("<form method=\"get\" action=\"/cuenta/solicitudes\" role=\"search\"", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"oposicion\" selected>", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"en-atencion\" selected>", html, StringComparison.Ordinal);
+        Assert.Contains("2 aplicados", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/cuenta/solicitudes\">Quitar todos los filtros</a>", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">1 solicitud</p>", html, StringComparison.Ordinal);
+        // Sin texto que buscar: solo el embudo.
+        Assert.DoesNotContain("type=\"search\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task Sin_coincidencias_en_Mis_solicitudes_ofrece_quitar_los_filtros()
+    {
+        using var respuesta = await Pedir("/cuenta/solicitudes?tipo=&estado=rechazada");
+        var html = await Html(respuesta);
+
+        Assert.Equal(new FiltroDeSolicitudes(null, "rechazada"), _argumentos["filtro"]);
+        Assert.Contains("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.Matches(@"href=""/cuenta/solicitudes""[^>]*>\s*Quitar los filtros", html);
+        Assert.DoesNotContain("No tienes solicitudes.", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("tipo=valor-rechazado", false)]
+    [InlineData("estado=valor-rechazado", true)]
+    public async Task Un_filtro_desconocido_de_Mis_solicitudes_se_explica_sin_repetirlo_ni_mostrar_la_lista(string consulta, bool loRechazaIdentidad)
+    {
+        _filtradas = Resultado<IReadOnlyList<SolicitudDelCliente>>.Fallo(new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo("estado", "invalido")]));
+
+        using var respuesta = await Pedir("/cuenta/solicitudes?" + consulta);
+        var html = await Html(respuesta);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains("no existe en esta lista", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("No tienes solicitudes.", html, StringComparison.Ordinal);
+        Assert.Equal(loRechazaIdentidad ? ["filtrar"] : [], _llamadas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-17")]
+    public async Task Si_Identidad_no_responde_al_filtrar_las_solicitudes_no_dice_sin_coincidencias()
+    {
+        _filtradas = Resultado<IReadOnlyList<SolicitudDelCliente>>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "servicio-no-disponible"));
+
+        using var respuesta = await Pedir("/cuenta/solicitudes?estado=recibida");
+        var html = await Html(respuesta);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, respuesta.StatusCode);
+        Assert.Contains("No podemos mostrar tu cuenta ahora", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("No tienes solicitudes.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
     }
 
     [Fact]

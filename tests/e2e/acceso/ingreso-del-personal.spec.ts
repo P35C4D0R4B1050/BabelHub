@@ -52,7 +52,7 @@ async function crearEncargado(browser: Browser, nombre: string, sucursal: string
   await formularioDeCreacion.getByLabel('Rol').selectOption('EncargadoDeSucursal');
   await formularioDeCreacion.getByLabel(/^Sucursal \(código/).fill(sucursal);
   await admin.getByRole('button', { name: 'Crear y mostrar la contraseña temporal' }).click();
-  await expect(admin.getByRole('status')).toContainText('Creamos el usuario.');
+  await expect(admin.getByRole('status').filter({ hasText: 'Creamos el usuario.' })).toBeVisible();
   const temporal = (await admin.getByRole('alert').filter({ hasText: 'Contraseña temporal' }).locator('strong').textContent())!.trim();
   const usuarioId = (await admin.getByRole('region', { name: 'Resultado' }).locator('dt:has-text("Identificador") + dd').textContent())!.trim();
   await contexto.close();
@@ -68,7 +68,7 @@ async function desactivar(browser: Browser, usuarioId: string) {
   await formulario.getByLabel('Identificador del usuario').fill(usuarioId);
   await formulario.getByRole('button', { name: 'Desactivar' }).click();
   // Se espera la respuesta antes de cerrar el contexto: si no, la desactivación puede quedar a medias y el siguiente recorrido choca con el encargado de la sucursal.
-  await expect(admin.getByRole('status')).toContainText('Desactivamos el usuario');
+  await expect(admin.getByRole('status').filter({ hasText: 'Desactivamos el usuario' })).toBeVisible();
   await contexto.close();
 }
 
@@ -136,7 +136,7 @@ test.describe('Ingreso del personal con contraseña temporal y segundo factor', 
     await page.getByRole('button', { name: 'Acepto los textos legales' }).click();
     await expect(page).toHaveURL(/\/logistica\/envios/);
 
-    // 5. Un ingreso posterior pide la contraseña nueva y el código de la aplicación (un paso posterior al ya aceptado) y, con los textos ya aceptados, va directo a su destino.
+    // 5. Un ingreso posterior pide la contraseña nueva y el código de la aplicación (un paso posterior al ya aceptado) y, con los textos ya aceptados, va directo a lo de su rol: el resumen de su sucursal.
     await page.context().clearCookies();
     await conOrigenPropio(page);
     await page.goto(`${urlDeLaGestion}/ingreso`);
@@ -148,7 +148,7 @@ test.describe('Ingreso del personal con contraseña temporal y segundo factor', 
     await sinViolacionesDeAccesibilidad(page);
     await page.getByRole('textbox', { name: 'Código' }).fill(codigoTotp(secreto, 1));
     await page.getByRole('button', { name: 'Verificar' }).click();
-    await expect(page).toHaveURL(/\/logistica\/envios/);
+    await expect(page).toHaveURL(`${urlDeLaGestion}/sucursal/lima`);
   });
 
   test('un código de verificación incorrecto no abre la sesión y el mensaje no delata nada (AC-WEB-19)', async ({ page, browser }) => {

@@ -55,6 +55,84 @@ public sealed class SucursalesYRutasPantallaTests
         Assert.Contains($"href=\"{Lista}/recepcion\"", principal, StringComparison.Ordinal);
     }
 
+    // ---------- Los buscadores (web-busqueda-en-listas T20) ----------
+
+    private static PantallasFalsas ConSucursales(params FilaDeSucursal[] filas) => new()
+    {
+        Sucursales = () => Resultado<ListadoDeSucursales>.Exito(new ListadoDeSucursales(
+            Muestras.Con<IReadOnlyList<FilaDeSucursal>>(filas), new TotalDeLaRed(Muestras.Con(new TotalesDeStock(200, 40, 160)), Muestras.Con(80)))),
+    };
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-26")]
+    public async Task LasSucursales_SeBuscanPorNombreYConservanElTotalDeLaRed()
+    {
+        var pantallas = ConSucursales(Fila("cusco", "Ana"));
+        await using var gestion = await Iniciar(pantallas);
+
+        var (estado, html, respuesta) = await AnfitrionDeGestion.Pedir(gestion.Anfitrion, Lista + "?q=+cus+");
+        var principal = AnfitrionDeGestion.Principal(html);
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        Assert.Equal("cus", pantallas.TextoDeSucursales);
+        Assert.Contains("data-bh-sugerencias=\"/sugerencias?lista=sucursales\"", principal, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">1 sucursal</p>", principal, StringComparison.Ordinal);
+        Assert.Contains(">200<", principal, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task SinSucursalesQueCoincidan_SeDiceSinCoincidencias()
+    {
+        await using var gestion = await Iniciar(ConSucursales());
+
+        var (_, html, _) = await AnfitrionDeGestion.Pedir(gestion.Anfitrion, Lista + "?q=zzz");
+
+        Assert.Contains("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Registra la primera sucursal", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    public async Task LasRutas_SeBuscanPorSucursalYSeFiltranPorOrigenYDestino()
+    {
+        var pantallas = ConRutas(new FilaDeRuta(new SucursalEnPantalla("cusco", "Cusco"), Muestras.Ayacucho, 2));
+        await using var gestion = await Iniciar(pantallas);
+
+        var (estado, html, _) = await AnfitrionDeGestion.Pedir(gestion.Anfitrion, "/administracion/rutas?q=cus&origen=cusco&destino=ayacucho");
+        var principal = AnfitrionDeGestion.Principal(html);
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Equal(("cus", "cusco", "ayacucho"), (pantallas.UltimaBusquedaDeRutas!.Texto, pantallas.UltimaBusquedaDeRutas.Origen, pantallas.UltimaBusquedaDeRutas.Destino));
+        Assert.Contains("data-bh-sugerencias=\"/sugerencias?lista=rutas\"", principal, StringComparison.Ordinal);
+        Assert.Contains("2 aplicados", principal, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">1 ruta</p>", principal, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [Trait("Criterio", "AC-BUS-17")]
+    [InlineData(CategoriaDeError.Validacion, "origen", HttpStatusCode.BadRequest)]
+    [InlineData(CategoriaDeError.Validacion, "texto", HttpStatusCode.BadRequest)]
+    [InlineData(CategoriaDeError.NoDisponible, null, HttpStatusCode.ServiceUnavailable)]
+    public async Task UnaBusquedaDeRutasQueNoSeHace_NoMuestraLaListaNiRepiteElValor(CategoriaDeError categoria, string? campo, HttpStatusCode esperado)
+    {
+        var error = new ErrorDeAplicacion(categoria, "validacion-fallida", campo is null ? [] : [new ErrorDeCampo(campo, campo == "texto" ? ConstructorDeValidacion.DemasiadoLargo : ConstructorDeValidacion.FormatoInvalido)]);
+        var pantallas = new PantallasFalsas { Rutas = () => Resultado<ListadoDeRutas>.Fallo(error) };
+        await using var gestion = await Iniciar(pantallas);
+
+        var (estado, html, _) = await AnfitrionDeGestion.Pedir(gestion.Anfitrion, "/administracion/rutas?q=valor-rechazado");
+
+        Assert.Equal(esperado, estado);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+        Assert.Equal(["buscar-rutas"], pantallas.Llamadas);
+    }
+
     [Fact]
     [Trait("Criterio", "AC-PNL-23")]
     public async Task ConPartesCaidas_NoHayCerosNiSinEncargado()

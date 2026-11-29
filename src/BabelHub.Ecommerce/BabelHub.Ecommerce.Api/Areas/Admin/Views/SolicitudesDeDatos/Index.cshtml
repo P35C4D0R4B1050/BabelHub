@@ -9,15 +9,24 @@
     <div class="alert @(Model.EsError ? "alert-error" : "alert-success") alert-soft mt-4" role="@(Model.EsError ? "alert" : "status")" tabindex="-1" data-bh-foco-inicial><bh-icono nombre="@(Model.EsError ? "error" : "exito")" /><span>@Model.Mensaje</span></div>
 }
 
-@if (Model.Pantalla == PantallaDeSolicitudes.Lista && !Model.EsError)
+@if (Model.Pantalla == PantallaDeSolicitudes.Lista && !Model.EsError && Model.Buscador is { } buscador)
 {
-    @if (Model.Solicitudes.Count == 0)
+    <partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="buscador" />
+
+    @if (Model.Solicitudes.Count == 0 && buscador.HayCriterio)
+    {
+        <div class="mt-6">
+            <vc:bh-estado modelo="@BabelHub.Ecommerce.Api.Web.Estados.EstadoVista.Vacio("Sin coincidencias", "Ninguna solicitud coincide con tus filtros.", "Quitar los filtros", buscador.RutaSinNada)" />
+        </div>
+    }
+    else if (Model.Solicitudes.Count == 0 && buscador.Error is null)
     {
         <p class="mt-6">No hay solicitudes.</p>
     }
-    else
+    else if (Model.Solicitudes.Count > 0)
     {
-        <div class="mt-6 bh-tabla" tabindex="0" role="region" aria-label="Solicitudes sobre datos personales (se desplaza en horizontal)">
+        <p class="mt-4 text-sm bh-suave" role="status">@BabelHub.Ecommerce.Api.Web.Busqueda.BuscadorVista.Conteo(Model.Solicitudes.Count, "solicitud", "solicitudes")</p>
+        <div class="mt-2 bh-tabla" tabindex="0" role="region" aria-label="Solicitudes sobre datos personales (se desplaza en horizontal)">
             <table class="table">
                 <caption class="sr-only">Solicitudes sobre datos personales, por fecha límite</caption>
                 <thead><tr><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Recibida</th><th scope="col">Fecha límite</th><th scope="col"><span class="sr-only">Abrir</span></th></tr></thead>

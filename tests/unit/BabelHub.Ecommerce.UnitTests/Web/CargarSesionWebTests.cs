@@ -67,7 +67,7 @@ public sealed class CargarSesionWebTests
         Assert.Equal(["renov-1"], d.Identidad.Revocadas);
 
         d.Reloj.Ahora = DoblesDeSesion.Inicio.AddMinutes(32);
-        Assert.Equal(EstadoDeCarga.Cerrada, (await Cargar(d, cookie)).Estado);
+        Assert.Equal(EstadoDeCarga.CerradaConBorrador, (await Cargar(d, cookie)).Estado);
         Assert.Contains(d.Seguridad.Eventos, e => e.Motivo == MotivoDeDenegacionWeb.IdentificadorDeSesionCerrado);
     }
 
@@ -106,7 +106,7 @@ public sealed class CargarSesionWebTests
         d.Reloj.Ahora = DoblesDeSesion.Inicio.AddMinutes(31);
         Assert.Equal(EstadoDeCarga.VencidaPorInactividad, (await Cargar(d, cookie, origen: OrigenDeLaAccion.ConsultaAutomatica)).Estado);
         d.Reloj.Ahora = DoblesDeSesion.Inicio.AddMinutes(32);
-        Assert.Equal(EstadoDeCarga.Cerrada, (await Cargar(d, cookie, origen: OrigenDeLaAccion.AccionDelUsuario)).Estado);
+        Assert.Equal(EstadoDeCarga.CerradaConBorrador, (await Cargar(d, cookie, origen: OrigenDeLaAccion.AccionDelUsuario)).Estado);
     }
 
     [Fact]
@@ -191,5 +191,31 @@ public sealed class CargarSesionWebTests
 
         Assert.Equal(EstadoDeCarga.Cerrada, (await Cargar(d, a)).Estado);
         Assert.Equal(EstadoDeCarga.Valida, (await Cargar(d, b)).Estado);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-10")]
+    [Trait("Criterio", "AC-WEB-23")]
+    [InlineData(MotivoDeCierre.VencidaPorInactividad)]
+    [InlineData(MotivoDeCierre.VencidaPorTopeAbsoluto)]
+    [InlineData(MotivoDeCierre.RenovacionRechazada)]
+    public async Task Tras_cerrarse_con_borrador_conservable_sigue_informando_asi_30_minutos_y_las_consultas_automaticas_no_anotan_nada(MotivoDeCierre motivo)
+    {
+        var d = new DoblesDeSesion();
+        var cookie = await d.Abrir();
+        d.Fila(cookie).Sesion.Cerrar(motivo, DoblesDeSesion.Inicio);
+
+        d.Reloj.Ahora = DoblesDeSesion.Inicio.AddMinutes(1);
+        Assert.Equal(EstadoDeCarga.CerradaConBorrador, (await Cargar(d, cookie, origen: OrigenDeLaAccion.ConsultaAutomatica)).Estado);
+        Assert.Empty(d.Seguridad.Eventos);
+
+        d.Reloj.Ahora = DoblesDeSesion.Inicio.AddMinutes(29);
+        var accion = await Cargar(d, cookie);
+        Assert.Equal((EstadoDeCarga.CerradaConBorrador, (Guid?)null), (accion.Estado, accion.UsuarioId));
+        Assert.Equal(MotivoDeDenegacionWeb.IdentificadorDeSesionCerrado, Assert.Single(d.Seguridad.Eventos).Motivo);
+
+        d.Reloj.Ahora = DoblesDeSesion.Inicio.AddMinutes(30);
+        Assert.Equal(EstadoDeCarga.Cerrada, (await Cargar(d, cookie, origen: OrigenDeLaAccion.ConsultaAutomatica)).Estado);
+        Assert.Equal(2, d.Seguridad.Eventos.Count);
     }
 }

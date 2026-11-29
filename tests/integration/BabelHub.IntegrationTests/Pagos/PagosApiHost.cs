@@ -101,6 +101,11 @@ internal sealed class PagosApiHost : IAsyncDisposable
 
     public DenegacionesEspia Denegaciones { get; } = new();
 
+    private ReembolsosEnPantallaFalsa? _listaDeReembolsos;
+
+    /// <summary>La lista de reembolsos que pinta la pantalla, sobre <see cref="Reembolsos"/>.</summary>
+    public ReembolsosEnPantallaFalsa ListaDeReembolsos => _listaDeReembolsos ??= new ReembolsosEnPantallaFalsa(Reembolsos);
+
     /// <param name="pagosSimulados">Compone el aviso «Pagos simulados» (PAG-33) como lo hace el anfitrión con la pasarela simulada.</param>
     /// <param name="sinPasarela">En lugar del doble de <c>IPagos</c>, compone el módulo Pagos real sin pasarela (<c>ninguna</c>, DD-110) con dependencias que fallan si se las llama: lo que responda lo decidió la Aplicación sin tocar nada.</param>
     public static async Task<PagosApiHost> Crear(bool pagosSimulados = false, bool sinPasarela = false)
@@ -132,6 +137,7 @@ internal sealed class PagosApiHost : IAsyncDisposable
 
                 servicios.AddSingleton<BabelHub.Ecommerce.Application.Plataforma.IReloj>(new BabelHub.Ecommerce.Infrastructure.Plataforma.RelojDelSistema());
                 servicios.AddSingleton<IReembolsos>(Reembolsos);
+                servicios.AddSingleton<IReembolsosEnPantalla>(ListaDeReembolsos);
                 servicios.AddSingleton<ICheckoutDelCliente>(Checkout);
                 servicios.AddSingleton<IRegistradorDeDenegacionesHttp>(Denegaciones);
                 servicios.AddSingleton<IListaDeSucursales>(new ListaVacia());
@@ -225,6 +231,32 @@ internal sealed class PagosApiHost : IAsyncDisposable
         public override string Name => "controladores-del-pago";
 
         public IEnumerable<TypeInfo> Types => tipos.Select(t => t.GetTypeInfo());
+    }
+}
+
+/// <summary>Un <c>IReembolsosEnPantalla</c> sobre <see cref="ReembolsosFalso"/>: anota lo consultado y pone a cada pedido el número que la prueba le dé.</summary>
+public sealed class ReembolsosEnPantallaFalsa(ReembolsosFalso reembolsos) : IReembolsosEnPantalla
+{
+    public List<ConsultaDeReembolsos> Consultas { get; } = [];
+
+    public Dictionary<Guid, string> Numeros { get; } = [];
+
+    public Resultado<PaginaDeReembolsosEnPantalla>? Respuesta { get; set; }
+
+    public async Task<Resultado<PaginaDeReembolsosEnPantalla>> Consultar(ConsultaDeReembolsos consulta, CancellationToken cancelacion = default)
+    {
+        Consultas.Add(consulta);
+        if (Respuesta is not null)
+        {
+            return Respuesta;
+        }
+
+        var pagina = await reembolsos.ListarPendientes(consulta.Pagina, consulta.Tamano, cancelacion);
+        return pagina.EsExito
+            ? Resultado<PaginaDeReembolsosEnPantalla>.Exito(new PaginaDeReembolsosEnPantalla(
+                [.. pagina.Valor.Reembolsos.Select(r => new FilaDeReembolso(r, r.PedidoId is { } id ? Numeros.GetValueOrDefault(id) : null))],
+                pagina.Valor.Pagina, pagina.Valor.Tamano, pagina.Valor.Total))
+            : Resultado<PaginaDeReembolsosEnPantalla>.Fallo(pagina.Error!);
     }
 }
 

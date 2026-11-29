@@ -132,6 +132,7 @@ public sealed class BusquedaDelCatalogoTests
 
     [Fact]
     [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-17")]
     public async Task LosIngresosDeUnaEdicion_SeFiltranPorEstado()
     {
         var e = new EntornoDelCatalogo();
@@ -149,9 +150,21 @@ public sealed class BusquedaDelCatalogoTests
         Assert.Equal("7", await Cantidades(EstadoDeIngresoSolicitado.Pendiente));
         Assert.Empty(await Cantidades(EstadoDeIngresoSolicitado.Fallido));
 
-        // Sin el Inventario, lo registrado aquí sirve de respaldo y el filtro vale igual.
+        // El aviso de «hay un pendiente» sale del historial completo: un filtro que lo oculta no lo apaga (CAT-20).
+        foreach (var estado in new EstadoDeIngresoSolicitado?[] { null, EstadoDeIngresoSolicitado.Registrado, EstadoDeIngresoSolicitado.Pendiente, EstadoDeIngresoSolicitado.Fallido })
+        {
+            var historial = (await servicio.Listar(new ListarIngresosEntrada(edicion, estado))).Valor;
+            Assert.Equal((true, false), (historial.HayPendiente, historial.FiltroNoDisponible));
+        }
+
+        // Lo registrado lo dice el Inventario: sin él, ese filtro no se responde con lo poco que hay aquí (BUS-17); los demás, sí.
         e.Inventario.ListarIngresosCaido = true;
-        Assert.Equal("5", await Cantidades(EstadoDeIngresoSolicitado.Registrado));
+        var registrados = (await servicio.Listar(new ListarIngresosEntrada(edicion, EstadoDeIngresoSolicitado.Registrado))).Valor;
+        Assert.Equal((true, true, true), (registrados.FiltroNoDisponible, registrados.InventarioNoRespondio, registrados.HayPendiente));
+        Assert.Empty(registrados.Ingresos);
+        Assert.Equal("7", await Cantidades(EstadoDeIngresoSolicitado.Pendiente));
+        Assert.Equal("5,7", await Cantidades(null));
+        Assert.False((await servicio.Listar(new ListarIngresosEntrada(edicion))).Valor.FiltroNoDisponible);
         Assert.Equal(["estado"], (await servicio.Listar(new ListarIngresosEntrada(edicion, (EstadoDeIngresoSolicitado)9))).Error!.Errores.Select(x => x.Campo));
     }
 }

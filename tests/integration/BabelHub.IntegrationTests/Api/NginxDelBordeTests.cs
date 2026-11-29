@@ -32,6 +32,8 @@ public sealed class NginxDelBordeTests : IAsyncLifetime
                 location ~ \.svg$ { default_type image/svg+xml; return 200 "relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno "; }
                 location = /pagina { default_type text/html; return 200 "relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno "; }
                 location = /api/problema { default_type application/problem+json; return 200 "relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno relleno "; }
+                location = /catalogo-que-falla { return 444; }
+                location = /css/falla.css { return 444; }
                 location / {
                     default_type text/plain;
                     return 200 "origen=[$http_x_origen_cliente];xff=[$http_x_forwarded_for];fwd=[$http_forwarded];real=[$http_x_real_ip];servicio=[$http_x_credencial_de_servicio];reenviado=[$http_x_origen_reenviado];credorigen=[$http_x_credencial_de_origen];puerto=[$server_port]";
@@ -138,6 +140,40 @@ public sealed class NginxDelBordeTests : IAsyncLifetime
 
         Assert.Contains("403", resultado.Stdout + resultado.Stderr, StringComparison.Ordinal);
         Assert.Equal("200", await EstadoDe("gestion.example.org", "/ingreso"));
+    }
+
+    [Theory]
+    [InlineData("tienda.example.org")]
+    [InlineData("gestion.example.org")]
+    [Trait("Criterio", "AC-BUS-23")]
+    public async Task ElTextoBuscado_NoQuedaEnElRegistroDeAcceso_NiEnElDeErrores(string servidor)
+    {
+        Assert.Equal("200", await EstadoDe(servidor, "/catalogo?q=buscado-acceso-7431"));
+        // El destino corta la conexión: el servidor web escribiría el fallo con la línea de la solicitud y su referente.
+        var resultado = await _tunel!.ExecAsync(["sh", "-c", $"wget -S -O /dev/null -T 5 --header='Host: {servidor}' --header='Referer: https://{servidor}/catalogo?q=buscado-referente-7431' 'http://borde:8080/catalogo-que-falla?q=buscado-error-7431' 2>&1"]);
+
+        Assert.Contains(" 502", resultado.Stdout + resultado.Stderr, StringComparison.Ordinal);
+        var (salida, errores) = await _borde!.GetLogsAsync(timestampsEnabled: false);
+        Assert.Contains("\"GET /catalogo HTTP/1.1\" 200", salida, StringComparison.Ordinal);
+        Assert.Contains("\"GET /catalogo-que-falla HTTP/1.1\" 502", salida, StringComparison.Ordinal);
+        Assert.DoesNotContain("buscado-", salida + errores, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("tienda.example.org")]
+    [InlineData("gestion.example.org")]
+    [Trait("Criterio", "AC-BUS-23")]
+    public async Task LoBuscadoEnElReferente_NoQuedaEnLosRegistros_CuandoFallaUnArchivoFijo(string servidor)
+    {
+        // La página de resultados pide sus estilos con la dirección completa como referente.
+        var resultado = await _tunel!.ExecAsync(["sh", "-c", $"wget -S -O /dev/null -T 5 --header='Host: {servidor}' --header='Referer: https://{servidor}/catalogo?q=buscado-estatico-7431' 'http://borde:8080/css/falla.css' 2>&1"]);
+
+        Assert.Contains(" 502", resultado.Stdout + resultado.Stderr, StringComparison.Ordinal);
+        var (salida, errores) = await _borde!.GetLogsAsync(timestampsEnabled: false);
+        var linea = Assert.Single(salida.Split('\n'), l => l.Contains("\"GET /css/falla.css HTTP/1.1\" 502", StringComparison.Ordinal));
+        // Sin el registro de errores, el de acceso dice qué pasó: el estado del destino, el del límite y el identificador de la solicitud.
+        Assert.Matches(@"destino=\S*502\S* limite=\S+ id=[0-9a-f]{32}", linea);
+        Assert.DoesNotContain("buscado-", salida + errores, StringComparison.Ordinal);
     }
 
     [Theory]

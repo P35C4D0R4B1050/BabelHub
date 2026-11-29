@@ -48,9 +48,14 @@
 
 <section class="mt-8" aria-labelledby="lista">
     <h2 id="lista" class="bh-subtitulo mb-3">Sucursales de la red</h2>
+    <div class="mb-4"><partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" /></div>
     @if (!datos.Sucursales.Disponible)
     {
         <partial name="~/Views/Gestion/_Bloque.cshtml" model="AvisoDeBloque.De(datos.Sucursales, parte, ruta)" />
+    }
+    else if (datos.Sucursales.Valor.Count == 0 && Model.Buscador.HayCriterio)
+    {
+        <vc:bh-estado modelo="@EstadoVista.Vacio("Sin coincidencias", "Ninguna sucursal coincide con tu búsqueda.", "Quitar la búsqueda", Model.Buscador.RutaSinNada)" />
     }
     else if (datos.Sucursales.Valor.Count == 0)
     {
@@ -58,6 +63,7 @@
     }
     else
     {
+        <p class="mb-2 text-sm bh-suave" role="status">@BabelHub.Ecommerce.Api.Web.Busqueda.BuscadorVista.Conteo(datos.Sucursales.Valor.Count, "sucursal", "sucursales")</p>
         <ul class="grid gap-3 lg:grid-cols-2">
             @foreach (var sucursal in datos.Sucursales.Valor)
             {

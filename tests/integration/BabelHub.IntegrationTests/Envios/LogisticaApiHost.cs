@@ -95,7 +95,8 @@ public sealed class LogisticaApiHost : IAsyncDisposable
         builder.Services.AddSingleton(new OpcionesDelHostWeb(HostWeb.Gestion, []));
         builder.Services.AgregarProteccionContraFalsificacion();
         builder.Services.AddSingleton(new OpcionesDeErrores("ECO"));
-        builder.Services.AddSingleton<ContextoDePagina>(sp => new ContextoDePagina(sp.GetRequiredService<IHttpContextAccessor>(), DispatchProxy.Create<IPreferenciaDeSucursal, CarritoApiHost.DobleQueLanza>()));
+        builder.Services.AddSingleton(DispatchProxy.Create<IPreferenciaDeSucursal, CarritoApiHost.DobleQueLanza>());
+        builder.Services.AddSingleton<ContextoDePagina>(sp => new ContextoDePagina(sp.GetRequiredService<IHttpContextAccessor>(), sp.GetRequiredService<IPreferenciaDeSucursal>()));
         builder.Services
             .AddControllers()
             .ConfigureApplicationPartManager(gestor =>

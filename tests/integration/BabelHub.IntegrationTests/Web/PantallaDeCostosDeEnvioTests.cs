@@ -49,6 +49,16 @@ public sealed class PantallaDeCostosDeEnvioTests : IAsyncLifetime
 
         public Task<Resultado<CostosDeEnvio>> Listar(CancellationToken cancelacion = default) => Task.FromResult(Costos);
 
+        public List<string?> Busquedas { get; } = [];
+
+        public Resultado<CostosDeEnvio>? Encontrados { get; set; }
+
+        public Task<Resultado<CostosDeEnvio>> Buscar(string? sucursal, CancellationToken cancelacion = default)
+        {
+            Busquedas.Add(sucursal);
+            return Task.FromResult(Encontrados ?? Costos);
+        }
+
         public Task<Resultado<CostoDeEnvioDeSucursal>> Cambiar(CambiarCostoDeEnvioEntrada entrada, CancellationToken cancelacion = default)
         {
             Cambios.Add(entrada);
@@ -117,7 +127,7 @@ public sealed class PantallaDeCostosDeEnvioTests : IAsyncLifetime
         Assert.Contains("Costo de envío de Ayacucho en soles", html, StringComparison.Ordinal);
         Assert.Contains("name=\"importe\" value=\"18.50\" min=\"0\" max=\"500\" step=\"0.01\"", html, StringComparison.Ordinal);
         Assert.Contains("name=\"sucursal\" value=\"CUS\"", html, StringComparison.Ordinal);
-        Assert.Equal(2, Regex.Matches(html, "action=\"/administracion/costos-de-envio\"").Count);
+        Assert.Equal(2, Regex.Matches(html, "method=\"post\" action=\"/administracion/costos-de-envio\"").Count);
         Assert.True(Regex.Matches(html, "name=\"__RequestVerificationToken\"").Count >= 2);
         Assert.DoesNotContain("Guardamos el costo", html, StringComparison.Ordinal);
     }
@@ -194,6 +204,58 @@ public sealed class PantallaDeCostosDeEnvioTests : IAsyncLifetime
         Assert.Contains("No podemos mostrar esta pantalla ahora", html, StringComparison.Ordinal);
         Assert.DoesNotContain("compra", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("cobro", html, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // ---------- El buscador (web-busqueda-en-listas T20) ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-26")]
+    public async Task Los_costos_se_buscan_por_sucursal_con_sugerencias_y_sin_guardarse_en_cache()
+    {
+        _envios.Encontrados = Resultado<CostosDeEnvio>.Exito(new CostosDeEnvio([new("AYA", "Ayacucho", 18.5m, true)], 30m));
+        using var solicitud = new HttpRequestMessage(HttpMethod.Get, Ruta + "?q=+ayac+");
+        solicitud.Headers.TryAddWithoutValidation("Accept", "text/html");
+
+        using var respuesta = await _anfitrion.Cliente.SendAsync(solicitud);
+        var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        Assert.Equal(["ayac"], _envios.Busquedas);
+        Assert.Contains("data-bh-sugerencias=\"/sugerencias?lista=costos-de-envio\"", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">1 sucursal</p>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("value=\"CUS\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task Sin_sucursales_que_coincidan_se_dice_sin_coincidencias()
+    {
+        _envios.Encontrados = Resultado<CostosDeEnvio>.Exito(new CostosDeEnvio([], 30m));
+
+        var (_, html) = await Ver(Ruta + "?q=zzz");
+
+        Assert.Contains("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{Ruta}\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-15")]
+    [Trait("Criterio", "AC-BUS-17")]
+    public async Task Un_texto_largo_se_explica_sin_repetirlo_y_sin_la_lista_de_sucursales_es_servicio_no_disponible()
+    {
+        _envios.Encontrados = Resultado<CostosDeEnvio>.Fallo(new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo("q", ConstructorDeValidacion.DemasiadoLargo)]));
+        var (largo, htmlLargo) = await Ver(Ruta + "?q=valor-rechazado");
+        _envios.Encontrados = Resultado<CostosDeEnvio>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "servicio-no-disponible"));
+        var (caido, htmlCaido) = await Ver(Ruta + "?q=ayacucho");
+
+        Assert.Equal(HttpStatusCode.BadRequest, largo);
+        Assert.Contains("demasiado largo", htmlLargo, StringComparison.Ordinal);
+        Assert.DoesNotContain("valor-rechazado", htmlLargo, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, caido);
+        Assert.DoesNotContain("Sin coincidencias", htmlCaido, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", htmlCaido, StringComparison.Ordinal);
     }
 
     [Fact]

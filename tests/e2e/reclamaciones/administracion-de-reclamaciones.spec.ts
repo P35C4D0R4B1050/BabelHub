@@ -37,7 +37,10 @@ test.describe('Administración: hojas de reclamación', () => {
     await ingresarComoPersonal(admin, 'administrador');
     await admin.goto(`${urlDeLaGestion}/administracion/reclamaciones`);
     await expect(admin.getByRole('heading', { level: 1, name: 'Hojas de reclamación' })).toBeVisible();
-    await expect(admin.getByRole('navigation', { name: 'Filtrar por estado' }).getByRole('link', { name: 'Pendientes y respondidas' })).toHaveAttribute('aria-current', 'page');
+    // Sin estado elegido en el embudo se ven las pendientes y respondidas, y no hay ningún filtro aplicado.
+    await admin.getByRole('search').locator('summary', { hasText: 'Filtros' }).click();
+    await expect(admin.getByLabel('Estado').locator('option:checked')).toHaveText('Pendientes y respondidas');
+    await expect(admin.getByRole('link', { name: /\(quitar\)$/ })).toHaveCount(0);
     // El listado no lleva datos personales (ni nombre, ni documento, ni correo).
     await expect(admin.locator('body')).not.toContainText('Ana Pérez Quispe');
     await expect(admin.locator('body')).not.toContainText('12345678');
@@ -76,7 +79,7 @@ test.describe('Administración: hojas de reclamación', () => {
     await expect(admin.getByRole('link', { name: numero, exact: true })).toHaveCount(0);
     await admin.goto(`${urlDeLaGestion}/administracion/reclamaciones?estado=descartado`);
     await expect(admin.getByRole('link', { name: numero, exact: true })).toBeVisible();
-    await expect(admin.getByRole('navigation', { name: 'Filtrar por estado' }).locator('[aria-current="page"]')).toHaveCount(1);
+    await expect(admin.getByRole('link', { name: /^Estado: Descartada.*\(quitar\)$/ })).toBeVisible();
     await contexto.close();
   });
 

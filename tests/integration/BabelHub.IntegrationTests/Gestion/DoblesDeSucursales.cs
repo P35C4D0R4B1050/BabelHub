@@ -8,12 +8,15 @@ internal sealed partial class PantallasFalsas : ISucursalesEnPantalla, IRutasEnP
     /// <summary>Lo que responde la comprobación de alcance (nulo: permitido). No cuenta como llamada de datos.</summary>
     public ErrorDeAplicacion? Negado { get; set; }
 
+    /// <summary>Niega solo la sucursal que la prueba diga (un parámetro que fuerza otra).</summary>
+    public string? SucursalAjena { get; set; }
+
     public List<(PantallaDeGestion Pantalla, string? Codigo, string? Destino)> Alcances { get; } = [];
 
     Task<ErrorDeAplicacion?> IAlcanceDeGestion.Comprobar(PantallaDeGestion pantalla, string? codigoDeSucursal, string? destino, CancellationToken cancelacion)
     {
         Alcances.Add((pantalla, codigoDeSucursal, destino));
-        return Task.FromResult(Negado);
+        return Task.FromResult(SucursalAjena is not null && codigoDeSucursal == SucursalAjena ? new ErrorDeAplicacion(CategoriaDeError.Prohibido, "fuera-de-sucursal") : Negado);
     }
 
     public Func<Resultado<ListadoDeSucursales>> Sucursales { get; set; } = Pendiente<ListadoDeSucursales>;
@@ -45,6 +48,22 @@ internal sealed partial class PantallasFalsas : ISucursalesEnPantalla, IRutasEnP
     }
 
     Task<Resultado<ListadoDeSucursales>> ISucursalesEnPantalla.Consultar(CancellationToken cancelacion) => Responder("sucursales", Sucursales());
+
+    public string? TextoDeSucursales { get; private set; }
+
+    Task<Resultado<ListadoDeSucursales>> ISucursalesEnPantalla.Buscar(string? texto, CancellationToken cancelacion)
+    {
+        TextoDeSucursales = texto;
+        return Responder("buscar-sucursales", Sucursales());
+    }
+
+    public ConsultaDeRutas? UltimaBusquedaDeRutas { get; private set; }
+
+    Task<Resultado<ListadoDeRutas>> IRutasEnPantalla.Buscar(ConsultaDeRutas consulta, CancellationToken cancelacion)
+    {
+        UltimaBusquedaDeRutas = consulta;
+        return Responder("buscar-rutas", Rutas());
+    }
 
     Task<Resultado<BloqueDePantalla<SucursalParaEditar>>> ISucursalesEnPantalla.ConsultarParaEditar(string codigoDeSucursal, CancellationToken cancelacion) =>
         Responder($"para-editar:{codigoDeSucursal}", ParaEditar(codigoDeSucursal));

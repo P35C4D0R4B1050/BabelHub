@@ -39,7 +39,7 @@ test.describe('Envíos', () => {
     // La lista nunca lleva el contacto del destinatario.
     await expect(page.getByText('Rosa Quispe Ficticia')).toHaveCount(0);
     await expect(page.getByText('987654321')).toHaveCount(0);
-    await expect(page.getByText('Sin guía').first()).toBeVisible();
+    await expect(page.getByText('Sin guía').filter({ visible: true }).first()).toBeVisible();
     await sinViolacionesDeAccesibilidad(page);
     await page.screenshot({ path: info.outputPath('logistica-envios-sin-guia.png'), fullPage: true });
 
@@ -49,7 +49,7 @@ test.describe('Envíos', () => {
     await page.goto(`${urlDeLaGestion}/logistica/envios`);
     await page.getByRole('button', { name: /^Generar guía del envío/ }).first().click();
     await expect(page.getByText('Guía generada.')).toBeVisible();
-    await expect(page.getByText('Con guía').first()).toBeVisible();
+    await expect(page.getByText('Con guía').filter({ visible: true }).first()).toBeVisible();
 
     await page.goto(`/cuenta/pedidos/${id}`);
     await expect(page.getByText(/^Guía /).first()).toBeVisible();
@@ -58,7 +58,7 @@ test.describe('Envíos', () => {
     await page.goto(`${urlDeLaGestion}/logistica/envios`);
     await page.getByRole('button', { name: /^Pasar a en reparto del envío/ }).first().click();
     await expect(page.getByText('Envío pasado a reparto.')).toBeVisible();
-    await expect(page.getByText('En reparto').first()).toBeVisible();
+    await expect(page.getByText('En reparto').filter({ visible: true }).first()).toBeVisible();
 
     await page.getByRole('button', { name: /^Marcar entregado del envío/ }).first().click();
     await expect(page.getByText('Envío marcado como entregado.')).toBeVisible();

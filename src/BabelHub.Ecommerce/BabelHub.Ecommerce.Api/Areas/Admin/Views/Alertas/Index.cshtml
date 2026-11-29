@@ -13,13 +13,16 @@
     <div class="alert alert-warning alert-soft mt-4" role="alert"><bh-icono nombre="aviso" /><span>@Model.Pagina.Aviso</span></div>
 }
 
+<partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
+
 <div class="mt-4" aria-live="polite">
-    @if (Model.Estado.Estado != EstadoDePantalla.Exito)
+    @if (Model.Buscador.Error is null && Model.Estado.Estado != EstadoDePantalla.Exito)
     {
         <vc:bh-estado modelo="@Model.Estado" />
     }
-    else
+    else if (Model.Buscador.Error is null)
     {
+        <p class="mb-2 text-sm bh-suave" role="status">@BabelHub.Ecommerce.Api.Web.Busqueda.BuscadorVista.Conteo(Model.Pagina.Alertas.Count, "alerta en esta página", "alertas en esta página")</p>
         <div class="bh-tabla" tabindex="0" role="region" aria-label="Alertas de seguridad (se desplaza en horizontal)">
             <table class="table">
                 <caption class="sr-only">Alertas de seguridad</caption>
@@ -54,7 +57,7 @@
         </div>
         @if (Model.Pagina.SiguienteCursor is not null)
         {
-            <p class="mt-4"><a class="btn btn-outline btn-sm" href="/administracion/alertas?cursor=@Uri.EscapeDataString(Model.Pagina.SiguienteCursor)">Ver más antiguas</a></p>
+            <p class="mt-4"><a class="btn btn-outline btn-sm" href="@Model.EnlaceDeLaSiguiente">Ver más antiguas</a></p>
         }
     }
 </div>

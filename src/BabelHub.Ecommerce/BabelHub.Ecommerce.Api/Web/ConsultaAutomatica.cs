@@ -10,6 +10,13 @@ namespace BabelHub.Ecommerce.Api.Web;
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
 public sealed class ConsultaAutomaticaAttribute : Attribute;
 
+/// <summary>
+/// Una consulta que, con la cookie de una sesión que ya no sirve, <b>no la borra ni redirige</b> (<c>web-busqueda-en-listas</c> BUS-10, plan §6): la siguiente acción de la persona la encuentra y conserva lo que WEB-25 necesita. La solicitud
+/// sigue sin sesión; qué puede ver así lo decide la Aplicación.
+/// </summary>
+[AttributeUsage(AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
+public sealed class ConservaLaSesionVencidaAttribute : Attribute;
+
 public static class ConsultasAutomaticas
 {
     /// <summary>

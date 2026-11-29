@@ -26,5 +26,5 @@ public sealed class AjustesDeSucursalController(IAjustesEnPantalla ajustes, Cont
 
     private static string Raiz(string codigo) => $"/sucursal/{Uri.EscapeDataString(codigo)}";
 
-    protected override Task<ErrorDeAplicacion?> AlcanceDeLaPantalla(CancellationToken cancelacion) => Alcance(PantallaDeGestion.InventarioYAjustes, cancelacion);
+    protected override Task<ErrorDeAplicacion?> AlcanceDeLaPantalla(CancellationToken cancelacion) => AlcanceDeLaSucursal(PantallaDeGestion.InventarioYAjustes, cancelacion);
 }

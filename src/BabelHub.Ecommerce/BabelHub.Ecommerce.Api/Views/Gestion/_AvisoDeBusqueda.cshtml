@@ -1,0 +1,12 @@
+@using BabelHub.Ecommerce.Api.Gestion
+@using BabelHub.Ecommerce.Application.Web
+@model AvisoDeBusqueda
+@* Cómo fue una búsqueda que pasa por el catálogo (web-busqueda-en-listas BUS-16, BUS-17). *@
+@if (Model.Estado == EstadoDeLaBusqueda.Recortada)
+{
+    <div class="alert alert-warning alert-soft mb-4" role="status"><bh-icono nombre="aviso" /><span>Hay más de 50 coincidencias: se muestran las primeras por título; afina la búsqueda.</span></div>
+}
+else if (Model.Estado == EstadoDeLaBusqueda.NoDisponible)
+{
+    <div class="alert alert-warning alert-soft mb-4" role="status"><bh-icono nombre="aviso" /><span>La búsqueda no está disponible ahora. Quita el texto para ver @(Model.QueSeVeSinTexto).</span></div>
+}

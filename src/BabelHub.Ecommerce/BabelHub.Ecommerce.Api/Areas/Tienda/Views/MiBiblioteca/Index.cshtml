@@ -1,4 +1,5 @@
 @using BabelHub.Ecommerce.Api.Biblioteca
+@using BabelHub.Ecommerce.Api.Web.Busqueda
 @model BabelHub.Ecommerce.Api.Areas.Tienda.Controllers.MiBibliotecaVista
 <h1 class="bh-titulo">Mi biblioteca</h1>
 <p class="mt-2 max-w-2xl bh-suave">Tus libros digitales. Puedes descargar cada uno hasta 5 veces; cada descarga usa un enlace seguro que dura <b>5 minutos</b>. Son para tu uso personal.</p>
@@ -7,7 +8,9 @@
     <span>Si el enlace vence antes de que termine la descarga, vuelve aquí y pide uno nuevo. Repetir la solicitud dentro de los 5 minutos no gasta otra descarga.</span>
 </div>
 
-<section class="mt-8" aria-labelledby="lista-titulo" aria-live="polite">
+<partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
+
+<section class="mt-4" aria-labelledby="lista-titulo" aria-live="polite">
     <h2 id="lista-titulo" class="sr-only">Tus libros digitales</h2>
     @if (Model.Estado is not null)
     {
@@ -15,6 +18,7 @@
     }
     else
     {
+        <p class="mb-3 text-sm bh-suave" role="status">@BuscadorVista.Conteo(Model.Total, "libro", "libros")</p>
         <ul class="bh-grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
             @foreach (var libro in Model.Libros)
             {
@@ -88,7 +92,7 @@
             <nav class="mt-6 flex items-center justify-between gap-3" aria-label="Paginación de tu biblioteca">
                 @if (Model.HayAnterior)
                 {
-                    <a class="btn btn-sm" rel="prev" href="/biblioteca?pagina=@(Model.Pagina - 1)&tamano=@Model.Tamano">Anterior</a>
+                    <a class="btn btn-sm" rel="prev" href="@Model.Buscador.RutaDePagina(Model.Pagina - 1)">Anterior</a>
                 }
                 else
                 {
@@ -97,7 +101,7 @@
                 <span class="text-sm">Página @Model.Pagina</span>
                 @if (Model.HaySiguiente)
                 {
-                    <a class="btn btn-sm" rel="next" href="/biblioteca?pagina=@(Model.Pagina + 1)&tamano=@Model.Tamano">Siguiente</a>
+                    <a class="btn btn-sm" rel="next" href="@Model.Buscador.RutaDePagina(Model.Pagina + 1)">Siguiente</a>
                 }
                 else
                 {

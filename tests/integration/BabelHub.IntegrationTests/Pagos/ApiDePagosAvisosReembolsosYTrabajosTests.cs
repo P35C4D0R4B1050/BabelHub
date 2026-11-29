@@ -4,6 +4,7 @@ using BabelHub.Ecommerce.Api.Pagos;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Application.Pagos;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using BabelHub.Ecommerce.Infrastructure.Pagos;
 using BabelHub.Ecommerce.Infrastructure.Plataforma;
 using BabelHub.Shared.Errores;
@@ -175,6 +176,70 @@ public sealed class ApiDePagosAvisosReembolsosYTrabajosTests
         Assert.Contains("no reembolsa con ese medio", html, StringComparison.Ordinal);
         Assert.Contains(id.ToString("D"), html, StringComparison.Ordinal);
         Assert.Equal(["listar:1:20"], host.Reembolsos.Llamadas);
+    }
+
+    // ---------- El buscador de reembolsos (web-busqueda-en-listas T20) ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    [Trait("Criterio", "AC-BUS-26")]
+    public async Task Los_reembolsos_muestran_el_numero_de_pedido_y_buscan_por_el_y_por_estado_conservandolos_al_paginar()
+    {
+        await using var host = await PagosApiHost.Crear();
+        var pedido = Guid.NewGuid();
+        host.ListaDeReembolsos.Numeros[pedido] = "A1B2C3D4E5";
+        host.Reembolsos.Pagina = Resultado<PaginaDeReembolsos>.Exito(new PaginaDeReembolsos(
+            [new ReembolsoPendienteVista(Guid.NewGuid(), OrigenDelReembolso.Anulacion, 10m, EstadoDelReembolso.Solicitado, null, DateTimeOffset.UtcNow, 1, pedido)], 2, 20, 45));
+
+        using var respuesta = await host.Cliente.SendAsync(host.Pedir("/administracion/reembolsos?q=+a1b2+&estado=solicitado&pagina=2", html: true));
+
+        var html = System.Net.WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        Assert.Equal(new ConsultaDeReembolsos("a1b2", EstadoDelReembolso.Solicitado, 2, 20), Assert.Single(host.ListaDeReembolsos.Consultas));
+        Assert.Contains(">A1B2C3D4E5</td>", html, StringComparison.Ordinal);
+        Assert.Contains("data-bh-sugerencias=\"/sugerencias?lista=reembolsos\"", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">45 reembolsos pendientes</p>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/administracion/reembolsos?q=a1b2&estado=solicitado&pagina=3\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task Sin_reembolsos_que_coincidan_se_dice_sin_coincidencias_y_sin_ninguno_la_lista_vacia()
+    {
+        await using var host = await PagosApiHost.Crear();
+
+        using var vacia = await host.Cliente.SendAsync(host.Pedir("/administracion/reembolsos", html: true));
+        using var buscada = await host.Cliente.SendAsync(host.Pedir("/administracion/reembolsos?q=zzz", html: true));
+
+        Assert.Contains("No hay reembolsos pendientes.", System.Net.WebUtility.HtmlDecode(await vacia.Content.ReadAsStringAsync()), StringComparison.Ordinal);
+        var html = System.Net.WebUtility.HtmlDecode(await buscada.Content.ReadAsStringAsync());
+        Assert.Contains("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/administracion/reembolsos\"", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [Trait("Criterio", "AC-BUS-17")]
+    [InlineData("estado=reembolsado", null, HttpStatusCode.BadRequest)]
+    [InlineData("q=valor-rechazado", "texto", HttpStatusCode.BadRequest)]
+    [InlineData("q=a1b2", null, HttpStatusCode.ServiceUnavailable)]
+    public async Task Una_busqueda_de_reembolsos_que_no_se_hace_no_muestra_la_lista(string consulta, string? campo, HttpStatusCode esperado)
+    {
+        await using var host = await PagosApiHost.Crear();
+        host.ListaDeReembolsos.Respuesta = Resultado<PaginaDeReembolsosEnPantalla>.Fallo(campo is null
+            ? new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "servicio-no-disponible")
+            : new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campo, ConstructorDeValidacion.DemasiadoLargo)]));
+
+        using var respuesta = await host.Cliente.SendAsync(host.Pedir("/administracion/reembolsos?" + consulta, html: true));
+
+        var html = System.Net.WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+        Assert.Equal(esperado, respuesta.StatusCode);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+        Assert.Empty(host.Reembolsos.Llamadas);
     }
 
     [Fact]

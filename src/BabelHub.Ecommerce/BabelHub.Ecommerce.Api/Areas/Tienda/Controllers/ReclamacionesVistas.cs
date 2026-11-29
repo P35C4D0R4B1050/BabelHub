@@ -1,4 +1,5 @@
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Application.Reclamaciones;
 
 namespace BabelHub.Ecommerce.Api.Areas.Tienda.Controllers;
@@ -14,6 +15,17 @@ public static class TextosDeReclamaciones
     };
 
     public static string Tipo(string tipo) => string.Equals(tipo, "queja", StringComparison.Ordinal) ? "Queja" : "Reclamo";
+
+    /// <summary>El filtro por tipo de una lista de hojas: la clave de la dirección y su texto.</summary>
+    public static readonly IReadOnlyList<(string Clave, string Texto)> TiposDelFiltro = [("reclamo", Tipo("reclamo")), ("queja", Tipo("queja"))];
+
+    /// <summary>El filtro por estado de una lista de hojas: la clave de la dirección (la misma de la administración), su texto y el estado.</summary>
+    public static readonly IReadOnlyList<(string Clave, string Texto, EstadoDeLaHoja Estado)> EstadosDelFiltro =
+    [
+        ("pendiente", Estado(EstadoDeLaHoja.Pendiente), EstadoDeLaHoja.Pendiente),
+        ("respondido", Estado(EstadoDeLaHoja.Respondido), EstadoDeLaHoja.Respondido),
+        ("descartado", Estado(EstadoDeLaHoja.Descartado), EstadoDeLaHoja.Descartado),
+    ];
 
     public static string Campo(string campo) => campo switch
     {
@@ -52,6 +64,8 @@ public sealed class ConstanciaVista : ModeloBaseDePagina
 public sealed class MisHojasVista : ModeloBaseDePagina
 {
     public PaginaDeMisHojas Pagina { get; set; } = null!;
+
+    public required BuscadorVista Buscador { get; set; }
 
     public bool HayAnterior => Pagina.Pagina > 1;
 

@@ -133,6 +133,7 @@ public sealed class SesionWebHandlerTests
     [InlineData(EstadoDeCarga.Cerrada, EstadoDeLaSesionEnLaSolicitud.Cerrada)]
     [InlineData(EstadoDeCarga.VencidaPorInactividad, EstadoDeLaSesionEnLaSolicitud.Vencida)]
     [InlineData(EstadoDeCarga.VencidaPorTopeAbsoluto, EstadoDeLaSesionEnLaSolicitud.Vencida)]
+    [InlineData(EstadoDeCarga.CerradaConBorrador, EstadoDeLaSesionEnLaSolicitud.Vencida)]
     [InlineData(EstadoDeCarga.OtroHost, EstadoDeLaSesionEnLaSolicitud.OtroHost)]
     public async Task UnaSesionQueNoSirve_BorraLaCookie_YSigueComoVisitaAnonima(EstadoDeCarga carga, EstadoDeLaSesionEnLaSolicitud esperado)
     {

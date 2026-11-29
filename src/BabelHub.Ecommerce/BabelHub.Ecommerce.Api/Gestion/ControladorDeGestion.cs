@@ -1,7 +1,9 @@
 using System.Globalization;
+using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Controllers;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
@@ -130,9 +132,32 @@ public abstract class ControladorDeGestion(ContextoDePagina pagina, OpcionesDeEr
     protected Task<IActionResult> DatoInvalido(string campo, string rutaDeReintento, CancellationToken cancelacion) =>
         SolicitudMalHecha(new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campo, "formato-invalido")]), rutaDeReintento, cancelacion);
 
-    /// <summary>Antes de decir que algo está mal escrito o no existe se comprueba el alcance (PNL-03): pedir lo ajeno con un dato de más sigue siendo un acceso denegado.</summary>
-    protected async Task<IActionResult> SolicitudMalHecha(ErrorDeAplicacion error, string rutaDeReintento, CancellationToken cancelacion) =>
-        await Falla(await AlcanceDeLaPantalla(cancelacion) ?? error, rutaDeReintento, cancelacion);
+    /// <summary>Una búsqueda que no se hace (BUS-15): se explica con el buscador sin ese valor y sin resultados. El alcance se comprueba primero, como con todo dato mal escrito.</summary>
+    protected async Task<IActionResult> BusquedaRechazada(BuscadorVista buscador, string mensaje, string titulo, CancellationToken cancelacion)
+    {
+        if (await AlcanceDeLaPantalla(cancelacion) is { } negado)
+        {
+            return await Falla(negado, buscador.Ruta, cancelacion);
+        }
+
+        var vista = new BusquedaRechazadaVista { Encabezado = titulo, Buscador = buscador with { Error = mensaje } };
+        return await Pantalla("~/Views/Shared/Busqueda/Rechazada.cshtml", vista, titulo, cancelacion, StatusCodes.Status400BadRequest);
+    }
+
+    /// <summary>
+    /// Antes de decir que algo está mal escrito o no existe se comprueba el alcance (PNL-03): pedir lo ajeno con un dato de más sigue siendo un acceso denegado, y forzar una cuenta también lo es (<c>web-busqueda-en-listas</c> BUS-24). La sucursal
+    /// ajena la comprueba el alcance de cada pantalla, así que aquí no se anota dos veces.
+    /// </summary>
+    protected async Task<IActionResult> SolicitudMalHecha(ErrorDeAplicacion error, string rutaDeReintento, CancellationToken cancelacion)
+    {
+        if (await AlcanceDeLaPantalla(cancelacion) is { } negado)
+        {
+            return await Falla(negado, rutaDeReintento, cancelacion);
+        }
+
+        await EntradasHttpDelCarrito.RegistrarAlcanceForzado(HttpContext, ["sucursal", "sucursalId"]);
+        return await Falla(error, rutaDeReintento, cancelacion);
+    }
 
     /// <summary>El alcance de esta pantalla; nulo donde el filtro de área ya lo decide por completo (la administración).</summary>
     protected virtual Task<ErrorDeAplicacion?> AlcanceDeLaPantalla(CancellationToken cancelacion) => Task.FromResult<ErrorDeAplicacion?>(null);
@@ -140,6 +165,20 @@ public abstract class ControladorDeGestion(ContextoDePagina pagina, OpcionesDeEr
     /// <summary>El alcance de una pantalla de sucursal o de logística, con la sucursal de la ruta.</summary>
     protected Task<ErrorDeAplicacion?> Alcance(PantallaDeGestion pantallaPedida, CancellationToken cancelacion, string? destino = null) =>
         HttpContext.RequestServices.GetRequiredService<IAlcanceDeGestion>().Comprobar(pantallaPedida, RouteData.Values["codigo"] as string, destino, cancelacion);
+
+    /// <summary>El alcance de una pantalla de sucursal con búsqueda: la de la ruta y, si la dirección nombra otra en <c>sucursal</c>, también esa, porque pedirla es forzar el alcance (<c>web-busqueda-en-listas</c> BUS-24).</summary>
+    protected async Task<ErrorDeAplicacion?> AlcanceDeLaSucursal(PantallaDeGestion pantallaPedida, CancellationToken cancelacion, string? destino = null)
+    {
+        if (await Alcance(pantallaPedida, cancelacion, destino) is { } negado)
+        {
+            return negado;
+        }
+
+        var forzada = Request.Query["sucursal"].ToString();
+        return forzada.Length == 0 || string.Equals(forzada, RouteData.Values["codigo"] as string, StringComparison.Ordinal)
+            ? null
+            : await HttpContext.RequestServices.GetRequiredService<IAlcanceDeGestion>().Comprobar(pantallaPedida, forzada, null, cancelacion);
+    }
 
     /// <summary>Cuando no se debe mostrar ningún dato: sin sesión, sin permiso, un recurso que no existe, una consulta inválida o la pantalla entera sin responder.</summary>
     protected async Task<IActionResult> Falla(ErrorDeAplicacion error, string rutaDeReintento, CancellationToken cancelacion)

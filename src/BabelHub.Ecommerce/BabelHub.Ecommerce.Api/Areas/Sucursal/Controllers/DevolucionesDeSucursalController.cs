@@ -1,8 +1,10 @@
 using BabelHub.Ecommerce.Api.Devoluciones;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Application.Devoluciones;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BabelHub.Ecommerce.Api.Areas.Sucursal.Controllers;
@@ -24,32 +26,67 @@ public sealed class DevolucionesDeSucursalController(IGestionDeDevoluciones gest
 
     private static string Lista(string codigo) => $"/sucursal/{codigo}/devoluciones";
 
+    private const string Titulo = "Devoluciones de impresos";
+
+    private static BuscadorVista BuscadorDeLaSucursal(string codigo, string? texto, string? tipo) =>
+        BuscadorDeDevoluciones(Lista(codigo), ClavesDeListas.DevolucionesDeLaSucursal, texto, tipo, codigo);
+
+    /// <summary>
+    /// Una consulta que no se busca (BUS-15), pero antes la Aplicación comprueba el acceso a la lista de <paramref name="sucursal"/> (BUS-19, BUS-24): pedir lo ajeno con un dato mal escrito sigue siendo un acceso denegado. La comprobación va con un tipo
+    /// que no existe, que la Aplicación rechaza después de autorizar y sin leer ninguna devolución.
+    /// </summary>
+    private async Task<IActionResult> SinBuscar(string sucursal, ErrorDeAplicacion invalido, BuscadorVista buscador, CancellationToken cancelacion)
+    {
+        var comprobacion = await gestion.ListarDeLaSucursal(sucursal, new ListarDevolucionesEntrada(Tipo: (TipoDeLaDevolucion)(-1)), cancelacion);
+        return !comprobacion.EsExito && comprobacion.Error!.Categoria != CategoriaDeError.Validacion
+            ? await Falla(comprobacion.Error, buscador.Ruta, cancelacion)
+            : await BusquedaRechazada(invalido, buscador, Titulo, cancelacion);
+    }
+
     [HttpGet(Plantilla)]
     [ParametroDeSucursal("codigo")]
     public async Task<IActionResult> ListaDeLaSucursal(string codigo, CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
         var lista = Lista(codigo);
-        if (LeerLaConsulta(Request, ["pagina", "hecho"], out var numero, out var hecho) is { } invalida)
+        var vacio = BuscadorDeLaSucursal(codigo, null, null);
+        // «sucursal» no es un filtro de esta lista: nombrar otra se pregunta a la Aplicación con ella, para que la rechace y la anote (BUS-24).
+        var forzada = Request.Query["sucursal"].ToString() is { Length: > 0 } otra && otra != codigo ? otra : null;
+        var (invalida, numero, hecho) = await LeerLaConsulta(Request, ["q", "tipo", "pagina", "hecho", "sucursal"]);
+        if (invalida is not null)
         {
-            return await Falla(invalida, lista, cancelacion);
+            return await SinBuscar(forzada ?? codigo, invalida, vacio, cancelacion);
         }
 
-        var resultado = await gestion.ListarDeLaSucursal(codigo, new ListarDevolucionesEntrada(numero, TamanoDePagina), cancelacion);
+        if (forzada is not null)
+        {
+            return await SinBuscar(forzada, Invalido("consulta"), vacio, cancelacion);
+        }
+
+        var clave = Request.Query["tipo"].ToString() is { Length: > 0 } pedido ? pedido : null;
+        var tipo = clave is null ? null : TipoDelFiltro(clave);
+        if (clave is not null && tipo is null)
+        {
+            return await SinBuscar(codigo, Invalido("tipo"), vacio, cancelacion);
+        }
+
+        var texto = Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
+        var resultado = await gestion.ListarDeLaSucursal(codigo, new ListarDevolucionesEntrada(numero, TamanoDePagina, texto, tipo), cancelacion);
         if (!resultado.EsExito)
         {
-            return await Falla(resultado.Error!, lista, cancelacion);
+            return await BusquedaRechazada(resultado.Error!, vacio, Titulo, cancelacion);
         }
 
         var vista = await ComoLista(
             resultado.Valor,
-            "Devoluciones de impresos",
+            Titulo,
             "Los libros impresos que los clientes devuelven a esta sucursal. Aprueba o rechaza cada solicitud y confirma la recepción cuando el libro llegue.",
             lista,
             lista,
             hecho,
             "Las devoluciones de impresos de esta sucursal aparecerán aquí.",
-            cancelacion);
+            cancelacion,
+            BuscadorDeLaSucursal(codigo, texto, clave));
         return View("~/Areas/Tienda/Views/Devoluciones/Lista.cshtml", vista);
     }
 
@@ -64,7 +101,8 @@ public sealed class DevolucionesDeSucursalController(IGestionDeDevoluciones gest
             return await Falla(Invalido("codigo"), "/", cancelacion);
         }
 
-        if (LeerLaConsulta(Request, ["hecho"], out _, out var hecho) is { } invalida)
+        var (invalida, _, hecho) = await LeerLaConsulta(Request, ["hecho"]);
+        if (invalida is not null)
         {
             return await Falla(invalida, lista, cancelacion);
         }

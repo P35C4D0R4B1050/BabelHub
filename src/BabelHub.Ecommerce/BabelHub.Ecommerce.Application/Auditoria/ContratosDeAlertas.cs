@@ -124,7 +124,7 @@ public sealed partial record AlertaConsultada
 /// <summary>Una página de alertas de seguridad (AUD-13), de la más reciente a la más antigua, con el aviso de que faltan las del Inventario (AUD-18).</summary>
 public sealed record PaginaDeAlertas
 {
-    public PaginaDeAlertas(IReadOnlyList<AlertaConsultada> alertas, string? siguienteCursor, bool faltanDelInventario = false)
+    public PaginaDeAlertas(IReadOnlyList<AlertaConsultada> alertas, string? siguienteCursor, bool faltanDelInventario = false, bool busquedaIncompleta = false)
     {
         ArgumentNullException.ThrowIfNull(alertas);
         if (alertas.Count > PaginaDeRegistros.TamanoDePagina)
@@ -140,6 +140,7 @@ public sealed record PaginaDeAlertas
         Alertas = Array.AsReadOnly(alertas.ToArray());
         SiguienteCursor = siguienteCursor;
         FaltanDelInventario = faltanDelInventario;
+        BusquedaIncompleta = busquedaIncompleta;
     }
 
     public IReadOnlyList<AlertaConsultada> Alertas { get; }
@@ -148,6 +149,9 @@ public sealed record PaginaDeAlertas
 
     /// <summary>Verdadero si el Inventario no respondió y la página solo trae las del E-commerce (AUD-18).</summary>
     public bool FaltanDelInventario { get; }
+
+    /// <summary>Verdadero si, con filtros, no se encontró nada y faltan las del Inventario que se pedían: no es «sin coincidencias» sino «no disponible» (<c>web-busqueda-en-listas</c> BUS-17).</summary>
+    public bool BusquedaIncompleta { get; }
 }
 
 /// <summary>

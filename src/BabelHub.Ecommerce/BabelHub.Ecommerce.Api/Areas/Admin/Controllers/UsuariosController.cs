@@ -1,8 +1,10 @@
 using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Application.Identidad;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BabelHub.Ecommerce.Api.Areas.Admin.Controllers;
@@ -20,30 +22,115 @@ public sealed class UsuariosVista : ModeloBaseDePagina
 
     public DateTimeOffset? ContrasenaVenceEn { get; set; }
 
-    /// <summary>Los primeros usuarios del personal (por correo), para no pedir el identificador a mano; <see langword="null"/> si no se pudo leer.</summary>
+    /// <summary>La página de cuentas que se muestra (sin buscar, el personal por correo); <see langword="null"/> si no se pidió o no se pudo leer.</summary>
     public PaginaDeUsuarios? Lista { get; set; }
 
     public bool ListaNoDisponible { get; set; }
+
+    /// <summary>La lista que no se pudo leer era una búsqueda: se dice «servicio no disponible» sin mostrar ninguna cuenta (BUS-17, BUS-28).</summary>
+    public bool BusquedaNoDisponible { get; set; }
+
+    /// <summary>El buscador común (BUS-01), que se envía por <c>POST</c> (BUS-13); <see langword="null"/> donde no se muestra la lista.</summary>
+    public BuscadorVista? Buscador { get; set; }
+
+    /// <summary>Lo buscado: solo viaja dentro de los formularios de esta página (BUS-13).</summary>
+    public CriteriosDeUsuarios Criterios { get; set; } = new();
+}
+
+/// <summary>
+/// La búsqueda de la lista de usuarios tal como llega en un formulario (<c>web-busqueda-en-listas</c> BUS-12, BUS-13). Vive solo dentro de la solicitud: no va a la dirección, a cookies, al servidor ni a registros (nunca se imprime).
+/// </summary>
+public sealed record CriteriosDeUsuarios(string? Texto = null, string? Rol = null, string? Estado = null, string? Sucursal = null, string? Despues = null)
+{
+    /// <summary>El prefijo con el que los formularios de las acciones llevan la búsqueda, para no chocar con sus propios campos.</summary>
+    public const string PrefijoEnLasAcciones = "buscar_";
+
+    public static readonly IReadOnlyList<string> Campos = ["q", "rol", "estado", "sucursal", "despues"];
+
+    public bool HayCriterio => Texto is not null || Rol is not null || Estado is not null || Sucursal is not null;
+
+    public static CriteriosDeUsuarios De(IReadOnlyDictionary<string, string> campos, string prefijo = "")
+    {
+        ArgumentNullException.ThrowIfNull(campos);
+        string? Valor(string campo) => campos.TryGetValue(prefijo + campo, out var escrito) && !string.IsNullOrWhiteSpace(escrito) ? escrito.Trim() : null;
+        return new CriteriosDeUsuarios(Valor("q"), Valor("rol"), Valor("estado"), Valor("sucursal"), Valor("despues"));
+    }
+
+    /// <summary>Los campos ocultos que conservan la búsqueda en un formulario; con <paramref name="conPagina"/>, también la página en la que se está.</summary>
+    public IEnumerable<(string Campo, string Valor)> Ocultos(string prefijo = "", bool conPagina = true) =>
+        new[] { ("q", Texto), ("rol", Rol), ("estado", Estado), ("sucursal", Sucursal), ("despues", conPagina ? Despues : null) }
+            .Where(c => c.Item2 is not null)
+            .Select(c => (prefijo + c.Item1, c.Item2!));
+
+    public override string ToString() => nameof(CriteriosDeUsuarios);
 }
 
 /// <summary>
 /// Los usuarios y roles (T30; WEB-35, AC-WEB-29): crear un usuario del personal con su contraseña temporal, cambiar su rol y sucursal, desactivarlo o reactivarlo y restablecer su contraseña o su segundo factor, <b>solo para la administración central</b> (la decide Identidad, <see cref="IAdministracionDeUsuarios"/>; otro rol recibe «sin permiso»).
 /// <b>Presentación pura</b>: cada acción es un <c>POST</c> con esquema estricto; la contraseña temporal se muestra una sola vez en la respuesta (<c>no-store</c>) y no se guarda ni se registra.
+/// La búsqueda y la paginación son un <c>POST</c> a la misma ruta (<c>web-busqueda-en-listas</c> BUS-13): lo escrito solo viaja en los formularios, ninguna acción declara campos conservables al vencer la sesión y la auditoría de la consulta es de Identidad (BUS-27).
 /// </summary>
 [Area("Admin")]
-public sealed class UsuariosController(IAdministracionDeUsuarios usuarios, ContextoDePagina pagina) : Controller
+public sealed class UsuariosController(IAdministracionDeUsuarios usuarios, IPreferenciaDeSucursal sucursales, ContextoDePagina pagina) : Controller
 {
     public const string Ruta = "/administracion/usuarios";
+
+    private const string SinPermiso = "No tienes permiso para administrar usuarios.";
+
+    private const string ConsultaIlegible = "No pudimos leer lo que enviaste. Revisa los datos.";
+
+    private static readonly IReadOnlyList<(RolDeCuenta Rol, string Texto)> Roles =
+    [
+        (RolDeCuenta.Cliente, "Cliente"),
+        (RolDeCuenta.EncargadoDeSucursal, "Encargado de sucursal"),
+        (RolDeCuenta.Logistica, "Personal de logística"),
+        (RolDeCuenta.AdministradorCentral, "Administración central"),
+    ];
+
+    private static readonly IReadOnlyList<(string Clave, string Texto, bool Activo)> Estados = [("activo", "Activo", true), ("desactivado", "Desactivado", false)];
+
+    private static readonly string[] CamposDeBusqueda = [.. CriteriosDeUsuarios.Campos, BuscadorVista.CampoDeQuitar];
+
+    private static readonly string[] BusquedaEnLasAcciones = [.. CriteriosDeUsuarios.Campos.Select(c => CriteriosDeUsuarios.PrefijoEnLasAcciones + c)];
 
     [HttpGet(Ruta)]
     public async Task<IActionResult> Index(CancellationToken cancelacion)
     {
         if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext) is not null)
         {
-            return await Pintar(new UsuariosVista { Mensaje = "La consulta no es válida.", EsError = true }, StatusCodes.Status400BadRequest, cancelacion);
+            return await Pintar(new UsuariosVista { Mensaje = "La consulta no es válida.", EsError = true }, StatusCodes.Status400BadRequest, null, cancelacion);
         }
 
-        return await Pintar(new UsuariosVista(), StatusCodes.Status200OK, cancelacion);
+        return await Pintar(new UsuariosVista(), StatusCodes.Status200OK, new CriteriosDeUsuarios(), cancelacion);
+    }
+
+    /// <summary>Buscar, filtrar, quitar filtros y paginar. Reenviar el formulario es una búsqueda nueva.</summary>
+    [HttpPost(Ruta)]
+    [RequestSizeLimit(8192)]
+    public async Task<IActionResult> Buscar(CancellationToken cancelacion)
+    {
+        if (HttpContext.ActorDeLaSolicitud() is null)
+        {
+            return HttpContext.RedirigirAlIngreso();
+        }
+
+        var (campos, _) = await EntradasHttpDeAdministracion.Leer(HttpContext, CamposDeBusqueda, cancelacion);
+        var quitar = campos?.GetValueOrDefault(BuscadorVista.CampoDeQuitar);
+        if (campos is null || quitar is not (null or BuscadorVista.TodosLosFiltros or "rol" or "estado" or "sucursal"))
+        {
+            return await Pintar(new UsuariosVista { Mensaje = ConsultaIlegible, EsError = true }, StatusCodes.Status400BadRequest, null, cancelacion);
+        }
+
+        var criterios = CriteriosDeUsuarios.De(campos);
+        criterios = quitar switch
+        {
+            BuscadorVista.TodosLosFiltros => new CriteriosDeUsuarios(criterios.Texto),
+            "rol" => criterios with { Rol = null, Despues = null },
+            "estado" => criterios with { Estado = null, Despues = null },
+            "sucursal" => criterios with { Sucursal = null, Despues = null },
+            _ => criterios,
+        };
+        return await Pintar(new UsuariosVista(), StatusCodes.Status200OK, criterios, cancelacion);
     }
 
     [HttpPost(Ruta + "/crear")]
@@ -132,13 +219,15 @@ public sealed class UsuariosController(IAdministracionDeUsuarios usuarios, Conte
             return HttpContext.RedirigirAlIngreso();
         }
 
-        var (campos, error) = await EntradasHttpDeAdministracion.Leer(HttpContext, permitidos, cancelacion);
+        var (campos, error) = await EntradasHttpDeAdministracion.Leer(HttpContext, [.. permitidos, .. BusquedaEnLasAcciones], cancelacion);
         if (campos is null)
         {
             _ = error;
-            return await Pintar(new UsuariosVista { Mensaje = "No pudimos leer lo que enviaste. Revisa los datos.", EsError = true }, StatusCodes.Status400BadRequest, cancelacion);
+            return await Pintar(new UsuariosVista { Mensaje = ConsultaIlegible, EsError = true }, StatusCodes.Status400BadRequest, null, cancelacion);
         }
 
+        // La lista que se vuelve a mostrar conserva la búsqueda que traía el formulario; Identidad la consulta y la audita como cualquier otra (BUS-27).
+        var criterios = CriteriosDeUsuarios.De(campos, CriteriosDeUsuarios.PrefijoEnLasAcciones);
         OneOf<UsuariosVista, ErrorDeAplicacion?> resultado;
         try
         {
@@ -151,44 +240,119 @@ public sealed class UsuariosController(IAdministracionDeUsuarios usuarios, Conte
 
         if (resultado.Vista is { } vista)
         {
-            return await Pintar(vista, StatusCodes.Status200OK, cancelacion);
+            return await Pintar(vista, StatusCodes.Status200OK, criterios, cancelacion);
         }
 
         var falla = resultado.Error!;
         var (texto, estado) = falla.Categoria switch
         {
-            CategoriaDeError.Prohibido or CategoriaDeError.NoAutenticado => ("No tienes permiso para administrar usuarios.", StatusCodes.Status403Forbidden),
+            CategoriaDeError.Prohibido or CategoriaDeError.NoAutenticado => (SinPermiso, StatusCodes.Status403Forbidden),
             CategoriaDeError.NoEncontrado => ("No encontramos ese usuario.", StatusCodes.Status404NotFound),
             CategoriaDeError.Conflicto => ("No pudimos hacerlo porque algo cambió o el correo ya está en uso. Revisa e inténtalo de nuevo.", StatusCodes.Status409Conflict),
             CategoriaDeError.Limite => ("Hiciste demasiados intentos. Espera unos minutos.", StatusCodes.Status429TooManyRequests),
             CategoriaDeError.NoDisponible => ("No podemos atenderte ahora. Inténtalo en unos minutos.", StatusCodes.Status503ServiceUnavailable),
             _ => ("Revisa los datos: alguno falta o no es válido.", StatusCodes.Status400BadRequest),
         };
-        return await Pintar(new UsuariosVista { Mensaje = texto, EsError = true }, estado, cancelacion);
+        // Tras un rechazo la lista solo se vuelve a mostrar si había una búsqueda que conservar: nunca la lista sin filtrar en su lugar.
+        var conservar = criterios.HayCriterio && estado != StatusCodes.Status403Forbidden ? criterios : null;
+        return await Pintar(new UsuariosVista { Mensaje = texto, EsError = true }, estado, conservar, cancelacion);
     }
 
-    private async Task<IActionResult> Pintar(UsuariosVista vista, int estado, CancellationToken cancelacion)
+    private async Task<BuscadorVista> Buscador(CriteriosDeUsuarios criterios, CancellationToken cancelacion)
     {
-        if (estado == StatusCodes.Status200OK && HttpContext.ActorDeLaSolicitud() is { } actor)
+        var conocidas = await sucursales.Resolver(null, cancelacion);
+        var deSucursal = FiltroDeLista.DeSucursal("sucursal", "Sucursal", criterios.Sucursal, [.. conocidas.Sucursales.Select(s => new OpcionDeFiltro(s.Codigo, s.Nombre))]);
+        return new BuscadorVista(
+            Ruta,
+            "Buscar usuarios",
+            new CampoDeBusquedaEnPantalla("Buscar por nombre o correo", criterios.Texto, Maximo: ReglasDeBusqueda.MaximoEnUsuarios),
+            [
+                new FiltroDeLista("rol", "Rol", criterios.Rol, [.. Roles.Select(r => new OpcionDeFiltro(r.Rol.ToString(), r.Texto))]),
+                new FiltroDeLista("estado", "Estado", criterios.Estado, [.. Estados.Select(e => new OpcionDeFiltro(e.Clave, e.Texto))]),
+                .. deSucursal.Opciones.Count > 0 ? new[] { deSucursal } : [],
+            ])
         {
-            try
-            {
-                var lista = await usuarios.Listar(actor.UsuarioId, new FiltroDeUsuarios(Tamano: FiltroDeUsuarios.TamanoMaximo), cancelacion);
-                vista.Lista = lista.EsExito ? lista.Valor : null;
-                vista.ListaNoDisponible = !lista.EsExito;
-                if (lista.Error is { Categoria: CategoriaDeError.Prohibido or CategoriaDeError.NoAutenticado })
-                {
-                    // Sin permiso no es «no disponible»: se pinta el estado de sin permiso (AGENTS.md §6).
-                    vista.ListaNoDisponible = false;
-                    vista.Mensaje = "No tienes permiso para administrar usuarios.";
-                    vista.EsError = true;
-                    estado = StatusCodes.Status403Forbidden;
-                }
-            }
-            catch (Exception) when (!cancelacion.IsCancellationRequested)
-            {
+            PorEnvio = true,
+        };
+    }
+
+    /// <summary>Pide la página a Identidad; devuelve el código con el que se pinta. Una búsqueda que no se puede hacer o auditar no muestra ninguna cuenta ni repite lo escrito (BUS-15, BUS-28).</summary>
+    private async Task<int> Listar(UsuariosVista vista, Guid actor, CriteriosDeUsuarios criterios, int estado, CancellationToken cancelacion)
+    {
+        async Task<int> SinResultados(string? explicacion, int estadoDeLaBusqueda)
+        {
+            var vacio = await Buscador(new CriteriosDeUsuarios(), cancelacion);
+            vista.Buscador = vacio with { Error = explicacion };
+            return estado == StatusCodes.Status200OK ? estadoDeLaBusqueda : estado;
+        }
+
+        RolDeCuenta? rol = Roles.Where(r => r.Rol.ToString() == criterios.Rol).Select(r => (RolDeCuenta?)r.Rol).FirstOrDefault();
+        bool? activo = Estados.Where(e => e.Clave == criterios.Estado).Select(e => (bool?)e.Activo).FirstOrDefault();
+        if ((criterios.Rol is not null && rol is null) || (criterios.Estado is not null && activo is null))
+        {
+            return await SinResultados(RechazoDeBusquedaEnPantalla.FiltroDesconocido, StatusCodes.Status400BadRequest);
+        }
+
+        Resultado<PaginaDeUsuarios> lista;
+        try
+        {
+            lista = await usuarios.Listar(
+                actor,
+                new FiltroDeUsuarios(rol, activo, Despues: criterios.Despues, Tamano: FiltroDeUsuarios.TamanoMaximo, Texto: criterios.Texto, Sucursal: criterios.Sucursal),
+                cancelacion);
+        }
+        catch (Exception) when (!cancelacion.IsCancellationRequested)
+        {
+            lista = Resultado<PaginaDeUsuarios>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "servicio-no-disponible"));
+        }
+
+        if (lista.EsExito)
+        {
+            vista.Lista = lista.Valor;
+            vista.Criterios = criterios;
+            vista.Buscador = await Buscador(criterios, cancelacion);
+            return estado;
+        }
+
+        switch (lista.Error!.Categoria)
+        {
+            case CategoriaDeError.Prohibido or CategoriaDeError.NoAutenticado:
+                // Sin permiso no es «no disponible»: se pinta el estado de sin permiso (AGENTS.md §6).
+                vista.Mensaje = SinPermiso;
+                vista.EsError = true;
+                return StatusCodes.Status403Forbidden;
+            case CategoriaDeError.Validacion:
+                return await SinResultados(Explicacion(lista.Error), StatusCodes.Status400BadRequest);
+            default:
                 vista.ListaNoDisponible = true;
-            }
+                vista.BusquedaNoDisponible = criterios.HayCriterio;
+                if (criterios.HayCriterio)
+                {
+                    // Sin lo buscado: la respuesta es la misma exista o no la cuenta (BUS-28).
+                    return await SinResultados(null, StatusCodes.Status503ServiceUnavailable);
+                }
+
+                // Sin búsqueda, la pantalla sigue sirviendo para las acciones.
+                vista.Buscador = await Buscador(criterios, cancelacion);
+                return estado;
+        }
+    }
+
+    /// <summary>Por qué Identidad no buscó, sin repetir lo escrito (BUS-15).</summary>
+    private static string Explicacion(ErrorDeAplicacion error) => error.Errores switch
+    {
+        [{ Campo: "q" }] => "El texto es demasiado largo: admite hasta 254 caracteres.",
+        [{ Clave: "cliente-solo-por-correo" }] => "Los clientes no se listan: para ver una cuenta de cliente, busca su correo completo.",
+        [{ Campo: "despues" }] => "Esa página ya no está disponible. Vuelve a buscar.",
+        _ => RechazoDeBusquedaEnPantalla.FiltroDesconocido,
+    };
+
+    /// <param name="criterios">La búsqueda con la que se muestra la lista; <see langword="null"/> si no se muestra.</param>
+    private async Task<IActionResult> Pintar(UsuariosVista vista, int estado, CriteriosDeUsuarios? criterios, CancellationToken cancelacion)
+    {
+        if (criterios is not null && HttpContext.ActorDeLaSolicitud() is { } actor)
+        {
+            estado = await Listar(vista, actor.UsuarioId, criterios, estado, cancelacion);
         }
 
         await pagina.Completar(vista, "Usuarios y roles", AreaDeLaPagina.Admin, cancelacion);

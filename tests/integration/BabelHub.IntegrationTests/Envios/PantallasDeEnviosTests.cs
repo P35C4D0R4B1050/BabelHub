@@ -1,4 +1,6 @@
 using System.Net;
+using BabelHub.Ecommerce.Application.Auditoria;
+using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Application.Envios;
 using BabelHub.Ecommerce.Application.Plataforma;
@@ -138,6 +140,101 @@ public sealed class PantallasDeEnviosTests
         Assert.Empty(falso.Llamadas);
     }
 
+    // ---------- Logística: el buscador (web-busqueda-en-listas T19) ----------
+
+    private sealed class ListaConSucursales : IListaDeSucursales
+    {
+        public Task<ListaDeSucursales?> Obtener(CancellationToken cancelacion = default) =>
+            Task.FromResult<ListaDeSucursales?>(new ListaDeSucursales([new("lima-central", "Lima Central"), new("cusco", "Cusco")], true));
+    }
+
+    private static async Task<AnfitrionWeb> IniciarBuscador(EnviosDeLogisticaFalso falso, RolWeb rol = RolWeb.Logistica) =>
+        await AnfitrionConSesion.Iniciar(
+            new SesionesWebDePrueba().ConSesionValida(rol, Guid.NewGuid()),
+            HostWeb.Gestion,
+            servicios: s =>
+            {
+                s.AddSingleton<IEnviosDeLogistica>(falso);
+                s.AddSingleton<IListaDeSucursales>(new ListaConSucursales());
+            });
+
+    [Trait("Criterio", "AC-BUS-18")]
+    [Theory]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    [InlineData(RolWeb.Logistica)]
+    [InlineData(RolWeb.AdministradorCentral)]
+    public async Task Los_envios_buscan_por_texto_estado_y_sucursal_a_la_vez_y_la_paginacion_los_conserva(RolWeb rol)
+    {
+        var falso = new EnviosDeLogisticaFalso { RespuestaDeLista = Resultado<PaginaDeEnvios>.Exito(new PaginaDeEnvios([Resumen(EstadoDelEnvio.EnReparto, "GUIA-000124")], 2, 20, 45)) };
+        await using var anfitrion = await IniciarBuscador(falso, rol);
+
+        var (estado, html) = await Pedir(anfitrion, "/logistica/envios?q=+a1b2+&estado=en-reparto&sucursal=cusco&pagina=2", HostWeb.Gestion);
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Equal(new ListarEnviosEntrada(EstadoDelEnvio.EnReparto, 2, 20, "a1b2", "cusco"), falso.UltimaConsulta);
+        Assert.Contains("<form method=\"get\" action=\"/logistica/envios\" role=\"search\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-bh-sugerencias=\"/sugerencias?lista=envios\"", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"a1b2\"", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"en-reparto\" selected>", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"cusco\" selected>Cusco</option>", html, StringComparison.Ordinal);
+        Assert.Contains("2 aplicados", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">45 envíos</p>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/logistica/envios?q=a1b2&estado=en-reparto&sucursal=cusco\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/logistica/envios?q=a1b2&estado=en-reparto&sucursal=cusco&pagina=3\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"pagina\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task Sin_coincidencias_en_Envios_no_es_lo_mismo_que_no_tener_envios()
+    {
+        var falso = new EnviosDeLogisticaFalso();
+        await using var anfitrion = await IniciarBuscador(falso);
+
+        var (_, vacia) = await Pedir(anfitrion, "/logistica/envios", HostWeb.Gestion);
+        var (_, buscada) = await Pedir(anfitrion, "/logistica/envios?q=zzz", HostWeb.Gestion);
+
+        Assert.Contains("Aún no hay envíos", vacia, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", vacia, StringComparison.Ordinal);
+        Assert.Contains("Sin coincidencias", buscada, StringComparison.Ordinal);
+        Assert.Contains("Quitar la búsqueda y los filtros", buscada, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("estado=valor-rechazado", "texto", "no existe en esta lista")]
+    [InlineData("sucursal=valor-rechazado", "sucursal", "no existe en esta lista")]
+    [InlineData("q=valor-rechazado", "texto", "demasiado largo")]
+    public async Task Una_busqueda_de_envios_que_no_se_hace_se_explica_sin_repetir_el_valor(string consulta, string campo, string explicacion)
+    {
+        var rechazo = RechazosDeBusqueda.Campo(campo, consulta.StartsWith("q=", StringComparison.Ordinal) ? ConstructorDeValidacion.DemasiadoLargo : ConstructorDeValidacion.FormatoInvalido);
+        var falso = new EnviosDeLogisticaFalso { RespuestaDeLista = Resultado<PaginaDeEnvios>.Fallo(rechazo) };
+        await using var anfitrion = await IniciarBuscador(falso);
+
+        var (estado, html) = await Pedir(anfitrion, "/logistica/envios?" + consulta, HostWeb.Gestion);
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Contains(explicacion, html, StringComparison.Ordinal);
+        Assert.Contains("role=\"search\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-17")]
+    public async Task Si_la_busqueda_de_envios_no_se_puede_hacer_es_servicio_no_disponible_y_no_sin_coincidencias()
+    {
+        var falso = new EnviosDeLogisticaFalso { RespuestaDeLista = Resultado<PaginaDeEnvios>.Fallo(RechazosDeBusqueda.ServicioNoDisponible()) };
+        await using var anfitrion = await IniciarBuscador(falso);
+
+        var (estado, html) = await Pedir(anfitrion, "/logistica/envios?q=cusco", HostWeb.Gestion);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, estado);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+    }
+
     // ---------- Logística: los fallos de una acción ----------
 
     private static async Task<(HttpStatusCode Estado, string Html)> Operar(AnfitrionWeb anfitrion, string accion)
@@ -186,6 +283,28 @@ public sealed class PantallasDeEnviosTests
     }
 
     // ---------- El titular: bloque de envío del pedido ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-24")]
+    public async Task Forzar_la_cuenta_en_los_envios_se_rechaza_y_queda_un_solo_acceso_denegado()
+    {
+        var falso = new EnviosDeLogisticaFalso();
+        var denegaciones = new DenegacionesDePrueba();
+        await using var anfitrion = await AnfitrionConSesion.Iniciar(
+            new SesionesWebDePrueba().ConSesionValida(RolWeb.Logistica, Guid.NewGuid()),
+            HostWeb.Gestion,
+            servicios: s =>
+            {
+                s.AddSingleton<IEnviosDeLogistica>(falso);
+                s.AddSingleton<IDenegacionDeAcceso>(denegaciones);
+                s.AgregarRegistroDeDenegaciones();
+            });
+
+        var (estado, _) = await Pedir(anfitrion, "/logistica/envios?cuenta=0a1b2c3d-0000-0000-0000-000000000001", HostWeb.Gestion);
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Equal("recurso-ajeno", Assert.Single(denegaciones.Registradas).Motivo);
+    }
 
     private static async Task<AnfitrionWeb> IniciarTitular(EnviosDelClienteFalso falso) =>
         await AnfitrionConSesion.Iniciar(

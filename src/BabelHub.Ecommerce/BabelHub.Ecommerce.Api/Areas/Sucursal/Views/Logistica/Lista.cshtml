@@ -6,18 +6,12 @@
     </div>
 </div>
 
-<nav class="mt-6 flex flex-wrap gap-2" aria-label="Filtrar por estado">
-    <a class="btn btn-sm @(Model.Filtro is null ? "btn-primary" : "btn-ghost")" href="/logistica/envios" aria-current="@(Model.Filtro is null ? "page" : null)">Todos</a>
-    @foreach (var filtro in Model.Filtros)
-    {
-        <a class="btn btn-sm @(Model.Filtro == filtro.Clave ? "btn-primary" : "btn-ghost")" href="/logistica/envios?estado=@filtro.Clave" aria-current="@(Model.Filtro == filtro.Clave ? "page" : null)">@filtro.Texto</a>
-    }
-</nav>
-
 @if (Model.Aviso is not null)
 {
     <div class="alert alert-success alert-soft mt-4" role="status"><bh-icono nombre="exito" /><span>@Model.Aviso</span></div>
 }
+
+<partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
 
 <div class="mt-4" aria-live="polite">
     @if (Model.Estado is not null)
@@ -26,7 +20,7 @@
     }
     else
     {
-        <p class="mb-2 text-sm bh-suave">@Model.Total @(Model.Total == 1 ? "envío" : "envíos")</p>
+        <p class="mb-2 text-sm bh-suave" role="status">@Model.Total @(Model.Total == 1 ? "envío" : "envíos")</p>
         <div class="bh-tabla" tabindex="0" role="region" aria-label="Envíos (se desplaza en horizontal)">
             <table class="table">
                 <caption class="sr-only">Envíos con su estado, su guía, su operador y la acción que sigue</caption>
@@ -89,7 +83,7 @@
             <nav class="mt-4 flex items-center justify-between gap-3" aria-label="Paginación">
                 @if (Model.Pagina > 1)
                 {
-                    <a class="btn btn-sm" rel="prev" href="@Model.RutaDeLaPagina(Model.Pagina - 1)">Anterior</a>
+                    <a class="btn btn-sm" rel="prev" href="@Model.Buscador.RutaDePagina(Model.Pagina - 1)">Anterior</a>
                 }
                 else
                 {
@@ -98,7 +92,7 @@
                 <span class="text-sm">Página @Model.Pagina de @Model.TotalDePaginas</span>
                 @if (Model.Pagina < Model.TotalDePaginas)
                 {
-                    <a class="btn btn-sm" rel="next" href="@Model.RutaDeLaPagina(Model.Pagina + 1)">Siguiente</a>
+                    <a class="btn btn-sm" rel="next" href="@Model.Buscador.RutaDePagina(Model.Pagina + 1)">Siguiente</a>
                 }
                 else
                 {

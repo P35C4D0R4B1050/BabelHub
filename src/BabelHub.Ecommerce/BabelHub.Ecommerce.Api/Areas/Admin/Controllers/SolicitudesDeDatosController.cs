@@ -1,6 +1,8 @@
 using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
+using BabelHub.Ecommerce.Api.Web.Formato;
 using BabelHub.Ecommerce.Application.Identidad;
 using BabelHub.Ecommerce.Application.Plataforma;
 using Microsoft.AspNetCore.Mvc;
@@ -25,6 +27,9 @@ public sealed class SolicitudesDeDatosVista : ModeloBaseDePagina
     public string? Mensaje { get; set; }
 
     public bool EsError { get; set; }
+
+    /// <summary>El buscador común (BUS-01) de la lista: solo los filtros por tipo y estado; no busca por texto.</summary>
+    public BuscadorVista? Buscador { get; set; }
 }
 
 /// <summary>
@@ -36,10 +41,19 @@ public sealed class SolicitudesDeDatosController(ISolicitudesDeDatos solicitudes
 {
     public const string Ruta = "/administracion/solicitudes";
 
+    private static BuscadorVista Buscador(string? tipo, string? estado) => new(
+        Ruta,
+        "Filtrar las solicitudes sobre datos",
+        Campo: null,
+        [
+            new FiltroDeLista("tipo", "Tipo", tipo, [.. TextosDeSolicitudes.TiposDelFiltro.Select(t => new OpcionDeFiltro(t.Clave, t.Texto))]),
+            new FiltroDeLista("estado", "Estado", estado, [.. TextosDeSolicitudes.EstadosDelFiltro.Select(e => new OpcionDeFiltro(e.Clave, e.Texto))]),
+        ]);
+
     [HttpGet(Ruta)]
     public async Task<IActionResult> Lista([FromQuery] string? aviso, CancellationToken cancelacion)
     {
-        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, ["aviso"]) is not null)
+        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, ["aviso", "tipo", "estado"]) is not null)
         {
             return await Pintar(new SolicitudesDeDatosVista { Mensaje = "La consulta no es válida.", EsError = true }, StatusCodes.Status400BadRequest, cancelacion);
         }
@@ -49,15 +63,34 @@ public sealed class SolicitudesDeDatosController(ISolicitudesDeDatos solicitudes
             return HttpContext.RedirigirAlIngreso();
         }
 
-        var resultado = await Llamar(() => solicitudes.Listar(actor.UsuarioId, cancelacion), cancelacion);
-        if (!resultado.EsExito)
+        var claveDeTipo = Request.Query["tipo"].ToString() is { Length: > 0 } t ? t : null;
+        var estado = Request.Query["estado"].ToString() is { Length: > 0 } e ? e : null;
+        var tipo = TextosDeSolicitudes.TiposDelFiltro.Where(f => f.Clave == claveDeTipo).Select(f => (TipoDeSolicitudDeDatos?)f.Tipo).FirstOrDefault();
+        if (claveDeTipo is not null && tipo is null)
         {
-            return await Falla(resultado.Error!, cancelacion);
+            // El área de la administración ya comprobó el rol: solo queda explicar el filtro, sin buscar (BUS-15).
+            return await Rechazada(RechazoDeBusquedaEnPantalla.FiltroDesconocido, cancelacion);
         }
 
-        var vista = new SolicitudesDeDatosVista { Pantalla = PantallaDeSolicitudes.Lista, Solicitudes = resultado.Valor, Mensaje = aviso == "respondida" ? "Registramos la respuesta." : null };
+        var resultado = await Llamar(
+            () => tipo is null && estado is null
+                ? solicitudes.Listar(actor.UsuarioId, cancelacion)
+                : solicitudes.Filtrar(actor.UsuarioId, new FiltroDeSolicitudes(tipo, estado), cancelacion),
+            cancelacion);
+        if (!resultado.EsExito)
+        {
+            return RechazoDeBusquedaEnPantalla.Mensaje(resultado.Error!, "tipo", "estado") is { } mensaje
+                ? await Rechazada(mensaje, cancelacion)
+                : await Falla(resultado.Error!, cancelacion);
+        }
+
+        var vista = new SolicitudesDeDatosVista { Pantalla = PantallaDeSolicitudes.Lista, Solicitudes = resultado.Valor, Buscador = Buscador(claveDeTipo, estado), Mensaje = aviso == "respondida" ? "Registramos la respuesta." : null };
         return await Pintar(vista, StatusCodes.Status200OK, cancelacion);
     }
+
+    /// <summary>Un filtro desconocido: el buscador vacío con la explicación, sin repetirlo y sin solicitudes (BUS-15).</summary>
+    private Task<IActionResult> Rechazada(string mensaje, CancellationToken cancelacion) =>
+        Pintar(new SolicitudesDeDatosVista { Buscador = Buscador(null, null) with { Error = mensaje } }, StatusCodes.Status400BadRequest, cancelacion);
 
     [HttpGet(Ruta + "/{id:guid}")]
     public async Task<IActionResult> Detalle(Guid id, CancellationToken cancelacion)

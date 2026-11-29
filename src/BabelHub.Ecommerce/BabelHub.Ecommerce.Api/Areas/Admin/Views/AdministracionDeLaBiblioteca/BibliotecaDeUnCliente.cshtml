@@ -6,6 +6,8 @@
     <span>Esta consulta <b>queda registrada en la auditoría</b> con tu usuario y la cuenta consultada. Si no se puede registrar, no se muestra.</span>
 </div>
 
+<partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
+
 <section class="mt-6" aria-labelledby="lista-titulo" aria-live="polite">
     <h2 id="lista-titulo" class="text-lg font-semibold">Libros digitales de la cuenta <span class="font-mono text-sm">@Model.CuentaId.ToString("N")[..8]</span></h2>
     @if (Model.Estado is not null)
@@ -14,6 +16,7 @@
     }
     else
     {
+        <p class="mt-2 text-sm bh-suave" role="status">@BabelHub.Ecommerce.Api.Web.Busqueda.BuscadorVista.Conteo(Model.Libros.Count, "libro", "libros")</p>
         <div class="my-4 bh-tabla" tabindex="0" role="region" aria-label="Libros digitales de la cuenta consultada (se desplaza en horizontal)">
             <table class="table">
                 <caption class="sr-only">Libros digitales de la cuenta consultada</caption>

@@ -206,6 +206,103 @@ public sealed class ReclamacionesApiTests : IAsyncLifetime
         Assert.Equal(codigo, (await ReclamacionesApiHost.Leer(respuesta)).GetProperty("code").GetString());
     }
 
+    // ---------- El buscador de Mis hojas (web-busqueda-en-listas T18) ----------
+
+    private async Task<(HttpStatusCode Estado, string Html, string? Cache)> PedirHtml(string ruta)
+    {
+        using var respuesta = await _host.Cliente.SendAsync(_host.Pedir(ruta));
+        return (respuesta.StatusCode, System.Net.WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync()), respuesta.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    [Trait("Criterio", "AC-BUS-26")]
+    public async Task Mis_hojas_busca_por_numero_tipo_y_estado_a_la_vez_los_conserva_al_paginar_y_no_se_guarda()
+    {
+        _host.Consumidor.Pagina = Resultado<PaginaDeMisHojas>.Exito(new PaginaDeMisHojas([new MiHoja("2026-000021", new DateTimeOffset(2026, 11, 19, 15, 0, 0, TimeSpan.Zero), "queja", EstadoDeLaHoja.Respondido, null, null)], 2, 20, 45));
+
+        var (estado, html, cache) = await PedirHtml("/reclamaciones/mis-hojas?q=2026-0000&tipo=queja&estado=respondido&pagina=2");
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Equal(new ListarMisHojasEntrada(2, 20, "2026-0000", "queja", EstadoDeLaHoja.Respondido), _host.Consumidor.UltimaEntrada);
+        Assert.Contains("no-store", cache, StringComparison.Ordinal);
+        Assert.Contains("<form method=\"get\" action=\"/reclamaciones/mis-hojas\" role=\"search\"", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"2026-0000\"", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"queja\" selected>", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"respondido\" selected>", html, StringComparison.Ordinal);
+        Assert.Contains("2 aplicados", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">45 hojas</p>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/reclamaciones/mis-hojas?q=2026-0000&tipo=queja&estado=respondido\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/reclamaciones/mis-hojas?q=2026-0000&tipo=queja&estado=respondido&pagina=3\"", html, StringComparison.Ordinal);
+        // El número no se sugiere: la lista no tiene sugerencias.
+        Assert.DoesNotContain("/sugerencias?lista=", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-01")]
+    [InlineData("pendiente", EstadoDeLaHoja.Pendiente)]
+    [InlineData("descartado", EstadoDeLaHoja.Descartado)]
+    public async Task Cada_estado_de_Mis_hojas_llega_al_modulo(string clave, EstadoDeLaHoja estado)
+    {
+        await PedirHtml("/reclamaciones/mis-hojas?q=&tipo=&estado=" + clave);
+
+        Assert.Equal(new ListarMisHojasEntrada(1, 20, null, null, estado), _host.Consumidor.UltimaEntrada);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task Sin_coincidencias_en_Mis_hojas_no_es_lo_mismo_que_no_tener_hojas()
+    {
+        _host.Consumidor.Pagina = Resultado<PaginaDeMisHojas>.Exito(new PaginaDeMisHojas([], 1, 20, 0));
+
+        var (_, buscado, _) = await PedirHtml("/reclamaciones/mis-hojas?q=2025");
+        var (_, vacio, _) = await PedirHtml("/reclamaciones/mis-hojas");
+
+        Assert.Contains("Sin coincidencias", buscado, StringComparison.Ordinal);
+        Assert.Matches(@"href=""/reclamaciones/mis-hojas""[^>]*>\s*Quitar la búsqueda y los filtros", buscado);
+        Assert.DoesNotContain("No tienes hojas vinculadas", buscado, StringComparison.Ordinal);
+        Assert.Contains("No tienes hojas vinculadas a tu cuenta.", vacio, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", vacio, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("estado=valor-rechazado", null, "no existe en esta lista")]
+    [InlineData("tipo=valor-rechazado", "tipo", "no existe en esta lista")]
+    [InlineData("q=valor-rechazado", "q", "demasiado largo")]
+    public async Task Una_busqueda_de_hojas_que_no_se_hace_se_explica_sin_repetir_el_valor(string consulta, string? campoQueRechazaElModulo, string explicacion)
+    {
+        if (campoQueRechazaElModulo is not null)
+        {
+            var clave = campoQueRechazaElModulo == "q" ? ConstructorDeValidacion.DemasiadoLargo : "invalido";
+            _host.Consumidor.Pagina = Resultado<PaginaDeMisHojas>.Fallo(new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campoQueRechazaElModulo, clave)]));
+        }
+
+        var (estado, html, cache) = await PedirHtml("/reclamaciones/mis-hojas?" + consulta);
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Contains(explicacion, html, StringComparison.Ordinal);
+        Assert.Contains("role=\"search\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+        Assert.Contains("no-store", cache, StringComparison.Ordinal);
+        Assert.Equal(campoQueRechazaElModulo is null ? 0 : 1, _host.Consumidor.Llamadas.Count);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-17")]
+    public async Task Si_la_busqueda_de_hojas_no_se_puede_hacer_es_servicio_no_disponible_y_no_sin_coincidencias()
+    {
+        _host.Consumidor.Pagina = Resultado<PaginaDeMisHojas>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "servicio-no-disponible"));
+
+        var (estado, html, _) = await PedirHtml("/reclamaciones/mis-hojas?q=2026");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, estado);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+    }
+
     // ---------- Una hoja por su número ----------
 
     [Fact]

@@ -1,0 +1,94 @@
+@using BabelHub.Ecommerce.Api.Web.Busqueda
+@model BuscadorVista
+@{
+    var campo = Model.Campo;
+    var parte = new ParteDelBuscador(Model);
+}
+@* El buscador común (web-busqueda-en-listas BUS-04, BUS-09): un formulario que funciona sin guiones; las sugerencias las agrega js/buscador.js. Por envío (BUS-13) nada de lo escrito va en la dirección. *@
+<form method="@(Model.PorEnvio ? "post" : "get")" action="@Model.Ruta" role="search" aria-label="@Model.Nombre" class="bh-buscador mt-6" autocomplete="@(Model.PorEnvio ? "off" : null)" hx-get="@(Model.DestinoHtmx is null ? null : Model.Ruta)" hx-target="@Model.DestinoHtmx" hx-push-url="@(Model.DestinoHtmx is null ? null : "true")" hx-indicator="@Model.IndicadorHtmx">
+    @if (Model.PorEnvio)
+    {
+        <partial name="_TokenAntifalsificacion" />
+    }
+    @foreach (var oculto in Model.Conservar.Where(p => !string.IsNullOrEmpty(p.Value)))
+    {
+        <input type="hidden" name="@oculto.Key" value="@oculto.Value" />
+    }
+    <div class="bh-buscador-barra">
+        @if (campo is not null)
+        {
+            <div class="bh-combo">
+                <label for="@campo.Nombre" class="sr-only">@campo.Etiqueta</label>
+                <bh-icono nombre="buscar" clase="size-5 bh-combo-icono" />
+                <input id="@campo.Nombre" name="@campo.Nombre" type="search" class="input w-full" maxlength="@campo.Maximo" placeholder="@campo.Etiqueta" value="@campo.Valor" data-bh-sugerencias="@campo.Sugerencias" autocomplete="@(Model.PorEnvio ? "off" : null)" spellcheck="@(Model.PorEnvio ? "false" : null)" />
+            </div>
+            <button type="submit" class="btn btn-primary">Buscar</button>
+        }
+        @if (Model.Filtros.Count > 0)
+        {
+            <details class="bh-embudo">
+                <summary class="btn btn-outline">
+                    <bh-icono nombre="embudo" clase="size-5" />Filtros
+                    <partial name="~/Views/Shared/Busqueda/_ContadorDeFiltros.cshtml" model="parte" />
+                </summary>
+                <div class="bh-embudo-panel">
+                    @foreach (var filtro in Model.Filtros)
+                    {
+                        var identificador = "filtro-" + filtro.Nombre;
+                        if (filtro.EsCasilla)
+                        {
+                            var opcion = filtro.Opciones[0];
+                            <label class="flex items-center gap-2 text-sm">
+                                @if (filtro.Valor is not null)
+                                {
+                                    <input type="checkbox" name="@filtro.Nombre" value="@opcion.Valor" class="checkbox checkbox-sm" checked />
+                                }
+                                else
+                                {
+                                    <input type="checkbox" name="@filtro.Nombre" value="@opcion.Valor" class="checkbox checkbox-sm" />
+                                }
+                                @filtro.Titulo
+                            </label>
+                        }
+                        else if (filtro.EsEscrito)
+                        {
+                            <div class="flex flex-col gap-1">
+                                <label for="@identificador" class="text-sm font-semibold">@filtro.Titulo</label>
+                                <input id="@identificador" name="@filtro.Nombre" type="@filtro.TipoDeEntrada" class="input input-sm w-full" maxlength="@filtro.Maximo" inputmode="@filtro.ModoDeEntrada" value="@filtro.Valor" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="flex flex-col gap-1">
+                                <label for="@identificador" class="text-sm font-semibold">@filtro.Titulo</label>
+                                <select id="@identificador" name="@filtro.Nombre" class="select select-sm w-full">
+                                    <option value="">@filtro.SinElegir</option>
+                                    @foreach (var opcion in filtro.Opciones)
+                                    {
+                                        if (filtro.Valor == opcion.Valor)
+                                        {
+                                            <option value="@opcion.Valor" selected>@opcion.Texto</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@opcion.Valor">@opcion.Texto</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                        }
+                    }
+                    <div class="flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm">Aplicar filtros</button>
+                        <partial name="~/Views/Shared/Busqueda/_QuitarFiltros.cshtml" model="parte" />
+                    </div>
+                </div>
+            </details>
+        }
+    </div>
+    <partial name="~/Views/Shared/Busqueda/_FiltrosAplicados.cshtml" model="parte" />
+    @if (Model.Error is not null)
+    {
+        <div class="alert alert-error alert-soft mt-4" role="alert"><bh-icono nombre="aviso" /><span>@Model.Error</span></div>
+    }
+</form>

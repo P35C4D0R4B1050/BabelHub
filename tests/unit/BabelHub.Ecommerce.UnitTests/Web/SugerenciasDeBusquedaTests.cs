@@ -73,23 +73,21 @@ public sealed class SugerenciasDeBusquedaTests
     private readonly Dueno _dueno = new([.. ListaBuscable.Todas.Where(l => l.CamposSugeridos.Count > 0).Select(l => l.Clave)]);
 
     private SugerenciasDeLaBusqueda Caso(ActorDePrueba? actor = null, params IProveedorDeSugerencias[] duenos) =>
-        new(actor ?? ActorDePrueba.DeAdministradorCentral(), _limites, duenos.Length == 0 ? [_dueno] : duenos, _catalogo, _sucursales);
+        new(duenos.Length == 0 ? [_dueno] : duenos, _catalogo, _sucursales);
 
     [Fact]
     [Trait("Criterio", "AC-BUS-22")]
-    public async Task CadaPeticionReservaElCupoPropio_DeLaPersonaOdelOrigen_YSobreElSeRechazaSinPreguntarANadie()
+    public async Task CadaPeticionReservaElCupoPropio_DeLaPersonaOdelOrigen_YSobreElSeRechaza()
     {
         var actor = ActorDePrueba.DeAdministradorCentral();
-        await Caso(actor).Sugerir(new ConsultaDeSugerencias("lista-inventada", "cat"));
-        await Caso(ActorDePrueba.Anonimo()).Sugerir(new ConsultaDeSugerencias(ClavesDeListas.CatalogoDeLaTienda, "cat"));
+        Assert.Null(await new CupoDeSugerencias(actor, _limites).Reservar());
+        Assert.Null(await new CupoDeSugerencias(ActorDePrueba.Anonimo(), _limites).Reservar());
         _limites.Forzado = ResultadoDeLimite.Excedido("sugerencias-por-usuario", 42, DateTimeOffset.UnixEpoch);
-        var preguntadas = _dueno.Peticiones.Count;
 
-        var sobrante = await Caso(actor).Sugerir(new ConsultaDeSugerencias(ClavesDeListas.Pedidos, "cat"));
+        var sobrante = await new CupoDeSugerencias(actor, _limites).Reservar();
 
         Assert.Equal([("sugerencias-por-usuario", actor.Actual!.UsuarioId!.Value.ToString("D")), ("sugerencias-por-origen", null)], _limites.Reservas.Take(2));
-        Assert.Equal((CategoriaDeError.Limite, "42"), (sobrante.Error!.Categoria, Assert.Single(sobrante.Error.Errores).Clave));
-        Assert.Equal(preguntadas, _dueno.Peticiones.Count);
+        Assert.Equal((CategoriaDeError.Limite, "42"), (sobrante!.Categoria, Assert.Single(sobrante.Errores).Clave));
     }
 
     [Theory]
