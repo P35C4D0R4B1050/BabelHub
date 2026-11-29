@@ -215,7 +215,7 @@ public sealed class CabecerasDeSeguridadMiddleware(RequestDelegate siguiente, Op
         cabeceras["Permissions-Policy"] = PoliticaDePermisos;
 
         // Los documentos y su verificación: sin caché, sin indexar y sin enviar la dirección a terceros, también en sus errores y en un límite previo a la ruta (ecommerce-comprobantes CPB-17).
-        if (contexto.Request.Path.StartsWithSegments("/comprobante", StringComparison.OrdinalIgnoreCase) || contexto.GetEndpoint()?.Metadata.GetMetadata<SinCacheNiReferenciaAttribute>() is not null)
+        if (NoEnviaLaDireccion(contexto))
         {
             cabeceras["Referrer-Policy"] = "no-referrer";
             cabeceras["X-Robots-Tag"] = "noindex";
@@ -227,6 +227,12 @@ public sealed class CabecerasDeSeguridadMiddleware(RequestDelegate siguiente, Op
             cabeceras.CacheControl = "no-store";
         }
     }
+
+    /// <summary>
+    /// Si la respuesta sale con «no-referrer». En esas pantallas el navegador envía <c>Origin: null</c> en cualquier envío y la protección de formularios lo rechaza: no pintan formularios (la sesión se cierra y el tema se cambia desde otra pantalla).
+    /// </summary>
+    public static bool NoEnviaLaDireccion(HttpContext contexto) =>
+        contexto.Request.Path.StartsWithSegments("/comprobante", StringComparison.OrdinalIgnoreCase) || contexto.GetEndpoint()?.Metadata.GetMetadata<SinCacheNiReferenciaAttribute>() is not null;
 
     private static bool EsHtml(string? tipo) => tipo is not null && tipo.StartsWith("text/html", StringComparison.OrdinalIgnoreCase);
 }

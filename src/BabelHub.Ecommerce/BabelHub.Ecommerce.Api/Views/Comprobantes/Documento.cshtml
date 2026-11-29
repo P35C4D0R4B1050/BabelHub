@@ -33,7 +33,7 @@
             }
         </div>
         <div class="bh-comprobante-recuadro">
-            <p class="text-sm">RUC @documento.Emisor.Ruc</p>
+            <p class="text-sm">@(documento.Emisor.Ruc.All(char.IsAsciiDigit) ? $"RUC {documento.Emisor.Ruc}" : documento.Emisor.Ruc)</p>
             <h2 id="titulo-del-documento" class="font-display text-2xl leading-tight">@titulo</h2>
             <p class="font-mono text-lg font-semibold">@resumen.Numero</p>
         </div>

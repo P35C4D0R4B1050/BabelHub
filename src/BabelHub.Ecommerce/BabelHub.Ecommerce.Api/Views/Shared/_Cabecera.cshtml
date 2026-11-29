@@ -9,6 +9,8 @@
     };
     var esGestion = nombreDelArea is not null;
     var hayMenuMovil = Model.Menu.Count > 0 || Model.HaySesion || !esGestion;
+    // Las pantallas sin referente (el comprobante y su verificación) no pintan formularios: se rechazarían (ecommerce-comprobantes CPB-17).
+    var sinFormularios = BabelHub.Ecommerce.Api.Web.CabecerasDeSeguridadMiddleware.NoEnviaLaDireccion(Context);
 }
 @* El selector de tema: tres botones de un formulario (sin JavaScript cada uno envía; con él, bh.js lo aplica al instante). Los valores son los de siempre: vacío (dispositivo), babelhub y babelhub-dark. *@
 @functions {
@@ -17,6 +19,11 @@
 @{
     async Task Tema()
     {
+        if (sinFormularios)
+        {
+            return;
+        }
+
         <form method="post" action="/preferencias/tema" asp-antiforgery="true" class="bh-tema" aria-label="Tema" data-bh-tema>
             <button type="submit" name="tema" value="" aria-label="Dispositivo" title="Dispositivo" aria-pressed="@Presionado(Model.Tema is null)"><bh-icono nombre="dispositivo" /></button>
             <button type="submit" name="tema" value="babelhub" aria-label="Claro" title="Claro" aria-pressed="@Presionado(Model.Tema == "babelhub")"><bh-icono nombre="sol" /></button>
@@ -29,9 +36,12 @@
         if (Model.HaySesion)
         {
             <a href="/cuenta" class="btn btn-ghost btn-sm"><bh-icono nombre="usuario" />Mi cuenta</a>
-            <form method="post" action="/sesion/cerrar" asp-antiforgery="true">
-                <button type="submit" class="btn btn-outline btn-sm"><bh-icono nombre="salir" clase="size-4" />Cerrar sesión</button>
-            </form>
+            if (!sinFormularios)
+            {
+                <form method="post" action="/sesion/cerrar" asp-antiforgery="true">
+                    <button type="submit" class="btn btn-outline btn-sm"><bh-icono nombre="salir" clase="size-4" />Cerrar sesión</button>
+                </form>
+            }
         }
         else
         {

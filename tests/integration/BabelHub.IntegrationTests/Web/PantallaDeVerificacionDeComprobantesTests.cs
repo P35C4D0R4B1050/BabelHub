@@ -86,6 +86,8 @@ public sealed class PantallaDeVerificacionDeComprobantesTests
 
         Assert.DoesNotContain("Ver el comprobante completo", html, StringComparison.Ordinal);
         Assert.DoesNotContain(Codigo, html, StringComparison.Ordinal);
+        // Sin referente, el navegador envía «Origin: null» y el formulario se rechazaría: estas pantallas no pintan ninguno.
+        Assert.DoesNotContain("method=\"post\"", html, StringComparison.OrdinalIgnoreCase);
         SinCacheNiReferencia(respuesta);
     }
 

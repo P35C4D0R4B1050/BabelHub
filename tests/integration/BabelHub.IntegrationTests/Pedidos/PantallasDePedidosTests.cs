@@ -916,6 +916,11 @@ public sealed class PantallasDePedidosTests
             Assert.Contains(texto, html, StringComparison.Ordinal);
         }
 
+        // Sin RUC configurado, su texto de reemplazo va solo (CPB-09): la etiqueta no se antepone otra vez.
+        Assert.DoesNotContain("RUC RUC", html, StringComparison.Ordinal);
+        // Con «no-referrer» el navegador enviaría «Origin: null» y un envío se rechazaría: aquí no hay formularios y la sesión se cierra desde «Mi cuenta».
+        Assert.DoesNotContain("method=\"post\"", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("href=\"/cuenta\"", html, StringComparison.Ordinal);
         Assert.Equal(2, html.Split("Documento de demostración, sin valor tributario").Length - 1);
         Assert.DoesNotContain("SUNAT", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("resolución", html, StringComparison.OrdinalIgnoreCase);
