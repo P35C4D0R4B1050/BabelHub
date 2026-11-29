@@ -119,7 +119,7 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
             [Instante("ahora", ahora), new NpgsqlParameter("limite", limite)],
             cancelacion);
 
-    public Task<IReadOnlyList<Guid>> ListarIntencionesConContactoVencido(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default) =>
+    public Task<IReadOnlyList<Guid>> ListarIntencionesConDatosVencidos(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default) =>
         ListarIdentificadores(
             "SELECT id FROM pagos.intenciones WHERE contacto_nombre IS NOT NULL AND creada_en <= @corte ORDER BY creada_en, id LIMIT @limite",
             [Instante("corte", ahora - PlazosDelPago.RetencionDelContacto), new NpgsqlParameter("limite", limite)],

@@ -163,8 +163,8 @@ internal interface IRepositorioDePagos
     /// <summary>Las intenciones <c>abierta</c> cuya vigencia ya venció, las más antiguas primero: las que el trabajo cierra sin cobro.</summary>
     Task<IReadOnlyList<Guid>> ListarIntencionesAbiertasVencidas(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default);
 
-    /// <summary>Las intenciones que aún guardan el contacto de entrega y cumplieron sus 30 días de retención (PAG-27).</summary>
-    Task<IReadOnlyList<Guid>> ListarIntencionesConContactoVencido(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default);
+    /// <summary>Las intenciones que aún guardan el contacto de entrega o los datos del comprobante y cumplieron sus 30 días de retención (PAG-27, <c>ecommerce-comprobantes</c> CPB-27).</summary>
+    Task<IReadOnlyList<Guid>> ListarIntencionesConDatosVencidos(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default);
 
     /// <summary>Las intenciones cerradas antes de <paramref name="corte"/> que siguen vinculadas a una cuenta, con <c>FOR UPDATE</c> (PAG-26).</summary>
     Task<IReadOnlyList<IntencionDePago>> ListarIntencionesCerradasParaDepurar(DateTimeOffset corte, int limite, CancellationToken cancelacion = default);
