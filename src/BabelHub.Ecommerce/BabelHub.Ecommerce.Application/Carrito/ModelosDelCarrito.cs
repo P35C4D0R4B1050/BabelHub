@@ -224,7 +224,8 @@ public sealed record InstantaneaDeCompra(
     IReadOnlyList<AceptacionDeCompra> Aceptaciones,
     IReadOnlyList<LineaDeInstantanea> Lineas,
     string HuellaDeInstantanea,
-    IReadOnlyList<EnvioDeSucursalDeCompra>? EnviosPorSucursal = null);
+    IReadOnlyList<EnvioDeSucursalDeCompra>? EnviosPorSucursal = null,
+    DatosDeComprobante? Comprobante = null);
 
 // ---------- Checkout ----------
 
@@ -278,10 +279,14 @@ public sealed record VistaDelCheckout(
     bool CarritoCambio,
     ConsentimientoDeWhatsAppDeCompra? ConsentimientoDeWhatsApp = null,
     IReadOnlyList<EnvioDeSucursalDeCompra>? DesgloseDelEnvio = null,
-    bool TieneLineasSinSucursal = false);
+    bool TieneLineasSinSucursal = false,
+    DatosDeComprobante? Comprobante = null);
 
 /// <summary>La entrega elegida: recojo (cada línea en su sucursal), domicilio con el contacto (dirección y región incluidas) o solo digital (CAR-07 a CAR-09, CAR-30).</summary>
 public sealed record ElegirEntregaEntrada(TipoDeEntregaDeCompra Tipo, ContactoDeCompra? Contacto = null, Guid? PedidoId = null);
+
+/// <summary>Los datos de boleta o factura que la persona deja en el paso de datos (<c>ecommerce-comprobantes</c> CPB-01).</summary>
+public sealed record RegistrarComprobanteEntrada(DatosDeComprobante Datos, Guid? PedidoId = null);
 
 /// <summary>Un texto con la versión que la persona vio al aceptarlo: se compara con la vigente de Identidad (CAR-28).</summary>
 public sealed record TextoVistoDeCompra(TextoLegalDeCompra Texto, string VersionVista);

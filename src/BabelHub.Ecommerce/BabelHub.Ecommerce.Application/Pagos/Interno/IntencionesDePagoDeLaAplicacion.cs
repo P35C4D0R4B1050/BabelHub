@@ -36,8 +36,24 @@ internal static class MapeoDeInstantaneas
             Texto(instantanea, TextoLegalDeCompra.ReembolsoDigital),
             entrega == TipoDeEntrega.Domicilio && instantanea.Contacto is { } c ? new ContactoDeEntrega(c.Nombre, c.Telefono, c.Direccion) : null,
             // Tal como llega (también donde no corresponde, para que el Dominio lo rechace): solo el código y el importe; un importe inválido no llega a serlo.
-            instantanea.EnviosPorSucursal?.Select(e => new EnvioDeSucursalDeIntencion(e.CodigoDeSucursal, Importe.De(e.Importe))).ToArray());
+            instantanea.EnviosPorSucursal?.Select(e => new EnvioDeSucursalDeIntencion(e.CodigoDeSucursal, Importe.De(e.Importe))).ToArray(),
+            instantanea.Comprobante is { } comprobante ? Congelar(comprobante) : null);
     }
+
+    private static ComprobanteDeIntencion Congelar(DatosDeComprobante datos) =>
+        new(
+            datos.Tipo == TipoDeComprobanteDeCompra.Factura,
+            datos.Nombre,
+            datos.TipoDeDocumento switch
+            {
+                null => null,
+                TipoDeDocumentoDeCompra.CarneDeExtranjeria => DocumentoDeLaIntencion.CarneDeExtranjeria,
+                _ => DocumentoDeLaIntencion.Dni,
+            },
+            datos.NumeroDeDocumento,
+            datos.Ruc,
+            datos.RazonSocial,
+            datos.DireccionFiscal);
 
     private static TextoAceptado? Texto(InstantaneaDeCompra instantanea, TextoLegalDeCompra texto) =>
         instantanea.Aceptaciones.FirstOrDefault(a => a.Texto == texto) is { } a ? new TextoAceptado(a.Version, a.AceptadoEn) : null;
