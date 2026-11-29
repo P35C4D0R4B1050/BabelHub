@@ -1,7 +1,11 @@
 ---
 id: web-ficha-ampliada
 titulo: Detalles del libro en la ficha
-estado: Draft
+estado: InProgress
+aprobado_por: Claude (delegado por Diego Amiquero)
+aprobado_en: 2026-11-29
+plan_aprobado_por: Claude (delegado por Diego Amiquero)
+plan_aprobado_en: 2026-11-29
 servicio: E-commerce
 prefijo: FIC
 origen: [RF01, RF02, RF10, RNF08, RNF13, RNF25, RC01]

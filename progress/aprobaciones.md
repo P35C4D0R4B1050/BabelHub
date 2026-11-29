@@ -110,3 +110,9 @@ Una fila por cada spec o plan que el agente aprobó por delegación de la person
 | 2026-11-28 | spec | web-busqueda-en-listas | Claude (delegado) | 0/0 | Lista para aprobar | Cumple | Cumple | 0 | 0 | 1a79f3de6705b465 |
 | 2026-11-28 | plan | web-busqueda-en-listas | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 5 | 32659d26d254b57c |
 | 2026-11-28 | plan | ecommerce-comprobantes | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 1 | 8c8334588bed0704 |
+| 2026-11-29 | spec | web-ficha-ampliada | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 4 | 4b3032da110cde9f |
+| 2026-11-29 | plan | web-ficha-ampliada | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 1 | dd067d8405e74890 |
+| 2026-11-29 | spec | web-muestrario-de-portada | Claude (delegado) | 0/0 | Lista para aprobar | Cumple | Cumple con observaciones | 0 | 1 | 3db13a24c9672588 |
+| 2026-11-29 | plan | web-muestrario-de-portada | Claude (delegado) | 0/0 | Lista para aprobar | Cumple | Cumple con observaciones | 0 | 2 | 04834b8899864c32 |
+| 2026-11-29 | spec | transversal-carga-inicial | Claude (delegado) | 0/0 | Lista para aprobar | Cumple con observaciones | Cumple con observaciones | 0 | 1 | 665d9cbbe25e080a |
+| 2026-11-29 | plan | transversal-carga-inicial | Claude (delegado) | 0/0 | Lista para aprobar | Cumple con observaciones | Cumple con observaciones | 0 | 3 | 24267abf259be271 |

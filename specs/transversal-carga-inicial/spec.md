@@ -1,7 +1,11 @@
 ---
 id: transversal-carga-inicial
 titulo: Carga inicial del catálogo y del inventario
-estado: Draft
+estado: InProgress
+aprobado_por: Claude (delegado por Diego Amiquero)
+aprobado_en: 2026-11-29
+plan_aprobado_por: Claude (delegado por Diego Amiquero)
+plan_aprobado_en: 2026-11-29
 servicio: Transversal
 prefijo: CIN
 origen: [RF10, RF17, RF24, RNF05, RNF08, RNF16]
