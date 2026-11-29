@@ -17,7 +17,8 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
     private const string Columnas =
         "id, cuenta_id, estado, motivo_de_cierre, tiene_impresos, tipo_de_entrega, codigo_de_sucursal_de_recojo, region_de_entrega, total, envio, huella_de_instantanea, instantanea_obsoleta, iniciada_en, aprobado_en, "
         + "confirmacion_iniciada_en, reservas_confirmadas_en, reclamada_hasta, vence_en, limite_pendiente_en, reserva_expira_en, reserva_extendida, terminos_version, terminos_aceptado_en, privacidad_version, "
-        + "privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, contacto_nombre, contacto_telefono, contacto_direccion, contacto_liberado_en, desvinculada_en, creada_en, cerrada_en, envios_por_sucursal";
+        + "privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, contacto_nombre, contacto_telefono, contacto_direccion, contacto_liberado_en, desvinculada_en, creada_en, cerrada_en, envios_por_sucursal, "
+        + "comprobante_tipo, comprobante_nombre, comprobante_documento, comprobante_numero, comprobante_ruc, comprobante_razon_social, comprobante_direccion, compra_anterior";
 
     private static readonly JsonSerializerOptions JsonDeLosEnvios = new(JsonSerializerDefaults.Web);
 
@@ -36,7 +37,7 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
 
     // El identificador y la fecha de creación nunca cambian.
     private static readonly string ActualizarIntencion =
-        $"UPDATE pagos.intenciones SET {string.Join(", ", NombresDeColumnas.Where(c => c is not ("id" or "creada_en")).Select(c => $"{c} = @{c}"))} WHERE id = @id";
+        $"UPDATE pagos.intenciones SET {string.Join(", ", NombresDeColumnas.Where(c => c is not ("id" or "creada_en" or "compra_anterior")).Select(c => $"{c} = @{c}"))} WHERE id = @id";
 
     // ---------- Intenciones ----------
 
@@ -121,7 +122,7 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
 
     public Task<IReadOnlyList<Guid>> ListarIntencionesConDatosVencidos(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default) =>
         ListarIdentificadores(
-            "SELECT id FROM pagos.intenciones WHERE contacto_nombre IS NOT NULL AND creada_en <= @corte ORDER BY creada_en, id LIMIT @limite",
+            "SELECT id FROM pagos.intenciones WHERE (contacto_nombre IS NOT NULL OR comprobante_tipo IS NOT NULL) AND creada_en <= @corte ORDER BY creada_en, id LIMIT @limite",
             [Instante("corte", ahora - PlazosDelPago.RetencionDelContacto), new NpgsqlParameter("limite", limite)],
             cancelacion);
 
@@ -503,6 +504,15 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
         Parametro(comando, "creada_en", NpgsqlDbType.TimestampTz, AccesoAlEsquemaDePagos.UtcONulo(i.CreadaEn));
         Parametro(comando, "cerrada_en", NpgsqlDbType.TimestampTz, AccesoAlEsquemaDePagos.UtcONulo(i.CerradaEn));
         Parametro(comando, "envios_por_sucursal", NpgsqlDbType.Jsonb, TextoDeLosEnvios(i.EnviosPorSucursal));
+        var comprobante = i.Comprobante;
+        Parametro(comando, "comprobante_tipo", NpgsqlDbType.Text, comprobante is null ? null : comprobante.EsFactura ? "factura" : "boleta");
+        Parametro(comando, "comprobante_nombre", NpgsqlDbType.Text, comprobante?.Nombre);
+        Parametro(comando, "comprobante_documento", NpgsqlDbType.Text, comprobante?.TipoDeDocumento switch { null => null, DocumentoDeLaIntencion.CarneDeExtranjeria => "carne_de_extranjeria", _ => "dni" });
+        Parametro(comando, "comprobante_numero", NpgsqlDbType.Text, comprobante?.NumeroDeDocumento);
+        Parametro(comando, "comprobante_ruc", NpgsqlDbType.Text, comprobante?.Ruc);
+        Parametro(comando, "comprobante_razon_social", NpgsqlDbType.Text, comprobante?.RazonSocial);
+        Parametro(comando, "comprobante_direccion", NpgsqlDbType.Text, comprobante?.DireccionFiscal);
+        Parametro(comando, "compra_anterior", NpgsqlDbType.Boolean, i.CompraAnterior);
     }
 
     private static async Task InsertarLineas(NpgsqlConnection conexion, NpgsqlTransaction transaccion, IntencionDePago intencion, CancellationToken token)
@@ -609,12 +619,23 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
         var creada = AccesoAlEsquemaDePagos.LeerInstante(f, 32)!.Value;
         var cerrada = AccesoAlEsquemaDePagos.LeerInstante(f, 33);
         var envios = EnviosDe(AccesoAlEsquemaDePagos.LeerTexto(f, 34));
+        var comprobante = AccesoAlEsquemaDePagos.LeerTexto(f, 35) is { } clase
+            ? new ComprobanteDeIntencion(
+                clase == "factura",
+                AccesoAlEsquemaDePagos.LeerTexto(f, 36),
+                AccesoAlEsquemaDePagos.LeerTexto(f, 37) switch { null => null, "carne_de_extranjeria" => DocumentoDeLaIntencion.CarneDeExtranjeria, _ => DocumentoDeLaIntencion.Dni },
+                AccesoAlEsquemaDePagos.LeerTexto(f, 38),
+                AccesoAlEsquemaDePagos.LeerTexto(f, 39),
+                AccesoAlEsquemaDePagos.LeerTexto(f, 40),
+                AccesoAlEsquemaDePagos.LeerTexto(f, 41))
+            : null;
+        var compraAnterior = f.GetBoolean(42);
 
         return (
             id,
             (lineas, reservas) => IntencionDePago.Rehidratar(
                 id, creada, cuenta, estado, motivoDeCierre, tieneImpresos, entrega, sucursal, region, total, envio, huella, obsoleta, lineas, terminos, privacidad, reembolsoDigital, contacto, contactoLiberado, desvinculada,
-                iniciada, vence, limite, reservaExpira, extendida, aprobado, confirmacion, confirmadas, reservas, reclamada, cerrada, envios));
+                iniciada, vence, limite, reservaExpira, extendida, aprobado, confirmacion, confirmadas, reservas, reclamada, cerrada, envios, comprobante, compraAnterior));
     }
 
     private static TextoAceptado? Texto(NpgsqlDataReader f, int version, int fecha) =>
