@@ -38,7 +38,7 @@ Solo lecturas. Plazos (D02): 1 s para las lecturas del Catálogo (si vence o fal
 
 ## 6. Seguridad y alcance
 
-Página pública sin datos personales ni cookies nuevas. Límites vigentes (SEG-18, WEB-24); las portadas se sirven por la ruta vigente `/portadas/{huella}` (el cupo por imagen es el hallazgo abierto del 2026-11-14, con medición en T05). Títulos, autores y categorías salen codificados (SEG-02). Cada falla se registra con `traceId`, sin datos prohibidos, y genera una alerta técnica con motivo `portada-sin-catalogo` o `portada-sin-disponibilidad` (`IPublicadorDeAlertasTecnicas`, agrupada y con tope según AUD-29 y AUD-42) (MUE-17, D04). La falla de disponibilidad se reconoce porque alguna impresa vuelve sin frescura reciente; eso incluye un rechazo por límite del visitante, que como mucho produce la alerta acotada. Amenaza AM50.
+Página pública sin datos personales ni cookies nuevas. Límites vigentes (SEG-18, WEB-24); las portadas se sirven por la ruta vigente `/portadas/{huella}` (el cupo por imagen es el hallazgo abierto del 2026-11-14, con medición en T05 y T06). Títulos, autores y categorías salen codificados (SEG-02). Cada falla se registra con `traceId`, sin datos prohibidos, y genera una alerta técnica con motivo `portada-sin-catalogo` o `portada-sin-disponibilidad` (`IPublicadorDeAlertasTecnicas`, agrupada y con tope según AUD-29 y AUD-42) (MUE-17, D04). La falla de disponibilidad se reconoce porque alguna impresa vuelve sin frescura reciente; eso incluye un rechazo por límite del visitante, que como mucho produce la alerta acotada. Amenaza AM50.
 
 ## 7. Pantallas
 
