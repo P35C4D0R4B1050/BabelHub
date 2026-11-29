@@ -14,7 +14,7 @@ fecha: 2026-11-28
 | Compilación sin advertencias | `dotnet build BabelHub.sln -warnaserror` | 0 errores, 0 avisos en `8fc366f3`. |
 | Pruebas | `dotnet test` (dirigidas) | En `8fc366f3`: unitarias del E-commerce 5952/5952; integración de `Web`, `Gestion`, indicadores y las cifras de Pagos, Pedidos e Inventario 1247 de 1248 (la restante, una aserción mal escrita, corregida) y, tras corregirla, `Gestion` e indicadores 154/154. |
 | Prueba de arquitectura | `dotnet test tests/architecture` | 301/301. |
-| Batería completa | `dotnet test BabelHub.sln` | **Pendiente para las pantallas**: la de la coordinación (2026-11-28, en `196f912a`) incluye el servidor, no T13, T14 ni los arreglos de las revisiones. |
+| Batería completa | La de la coordinación sobre `528cf6db`, que ya incluye las pantallas y los arreglos de las revisiones | En verde (unitarias 8751, arquitectura 302, SpecCheck 23, cobertura 31 e integración) salvo dos fallas del entorno ajenas a la feature (`NginxDelBordeTests` con otra corrida a la vez y la del almacén de objetos bajo carga), que repetidas pasan (48 de 48); anotadas en `progress/hallazgos.md`. |
 | E2E | `tests/e2e/administracion/indicadores.spec.ts` | 11/11 en `8fc366f3` contra los dos servicios reales en un entorno aislado. |
 | Specs, planes, tareas y trazabilidad | `dotnet run --project tools/SpecCheck` | 29 specs, 0 avisos. |
 | Búsqueda de secretos | `git grep -nIiE "password\s*=\|api[_-]?key\s*=\|secret\s*=" -- src` | 2 coincidencias, las mismas que había antes de esta feature. |
@@ -51,11 +51,11 @@ Revisiones en contexto aislado de las pantallas (sobre `05197912`): arquitectura
 
 ## 3. Diferencias encontradas
 
-- La batería completa con las pantallas está pendiente (la corre la coordinación).
+- La batería completa con las pantallas: ejecutada en `528cf6db` (arriba).
 - Decisión por confirmar por la persona responsable: el «costo de envío» de KPI-20 suma el envío de los pedidos pagados en el periodo con alguna línea sin anular.
 - Dos casos límite sin prueba propia (arriba).
 - Menores registrados en `progress/hallazgos.md`.
 
 ## 4. Conclusión
 
-El código cubre todos los requisitos con prueba; no converge hasta que la batería completa pase con las pantallas incluidas.
+El código cubre todos los requisitos con prueba y la batería completa pasa. No converge solo hasta confirmar la lectura del «costo de envío» de KPI-20 (arriba): con esa confirmación, sin otro cambio, converge.
