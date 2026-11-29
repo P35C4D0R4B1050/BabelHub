@@ -1,0 +1,8 @@
+@using BabelHub.Ecommerce.Api.Web.Busqueda
+@model ParteDelBuscador
+<span id="bh-quitar-filtros" class="contents" hx-swap-oob="@(Model.FueraDeBanda ? "true" : null)">
+    @if (Model.Buscador.Aplicados > 0)
+    {
+        <a class="btn btn-ghost btn-sm" href="@Model.Buscador.RutaSinFiltros">Quitar todos los filtros</a>
+    }
+</span>

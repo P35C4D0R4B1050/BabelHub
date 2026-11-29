@@ -1,5 +1,5 @@
 @model BabelHub.Ecommerce.Api.Pedidos.ListaDePedidosVista
-@* La lista de pedidos de las cuatro pantallas (cliente, sucursal, logística y administración): filtro por estado, tabla con estado en texto e icono, páginas y los estados estándar. Nunca lleva contacto, cuenta ni usuario (PED-40). *@
+@* La lista de pedidos de las cuatro pantallas (cliente, sucursal, logística y administración): buscador o filtro por estado, tabla con estado en texto e icono, páginas y los estados estándar. Nunca lleva contacto, cuenta ni usuario (PED-40). *@
 <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
         <h1 class="bh-titulo">@Model.Encabezado</h1>
@@ -7,13 +7,20 @@
     </div>
 </div>
 
-<nav class="mt-6 flex flex-wrap gap-2" aria-label="Filtrar por estado">
-    <a class="btn btn-sm @(Model.Filtro is null ? "btn-primary" : "btn-ghost")" href="@Model.RutaDeLaLista" aria-current="@(Model.Filtro is null ? "page" : null)">Todos</a>
-    @foreach (var filtro in Model.Filtros)
-    {
-        <a class="btn btn-sm @(Model.Filtro == filtro.Clave ? "btn-primary" : "btn-ghost")" href="@Model.RutaDeLaLista?estado=@filtro.Clave" aria-current="@(Model.Filtro == filtro.Clave ? "page" : null)">@filtro.Texto</a>
-    }
-</nav>
+@if (Model.Buscador is { } buscador)
+{
+    <partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="buscador" />
+}
+else
+{
+    <nav class="mt-6 flex flex-wrap gap-2" aria-label="Filtrar por estado">
+        <a class="btn btn-sm @(Model.Filtro is null ? "btn-primary" : "btn-ghost")" href="@Model.RutaDeLaLista" aria-current="@(Model.Filtro is null ? "page" : null)">Todos</a>
+        @foreach (var filtro in Model.Filtros)
+        {
+            <a class="btn btn-sm @(Model.Filtro == filtro.Clave ? "btn-primary" : "btn-ghost")" href="@Model.RutaDeLaLista?estado=@filtro.Clave" aria-current="@(Model.Filtro == filtro.Clave ? "page" : null)">@filtro.Texto</a>
+        }
+    </nav>
+}
 
 <div class="mt-4" aria-live="polite">
     @if (Model.Estado is not null)
@@ -22,7 +29,7 @@
     }
     else
     {
-        <p class="mb-2 text-sm bh-suave">@Model.Total @(Model.Total == 1 ? "pedido" : "pedidos")</p>
+        <p class="mb-2 text-sm bh-suave" role="@(Model.Buscador is null ? null : "status")">@Model.Total @(Model.Total == 1 ? "pedido" : "pedidos")</p>
         <div class="bh-tabla" tabindex="0" role="region" aria-label="Pedidos (se desplaza horizontalmente)">
             <table class="table">
                 <caption class="sr-only">Pedidos con su fecha, su estado, su tipo de entrega y su total</caption>

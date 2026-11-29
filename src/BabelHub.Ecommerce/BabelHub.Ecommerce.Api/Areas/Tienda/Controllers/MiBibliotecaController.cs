@@ -2,10 +2,13 @@ using BabelHub.Ecommerce.Api.Biblioteca;
 using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Api.Web.Estados;
 using BabelHub.Ecommerce.Application.Biblioteca;
+using BabelHub.Ecommerce.Application.Catalogo;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BabelHub.Ecommerce.Api.Areas.Tienda.Controllers;
@@ -23,6 +26,8 @@ public sealed class MiBibliotecaVista : ModeloBaseDePagina
 
     public EstadoVista? Estado { get; set; }
 
+    public required BuscadorVista Buscador { get; set; }
+
     public bool HayAnterior => Pagina > 1;
 
     public bool HaySiguiente => (long)Pagina * Tamano < Total;
@@ -39,6 +44,8 @@ public sealed class MiBibliotecaController(IBibliotecaDelCliente biblioteca, IAy
 {
     private const int TamanoPorOmision = 12;
 
+    private const string Titulo = "Mi biblioteca";
+
     [HttpGet(PantallasDeBiblioteca.RutaDeMiBiblioteca)]
     [RequiereSesion]
     [PoliticaDeContenido(ContenidoDeTerceros.DescargaDeLibro)]
@@ -50,7 +57,7 @@ public sealed class MiBibliotecaController(IBibliotecaDelCliente biblioteca, IAy
             return await Falla(EntradasHttpDelCarrito.Invalido("consulta"), cancelacion);
         }
 
-        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, ["pagina", "tamano"]) is { } consulta)
+        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, ["pagina", "tamano", "q", "formato"]) is { } consulta)
         {
             return await Falla(consulta, cancelacion);
         }
@@ -65,10 +72,25 @@ public sealed class MiBibliotecaController(IBibliotecaDelCliente biblioteca, IAy
             return await Falla(EntradasHttpDelCarrito.Invalido("tamano"), cancelacion);
         }
 
-        var resultado = await biblioteca.Listar(paginaPedida, tamanoPedido, cancelacion);
+        var texto = Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
+        var clave = Request.Query["formato"].ToString() is { Length: > 0 } pedido ? pedido : null;
+        var formato = TextosDeBiblioteca.FormatosDelFiltro.Where(f => f.Clave == clave).Select(f => (FormatoDeArchivoDigital?)f.Formato).FirstOrDefault();
+        if (clave is not null && formato is null)
+        {
+            return PantallasDeBiblioteca.PrefiereHtml(Request)
+                ? await this.PintarBusquedaRechazada(pagina, Buscador(null, null, tamano), RechazoDeBusquedaEnPantalla.FiltroDesconocido, Titulo, cancelacion)
+                : await Falla(EntradasHttpDelCarrito.Invalido("formato"), cancelacion);
+        }
+
+        var resultado = texto is null && formato is null
+            ? await biblioteca.Listar(paginaPedida, tamanoPedido, cancelacion)
+            : await biblioteca.Listar(paginaPedida, tamanoPedido, new FiltroDeBiblioteca(texto, formato), cancelacion);
         if (!resultado.EsExito)
         {
-            return await Falla(resultado.Error!, cancelacion);
+            // La biblioteca rechaza sin decir qué campo: si el texto pasa de su tope, eso es lo que se explica (BUS-15).
+            return resultado.Error!.Categoria == CategoriaDeError.Validacion && TextoBuscado.Leer(texto).DemasiadoLargo && PantallasDeBiblioteca.PrefiereHtml(Request)
+                ? await this.PintarBusquedaRechazada(pagina, Buscador(null, null, tamano), RechazoDeBusquedaEnPantalla.TextoDemasiadoLargo, Titulo, cancelacion)
+                : await Falla(resultado.Error!, cancelacion);
         }
 
         var modelo = await pagina.Completar(
@@ -78,18 +100,31 @@ public sealed class MiBibliotecaController(IBibliotecaDelCliente biblioteca, IAy
                 Pagina = resultado.Valor.Pagina,
                 Tamano = resultado.Valor.Tamano,
                 Total = resultado.Valor.Total,
+                Buscador = Buscador(texto, clave, tamano),
             },
-            "Mi biblioteca",
+            Titulo,
             AreaDeLaPagina.Tienda,
             cancelacion);
         modelo.HaySesion = true; // la ruta exige sesión: la cabecera muestra «Mi cuenta» y «Cerrar sesión»
         if (modelo.Libros.Count == 0)
         {
-            modelo.Estado = EstadoVista.Vacio("Aún no tienes libros digitales", "Cuando compres uno, aparecerá aquí al instante.", "Ver libros digitales", "/catalogo?formato=digital");
+            modelo.Estado = modelo.Buscador.HayCriterio
+                ? EstadoVista.Vacio("Sin coincidencias", "Ningún libro de tu biblioteca coincide con tu búsqueda y tus filtros.", "Quitar la búsqueda y los filtros", modelo.Buscador.RutaSinNada)
+                : EstadoVista.Vacio("Aún no tienes libros digitales", "Cuando compres uno, aparecerá aquí al instante.", "Ver libros digitales", "/catalogo?formato=digital");
         }
 
         return View("~/Areas/Tienda/Views/MiBiblioteca/Index.cshtml", modelo);
     }
+
+    /// <summary>El buscador de la biblioteca: por título, filtrada por formato (<c>web-busqueda-en-listas</c> spec §5); el tamaño de página pedido viaja con él.</summary>
+    private static BuscadorVista Buscador(string? texto, string? formato, string? tamano) => new(
+        PantallasDeBiblioteca.RutaDeMiBiblioteca,
+        "Buscar en mi biblioteca",
+        new CampoDeBusquedaEnPantalla("Buscar por título", texto, BuscadorVista.SugerenciasDe(ClavesDeListas.MiBiblioteca)),
+        [new FiltroDeLista("formato", "Formato", formato, [.. TextosDeBiblioteca.FormatosDelFiltro.Select(f => new OpcionDeFiltro(f.Clave, f.Texto))])])
+    {
+        Conservar = tamano is null ? [] : [new KeyValuePair<string, string?>("tamano", tamano)],
+    };
 
     [HttpPost("/biblioteca/{id:guid}/ayuda")]
     [RequiereSesion]

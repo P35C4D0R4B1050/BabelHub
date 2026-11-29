@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Reclamaciones;
@@ -25,6 +26,10 @@ public sealed partial class ReclamacionesController(IReclamaciones reclamaciones
     public const string RutaDelFormulario = "/reclamaciones/nueva";
 
     private const int TamanoPorOmision = 20;
+
+    private const string RutaDeMisHojas = "/reclamaciones/mis-hojas";
+
+    private const string TituloDeMisHojas = "Mis hojas de reclamación";
 
     private static readonly string[] CamposDelRegistro =
     [
@@ -109,11 +114,12 @@ public sealed partial class ReclamacionesController(IReclamaciones reclamaciones
 
     // ---------- Mis hojas ----------
 
-    [HttpGet("/reclamaciones/mis-hojas")]
+    [HttpGet(RutaDeMisHojas)]
     [PermitidaConTextosPendientes(CapacidadWeb.LibroDeReclamaciones)]
-    public async Task<IActionResult> MisHojas([FromQuery] string? pagina, [FromQuery] string? tamano, CancellationToken cancelacion)
+    public async Task<IActionResult> MisHojas([FromQuery] string? q, [FromQuery] string? tipo, [FromQuery] string? estado, [FromQuery] string? pagina, [FromQuery] string? tamano, CancellationToken cancelacion)
     {
-        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, ["pagina", "tamano"]) is { } consulta)
+        Response.Headers.CacheControl = "no-store";
+        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, ["q", "tipo", "estado", "pagina", "tamano"]) is { } consulta)
         {
             return await Falla(consulta, cancelacion);
         }
@@ -128,16 +134,41 @@ public sealed partial class ReclamacionesController(IReclamaciones reclamaciones
             return await Falla(EntradasHttpDelCarrito.Invalido("tamano"), cancelacion);
         }
 
-        var resultado = await consumidor.Listar(new ListarMisHojasEntrada(numeroDePagina, tamanoDePagina), cancelacion);
-        if (!resultado.EsExito)
+        var texto = q?.Trim() is { Length: > 0 } escrito ? escrito : null;
+        var estadoPedido = TextosDeReclamaciones.EstadosDelFiltro.Where(e => e.Clave == estado).Select(e => (EstadoDeLaHoja?)e.Estado).FirstOrDefault();
+        if (!string.IsNullOrEmpty(estado) && estadoPedido is null)
         {
-            return await Falla(resultado.Error!, cancelacion);
+            return await BusquedaRechazada(EntradasHttpDelCarrito.Invalido("estado"), tamano, cancelacion);
         }
 
-        var vista = await pantalla.Completar(new MisHojasVista { Pagina = resultado.Valor }, "Mis hojas de reclamación", cancelacion: cancelacion);
-        Response.Headers.CacheControl = "no-store";
+        var resultado = await consumidor.Listar(new ListarMisHojasEntrada(numeroDePagina, tamanoDePagina, texto, tipo, estadoPedido), cancelacion);
+        if (!resultado.EsExito)
+        {
+            return await BusquedaRechazada(resultado.Error!, tamano, cancelacion);
+        }
+
+        var vista = await pantalla.Completar(new MisHojasVista { Pagina = resultado.Valor, Buscador = BuscadorDeMisHojas(texto, tipo, estado, tamano) }, TituloDeMisHojas, cancelacion: cancelacion);
         return View("MisHojas", vista);
     }
+
+    /// <summary>El buscador de las hojas propias: por número, filtradas por tipo y estado (<c>web-busqueda-en-listas</c> spec §5); no sugiere nada.</summary>
+    private static BuscadorVista BuscadorDeMisHojas(string? texto, string? tipo, string? estado, string? tamano) => new(
+        RutaDeMisHojas,
+        "Buscar en mis hojas",
+        new CampoDeBusquedaEnPantalla("Buscar por número de hoja", texto),
+        [
+            new FiltroDeLista("tipo", "Tipo", tipo, [.. TextosDeReclamaciones.TiposDelFiltro.Select(t => new OpcionDeFiltro(t.Clave, t.Texto))]),
+            new FiltroDeLista("estado", "Estado", estado, [.. TextosDeReclamaciones.EstadosDelFiltro.Select(e => new OpcionDeFiltro(e.Clave, e.Texto))]),
+        ])
+    {
+        Conservar = tamano is null ? [] : [new KeyValuePair<string, string?>("tamano", tamano)],
+    };
+
+    /// <summary>Un texto demasiado largo o un filtro desconocido se explican en pantalla sin repetirlos (BUS-15); cualquier otro fallo sigue su camino.</summary>
+    private async Task<IActionResult> BusquedaRechazada(ErrorDeAplicacion error, string? tamano, CancellationToken cancelacion) =>
+        PantallasDelCarrito.PrefiereHtml(Request) && RechazoDeBusquedaEnPantalla.Mensaje(error, "q", "tipo", "estado") is { } mensaje
+            ? await this.PintarBusquedaRechazada(pantalla, BuscadorDeMisHojas(null, null, null, tamano), mensaje, TituloDeMisHojas, cancelacion)
+            : await Falla(error, cancelacion);
 
     // El final es \z y no $ (que acepta un salto de línea al final) y los dígitos son ASCII.
     [HttpGet("/reclamaciones/{numero:regex(^[[0-9]]{{4}}-[[0-9]]{{6}}\\z)}")]

@@ -2,10 +2,12 @@ using System.Globalization;
 using BabelHub.Ecommerce.Api.Controllers;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Api.Web.Estados;
 using BabelHub.Ecommerce.Api.Web.Formato;
 using BabelHub.Ecommerce.Application.Catalogo;
+using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 using EstadoDeDisponibilidadDelCatalogo = BabelHub.Ecommerce.Application.Catalogo.EstadoDeDisponibilidad;
@@ -13,10 +15,10 @@ using EstadoDeDisponibilidadWeb = BabelHub.Ecommerce.Api.Web.Estados.EstadoDeDis
 
 namespace BabelHub.Ecommerce.Api.Areas.Tienda.Controllers;
 
-/// <summary>Los filtros de la búsqueda tal como la persona los escribió (se vuelven a pintar en el formulario).</summary>
+/// <summary>Los filtros de la búsqueda tal como la persona los escribió (se vuelven a pintar en el buscador).</summary>
 public sealed record FiltrosDelCatalogo(string? Texto, string? Autor, string? Editorial, string? Categoria, string? Formato, string? PrecioMinimo, string? PrecioMaximo, bool SoloDisponibles)
 {
-    public bool HayFiltros => Texto is not null || Autor is not null || Editorial is not null || Categoria is not null || Formato is not null || PrecioMinimo is not null || PrecioMaximo is not null || SoloDisponibles;
+    public static FiltrosDelCatalogo Ninguno { get; } = new(null, null, null, null, null, null, null, false);
 }
 
 /// <summary>Una edición de una tarjeta o de la ficha, ya lista para pintar: precio con formato peruano, la disponibilidad con texto, icono y color, y si la ficha ofrece agregarla al carrito (CAT-12).</summary>
@@ -33,7 +35,29 @@ public sealed record TarjetaDeObra(Guid ObraId, string Titulo, string Autor, str
 /// <summary>La página del catálogo: filtros, resultados y, en su lugar, el estado que corresponda.</summary>
 public sealed class CatalogoVista : ModeloBaseDePagina
 {
-    public FiltrosDelCatalogo Filtros { get; set; } = new(null, null, null, null, null, null, null, false);
+    public FiltrosDelCatalogo Filtros { get; set; } = FiltrosDelCatalogo.Ninguno;
+
+    /// <summary>La respuesta es solo la región de resultados (htmx): repone además, fuera de banda, lo que cambia en el buscador.</summary>
+    public bool EsParcial { get; set; }
+
+    /// <summary>El buscador común: el texto busca por título, autor, editorial e ISBN y el embudo reúne los filtros de CAT-09 (BUS-01, BUS-04).</summary>
+    public BuscadorVista Buscador => new(
+        "/catalogo",
+        "Buscar en el catálogo",
+        new CampoDeBusquedaEnPantalla("Buscar por título, autor, editorial o ISBN", Filtros.Texto, BuscadorVista.SugerenciasDe(ClavesDeListas.CatalogoDeLaTienda)),
+        [
+            new FiltroDeLista("formato", "Formato", Filtros.Formato, [new OpcionDeFiltro("impresa", "Impreso"), new OpcionDeFiltro("digital", "Digital")]),
+            FiltroDeLista.Escrito("categoria", "Categoría", Filtros.Categoria, maximo: 60),
+            FiltroDeLista.Escrito("precioMin", "Precio desde (S/)", Filtros.PrecioMinimo, maximo: 12, modoDeEntrada: "decimal"),
+            FiltroDeLista.Escrito("precioMax", "Precio hasta (S/)", Filtros.PrecioMaximo, maximo: 12, modoDeEntrada: "decimal"),
+            FiltroDeLista.Casilla("disponible", "Solo con stock en la red o digitales vigentes", Filtros.SoloDisponibles, valor: "1"),
+            FiltroDeLista.Escrito("autor", "Autor", Filtros.Autor),
+            FiltroDeLista.Escrito("editorial", "Editorial", Filtros.Editorial),
+        ])
+    {
+        DestinoHtmx = "#resultados",
+        IndicadorHtmx = "#cargando",
+    };
 
     public IReadOnlyList<TarjetaDeObra> Tarjetas { get; set; } = [];
 
@@ -52,34 +76,7 @@ public sealed class CatalogoVista : ModeloBaseDePagina
     /// <summary>Algún dato de disponibilidad es de hace más de 30 segundos o no se pudo confirmar (AC-CAT-09).</summary>
     public bool DisponibilidadDudosa { get; set; }
 
-    public string RutaDeLaPagina(int pagina) => "/catalogo" + ConsultaDe(pagina);
-
-    internal string ConsultaDe(int pagina)
-    {
-        var partes = new List<string>();
-        void Agregar(string nombre, string? valor)
-        {
-            if (!string.IsNullOrEmpty(valor))
-            {
-                partes.Add($"{nombre}={Uri.EscapeDataString(valor)}");
-            }
-        }
-
-        Agregar("q", Filtros.Texto);
-        Agregar("autor", Filtros.Autor);
-        Agregar("editorial", Filtros.Editorial);
-        Agregar("categoria", Filtros.Categoria);
-        Agregar("formato", Filtros.Formato);
-        Agregar("precioMin", Filtros.PrecioMinimo);
-        Agregar("precioMax", Filtros.PrecioMaximo);
-        Agregar("disponible", Filtros.SoloDisponibles ? "1" : null);
-        if (pagina > 1)
-        {
-            partes.Add($"pagina={pagina}");
-        }
-
-        return partes.Count == 0 ? string.Empty : "?" + string.Join('&', partes);
-    }
+    public string RutaDeLaPagina(int pagina) => Buscador.RutaDePagina(pagina);
 }
 
 /// <summary>La ficha de una obra: sus ediciones, el selector y la disponibilidad.</summary>
@@ -114,7 +111,7 @@ public sealed class FichaVista : ModeloBaseDePagina
 }
 
 /// <summary>
-/// El catálogo público (WEB-17 y CAT-09, CAT-10): <c>GET /catalogo</c> (búsqueda con filtros) y <c>GET /catalogo/obras/{id}</c> (ficha). Presentación pura: lee los filtros con esquema estricto, llama a <see cref="IConsultaDeCatalogo"/> y pinta lo que devuelve, con la disponibilidad como
+/// El catálogo público (WEB-17 y CAT-09, CAT-10): <c>GET /catalogo</c> (búsqueda con filtros, con el buscador común) y <c>GET /catalogo/obras/{id}</c> (ficha). Presentación pura: lee los filtros con esquema estricto, llama a <see cref="IConsultaDeCatalogo"/> y pinta lo que devuelve, con la disponibilidad como
 /// texto e icono y los estados estándar de pantalla. Funciona sin JavaScript (un formulario <c>GET</c>); con htmx solo reemplaza los resultados. La ficha ofrece comprar con un formulario <c>POST /carrito/lineas</c>, que atiende <see cref="CarritoController"/>.
 /// </summary>
 [Area("Tienda")]
@@ -134,14 +131,17 @@ public sealed class CatalogoController(IConsultaDeCatalogo catalogo, ContextoDeP
         Response.Headers.CacheControl = "no-store";
         if (busqueda is null)
         {
-            vista.AvisoDeFiltros = aviso;
-            vista.Estado = EstadoVista.Vacio("Revisa los filtros", aviso ?? "Algún filtro no tiene la forma esperada.", "Limpiar filtros", "/catalogo");
-            return Respuesta(vista, StatusCodes.Status400BadRequest);
+            return Rechazada(vista, aviso ?? "Algún filtro no tiene la forma esperada.");
         }
 
         var resultado = await catalogo.BuscarObras(busqueda, cancelacion);
         if (!resultado.EsExito)
         {
+            if (resultado.Error!.Categoria == CategoriaDeError.Validacion && ExplicacionDelRechazo(resultado.Error) is { } explicacion)
+            {
+                return Rechazada(vista, explicacion);
+            }
+
             var problema = ProblemasHttp.Crear(HttpContext, opciones, resultado.Error!);
             var traduccion = TraductorDeErrores.Traducir(problema, rutaDeReintento: Request.Path + Request.QueryString, parteAfectada: "No podemos mostrar el catálogo ahora.");
             vista.Estado = resultado.Error!.Clave == "busqueda-demasiado-amplia"
@@ -159,11 +159,28 @@ public sealed class CatalogoController(IConsultaDeCatalogo catalogo, ContextoDeP
         vista.DisponibilidadDudosa = pagina_.Obras.SelectMany(o => o.Ediciones).Any(e => e.Disponibilidad.Frescura != FrescuraDeLaDisponibilidad.Reciente && e.Disponibilidad.Estado != EstadoDeDisponibilidadDelCatalogo.DisponibleAlInstante && e.Disponibilidad.Estado != EstadoDeDisponibilidadDelCatalogo.NoSeOfrece);
         if (pagina_.Total == 0)
         {
-            vista.Estado = EstadoVista.Vacio("No encontramos libros", "Prueba con otra búsqueda o quita algunos filtros.", filtros.HayFiltros ? "Limpiar filtros" : null, filtros.HayFiltros ? "/catalogo" : null);
+            // Sin coincidencias no es lo mismo que un catálogo sin libros (BUS-06).
+            vista.Estado = vista.Buscador.HayCriterio
+                ? EstadoVista.Vacio("Sin coincidencias", "Ningún libro coincide con tu búsqueda y tus filtros.", "Quitar la búsqueda y los filtros", vista.Buscador.RutaSinNada)
+                : EstadoVista.Vacio("No encontramos libros", "Prueba con otra búsqueda o quita algunos filtros.");
         }
 
         return Respuesta(vista, StatusCodes.Status200OK);
     }
+
+    /// <summary>Una búsqueda que no se hace (BUS-15): se explica sin buscar, y ni el aviso ni el buscador repiten lo escrito.</summary>
+    private IActionResult Rechazada(CatalogoVista vista, string aviso)
+    {
+        vista.Filtros = FiltrosDelCatalogo.Ninguno;
+        vista.AvisoDeFiltros = aviso;
+        vista.Estado = EstadoVista.Vacio("Revisa los filtros", aviso, "Limpiar filtros", "/catalogo");
+        return Respuesta(vista, StatusCodes.Status400BadRequest);
+    }
+
+    private static string? ExplicacionDelRechazo(ErrorDeAplicacion error) =>
+        error.Errores is [{ Campo: "categoria", Clave: ConstructorDeValidacion.DemasiadoLargo }]
+            ? "La categoría admite hasta 60 caracteres."
+            : RechazoDeBusquedaEnPantalla.Mensaje(error, "q", "autor", "editorial", "categoria", "formato", "precioMin", "precioMax");
 
     [HttpGet("/catalogo/obras/{id:guid}")]
     public async Task<IActionResult> Obra(Guid id, [FromQuery] string? edicion, CancellationToken cancelacion)
@@ -210,7 +227,9 @@ public sealed class CatalogoController(IConsultaDeCatalogo catalogo, ContextoDeP
     private IActionResult Respuesta(CatalogoVista vista, int estado)
     {
         Response.StatusCode = estado;
-        return Request.Headers.ContainsKey("HX-Request") ? PartialView("_Resultados", vista) : View("Index", vista);
+        // Al volver atrás htmx pide la página entera aunque se anuncie como suya (BUS-05).
+        vista.EsParcial = Request.Headers.ContainsKey("HX-Request") && !Request.Headers.ContainsKey("HX-History-Restore-Request");
+        return vista.EsParcial ? PartialView("_Resultados", vista) : View("Index", vista);
     }
 
     // ---------- Los filtros ----------
@@ -232,6 +251,11 @@ public sealed class CatalogoController(IConsultaDeCatalogo catalogo, ContextoDeP
         if (filtros.Formato is not null and not ("impresa" or "digital"))
         {
             return (null, filtros, "El formato debe ser impreso o digital.");
+        }
+
+        if (Texto("disponible") is not (null or "1"))
+        {
+            return (null, filtros, RechazoDeBusquedaEnPantalla.FiltroDesconocido);
         }
 
         if (!TryPrecio(filtros.PrecioMinimo, out var minimo) || !TryPrecio(filtros.PrecioMaximo, out var maximo))

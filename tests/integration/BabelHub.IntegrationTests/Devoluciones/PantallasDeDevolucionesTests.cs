@@ -187,6 +187,101 @@ public sealed class PantallasDeDevolucionesTests
         Assert.Contains("Reportes de archivos defectuosos", reportes, StringComparison.Ordinal);
     }
 
+    // ---------- El buscador de Mis devoluciones (web-busqueda-en-listas T18) ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    [Trait("Criterio", "AC-BUS-26")]
+    public async Task Mis_devoluciones_busca_por_texto_y_tipo_a_la_vez_conserva_ambos_al_paginar_y_no_se_guarda()
+    {
+        var falso = new DevolucionesFalsas { Lista = Resultado<PaginaDeDevoluciones>.Exito(new PaginaDeDevoluciones([Vista()], 2, 20, 45)) };
+        await using var anfitrion = await Iniciar(RolWeb.Cliente, HostWeb.Tienda, falso);
+
+        using var solicitud = new HttpRequestMessage(HttpMethod.Get, "/cuenta/devoluciones?q=A1B2&tipo=impreso&pagina=2");
+        solicitud.Headers.TryAddWithoutValidation("Accept", "text/html");
+        solicitud.Headers.TryAddWithoutValidation("Cookie", AnfitrionConSesion.Cookie(HostWeb.Tienda));
+        using var respuesta = await anfitrion.Cliente.SendAsync(solicitud);
+        var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+
+        Assert.Equal(new ListarDevolucionesEntrada(2, 20, "A1B2", TipoDeLaDevolucion.Impreso), falso.UltimaConsulta);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        Assert.Contains("<form method=\"get\" action=\"/cuenta/devoluciones\" role=\"search\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-bh-sugerencias=\"/sugerencias?lista=mis-devoluciones\"", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"A1B2\"", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"impreso\" selected>", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">45 devoluciones</p>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/cuenta/devoluciones?q=A1B2&tipo=impreso\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/cuenta/devoluciones?q=A1B2&tipo=impreso&pagina=3\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    public async Task El_tipo_digital_tambien_llega_a_la_Aplicacion()
+    {
+        var falso = new DevolucionesFalsas();
+        await using var anfitrion = await Iniciar(RolWeb.Cliente, HostWeb.Tienda, falso);
+
+        await Pedir(anfitrion, "/cuenta/devoluciones?q=&tipo=digital", HostWeb.Tienda);
+
+        Assert.Equal(new ListarDevolucionesEntrada(1, 20, null, TipoDeLaDevolucion.Digital), falso.UltimaConsulta);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task Sin_coincidencias_en_Mis_devoluciones_no_es_lo_mismo_que_no_tener_devoluciones()
+    {
+        await using var anfitrion = await Iniciar(RolWeb.Cliente, HostWeb.Tienda, new DevolucionesFalsas());
+
+        var (_, buscado) = await Pedir(anfitrion, "/cuenta/devoluciones?q=zzz", HostWeb.Tienda);
+        var (_, vacio) = await Pedir(anfitrion, "/cuenta/devoluciones", HostWeb.Tienda);
+
+        Assert.Contains("Sin coincidencias", WebUtility.HtmlDecode(buscado), StringComparison.Ordinal);
+        Assert.Matches(@"href=""/cuenta/devoluciones""[^>]*>\s*Quitar la búsqueda y los filtros", WebUtility.HtmlDecode(buscado));
+        Assert.Contains("Aún no hay devoluciones", WebUtility.HtmlDecode(vacio), StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", WebUtility.HtmlDecode(vacio), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("tipo=valor-rechazado", "no existe en esta lista", false)]
+    [InlineData("q=valor-rechazado", "demasiado largo", true)]
+    public async Task Una_busqueda_de_devoluciones_que_no_se_hace_se_explica_sin_repetir_el_valor(string consulta, string explicacion, bool laRechazaLaAplicacion)
+    {
+        var falso = new DevolucionesFalsas();
+        if (laRechazaLaAplicacion)
+        {
+            falso.Lista = Resultado<PaginaDeDevoluciones>.Fallo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        await using var anfitrion = await Iniciar(RolWeb.Cliente, HostWeb.Tienda, falso);
+
+        var (estado, cuerpo) = await Pedir(anfitrion, "/cuenta/devoluciones?" + consulta, HostWeb.Tienda);
+        var html = WebUtility.HtmlDecode(cuerpo);
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Contains(explicacion, html, StringComparison.Ordinal);
+        Assert.Contains("role=\"search\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+        Assert.Equal(laRechazaLaAplicacion ? 1 : 0, falso.Llamadas.Count);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-17")]
+    public async Task Si_la_busqueda_de_devoluciones_no_se_puede_hacer_es_servicio_no_disponible_y_no_sin_coincidencias()
+    {
+        var falso = new DevolucionesFalsas { Lista = Resultado<PaginaDeDevoluciones>.Fallo(RechazosDeBusqueda.ServicioNoDisponible()) };
+        await using var anfitrion = await Iniciar(RolWeb.Cliente, HostWeb.Tienda, falso);
+
+        var (estado, cuerpo) = await Pedir(anfitrion, "/cuenta/devoluciones?q=soledad", HostWeb.Tienda);
+        var html = WebUtility.HtmlDecode(cuerpo);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, estado);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     [Trait("Criterio", "AC-DEV-23")]
     public async Task La_administracion_llega_a_los_reportes_desde_la_lista_y_vuelve_sin_escribir_direcciones()

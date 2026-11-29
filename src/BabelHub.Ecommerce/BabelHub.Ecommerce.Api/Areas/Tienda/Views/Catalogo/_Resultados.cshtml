@@ -1,4 +1,12 @@
 @model BabelHub.Ecommerce.Api.Areas.Tienda.Controllers.CatalogoVista
+@using BabelHub.Ecommerce.Api.Web.Busqueda
+@if (Model.EsParcial)
+{
+    var parte = new ParteDelBuscador(Model.Buscador, FueraDeBanda: true);
+    <partial name="~/Views/Shared/Busqueda/_ContadorDeFiltros.cshtml" model="parte" />
+    <partial name="~/Views/Shared/Busqueda/_QuitarFiltros.cshtml" model="parte" />
+    <partial name="~/Views/Shared/Busqueda/_FiltrosAplicados.cshtml" model="parte" />
+}
 @if (Model.AvisoDeFiltros is not null)
 {
     <div class="alert alert-warning alert-soft mb-4 items-start" role="alert">
@@ -12,7 +20,7 @@
 }
 else
 {
-    <p class="bh-suave mb-3 text-sm" id="resumen">@Model.Total @(Model.Total == 1 ? "título" : "títulos")@(Model.Filtros.Texto is { } q ? $" para «{q}»" : string.Empty)</p>
+    <p class="bh-suave mb-3 text-sm" id="resumen" role="status">@Model.Total @(Model.Total == 1 ? "título" : "títulos")@(Model.Filtros.Texto is { } q ? $" para «{q}»" : string.Empty)</p>
     @if (Model.DisponibilidadDudosa)
     {
         <div class="alert alert-warning alert-soft mb-4 items-start" role="status">

@@ -2,6 +2,7 @@ using System.Globalization;
 using BabelHub.Ecommerce.Api.Controllers;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Api.Web.Estados;
 using BabelHub.Ecommerce.Api.Web.Formato;
@@ -40,8 +41,16 @@ public sealed class ListaDePedidosVista : ModeloBaseDePagina
 
     public IReadOnlyList<(string Clave, string Texto)> Filtros => TextosDePedidos.Filtros;
 
+    /// <summary>El buscador común (BUS-01) de las listas que ya buscan; sin él la lista solo filtra por estado con enlaces.</summary>
+    public BuscadorVista? Buscador { get; set; }
+
     public string RutaDeLaPagina(int pagina)
     {
+        if (Buscador is not null)
+        {
+            return Buscador.RutaDePagina(pagina);
+        }
+
         var consulta = string.Join('&', new[] { Filtro is { Length: > 0 } f ? "estado=" + f : null, pagina > 1 ? $"pagina={pagina}" : null }.Where(x => x is not null));
         return consulta.Length == 0 ? RutaDeLaLista : RutaDeLaLista + "?" + consulta;
     }
@@ -528,10 +537,18 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
 
     protected static string Corto(Guid id) => id.ToString("N")[..8].ToUpperInvariant();
 
+    /// <summary>El buscador de una lista de pedidos que busca por número, título o ISBN y filtra por estado (<c>web-busqueda-en-listas</c> spec §5).</summary>
+    protected static BuscadorVista BuscadorDePedidos(string ruta, string lista, string? texto, string? estado) => new(
+        ruta,
+        "Buscar en los pedidos",
+        new CampoDeBusquedaEnPantalla("Buscar por número, título o ISBN", texto, BuscadorVista.SugerenciasDe(lista)),
+        [new FiltroDeLista("estado", "Estado", estado, [.. TextosDePedidos.Filtros.Select(f => new OpcionDeFiltro(f.Clave, f.Texto))])]);
+
     /// <summary>El listado de un conjunto de pedidos como vista: sin contacto ni cuenta; vacío con el estado estándar y el filtro conservado.</summary>
-    protected async Task<ListaDePedidosVista> ListaComoVista(PaginaDePedidos resultado, string? filtro, string encabezado, string descripcion, string rutaDeLaLista, Func<Guid, string> rutaDelDetalle, string textoVacio, CancellationToken cancelacion)
+    protected async Task<ListaDePedidosVista> ListaComoVista(PaginaDePedidos resultado, string? filtro, string encabezado, string descripcion, string rutaDeLaLista, Func<Guid, string> rutaDelDetalle, string textoVacio, CancellationToken cancelacion, BuscadorVista? buscador = null)
     {
         var vista = await pagina.Completar(new ListaDePedidosVista(), encabezado, area, cancelacion);
+        vista.Buscador = buscador;
         vista.Encabezado = encabezado;
         vista.Descripcion = descripcion;
         vista.RutaDeLaLista = rutaDeLaLista;
@@ -548,9 +565,11 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
         })];
         if (resultado.Total == 0 || resultado.Pedidos.Count == 0)
         {
-            vista.Estado = filtro is null
-                ? EstadoVista.Vacio("Aún no hay pedidos", textoVacio)
-                : EstadoVista.Vacio("No hay pedidos en este estado", "Prueba con otro estado.", "Ver todos", rutaDeLaLista);
+            vista.Estado = buscador is { HayCriterio: true }
+                ? EstadoVista.Vacio("Sin coincidencias", "Ningún pedido coincide con tu búsqueda y tus filtros.", "Quitar la búsqueda y los filtros", buscador.RutaSinNada)
+                : filtro is null
+                    ? EstadoVista.Vacio("Aún no hay pedidos", textoVacio)
+                    : EstadoVista.Vacio("No hay pedidos en este estado", "Prueba con otro estado.", "Ver todos", rutaDeLaLista);
         }
 
         return vista;

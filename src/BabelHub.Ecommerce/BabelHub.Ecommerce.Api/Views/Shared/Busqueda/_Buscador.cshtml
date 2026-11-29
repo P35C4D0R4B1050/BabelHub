@@ -2,10 +2,10 @@
 @model BuscadorVista
 @{
     var campo = Model.Campo;
-    var aplicados = Model.Aplicados;
+    var parte = new ParteDelBuscador(Model);
 }
 @* El buscador común (web-busqueda-en-listas BUS-04, BUS-09): un formulario que funciona sin guiones; las sugerencias las agrega js/buscador.js. *@
-<form method="get" action="@Model.Ruta" role="search" aria-label="@Model.Nombre" class="bh-buscador mt-6" hx-get="@(Model.DestinoHtmx is null ? null : Model.Ruta)" hx-target="@Model.DestinoHtmx" hx-push-url="@(Model.DestinoHtmx is null ? null : "true")">
+<form method="get" action="@Model.Ruta" role="search" aria-label="@Model.Nombre" class="bh-buscador mt-6" hx-get="@(Model.DestinoHtmx is null ? null : Model.Ruta)" hx-target="@Model.DestinoHtmx" hx-push-url="@(Model.DestinoHtmx is null ? null : "true")" hx-indicator="@Model.IndicadorHtmx">
     @foreach (var oculto in Model.Conservar.Where(p => !string.IsNullOrEmpty(p.Value)))
     {
         <input type="hidden" name="@oculto.Key" value="@oculto.Value" />
@@ -25,15 +25,12 @@
             <details class="bh-embudo">
                 <summary class="btn btn-outline">
                     <bh-icono nombre="embudo" clase="size-5" />Filtros
-                    @if (aplicados > 0)
-                    {
-                        <span class="badge badge-sm badge-secondary" aria-hidden="true">@aplicados</span>
-                    }
-                    <span class="sr-only">, @Model.ResumenDeFiltros</span>
+                    <partial name="~/Views/Shared/Busqueda/_ContadorDeFiltros.cshtml" model="parte" />
                 </summary>
                 <div class="bh-embudo-panel">
                     @foreach (var filtro in Model.Filtros)
                     {
+                        var identificador = "filtro-" + filtro.Nombre;
                         if (filtro.EsCasilla)
                         {
                             var opcion = filtro.Opciones[0];
@@ -49,9 +46,15 @@
                                 @filtro.Titulo
                             </label>
                         }
+                        else if (filtro.EsEscrito)
+                        {
+                            <div class="flex flex-col gap-1">
+                                <label for="@identificador" class="text-sm font-semibold">@filtro.Titulo</label>
+                                <input id="@identificador" name="@filtro.Nombre" type="text" class="input input-sm w-full" maxlength="@filtro.Maximo" inputmode="@filtro.ModoDeEntrada" value="@filtro.Valor" />
+                            </div>
+                        }
                         else
                         {
-                            var identificador = "filtro-" + filtro.Nombre;
                             <div class="flex flex-col gap-1">
                                 <label for="@identificador" class="text-sm font-semibold">@filtro.Titulo</label>
                                 <select id="@identificador" name="@filtro.Nombre" class="select select-sm w-full">
@@ -73,27 +76,13 @@
                     }
                     <div class="flex flex-wrap gap-2">
                         <button type="submit" class="btn btn-primary btn-sm">Aplicar filtros</button>
-                        @if (aplicados > 0)
-                        {
-                            <a class="btn btn-ghost btn-sm" href="@Model.RutaSinFiltros">Quitar todos los filtros</a>
-                        }
+                        <partial name="~/Views/Shared/Busqueda/_QuitarFiltros.cshtml" model="parte" />
                     </div>
                 </div>
             </details>
         }
     </div>
-    @if (aplicados > 0)
-    {
-        <div class="bh-activos">
-            <span class="text-sm font-medium">Filtros aplicados:</span>
-            <ul class="contents">
-                @foreach (var filtro in Model.Filtros.Where(f => f.Valor is not null))
-                {
-                    <li><a class="bh-filtro-activo" href="@Model.RutaSin(filtro)">@filtro.TextoElegido<span aria-hidden="true">×</span><span class="sr-only">(quitar)</span></a></li>
-                }
-            </ul>
-        </div>
-    }
+    <partial name="~/Views/Shared/Busqueda/_FiltrosAplicados.cshtml" model="parte" />
     @if (Model.Error is not null)
     {
         <div class="alert alert-error alert-soft mt-4" role="alert"><bh-icono nombre="aviso" /><span>@Model.Error</span></div>

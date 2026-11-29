@@ -3,6 +3,7 @@ using BabelHub.Ecommerce.Api.Controllers;
 using BabelHub.Ecommerce.Api.Envios;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Api.Web.Estados;
 using BabelHub.Ecommerce.Api.Web.Formato;
@@ -55,7 +56,10 @@ public sealed class ListaDeDevolucionesVista : ModeloBaseDePagina
     /// <summary>Un enlace a otra lista de devoluciones de la misma persona (en la administración, entre todas y los reportes); nulo si no hay.</summary>
     public EnlaceDeDevoluciones? OtraLista { get; set; }
 
-    public string RutaDeLaPagina(int pagina) => pagina > 1 ? $"{RutaDeLaLista}?pagina={pagina}" : RutaDeLaLista;
+    /// <summary>El buscador común (BUS-01) de las listas que ya buscan.</summary>
+    public BuscadorVista? Buscador { get; set; }
+
+    public string RutaDeLaPagina(int pagina) => Buscador?.RutaDePagina(pagina) ?? (pagina > 1 ? $"{RutaDeLaLista}?pagina={pagina}" : RutaDeLaLista);
 }
 
 /// <summary>El texto y la ruta de un enlace entre listas de devoluciones.</summary>
@@ -223,9 +227,20 @@ public abstract class ControladorDeDevoluciones(ContextoDePagina pagina, Opcione
         return new LineaDeDevolucionPantalla(l.EdicionId, l.Cantidad, FormatoPeruano.Soles(l.Monto), texto, icono, l.ReembolsoPendiente);
     }
 
-    protected async Task<ListaDeDevolucionesVista> ComoLista(PaginaDeDevoluciones paginaDeDevoluciones, string titulo, string descripcion, string rutaDeLaLista, string rutaDelDetalle, string? hecho, string vacio, CancellationToken cancelacion)
+    /// <summary>El valor del filtro por tipo en la dirección.</summary>
+    protected static TipoDeLaDevolucion? TipoDelFiltro(string clave) => clave switch { "impreso" => TipoDeLaDevolucion.Impreso, "digital" => TipoDeLaDevolucion.Digital, _ => null };
+
+    /// <summary>El buscador de una lista de devoluciones que busca por número de devolución o de pedido y título, y filtra por tipo (<c>web-busqueda-en-listas</c> spec §5).</summary>
+    protected static BuscadorVista BuscadorDeDevoluciones(string ruta, string lista, string? texto, string? tipo) => new(
+        ruta,
+        "Buscar en las devoluciones",
+        new CampoDeBusquedaEnPantalla("Buscar por número de devolución o de pedido, o por título", texto, BuscadorVista.SugerenciasDe(lista)),
+        [new FiltroDeLista("tipo", "Tipo", tipo, [new OpcionDeFiltro("impreso", "Libro impreso"), new OpcionDeFiltro("digital", "Libro digital")])]);
+
+    protected async Task<ListaDeDevolucionesVista> ComoLista(PaginaDeDevoluciones paginaDeDevoluciones, string titulo, string descripcion, string rutaDeLaLista, string rutaDelDetalle, string? hecho, string vacio, CancellationToken cancelacion, BuscadorVista? buscador = null)
     {
         var vista = await Pagina.Completar(new ListaDeDevolucionesVista(), titulo, area, cancelacion);
+        vista.Buscador = buscador;
         vista.Descripcion = descripcion;
         vista.RutaDeLaLista = rutaDeLaLista;
         vista.Aviso = Aviso(hecho);
@@ -235,7 +250,9 @@ public abstract class ControladorDeDevoluciones(ContextoDePagina pagina, Opcione
         vista.TotalDePaginas = Math.Max(1, (int)Math.Ceiling(paginaDeDevoluciones.Total / (double)Math.Max(1, paginaDeDevoluciones.Tamano)));
         if (paginaDeDevoluciones.Total == 0 || paginaDeDevoluciones.Devoluciones.Count == 0)
         {
-            vista.Estado = EstadoVista.Vacio("Aún no hay devoluciones", vacio);
+            vista.Estado = buscador is { HayCriterio: true }
+                ? EstadoVista.Vacio("Sin coincidencias", "Ninguna devolución coincide con tu búsqueda y tus filtros.", "Quitar la búsqueda y los filtros", buscador.RutaSinNada)
+                : EstadoVista.Vacio("Aún no hay devoluciones", vacio);
         }
 
         return vista;

@@ -188,4 +188,21 @@
 
   prepararTodos(document);
   document.addEventListener('htmx:afterSettle', function () { prepararTodos(document); });
+  // Al volver atrás htmx repone la página pedida de nuevo al servidor.
+  document.addEventListener('htmx:historyRestore', function () { prepararTodos(document); });
+
+  // Con htmx solo cambian los resultados: al terminar, el embudo se cierra para no taparlos y, si el foco estaba dentro, vuelve a su botón.
+  document.addEventListener('htmx:afterRequest', function (evento) {
+    var origen = evento.detail ? evento.detail.elt : null;
+    var embudo = origen && origen.matches && origen.matches('form.bh-buscador') ? origen.querySelector('details.bh-embudo[open]') : null;
+    if (!embudo) {
+      return;
+    }
+
+    var conElFoco = embudo.contains(document.activeElement);
+    embudo.open = false;
+    if (conElFoco) {
+      embudo.querySelector('summary').focus();
+    }
+  });
 })();

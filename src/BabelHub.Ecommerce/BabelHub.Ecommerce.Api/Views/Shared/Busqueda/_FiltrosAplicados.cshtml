@@ -1,0 +1,16 @@
+@using BabelHub.Ecommerce.Api.Web.Busqueda
+@model ParteDelBuscador
+<div id="bh-filtros-aplicados" hx-swap-oob="@(Model.FueraDeBanda ? "true" : null)">
+    @if (Model.Buscador.Aplicados > 0)
+    {
+        <div class="bh-activos">
+            <span class="text-sm font-medium">Filtros aplicados:</span>
+            <ul class="contents">
+                @foreach (var filtro in Model.Buscador.Filtros.Where(f => f.Valor is not null))
+                {
+                    <li><a class="bh-filtro-activo" href="@Model.Buscador.RutaSin(filtro)">@filtro.TextoElegido<span aria-hidden="true">×</span><span class="sr-only">(quitar)</span></a></li>
+                }
+            </ul>
+        </div>
+    }
+</div>

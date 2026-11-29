@@ -1,4 +1,6 @@
 @using BabelHub.Ecommerce.Api.Areas.Tienda.Controllers
+@using BabelHub.Ecommerce.Api.Web.Busqueda
+@using BabelHub.Ecommerce.Api.Web.Estados
 @using BabelHub.Ecommerce.Api.Web.Formato
 @model MisHojasVista
 <h1 class="bh-titulo">Mis hojas de reclamación</h1>
@@ -11,13 +13,26 @@
     </div>
 }
 
+<partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
+
 @if (Model.Pagina.Hojas.Count == 0)
 {
-    <p class="my-6">No tienes hojas vinculadas a tu cuenta.</p>
+    if (Model.Buscador.HayCriterio)
+    {
+        var sinCoincidencias = EstadoVista.Vacio("Sin coincidencias", "Ninguna hoja coincide con tu búsqueda y tus filtros.", "Quitar la búsqueda y los filtros", Model.Buscador.RutaSinNada);
+        <div class="my-6">
+            <vc:bh-estado modelo="@sinCoincidencias" />
+        </div>
+    }
+    else
+    {
+        <p class="my-6">No tienes hojas vinculadas a tu cuenta.</p>
+    }
 }
 else
 {
-    <div class="my-6 bh-tabla" tabindex="0" role="region" aria-label="Tus hojas de reclamación (se desplaza en horizontal)">
+    <p class="mt-4 text-sm bh-suave" role="status">@BuscadorVista.Conteo(Model.Pagina.Total, "hoja", "hojas")</p>
+    <div class="mb-6 mt-2 bh-tabla" tabindex="0" role="region" aria-label="Tus hojas de reclamación (se desplaza en horizontal)">
         <table class="table">
             <caption class="sr-only">Hojas de reclamación de tu cuenta</caption>
             <thead><tr><th scope="col">Número</th><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Estado</th></tr></thead>
@@ -37,11 +52,11 @@ else
     <nav class="join" aria-label="Páginas de hojas">
         @if (Model.HayAnterior)
         {
-            <a class="btn join-item" href="/reclamaciones/mis-hojas?pagina=@(Model.Pagina.Pagina - 1)&tamano=@Model.Pagina.Tamano">Anterior</a>
+            <a class="btn join-item" rel="prev" href="@Model.Buscador.RutaDePagina(Model.Pagina.Pagina - 1)">Anterior</a>
         }
         @if (Model.HaySiguiente)
         {
-            <a class="btn join-item" href="/reclamaciones/mis-hojas?pagina=@(Model.Pagina.Pagina + 1)&tamano=@Model.Pagina.Tamano">Siguiente</a>
+            <a class="btn join-item" rel="next" href="@Model.Buscador.RutaDePagina(Model.Pagina.Pagina + 1)">Siguiente</a>
         }
     </nav>
 }

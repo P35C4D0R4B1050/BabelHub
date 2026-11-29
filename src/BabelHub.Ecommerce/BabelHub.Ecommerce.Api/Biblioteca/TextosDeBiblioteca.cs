@@ -49,6 +49,13 @@ public static class TextosDeBiblioteca
     public static string Motivo(string codigo) =>
         MotivosDeAyuda.Concat(MotivosDeRestitucion).FirstOrDefault(m => m.Codigo == codigo).Texto ?? "Otro";
 
+    /// <summary>El filtro por formato de una biblioteca: la clave de la dirección, su texto y el formato.</summary>
+    public static readonly IReadOnlyList<(string Clave, string Texto, FormatoDeArchivoDigital Formato)> FormatosDelFiltro =
+    [
+        ("epub", "EPUB", FormatoDeArchivoDigital.Epub),
+        ("pdf", "PDF", FormatoDeArchivoDigital.Pdf),
+    ];
+
     public static string Formato(FormatoDeArchivoDigital? formato) => formato switch
     {
         FormatoDeArchivoDigital.Epub => "EPUB",

@@ -262,13 +262,32 @@
                         <button type="submit" class="btn btn-primary">Presentar la solicitud</button>
                     </form>
                 }
-                @if (Model.Solicitudes.Count == 0)
+                @if (Model.Buscador is { } buscador)
                 {
-                    <p class="mt-6">No tienes solicitudes.</p>
+                    <partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="buscador" />
+                }
+                @if (Model.Buscador is null || Model.Buscador.Error is not null)
+                {
+                    @* Una búsqueda rechazada o una lista que no se pudo leer no se presentan como una lista vacía (BUS-15, BUS-17). *@
+                }
+                else if (Model.Solicitudes.Count == 0)
+                {
+                    if (Model.Buscador.HayCriterio)
+                    {
+                        var sinCoincidencias = BabelHub.Ecommerce.Api.Web.Estados.EstadoVista.Vacio("Sin coincidencias", "Ninguna solicitud coincide con tus filtros.", "Quitar los filtros", Model.Buscador.RutaSinNada);
+                        <div class="mt-6">
+                            <vc:bh-estado modelo="@sinCoincidencias" />
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="mt-6">No tienes solicitudes.</p>
+                    }
                 }
                 else
                 {
-                    <div class="mt-6 bh-tabla" tabindex="0" role="region" aria-label="Tus solicitudes sobre datos personales (se desplaza en horizontal)">
+                    <p class="mt-4 text-sm bh-suave" role="status">@BabelHub.Ecommerce.Api.Web.Busqueda.BuscadorVista.Conteo(Model.Solicitudes.Count, "solicitud", "solicitudes")</p>
+                    <div class="mt-2 bh-tabla" tabindex="0" role="region" aria-label="Tus solicitudes sobre datos personales (se desplaza en horizontal)">
                         <table class="table">
                             <caption class="sr-only">Tus solicitudes sobre datos personales</caption>
                             <thead><tr><th scope="col">Tipo</th><th scope="col">Estado</th><th scope="col">Recibida</th><th scope="col">Fecha límite</th><th scope="col">Respuesta</th></tr></thead>

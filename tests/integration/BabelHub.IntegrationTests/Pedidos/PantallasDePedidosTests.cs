@@ -281,16 +281,110 @@ public sealed class PantallasDePedidosTests
 
     [Fact]
     [Trait("Criterio", "AC-PED-03")]
-    public async Task Sin_pedidos_se_muestra_el_estado_vacio_y_con_un_filtro_se_ofrece_ver_todos()
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task Sin_pedidos_se_muestra_el_estado_vacio_y_sin_coincidencias_se_ofrece_quitar_la_busqueda_y_los_filtros()
     {
         await using var anfitrion = await ComoTitular(new PedidosDelClienteFalso());
 
         var (_, vacio) = await Pedir(anfitrion, "/cuenta/pedidos", HostWeb.Tienda);
         var (_, filtrado) = await Pedir(anfitrion, "/cuenta/pedidos?estado=entregado", HostWeb.Tienda);
+        var (_, buscado) = await Pedir(anfitrion, "/cuenta/pedidos?q=zzz", HostWeb.Tienda);
 
         Assert.Contains("Aún no hay pedidos", vacio, StringComparison.Ordinal);
-        Assert.Contains("No hay pedidos en este estado", filtrado, StringComparison.Ordinal);
-        Assert.Contains("Ver todos", filtrado, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", vacio, StringComparison.Ordinal);
+        foreach (var html in new[] { filtrado, buscado })
+        {
+            Assert.Contains("Sin coincidencias", html, StringComparison.Ordinal);
+            Assert.Matches(@"href=""/cuenta/pedidos""[^>]*>\s*Quitar la búsqueda y los filtros", WebUtility.HtmlDecode(html));
+            Assert.DoesNotContain("Aún no hay pedidos", html, StringComparison.Ordinal);
+        }
+    }
+
+    // ---------- El buscador de Mis pedidos (web-busqueda-en-listas T18) ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    [Trait("Criterio", "AC-BUS-26")]
+    public async Task Mis_pedidos_busca_por_texto_y_estado_a_la_vez_conserva_ambos_al_paginar_y_no_se_guarda()
+    {
+        var falso = new PedidosDelClienteFalso { Lista = Resultado<PaginaDePedidos>.Exito(new PaginaDePedidos([Resumen(EstadoVisibleDelPedido.Entregado)], 2, 20, 45)) };
+        await using var anfitrion = await ComoTitular(falso);
+
+        using var solicitud = new HttpRequestMessage(HttpMethod.Get, "/cuenta/pedidos?q=+soledad+&estado=entregado&pagina=2");
+        solicitud.Headers.TryAddWithoutValidation("Accept", "text/html");
+        solicitud.Headers.TryAddWithoutValidation("Cookie", AnfitrionConSesion.Cookie(HostWeb.Tienda));
+        using var respuesta = await anfitrion.Cliente.SendAsync(solicitud);
+        var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+
+        Assert.Equal(new FiltroDePedidos(EstadoVisibleDelPedido.Entregado, 2, 20, "soledad"), falso.UltimoFiltro);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        Assert.Contains("<form method=\"get\" action=\"/cuenta/pedidos\" role=\"search\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-bh-sugerencias=\"/sugerencias?lista=mis-pedidos\"", html, StringComparison.Ordinal);
+        Assert.Contains("value=\"soledad\"", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"entregado\" selected>", html, StringComparison.Ordinal);
+        Assert.Contains("1 aplicado", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">45 pedidos</p>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/cuenta/pedidos?q=soledad&estado=entregado\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/cuenta/pedidos?q=soledad&estado=entregado&pagina=3\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"pagina\"", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("estado=valor-rechazado", "no existe en esta lista", false)]
+    [InlineData("q=valor-rechazado", "demasiado largo", true)]
+    public async Task Una_busqueda_de_pedidos_que_no_se_hace_se_explica_sin_repetir_el_valor(string consulta, string explicacion, bool laRechazaLaAplicacion)
+    {
+        var falso = new PedidosDelClienteFalso();
+        if (laRechazaLaAplicacion)
+        {
+            falso.Lista = Resultado<PaginaDePedidos>.Fallo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo));
+        }
+
+        await using var anfitrion = await ComoTitular(falso);
+
+        var (estado, cuerpo) = await Pedir(anfitrion, "/cuenta/pedidos?" + consulta, HostWeb.Tienda);
+        var html = WebUtility.HtmlDecode(cuerpo);
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Contains(explicacion, html, StringComparison.Ordinal);
+        Assert.Contains("role=\"search\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.Equal(laRechazaLaAplicacion ? 1 : 0, falso.Llamadas.Count);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-17")]
+    [InlineData("/cuenta/pedidos?q=soledad")]
+    [InlineData("/cuenta/pedidos?estado=entregado")]
+    public async Task Si_la_busqueda_de_pedidos_no_se_puede_hacer_es_servicio_no_disponible_y_no_sin_coincidencias(string ruta)
+    {
+        var falso = new PedidosDelClienteFalso { Lista = Resultado<PaginaDePedidos>.Fallo(RechazosDeBusqueda.ServicioNoDisponible()) };
+        await using var anfitrion = await ComoTitular(falso);
+
+        var (estado, html) = await Pedir(anfitrion, ruta, HostWeb.Tienda);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, estado);
+        Assert.Contains("ECO-SERVICIO-NO-DISPONIBLE", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-24")]
+    public async Task Una_sucursal_forzada_en_Mis_pedidos_llega_a_la_Aplicacion_para_que_la_rechace()
+    {
+        var falso = new PedidosDelClienteFalso { Lista = Resultado<PaginaDePedidos>.Fallo(Error(CategoriaDeError.Prohibido, "prohibido")) };
+        await using var anfitrion = await ComoTitular(falso);
+
+        var (estado, html) = await Pedir(anfitrion, "/cuenta/pedidos?sucursal=cusco", HostWeb.Tienda);
+
+        Assert.Equal(HttpStatusCode.Forbidden, estado);
+        Assert.Equal("cusco", falso.UltimoFiltro!.CodigoDeSucursal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
     }
 
     [Fact]

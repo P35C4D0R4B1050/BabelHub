@@ -102,7 +102,8 @@ public sealed class PantallasDelCatalogoTests
         Assert.Contains("rel=\"next\"", html, StringComparison.Ordinal);
         // El formulario conserva lo que se escribió.
         Assert.Contains("value=\"datos\"", html, StringComparison.Ordinal);
-        Assert.Contains("name=\"formato\" value=\"digital\"", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"formato\"", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"digital\" selected>", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -130,17 +131,164 @@ public sealed class PantallasDelCatalogoTests
 
     [Fact]
     [Trait("Criterio", "AC-CAT-06")]
-    public async Task Una_busqueda_sin_resultados_es_el_estado_vacio_con_limpiar_filtros()
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task Una_busqueda_sin_resultados_dice_sin_coincidencias_y_ofrece_quitarla_y_un_catalogo_sin_libros_no()
     {
         await using var anfitrion = await Iniciar(new CatalogoDePrueba());
 
-        using var respuesta = await anfitrion.Cliente.GetAsync("/catalogo?q=nada");
+        using var respuesta = await anfitrion.Cliente.GetAsync("/catalogo?q=nada&formato=digital");
+        var html = await Texto(respuesta);
+        using var sinCriterio = await anfitrion.Cliente.GetAsync("/catalogo");
+        var vacio = await Texto(sinCriterio);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Contains("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.Matches(@"href=""/catalogo""[^>]*>\s*Quitar la búsqueda y los filtros", html);
+        Assert.DoesNotContain("No encontramos libros", html, StringComparison.Ordinal);
+        Assert.Contains("No encontramos libros", vacio, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", vacio, StringComparison.Ordinal);
+        Assert.DoesNotContain("Quitar la búsqueda y los filtros", vacio, StringComparison.Ordinal);
+    }
+
+    // ---------- El buscador común en la tienda (web-busqueda-en-listas T18) ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-04")]
+    [Trait("Criterio", "AC-BUS-09")]
+    public async Task El_buscador_busca_con_un_solo_texto_y_reune_los_filtros_en_el_embudo()
+    {
+        var catalogo = new CatalogoDePrueba { Busqueda = _ => Resultado<PaginaDeObras>.Exito(Pagina(ObraDeEjemplo())) };
+        await using var anfitrion = await Iniciar(catalogo);
+
+        using var respuesta = await anfitrion.Cliente.GetAsync("/catalogo?q=9780000&autor=Quispe&editorial=Andina&categoria=T%C3%A9cnico&formato=impresa&precioMin=10&precioMax=90&disponible=1");
+        var html = await Texto(respuesta);
+
+        Assert.Equal(new BusquedaDeObras("9780000", "Quispe", "Andina", "Técnico", FormatoDeEdicion.Impresa, 10m, 90m, true, 1, 12), Assert.Single(catalogo.Busquedas));
+        Assert.Contains("<form method=\"get\" action=\"/catalogo\" role=\"search\"", html, StringComparison.Ordinal);
+        Assert.Contains("Buscar por título, autor, editorial o ISBN", html, StringComparison.Ordinal);
+        Assert.Contains("data-bh-sugerencias=\"/sugerencias?lista=catalogo-de-la-tienda\"", html, StringComparison.Ordinal);
+        Assert.Contains("<details class=\"bh-embudo\">", html, StringComparison.Ordinal);
+        Assert.Contains("7 aplicados", html, StringComparison.Ordinal);
+        foreach (var campo in new[] { "formato", "categoria", "precioMin", "precioMax", "disponible", "autor", "editorial" })
+        {
+            Assert.Contains($"name=\"{campo}\"", html, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("value=\"Quispe\"", html, StringComparison.Ordinal);
+        Assert.Contains("inputmode=\"decimal\" value=\"10\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/catalogo?q=9780000\">Quitar todos los filtros</a>", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">1 título", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"pagina\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("role=\"combobox\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-05")]
+    public async Task La_paginacion_conserva_el_texto_y_los_filtros_y_al_volver_atras_htmx_recibe_la_pagina_entera()
+    {
+        var catalogo = new CatalogoDePrueba { Busqueda = b => Resultado<PaginaDeObras>.Exito(new PaginaDeObras([ObraDeEjemplo()], b.Pagina, b.Tamano, 30)) };
+        await using var anfitrion = await Iniciar(catalogo);
+
+        using var respuesta = await anfitrion.Cliente.GetAsync("/catalogo?q=datos&categoria=T%C3%A9cnico&disponible=1&pagina=2");
+        var html = await Texto(respuesta);
+        using var solicitud = new HttpRequestMessage(HttpMethod.Get, "/catalogo?q=datos&pagina=2");
+        solicitud.Headers.Add("HX-Request", "true");
+        solicitud.Headers.Add("HX-History-Restore-Request", "true");
+        using var alVolver = await anfitrion.Cliente.SendAsync(solicitud);
+
+        Assert.Contains("href=\"/catalogo?q=datos&categoria=T%C3%A9cnico&disponible=1\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/catalogo?q=datos&categoria=T%C3%A9cnico&disponible=1&pagina=3\"", html, StringComparison.Ordinal);
+        Assert.Contains("<form method=\"get\" action=\"/catalogo\"", await Texto(alVolver), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-04")]
+    public async Task Con_htmx_la_respuesta_repone_el_contador_y_las_fichas_del_embudo_fuera_de_banda_sin_formulario()
+    {
+        var catalogo = new CatalogoDePrueba { Busqueda = _ => Resultado<PaginaDeObras>.Exito(Pagina(ObraDeEjemplo())) };
+        await using var anfitrion = await Iniciar(catalogo);
+        using var solicitud = new HttpRequestMessage(HttpMethod.Get, "/catalogo?q=datos&formato=digital");
+        solicitud.Headers.Add("HX-Request", "true");
+
+        using var respuesta = await anfitrion.Cliente.SendAsync(solicitud);
+        var parcial = await Texto(respuesta);
+        using var completa = await anfitrion.Cliente.GetAsync("/catalogo");
+        var entera = await Texto(completa);
+
+        Assert.DoesNotContain("<form", parcial, StringComparison.Ordinal);
+        foreach (var id in new[] { "bh-contador-de-filtros", "bh-quitar-filtros", "bh-filtros-aplicados" })
+        {
+            Assert.Matches($@"id=""{id}""[^>]*hx-swap-oob=""true""", parcial);
+            Assert.Contains($"id=\"{id}\"", entera, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("1 aplicado", parcial, StringComparison.Ordinal);
+        Assert.Contains("Formato: Digital", parcial, StringComparison.Ordinal);
+        Assert.DoesNotContain("hx-swap-oob", entera, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("/catalogo?formato=valor-rechazado", "valor-rechazado")]
+    [InlineData("/catalogo?disponible=valor-rechazado", "valor-rechazado")]
+    [InlineData("/catalogo?precioMin=valor-rechazado&q=datos", "valor-rechazado")]
+    public async Task Un_filtro_desconocido_se_explica_sin_buscar_y_sin_repetir_el_valor(string ruta, string valor)
+    {
+        var catalogo = new CatalogoDePrueba();
+        await using var anfitrion = await Iniciar(catalogo);
+
+        using var respuesta = await anfitrion.Cliente.GetAsync(ruta);
+        var html = await Texto(respuesta);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains("role=\"alert\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain(valor, html, StringComparison.Ordinal);
+        Assert.Empty(catalogo.Busquedas);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("q", "El texto es demasiado largo: admite hasta 100 caracteres.")]
+    [InlineData("categoria", "La categoría admite hasta 60 caracteres.")]
+    public async Task Un_texto_demasiado_largo_lo_rechaza_el_catalogo_y_se_explica_sin_repetirlo(string campo, string explicacion)
+    {
+        var catalogo = new CatalogoDePrueba
+        {
+            Busqueda = _ => Resultado<PaginaDeObras>.Fallo(new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campo, ConstructorDeValidacion.DemasiadoLargo)])),
+        };
+        await using var anfitrion = await Iniciar(catalogo);
+        var largo = new string('z', 101);
+
+        using var respuesta = await anfitrion.Cliente.GetAsync($"/catalogo?{campo}={largo}");
+        var html = await Texto(respuesta);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains(explicacion, html, StringComparison.Ordinal);
+        Assert.DoesNotContain(largo, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-17")]
+    public async Task Con_el_Inventario_caido_la_busqueda_de_la_tienda_sigue_mostrando_los_libros_con_el_aviso_de_CAT_12()
+    {
+        var sinDato = ObraConAmbas(
+            Obra1,
+            "Estructuras de datos",
+            Impresa(Guid.NewGuid(), 60m, Disp(Guid.NewGuid(), EstadoDeDisponibilidad.NoSePuedeConfirmar, null, FrescuraDeLaDisponibilidad.NoSePuedeConfirmar)),
+            Digital(Guid.NewGuid(), 25m, Disp(Guid.NewGuid(), EstadoDeDisponibilidad.DisponibleAlInstante, null)));
+        var catalogo = new CatalogoDePrueba { Busqueda = _ => Resultado<PaginaDeObras>.Exito(Pagina(sinDato)) };
+        await using var anfitrion = await Iniciar(catalogo);
+
+        using var respuesta = await anfitrion.Cliente.GetAsync("/catalogo?q=datos");
         var html = await Texto(respuesta);
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
-        Assert.Contains("No encontramos libros", html, StringComparison.Ordinal);
-        Assert.Contains("Limpiar filtros", html, StringComparison.Ordinal);
-        Assert.Contains("href=\"/catalogo\"", html, StringComparison.Ordinal);
+        Assert.Contains("Estructuras de datos", html, StringComparison.Ordinal);
+        Assert.Contains("No se puede confirmar ahora", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("No podemos mostrar el catálogo ahora.", html, StringComparison.Ordinal);
     }
 
     [Theory]

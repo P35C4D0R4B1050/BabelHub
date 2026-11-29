@@ -1,18 +1,31 @@
 using System.Globalization;
 using BabelHub.Ecommerce.Application.Plataforma;
+using Microsoft.AspNetCore.Mvc;
 
 namespace BabelHub.Ecommerce.Api.Web.Busqueda;
 
 public sealed record OpcionDeFiltro(string Valor, string Texto);
 
-/// <summary>Un filtro del embudo: una lista de opciones, con «sin elegir» primero, o una casilla (<see cref="EsCasilla"/>). <see cref="Valor"/> nulo: no está aplicado.</summary>
+/// <summary>Un filtro del embudo: una lista de opciones, con «sin elegir» primero, una casilla (<see cref="EsCasilla"/>) o un dato que se escribe (<see cref="EsEscrito"/>). <see cref="Valor"/> nulo: no está aplicado.</summary>
 public sealed record FiltroDeLista(string Nombre, string Titulo, string? Valor, IReadOnlyList<OpcionDeFiltro> Opciones, string SinElegir = "Todos", bool EsCasilla = false)
 {
     public const string Marcada = "si";
 
+    /// <summary>Se escribe (la categoría, un precio) en lugar de elegirse.</summary>
+    public bool EsEscrito { get; init; }
+
+    /// <summary>El tope de caracteres de un filtro escrito.</summary>
+    public int Maximo { get; init; } = ReglasDeBusqueda.MaximoDeCaracteres;
+
+    /// <summary>El teclado que conviene a un filtro escrito (<c>decimal</c> en un precio).</summary>
+    public string? ModoDeEntrada { get; init; }
+
     /// <summary>La casilla aparte (por ejemplo «Solo demorados»).</summary>
     public static FiltroDeLista Casilla(string nombre, string titulo, bool marcada, string valor = Marcada) =>
         new(nombre, titulo, marcada ? valor : null, [new OpcionDeFiltro(valor, titulo)], EsCasilla: true);
+
+    public static FiltroDeLista Escrito(string nombre, string titulo, string? valor, int maximo = ReglasDeBusqueda.MaximoDeCaracteres, string? modoDeEntrada = null) =>
+        new(nombre, titulo, valor, []) { EsEscrito = true, Maximo = maximo, ModoDeEntrada = modoDeEntrada };
 
     /// <summary>Lo elegido, como se lee en la ficha del filtro activo.</summary>
     public string? TextoElegido => Valor is null ? null : EsCasilla ? Titulo : $"{Titulo}: {Opciones.FirstOrDefault(o => o.Valor == Valor)?.Texto ?? Valor}";
@@ -35,8 +48,13 @@ public sealed record BuscadorVista(string Ruta, string Nombre, CampoDeBusquedaEn
     /// <summary>Por qué no se buscó (BUS-15); nunca repite el valor rechazado.</summary>
     public string? Error { get; init; }
 
-    /// <summary>La región que htmx reemplaza al enviar, si la lista la tiene (el catálogo de la tienda).</summary>
+    /// <summary>
+    /// La región que htmx reemplaza al enviar, si la lista la tiene (el catálogo de la tienda). El formulario queda fuera de ella: la respuesta parcial repone además, fuera de banda, lo que cambia en el buscador (<see cref="ParteDelBuscador"/>).
+    /// </summary>
     public string? DestinoHtmx { get; init; }
+
+    /// <summary>Lo que htmx muestra mientras llega la respuesta.</summary>
+    public string? IndicadorHtmx { get; init; }
 
     public int Aplicados => Filtros.Count(f => f.Valor is not null);
 
@@ -59,6 +77,10 @@ public sealed record BuscadorVista(string Ruta, string Nombre, CampoDeBusquedaEn
 
     public string RutaSin(FiltroDeLista filtro) => Direccion(Parametros.Where(p => p.Key != filtro.Nombre));
 
+    /// <summary>La dirección de una página de la lista con lo buscado y filtrado (BUS-05); la primera no lleva su número.</summary>
+    public string RutaDePagina(int pagina) =>
+        Direccion(pagina > 1 ? Parametros.Append(new KeyValuePair<string, string?>("pagina", pagina.ToString(CultureInfo.InvariantCulture))) : Parametros);
+
     /// <summary>La dirección de las sugerencias de una lista; <paramref name="sucursal"/> o <paramref name="cuenta"/> cuando la pantalla es de una.</summary>
     public static string SugerenciasDe(string lista, string? sucursal = null, Guid? cuenta = null) =>
         "/sugerencias?lista=" + Uri.EscapeDataString(lista)
@@ -75,6 +97,9 @@ public sealed record BuscadorVista(string Ruta, string Nombre, CampoDeBusquedaEn
     }
 }
 
+/// <summary>Un trozo del buscador que cambia con lo buscado; <paramref name="FueraDeBanda"/> cuando viaja en una respuesta parcial de htmx.</summary>
+public sealed record ParteDelBuscador(BuscadorVista Buscador, bool FueraDeBanda = false);
+
 /// <summary>La pantalla de una búsqueda rechazada: el título de la lista, su buscador con la explicación y ningún resultado.</summary>
 public sealed class BusquedaRechazadaVista : ModeloBaseDePagina
 {
@@ -88,11 +113,34 @@ public static class RechazoDeBusquedaEnPantalla
 {
     public const string FiltroDesconocido = "Un filtro trae un valor que no existe en esta lista. Elige otro y vuelve a buscar.";
 
+    public const string TextoDemasiadoLargo = "El texto es demasiado largo: admite hasta 100 caracteres.";
+
     public static string? Mensaje(ErrorDeAplicacion error)
     {
         ArgumentNullException.ThrowIfNull(error);
         return error.Categoria != CategoriaDeError.Validacion || error.Errores.Count == 0
             ? null
-            : error.Errores.Any(e => e.Clave == ConstructorDeValidacion.DemasiadoLargo) ? "El texto es demasiado largo: admite hasta 100 caracteres." : FiltroDesconocido;
+            : error.Errores.Any(e => e.Clave == ConstructorDeValidacion.DemasiadoLargo) ? TextoDemasiadoLargo : FiltroDesconocido;
+    }
+
+    /// <summary>Solo cuando todo lo rechazado son campos de la búsqueda: un error de otra cosa (la página) no se explica como búsqueda.</summary>
+    public static string? Mensaje(ErrorDeAplicacion error, params string[] campos)
+    {
+        ArgumentNullException.ThrowIfNull(error);
+        return error.Errores.All(e => campos.Contains(e.Campo, StringComparer.Ordinal)) ? Mensaje(error) : null;
+    }
+}
+
+/// <summary>La búsqueda rechazada de una lista de la tienda o de la cuenta (las de la gestión la pintan con <c>ControladorDeGestion</c>).</summary>
+public static class BusquedaRechazadaEnPantalla
+{
+    public static async Task<IActionResult> PintarBusquedaRechazada(this Controller controlador, ContextoDePagina pagina, BuscadorVista buscador, string mensaje, string titulo, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(controlador);
+        ArgumentNullException.ThrowIfNull(pagina);
+        var vista = await pagina.Completar(new BusquedaRechazadaVista { Encabezado = titulo, Buscador = buscador with { Error = mensaje } }, titulo, AreaDeLaPagina.Tienda, cancelacion);
+        controlador.Response.Headers.CacheControl = "no-store";
+        controlador.Response.StatusCode = StatusCodes.Status400BadRequest;
+        return controlador.View("~/Views/Shared/Busqueda/Rechazada.cshtml", vista);
     }
 }

@@ -1,9 +1,12 @@
 using System.Globalization;
 using BabelHub.Ecommerce.Api.Devoluciones;
+using BabelHub.Ecommerce.Api.Envios;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Application.Devoluciones;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BabelHub.Ecommerce.Api.Areas.Tienda.Controllers;
@@ -29,15 +32,23 @@ public sealed class DevolucionesController(IDevolucionesDelCliente devoluciones,
     public async Task<IActionResult> Lista(CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        if (LeerLaConsulta(Request, ["pagina", "hecho"], out var numero, out var hecho) is { } invalida)
+        if (LeerLaConsulta(Request, ["q", "tipo", "pagina", "hecho"], out var numero, out var hecho) is { } invalida)
         {
             return await Falla(invalida, RutaDeLaLista, cancelacion);
         }
 
-        var resultado = await devoluciones.ListarMias(new ListarDevolucionesEntrada(numero, TamanoDePagina), cancelacion);
+        var texto = Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
+        var clave = Request.Query["tipo"].ToString() is { Length: > 0 } pedido ? pedido : null;
+        var tipo = clave is null ? null : TipoDelFiltro(clave);
+        if (clave is not null && tipo is null)
+        {
+            return await BusquedaRechazada(Invalido("tipo"), cancelacion);
+        }
+
+        var resultado = await devoluciones.ListarMias(new ListarDevolucionesEntrada(numero, TamanoDePagina, texto, tipo), cancelacion);
         if (!resultado.EsExito)
         {
-            return await Falla(resultado.Error!, RutaDeLaLista, cancelacion);
+            return await BusquedaRechazada(resultado.Error!, cancelacion);
         }
 
         var vista = await ComoLista(
@@ -48,7 +59,8 @@ public sealed class DevolucionesController(IDevolucionesDelCliente devoluciones,
             RutaDeLaLista,
             hecho,
             "Cuando devuelvas un libro o reportes un archivo, lo verás aquí.",
-            cancelacion);
+            cancelacion,
+            BuscadorDeDevoluciones(RutaDeLaLista, ClavesDeListas.MisDevoluciones, texto, clave));
         return View("~/Areas/Tienda/Views/Devoluciones/Lista.cshtml", vista);
     }
 
@@ -154,6 +166,12 @@ public sealed class DevolucionesController(IDevolucionesDelCliente devoluciones,
         var resultado = await devoluciones.ReportarArchivoDefectuoso(new ReportarArchivoDefectuosoEntrada(pedidoId, lineaId, new TextoLibre(motivo), new TextoLibre(texto)), cancelacion);
         return await Terminar(resultado, cancelacion);
     }
+
+    /// <summary>Un texto demasiado largo o un tipo desconocido se explican en pantalla sin repetirlos (BUS-15); cualquier otro fallo sigue su camino.</summary>
+    private async Task<IActionResult> BusquedaRechazada(ErrorDeAplicacion error, CancellationToken cancelacion) =>
+        PantallasDeEnvios.PrefiereHtml(Request) && RechazoDeBusquedaEnPantalla.Mensaje(error, "texto", "tipo") is { } mensaje
+            ? await this.PintarBusquedaRechazada(Pagina, BuscadorDeDevoluciones(RutaDeLaLista, ClavesDeListas.MisDevoluciones, null, null), mensaje, "Mis devoluciones", cancelacion)
+            : await Falla(error, RutaDeLaLista, cancelacion);
 
     private async Task<IActionResult> Terminar(Resultado<DevolucionVista> resultado, CancellationToken cancelacion)
     {
