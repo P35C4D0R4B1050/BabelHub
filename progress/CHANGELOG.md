@@ -11,7 +11,7 @@ Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progres
 - Guía de despliegue §15.7. El número de comprobante (DD-203/204) pasa a `v0.1.6`.
 
 ### Pendiente
-- Integración continua del PR (incluye E2E), `spec-verify` de las tres specs (siguen en `InProgress`), publicar y desplegar.
+- Batería completa local en verde sobre `a78640c5` (E-commerce 6 315 e Inventario 2 580 unitarias, 307 de arquitectura, 6 327 de integración con 4 omitidas). Falta la integración continua del PR (incluye E2E), `spec-verify` de las tres specs (siguen en `InProgress`), publicar y desplegar.
 - COM-09: el inicio sigue diciendo que se venden libros digitales aunque por ahora no haya ninguno; lo decide la persona responsable.
 
 ## 2026-11-28 — Versión 0.1.4 integrada y verificada (sin publicar)
