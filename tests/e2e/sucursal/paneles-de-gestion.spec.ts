@@ -93,8 +93,10 @@ test.describe('Paneles de gestión sin guiones', () => {
     await expect(page.getByRole('status').filter({ hasText: `${despues} → ${antes}` })).toBeVisible();
 
     await page.getByRole('link', { name: 'Ver el historial' }).click();
+    await page.getByRole('search').locator('summary', { hasText: 'Filtros' }).click();
     await page.getByLabel('Motivo').selectOption('merma');
-    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+    await expect(page.getByRole('link', { name: /^Motivo: .*\(quitar\)$/ })).toBeVisible();
     const fila = page.getByRole('row').filter({ hasText: ZORRO }).first();
     await expect(fila).toContainText('tú');
     await expect(fila).toContainText(`${antes} → ${despues}`);
@@ -204,19 +206,21 @@ test.describe('Paneles de gestión sin guiones', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Fuente de recepción designada' })).toBeVisible();
 
     await ir(page, '/administracion/rutas');
+    // El embudo de la lista tiene también «Origen» y «Destino»: los campos del plazo son los del formulario que lo guarda.
+    const plazo = page.locator('form', { has: page.getByRole('button', { name: 'Guardar plazo' }) });
     for (const dias of ['2', '3']) {
-      await page.getByLabel('Origen').selectOption('lima');
-      await page.getByLabel('Destino').selectOption(NUEVA.codigo);
-      await page.getByLabel('Plazo en días').fill(dias);
-      await page.getByRole('button', { name: 'Guardar plazo' }).click();
+      await plazo.getByLabel('Origen').selectOption('lima');
+      await plazo.getByLabel('Destino').selectOption(NUEVA.codigo);
+      await plazo.getByLabel('Plazo en días').fill(dias);
+      await plazo.getByRole('button', { name: 'Guardar plazo' }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Ruta guardada' })).toBeVisible();
       await expect(page.getByRole('row').filter({ hasText: NUEVA.nombre })).toContainText(`${dias} días`);
     }
 
-    await page.getByLabel('Origen').selectOption('lima');
-    await page.getByLabel('Destino').selectOption('lima');
-    await page.getByLabel('Plazo en días').fill('1');
-    await page.getByRole('button', { name: 'Guardar plazo' }).click();
+    await plazo.getByLabel('Origen').selectOption('lima');
+    await plazo.getByLabel('Destino').selectOption('lima');
+    await plazo.getByLabel('Plazo en días').fill('1');
+    await plazo.getByRole('button', { name: 'Guardar plazo' }).click();
     await expect(page.getByRole('alert')).toContainText('dos sucursales distintas');
   });
 

@@ -107,7 +107,7 @@ test.describe('Visitante: ingreso, registro y recuperación', () => {
     await page.getByLabel('Correo electrónico').fill(`nadie-${Date.now()}-${Math.floor(Math.random() * 1e6)}@correo.example`);
     await page.getByRole('button', { name: 'Enviarme el código' }).click();
 
-    await expect(page.getByRole('status')).toContainText('Si el correo corresponde a una cuenta');
+    await expect(page.getByRole('status').filter({ hasText: 'Si el correo corresponde a una cuenta' })).toBeVisible();
     await expect(page.getByLabel('Código')).toBeVisible();
     await sinViolacionesAA(page);
   });
@@ -147,7 +147,7 @@ test.describe('Cliente con sesión: la cuenta', () => {
     await page.getByRole('button', { name: 'Guardar mi nombre' }).click();
 
     await expect(page).toHaveURL(/\/cuenta\/datos\?aviso=nombre-guardado$/);
-    await expect(page.getByRole('status')).toContainText('Guardamos tu nombre.');
+    await expect(page.getByRole('status').filter({ hasText: 'Guardamos tu nombre.' })).toBeVisible();
     await expect(page.getByLabel('Nombre completo')).toHaveValue('Ana Pérez Quispe');
   });
 
@@ -164,7 +164,7 @@ test.describe('Cliente con sesión: la cuenta', () => {
     await page.getByLabel('Tipo de solicitud').selectOption('Acceso');
     await page.getByRole('button', { name: 'Presentar la solicitud' }).click();
 
-    await expect(page.getByRole('status')).toContainText('Presentamos tu solicitud');
+    await expect(page.getByRole('status').filter({ hasText: 'Presentamos tu solicitud' })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Fecha límite' })).toBeVisible();
     await expect(page.getByRole('row').nth(1)).toContainText(/\d{2}\/\d{2}\/\d{4}/);
   });

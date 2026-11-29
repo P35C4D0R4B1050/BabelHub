@@ -41,4 +41,4 @@ spec: web-busqueda-en-listas
 - [x] T18 [Web] Listas de la tienda y de la cuenta (cubre: AC-BUS-01, AC-BUS-17)
 - [x] T19 [Web] Listas de sucursal, logística e Inventario (cubre: AC-BUS-01, AC-BUS-16, AC-BUS-24)
 - [x] T20 [Web] Listas de la administración, el embudo de la auditoría sin búsqueda nueva y Usuarios por envío del formulario (cubre: AC-BUS-01, AC-BUS-13, AC-BUS-25)
-- [ ] T21 [Pruebas] E2E con y sin guiones, teclado, 375 px, accesibilidad en ambos temas y `ui-review` (cubre: AC-BUS-09, AC-BUS-18, BUS-18)
+- [x] T21 [Pruebas] E2E con y sin guiones, teclado, 375 px, accesibilidad en ambos temas y `ui-review` (cubre: AC-BUS-09, AC-BUS-18, BUS-18)
