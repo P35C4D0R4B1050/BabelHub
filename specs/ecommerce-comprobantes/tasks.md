@@ -22,7 +22,7 @@ spec: ecommerce-comprobantes
 - [x] T05 [Aplicación] Emisión dentro de la confirmación con auditoría, falla por excepción y compra anterior sin documento; y la implementación de `IReglasDelComprobante` en `Pedidos` con su composición (cubre: AC-CPB-02, AC-CPB-04, AC-CPB-06, AC-CPB-21, CPB-02, CPB-04, CPB-06, CPB-21)
 - [x] T06 [Aplicación] Trabajo de notas: reembolsos sin nota, pendientes, reintento, alerta y consulta para la administración (cubre: AC-CPB-19, AC-CPB-26, CPB-19, CPB-26)
 - [x] T07 [Aplicación] Ver documentos y verificar por código: alcance, rechazo uniforme, auditoría y presupuesto del personal (cubre: AC-CPB-12, AC-CPB-14, AC-CPB-16, AC-CPB-29, CPB-14, CPB-16, CPB-29)
-- [ ] T08 [Aplicación] Anonimizar por cancelación, plazo y a pedido, con auditoría, registro de supresiones, reaplicación (documento ausente incluido), paso de restauración, alerta y el contrato de lectura de la solicitud en `Identidad` (cubre: AC-CPB-18, AC-CPB-30, AC-CPB-31, CPB-18, CPB-30, CPB-31)
+- [x] T08 [Aplicación] Anonimizar por cancelación, plazo y a pedido, con auditoría, registro de supresiones, reaplicación (documento ausente incluido), paso de restauración, alerta y el contrato de lectura de la solicitud en `Identidad` (cubre: AC-CPB-18, AC-CPB-30, AC-CPB-31, CPB-18, CPB-30, CPB-31)
 - [ ] T09 [Infraestructura] Tablas, permisos, contador por serie, repositorios y emisor y dirección de la tienda desde el entorno, con 50 pagos simultáneos y arranque rechazado (cubre: AC-CPB-04, AC-CPB-05, AC-CPB-07, AC-CPB-09, AC-CPB-25, CPB-05, CPB-09)
 - [ ] T10 [Infraestructura] Adaptador del registro, trabajos de fondo, composición y restauración probada de las tres anonimizaciones (cubre: AC-CPB-18, AC-CPB-26, AC-CPB-30, AC-CPB-31)
 

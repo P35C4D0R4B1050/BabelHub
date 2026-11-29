@@ -5,6 +5,9 @@ public enum ClaseDeSupresion
 {
     Cancelacion,
     Anonimizacion,
+
+    /// <summary>La anonimización a pedido de un comprobante: su identificador es el del comprobante y la aplica Pedidos, nunca Identidad (<c>ecommerce-comprobantes</c> D06).</summary>
+    AnonimizacionDeComprobante,
 }
 
 /// <summary>La intención se agrega antes de completar la supresión y el cierre al completarla (PLA-37).</summary>
@@ -84,6 +87,9 @@ public sealed record InformeDeReaplicacion(
     bool RequiereConfirmacion,
     bool ConfirmadaPorUmbral)
 {
+    /// <summary>Comprobantes con intención de anonimización y sin cierre: se informan aparte de las cuentas.</summary>
+    public IReadOnlyList<string> ComprobantesSinCierre { get; init; } = [];
+
     /// <summary>El servicio puede abrirse: no quedó nada fallido ni pendiente de confirmar. Las intenciones sin cierre solo se informan.</summary>
     public bool PermiteAbrir => !RequiereConfirmacion && Fallidas.Count == 0;
 
@@ -98,7 +104,8 @@ public sealed record InformeDeReaplicacion(
             $"intenciones_sin_cierre={IntencionesSinCierre.Count}",
             $"cierres_sin_intencion={CierresSinIntencion.Count}",
             $"fallidas={Fallidas.Count}",
-            $"confirmaciones_por_umbral={(ConfirmadaPorUmbral || RequiereConfirmacion ? 1 : 0)}");
+            $"confirmaciones_por_umbral={(ConfirmadaPorUmbral || RequiereConfirmacion ? 1 : 0)}")
+        + (ComprobantesSinCierre.Count > 0 ? $"\ncomprobantes_sin_cierre={ComprobantesSinCierre.Count}" : string.Empty);
 
     /// <summary>El informe para la persona responsable, con los identificadores opacos: va por pantalla y a un archivo local, nunca al repositorio.</summary>
     public string Detalle() =>
@@ -106,6 +113,7 @@ public sealed record InformeDeReaplicacion(
         {
             Contadores(),
             Lista("intenciones sin cierre (siguen activas)", IntencionesSinCierre),
+            Lista("comprobantes con intención sin cierre (conservan sus datos)", ComprobantesSinCierre),
             Lista("cierres sin intención (no se reaplicaron)", CierresSinIntencion),
             Lista("cierres que no pudieron aplicarse", Fallidas),
         }.Where(l => l.Length > 0));

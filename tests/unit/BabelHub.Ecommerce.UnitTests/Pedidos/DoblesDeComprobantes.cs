@@ -35,6 +35,42 @@ internal sealed class RepositorioDeDocumentosEnMemoria : IRepositorioDeDocumento
 
     public bool Caido { get; set; }
 
+    public List<Guid> Actualizados { get; } = [];
+
+    public DateTimeOffset? UltimaDepuracion { get; set; }
+
+    public Task Actualizar(DocumentoEmitido documento, CancellationToken cancelacion = default)
+    {
+        if (Caido)
+        {
+            return Task.FromException(new InvalidOperationException("sin base de datos"));
+        }
+
+        Actualizados.Add(documento.Id);
+        return Task.CompletedTask;
+    }
+
+    public Task<DocumentoEmitido?> PorId(Guid documentoId, CancellationToken cancelacion = default) =>
+        Caido ? Task.FromException<DocumentoEmitido?>(new InvalidOperationException("sin base de datos")) : Task.FromResult(Documentos.SingleOrDefault(d => d.Id == documentoId));
+
+    public Task<DocumentoEmitido?> PorNumero(NumeroDelDocumento numero, CancellationToken cancelacion = default) => Task.FromResult(Documentos.SingleOrDefault(d => d.Numero == numero));
+
+    public Task<IReadOnlyList<Guid>> PedidosConComprobanteVencido(DateOnly hoyEnLima, int maximo, CancellationToken cancelacion = default) =>
+        // A propósito más amplio que la regla: el caso de uso debe volver a comprobar el vencimiento.
+        Caido ? Task.FromException<IReadOnlyList<Guid>>(new InvalidOperationException("sin base de datos"))
+            : Task.FromResult<IReadOnlyList<Guid>>([.. Documentos.OfType<Comprobante>().Where(c => c.AnonimizadoEn is null).Select(c => c.PedidoId).Take(maximo)]);
+
+    public Task<IReadOnlyList<Comprobante>> SinCierreEnElRegistro(int maximo, CancellationToken cancelacion = default) =>
+        Task.FromResult<IReadOnlyList<Comprobante>>([.. Documentos.OfType<Comprobante>().Where(c => c.AnonimizadoAPedidoEn is not null && c.CerradoEnElRegistroEn is null).Take(maximo)]);
+
+    public Task<DateTimeOffset?> UltimaDepuracionExitosaEn(CancellationToken cancelacion = default) => Task.FromResult(UltimaDepuracion);
+
+    public Task RegistrarDepuracionExitosa(DateTimeOffset instante, CancellationToken cancelacion = default)
+    {
+        UltimaDepuracion = instante;
+        return Task.CompletedTask;
+    }
+
     public Task<DocumentoEmitido?> PorCodigo(CodigoDeVerificacion codigo, CancellationToken cancelacion = default) =>
         Caido ? Task.FromException<DocumentoEmitido?>(new InvalidOperationException("sin base de datos")) : Task.FromResult(Documentos.SingleOrDefault(d => d.Codigo == codigo));
 

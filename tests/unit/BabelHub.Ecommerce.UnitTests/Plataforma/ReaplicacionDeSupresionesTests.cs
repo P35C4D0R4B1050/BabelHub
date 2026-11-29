@@ -79,6 +79,44 @@ public sealed class ReaplicacionDeSupresionesTests
 
     private ReaplicarSupresiones Reaplicador(int maximo = 50, bool confirma = false) => new(_registro, _aplicador, _sellos, new OpcionesDeReaplicacion(Respaldo, maximo, confirma));
 
+    private sealed class AplicadorDeComprobantes : IAplicadorDeAnonimizacionDeComprobante
+    {
+        public List<string> Llamadas { get; } = [];
+
+        public Task<ResultadoDeAplicacionDeSupresion> Aplicar(string identificadorOpaco, CancellationToken cancelacion = default)
+        {
+            Llamadas.Add(identificadorOpaco);
+            return Task.FromResult(ResultadoDeAplicacionDeSupresion.Aplicada);
+        }
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CPB-30")]
+    public async Task LaAnonimizacionDeUnComprobanteVaAPedidosYNuncaAIdentidad_YSusIntencionesSinCierreSeInformanAparte()
+    {
+        const ClaseDeSupresion DeComprobante = ClaseDeSupresion.AnonimizacionDeComprobante;
+        SembrarYSellar(
+            Valida(CuentaA, EtapaDeSupresion.Intencion, TimeSpan.FromHours(5)),
+            Valida(CuentaA, EtapaDeSupresion.Cierre, TimeSpan.FromHours(4)),
+            Valida(CuentaB, EtapaDeSupresion.Intencion, TimeSpan.FromHours(5), DeComprobante),
+            Valida(CuentaB, EtapaDeSupresion.Cierre, TimeSpan.FromHours(4), DeComprobante),
+            Valida(CuentaC, EtapaDeSupresion.Intencion, TimeSpan.FromHours(5), DeComprobante));
+        var comprobantes = new AplicadorDeComprobantes();
+
+        var sinPuerto = await Reaplicador().Reaplicar();
+        var informe = await new ReaplicarSupresiones(_registro, _aplicador, _sellos, new OpcionesDeReaplicacion(Respaldo), comprobantes).Reaplicar();
+
+        // Sin quien la aplique, el servicio no se abre.
+        Assert.Equal((false, CuentaB), (sinPuerto.PermiteAbrir, Assert.Single(sinPuerto.Fallidas)));
+        Assert.Equal([CuentaB], comprobantes.Llamadas);
+        Assert.Equal([CuentaA, CuentaA], _aplicador.Llamadas);
+        Assert.True(informe.PermiteAbrir);
+        Assert.Empty(informe.IntencionesSinCierre);
+        Assert.Equal([CuentaC], informe.ComprobantesSinCierre);
+        Assert.EndsWith("\ncomprobantes_sin_cierre=1", informe.Contadores(), StringComparison.Ordinal);
+        Assert.Contains(CuentaC, informe.Detalle(), StringComparison.Ordinal);
+    }
+
     // ---------- VerificarRegistroDeSupresiones ----------
 
     [Fact]
@@ -441,7 +479,12 @@ public sealed class ReaplicacionDeSupresionesTests
 /// <summary>Traducción de la clase del contrato al tipo del Dominio, para armar entradas válidas en las pruebas.</summary>
 internal static class ConversionesParaPruebas
 {
-    public static TipoDeSupresion ATipo(ClaseDeSupresion clase) => clase == ClaseDeSupresion.Cancelacion ? TipoDeSupresion.Cancelacion : TipoDeSupresion.Anonimizacion;
+    public static TipoDeSupresion ATipo(ClaseDeSupresion clase) => clase switch
+    {
+        ClaseDeSupresion.Cancelacion => TipoDeSupresion.Cancelacion,
+        ClaseDeSupresion.Anonimizacion => TipoDeSupresion.Anonimizacion,
+        _ => TipoDeSupresion.AnonimizacionDeComprobante,
+    };
 }
 
 public sealed class PasosDePlataformaDeLaRestauracionTests

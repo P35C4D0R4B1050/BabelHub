@@ -16,6 +16,23 @@ public interface IRepositorioDeDocumentos
     /// <summary>El comprobante del pedido y sus notas, o ninguno. Con <paramref name="conBloqueo"/>, la fila del comprobante queda bloqueada: anonimizar y emitir una nota se ordenan sobre ella.</summary>
     Task<IReadOnlyList<DocumentoEmitido>> DeUnPedido(Guid pedidoId, bool conBloqueo, CancellationToken cancelacion = default);
 
+    /// <summary>Guarda lo único que cambia en un documento: la anonimización y su cierre en el registro.</summary>
+    Task Actualizar(DocumentoEmitido documento, CancellationToken cancelacion = default);
+
+    Task<DocumentoEmitido?> PorId(Guid documentoId, CancellationToken cancelacion = default);
+
+    Task<DocumentoEmitido?> PorNumero(NumeroDelDocumento numero, CancellationToken cancelacion = default);
+
+    /// <summary>Los pedidos con un comprobante sin anonimizar que a esa fecha de Lima ya cumplió su plazo.</summary>
+    Task<IReadOnlyList<Guid>> PedidosConComprobanteVencido(DateOnly hoyEnLima, int maximo, CancellationToken cancelacion = default);
+
+    /// <summary>Los comprobantes anonimizados a pedido que aún no tienen su cierre en el registro de supresiones, del más antiguo al más reciente.</summary>
+    Task<IReadOnlyList<Comprobante>> SinCierreEnElRegistro(int maximo, CancellationToken cancelacion = default);
+
+    Task<DateTimeOffset?> UltimaDepuracionExitosaEn(CancellationToken cancelacion = default);
+
+    Task RegistrarDepuracionExitosa(DateTimeOffset instante, CancellationToken cancelacion = default);
+
     /// <summary>El documento con ese código de verificación, o ninguno.</summary>
     Task<DocumentoEmitido?> PorCodigo(CodigoDeVerificacion codigo, CancellationToken cancelacion = default);
 
