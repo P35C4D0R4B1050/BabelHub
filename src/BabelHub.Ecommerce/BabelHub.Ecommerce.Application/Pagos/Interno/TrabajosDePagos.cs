@@ -62,6 +62,9 @@ internal sealed class CerrarIntencionesVencidas(IRepositorioDePagos repositorio,
         }
 
         await repositorio.GuardarIntencion(intencion, token).ConfigureAwait(false);
+
+        // Carrito debe saber que esta compra ya no tendrá pedido (ecommerce-comprobantes CPB-27). Sin intento activo no hay intento que nombrar: el aviso usa la propia intención.
+        await repositorio.AgregarAvisoACarrito(AvisoACarrito.Crear(intencion.Id, intencion.Id, TransicionDeAviso.Vencido, retenido: false, reloj.Ahora), token).ConfigureAwait(false);
         return true;
     }
 }

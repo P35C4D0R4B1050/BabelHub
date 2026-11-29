@@ -439,4 +439,10 @@ internal sealed class ProgresoConElCarritoReal(IProgresoDelCheckout interior, Pr
         Verificar();
         return interior.PagoResuelto(pedidoId, motivo, cancelacion);
     }
+
+    public Task<ResultadoDelAvisoDePago> IntencionResueltaSinPedido(Guid pedidoId, CancellationToken cancelacion = default)
+    {
+        Verificar();
+        return interior.IntencionResueltaSinPedido(pedidoId, cancelacion);
+    }
 }

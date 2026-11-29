@@ -133,19 +133,29 @@ internal sealed class PurgarContactoYCheckoutsVencidos(ServiciosDelCheckout serv
         }
 
         var abandonado = leido.Estado is EstadoDelCheckout.Reservando or EstadoDelCheckout.EnPago;
+        var soloElComprobante = false;
         if (abandonado && leido.PedidoId is { } pedido)
         {
-            // La intención se cancela primero y fuera de transacción; si Pagos no responde o hay un cobro vivo, esta corrida no lo toca.
+            // La intención se cancela primero y fuera de transacción; si Pagos no responde o hay un cobro vivo, esta corrida no cancela el checkout.
+            var cancelable = false;
             try
             {
-                if (await carrito.Edicion.Pagos.Cancelar(cuenta, pedido, cancelacion).ConfigureAwait(false) == ResultadoDeCancelarIntencion.NoCancelable)
-                {
-                    return 0;
-                }
+                cancelable = await carrito.Edicion.Pagos.Cancelar(cuenta, pedido, cancelacion).ConfigureAwait(false) != ResultadoDeCancelarIntencion.NoCancelable;
             }
             catch (Exception excepcion) when (excepcion is not OperationCanceledException)
             {
-                return 0;
+                // Sin respuesta se trata como no cancelable.
+            }
+
+            if (!cancelable)
+            {
+                // El tope de 30 días de los datos del comprobante rige siempre (ecommerce-comprobantes CPB-27), también con la compra trabada.
+                if (!leido.ComprobanteVencido(carrito.Reloj.Ahora))
+                {
+                    return 0;
+                }
+
+                soloElComprobante = true;
             }
         }
 
@@ -160,7 +170,9 @@ internal sealed class PurgarContactoYCheckoutsVencidos(ServiciosDelCheckout serv
                     return (Guid?)null;
                 }
 
-                var efecto = abandonado ? checkout.CancelarPorVencimiento(delCarrito, ahora) : EliminarLoVencido(checkout, ahora);
+                var efecto = soloElComprobante ? checkout.EliminarComprobante(MotivoDeEliminacionDeContacto.Vencido, ahora)
+                    : abandonado ? checkout.CancelarPorVencimiento(delCarrito, ahora)
+                    : EliminarLoVencido(checkout, ahora);
                 if (efecto.Efecto != EfectoDeTransicion.Aplicada)
                 {
                     return null;

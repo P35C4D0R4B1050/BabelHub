@@ -507,6 +507,8 @@ internal sealed class ProgresoDelCheckoutDoble(UnidadDeTrabajoReversible unidad)
 
     public Task<ResultadoDelAvisoDePago> PagoResuelto(Guid pedidoId, MotivoDePagoResueltoDeCompra motivo, CancellationToken cancelacion = default) => Anotar($"resuelto:{motivo}");
 
+    public Task<ResultadoDelAvisoDePago> IntencionResueltaSinPedido(Guid pedidoId, CancellationToken cancelacion = default) => Anotar("sin-pedido");
+
     private Task<ResultadoDelAvisoDePago> Anotar(string aviso)
     {
         Recibidos.Add(aviso);

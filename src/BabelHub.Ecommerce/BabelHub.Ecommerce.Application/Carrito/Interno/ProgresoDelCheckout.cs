@@ -87,6 +87,9 @@ internal sealed class ProgresoDelCheckout(ServiciosDelCheckout servicios) : IPro
             cancelacion);
     }
 
+    public Task<ResultadoDelAvisoDePago> IntencionResueltaSinPedido(Guid pedidoId, CancellationToken cancelacion = default) =>
+        Aplicar(pedidoId, (checkout, _, ahora) => checkout.IntencionResueltaSinPedido(pedidoId, ahora), cancelacion);
+
     // ---------- Comunes ----------
 
     /// <summary>

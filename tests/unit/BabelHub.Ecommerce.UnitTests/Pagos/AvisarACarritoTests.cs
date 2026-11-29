@@ -60,6 +60,30 @@ public sealed class AvisarACarritoTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CPB-27")]
+    public async Task Con_la_intencion_cerrada_sin_cobro_Carrito_sabe_que_no_habra_pedido_antes_de_la_transicion_y_aun_no_reintenta()
+    {
+        var e = await Nuevo();
+        var intencion = e.Pagos.Repositorio.Intenciones.Single();
+        Assert.Equal(EstadoDeIntencion.CerradaSinCobro, intencion.ResolverIntentoSinCobro(e.Pagos.Reloj.Ahora.AddDays(1)));
+        await e.Pagos.Repositorio.GuardarIntencion(intencion);
+        await e.Anotar(TransicionDeAviso.Rechazado);
+        e.Carrito.Respuesta = ResultadoDelAvisoDePago.AunNo;
+
+        await e.Avisar.Enviar(Pedido);
+
+        Assert.Equal("sin-pedido", Assert.Single(e.Carrito.Recibidos));
+        Assert.Equal(EstadoDeAvisoACarrito.Pendiente, Assert.Single(e.Avisos).Estado);
+
+        e.Carrito.Respuesta = ResultadoDelAvisoDePago.Aplicado;
+        e.Pagos.Reloj.Ahora = e.Pagos.Reloj.Ahora.AddDays(1);
+        await e.Avisar.Enviar(Pedido);
+
+        Assert.Equal(["sin-pedido", "sin-pedido", "resuelto:Rechazado"], e.Carrito.Recibidos);
+        Assert.Equal(EstadoDeAvisoACarrito.Enviado, Assert.Single(e.Avisos).Estado);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-PAG-24")]
     public async Task Enviar_otra_vez_no_repite_un_aviso_ya_enviado()
     {

@@ -391,7 +391,7 @@ internal sealed class RepositorioDeCheckoutsEnMemoria(BitacoraDeBloqueos bitacor
     }
 
     public Task<IReadOnlyList<Guid>> CuentasConCheckoutVivoSinMovimientoDesde(DateTimeOffset antesDe, int maximo, CancellationToken cancelacion = default) =>
-        Task.FromResult<IReadOnlyList<Guid>>([.. _checkouts.Where(c => EstaVivo(c) && c.ModificadoPorLaPersonaEn <= antesDe).Select(c => c.CuentaId).Distinct().Take(maximo)]);
+        Task.FromResult<IReadOnlyList<Guid>>([.. _checkouts.Where(c => EstaVivo(c) && c.ModificadoPorLaPersonaEn <= antesDe && (c.Estado is EstadoDelCheckout.Reservando or EstadoDelCheckout.EnPago || c.Contacto is not null || c.Comprobante is not null)).Select(c => c.CuentaId).Distinct().Take(maximo)]);
 
     public Task<int> EliminarTerminadosAnterioresA(DateTimeOffset antesDe, int maximo, CancellationToken cancelacion = default) =>
         Task.FromResult(_checkouts.RemoveAll(c => !EstaVivo(c) && c.ReservaALiberarDesde is null && c.ModificadoPorLaPersonaEn <= antesDe));

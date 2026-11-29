@@ -156,7 +156,8 @@ public sealed class RepositorioDeCheckoutsPostgres(AccesoAlEsquemaDelCarrito acc
             {
                 var cuentas = new List<Guid>();
                 await using var comando = new NpgsqlCommand(
-                    $"SELECT cuenta_id FROM carrito.checkouts WHERE estado IN {Vivos} AND modificado_en <= @limite ORDER BY modificado_en, id LIMIT @maximo",
+                    // Solo lo que el trabajo puede atender: sin el filtro, los que ya no guardan nada ocuparían el cupo de cada corrida para siempre.
+                    $"SELECT cuenta_id FROM carrito.checkouts WHERE estado IN {Vivos} AND modificado_en <= @limite AND (estado IN ('reservando', 'en_pago') OR contacto_nombre IS NOT NULL OR comprobante_tipo IS NOT NULL) ORDER BY modificado_en, id LIMIT @maximo",
                     conexion,
                     transaccion);
                 comando.Parameters.AddWithValue("limite", antesDe.ToUniversalTime());
