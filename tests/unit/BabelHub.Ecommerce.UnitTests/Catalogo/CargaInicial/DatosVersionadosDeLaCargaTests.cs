@@ -76,7 +76,6 @@ public sealed class DatosVersionadosDeLaCargaTests
                 Assert.InRange(digital.Precio, 5.00m, 120.00m);
             }
         });
-        Assert.Contains(leido.Filas, f => f.Digital is not null);
     }
 
     [Fact]

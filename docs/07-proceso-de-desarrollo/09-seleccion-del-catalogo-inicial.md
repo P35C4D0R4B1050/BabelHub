@@ -26,14 +26,13 @@ Origen: 68 capturas de portada en `D:\Trabajo\BHRecursos` y un borrador de títu
 
 **Excluidas por variedad o por datos dudosos** (editorial no visible en la portada y obra ya bien representada): Los libros de Terramar, Posibilidades, El barco de los niños, El reverso de la utopía, Qué difícil es ser Dios, La década de la antipolítica, Todo nos une nada nos divide, Para calmar la ira de los dioses, Civilizaciones extraterrestres, Las palabras y los mitos, Ahora y siempre, El maravilloso traje de color vainilla, La feria de las tinieblas, Cuentos (Páginas de Espuma), Un sonido atronador, Incontinencia del vacío, La nueva lucha de clases.
 
-**Incluidas (35 reales + 5 genéricas):** las 40 filas de `tools/carga-inicial/catalogo.csv`. Las portadas se copiaron fuera del repositorio a `D:\Trabajo\BHPortadas\` con el nombre de la columna `portada`; las cinco genéricas las genera `tools/carga-inicial/generar-portadas-genericas.ps1` con la paleta de la marca.
+**Incluidas en la primera selección (35 reales):** las primeras 35 filas de `tools/carga-inicial/catalogo.csv`. Las portadas se copiaron fuera del repositorio a `D:\Trabajo\BHPortadas\` con el nombre de la columna `portada`. Las cinco obras de ejemplo con portada genérica y edición digital que la acompañaban se retiraron el 2026-11-29 (DD-208).
 
 ## 3. Datos dudosos
 
 - **Editorial.** La que consta en la portada. Donde el modelo puso «?» se escribió «Editorial no indicada» (solo 1984). Ninguna se inventó.
 - **ISBN.** El catálogo exige un ISBN con dígito de control y no permite cambiarlo después. Para no inventar el de una edición real, cada edición lleva un **identificador provisional del rango 979-0** (el de las partituras, que no se asigna a libros, así que no puede coincidir con el de un título real), escrito en el CSV por `completar-datos.ps1`. **La tienda mostrará ese identificador como ISBN**: si la persona conoce el ISBN real de una edición, debe escribirlo en `isbn_impreso` **antes** de cargar.
-- **Digitales.** Solo las cinco genéricas del prototipo tienen edición digital (tres de dominio público y dos de licencia comercial de ejemplo hasta 2028). Su archivo es un EPUB de muestra generado al cargar, que dice que no es el libro: **no debe venderse con pagos reales** sin reemplazarlo.
-- **Autores y títulos ficticios.** `A. Quispe (ficticio)` y `L. Huamán (ficticio)` vienen del prototipo y se dejan marcados.
+- **Digitales.** La tienda queda por ahora sin ediciones digitales (DD-208); la funcionalidad digital no cambia.
 
 ## 4. Precios y stock (determinista)
 
