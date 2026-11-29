@@ -1,4 +1,6 @@
 using System.Net;
+using BabelHub.Ecommerce.Application.Auditoria;
+using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Application.Envios;
 using BabelHub.Ecommerce.Application.Plataforma;
@@ -280,6 +282,28 @@ public sealed class PantallasDeEnviosTests
     }
 
     // ---------- El titular: bloque de envío del pedido ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-24")]
+    public async Task Forzar_la_cuenta_en_los_envios_se_rechaza_y_queda_un_solo_acceso_denegado()
+    {
+        var falso = new EnviosDeLogisticaFalso();
+        var denegaciones = new DenegacionesDePrueba();
+        await using var anfitrion = await AnfitrionConSesion.Iniciar(
+            new SesionesWebDePrueba().ConSesionValida(RolWeb.Logistica, Guid.NewGuid()),
+            HostWeb.Gestion,
+            servicios: s =>
+            {
+                s.AddSingleton<IEnviosDeLogistica>(falso);
+                s.AddSingleton<IDenegacionDeAcceso>(denegaciones);
+                s.AgregarRegistroDeDenegaciones();
+            });
+
+        var (estado, _) = await Pedir(anfitrion, "/logistica/envios?cuenta=0a1b2c3d-0000-0000-0000-000000000001", HostWeb.Gestion);
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Equal("recurso-ajeno", Assert.Single(denegaciones.Registradas).Motivo);
+    }
 
     private static async Task<AnfitrionWeb> IniciarTitular(EnviosDelClienteFalso falso) =>
         await AnfitrionConSesion.Iniciar(

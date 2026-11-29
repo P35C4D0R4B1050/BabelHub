@@ -52,7 +52,8 @@ public sealed class DevolucionesDeSucursalController(IGestionDeDevoluciones gest
         var vacio = BuscadorDeLaSucursal(codigo, null, null);
         // «sucursal» no es un filtro de esta lista: nombrar otra se pregunta a la Aplicación con ella, para que la rechace y la anote (BUS-24).
         var forzada = Request.Query["sucursal"].ToString() is { Length: > 0 } otra && otra != codigo ? otra : null;
-        if (LeerLaConsulta(Request, ["q", "tipo", "pagina", "hecho", "sucursal"], out var numero, out var hecho) is { } invalida)
+        var (invalida, numero, hecho) = await LeerLaConsulta(Request, ["q", "tipo", "pagina", "hecho", "sucursal"]);
+        if (invalida is not null)
         {
             return await SinBuscar(forzada ?? codigo, invalida, vacio, cancelacion);
         }
@@ -100,7 +101,8 @@ public sealed class DevolucionesDeSucursalController(IGestionDeDevoluciones gest
             return await Falla(Invalido("codigo"), "/", cancelacion);
         }
 
-        if (LeerLaConsulta(Request, ["hecho"], out _, out var hecho) is { } invalida)
+        var (invalida, _, hecho) = await LeerLaConsulta(Request, ["hecho"]);
+        if (invalida is not null)
         {
             return await Falla(invalida, lista, cancelacion);
         }

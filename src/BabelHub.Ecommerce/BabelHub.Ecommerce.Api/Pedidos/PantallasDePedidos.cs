@@ -1,4 +1,5 @@
 using System.Globalization;
+using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Controllers;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
@@ -366,8 +367,9 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
     protected static ErrorDeAplicacion Invalido(string campo) => new(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campo, "formato-invalido")]);
 
     /// <summary>Rechaza una consulta con claves que la pantalla no declara o con valores repetidos.</summary>
-    protected static ErrorDeAplicacion? RechazarConsulta(HttpRequest solicitud, IReadOnlyCollection<string> admitidas)
+    protected static async Task<ErrorDeAplicacion?> RechazarConsulta(HttpRequest solicitud, IReadOnlyCollection<string> admitidas)
     {
+        await EntradasHttpDelCarrito.RegistrarAlcanceForzado(solicitud.HttpContext, admitidas).ConfigureAwait(false);
         foreach (var (clave, valores) in solicitud.Query)
         {
             if (!admitidas.Contains(clave, StringComparer.Ordinal))
@@ -441,7 +443,7 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
     /// <summary>Un <c>POST</c> sin cuerpo (cancelar, reintentar): no lleva consulta ni más campos que el token antifalsificación.</summary>
     protected async Task<ErrorDeAplicacion?> CuerpoVacio()
     {
-        if (RechazarConsulta(Request, []) is { } consulta)
+        if (await RechazarConsulta(Request, []) is { } consulta)
         {
             return consulta;
         }
@@ -468,7 +470,7 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
     /// </summary>
     protected async Task<(IReadOnlyList<Guid>? Lineas, ErrorDeAplicacion? Error)> LeerLasLineas()
     {
-        if (RechazarConsulta(Request, []) is { } consulta)
+        if (await RechazarConsulta(Request, []) is { } consulta)
         {
             return (null, consulta);
         }

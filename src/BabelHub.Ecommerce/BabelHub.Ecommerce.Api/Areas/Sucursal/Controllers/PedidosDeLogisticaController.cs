@@ -35,7 +35,7 @@ public sealed class PedidosDeLogisticaController(IGestionDeDespacho despacho, IP
     public async Task<IActionResult> Lista(CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        if (RechazarConsulta(Request, ["q", "estado", "sucursal", "pagina"]) is { } consulta)
+        if (await RechazarConsulta(Request, ["q", "estado", "sucursal", "pagina"]) is { } consulta)
         {
             return await Falla(consulta, RutaDeLaLista, cancelacion);
         }
@@ -72,7 +72,7 @@ public sealed class PedidosDeLogisticaController(IGestionDeDespacho despacho, IP
     {
         Response.Headers.CacheControl = "no-store";
         var ruta = $"{RutaDeLaLista}/{pedidoId:D}";
-        if (RechazarConsulta(Request, ["hecho", "omitidas"]) is { } consulta)
+        if (await RechazarConsulta(Request, ["hecho", "omitidas"]) is { } consulta)
         {
             return await Falla(consulta, ruta, cancelacion);
         }

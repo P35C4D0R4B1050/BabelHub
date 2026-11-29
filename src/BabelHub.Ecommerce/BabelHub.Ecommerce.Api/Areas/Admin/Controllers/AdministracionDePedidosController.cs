@@ -48,7 +48,7 @@ public sealed class AdministracionDePedidosController(IAdministracionDePedidos a
     public async Task<IActionResult> Lista(CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        if (RechazarConsulta(Request, ["q", "estado", "sucursal", "pagina"]) is { } consulta)
+        if (await RechazarConsulta(Request, ["q", "estado", "sucursal", "pagina"]) is { } consulta)
         {
             return await Falla(consulta, RutaDeLaLista, cancelacion);
         }
@@ -85,7 +85,7 @@ public sealed class AdministracionDePedidosController(IAdministracionDePedidos a
     {
         Response.Headers.CacheControl = "no-store";
         var ruta = $"{RutaDeLaLista}/{pedidoId:D}";
-        if (RechazarConsulta(Request, ["hecho", "omitidas"]) is { } consulta)
+        if (await RechazarConsulta(Request, ["hecho", "omitidas"]) is { } consulta)
         {
             return await Falla(consulta, ruta, cancelacion);
         }
@@ -152,7 +152,7 @@ public sealed class AdministracionDePedidosController(IAdministracionDePedidos a
     public async Task<IActionResult> OperacionesFallidas(CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        if (RechazarConsulta(Request, ["q", "operacion", "pagina"]) is { } consulta)
+        if (await RechazarConsulta(Request, ["q", "operacion", "pagina"]) is { } consulta)
         {
             return await Falla(consulta, RutaDeLasOperacionesFallidas, cancelacion);
         }
@@ -212,7 +212,7 @@ public sealed class AdministracionDePedidosController(IAdministracionDePedidos a
     /// <summary>El cuerpo de la anulación: solo <c>motivo</c> y el token. El motivo (lista cerrada) lo valida la Aplicación; aquí solo se exige que venga una vez y acotado.</summary>
     private async Task<(string? Motivo, ErrorDeAplicacion? Error)> LeerElMotivo()
     {
-        if (RechazarConsulta(Request, []) is { } consulta)
+        if (await RechazarConsulta(Request, []) is { } consulta)
         {
             return (null, consulta);
         }

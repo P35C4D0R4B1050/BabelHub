@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.Json;
+using BabelHub.Ecommerce.Application.Auditoria;
+using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Application.Biblioteca;
 using BabelHub.Ecommerce.Application.Catalogo;
@@ -565,6 +567,30 @@ public sealed class PantallasDeBibliotecaTests
         Assert.Equal(HttpStatusCode.ServiceUnavailable, estado);
         Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-24")]
+    [InlineData("/biblioteca?sucursal=ayacucho")]
+    [InlineData("/biblioteca?q=abc&otra=1&cuenta=0a1b2c3d-0000-0000-0000-000000000001")]
+    public async Task Forzar_la_cuenta_o_la_sucursal_en_mi_biblioteca_se_rechaza_y_queda_un_solo_acceso_denegado(string ruta)
+    {
+        var denegaciones = new DenegacionesDePrueba();
+        await using var anfitrion = await AnfitrionConSesion.Iniciar(
+            new SesionesWebDePrueba().ConSesionValida(RolWeb.Cliente, null),
+            HostWeb.Tienda,
+            servicios: s =>
+            {
+                s.AddSingleton<IBibliotecaDelCliente>(new BibliotecaDelClienteFalsa());
+                s.AddSingleton<IAyudaDeLaBiblioteca>(new AyudaFalsa());
+                s.AddSingleton<IDenegacionDeAcceso>(denegaciones);
+                s.AgregarRegistroDeDenegaciones();
+            });
+
+        var (estado, _, _) = await Pedir(anfitrion, ruta, HostWeb.Tienda);
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Equal("recurso-ajeno", Assert.Single(denegaciones.Registradas).Motivo);
     }
 
     [Theory]

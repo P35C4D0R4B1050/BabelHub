@@ -1,4 +1,6 @@
 using System.Net;
+using BabelHub.Ecommerce.Application.Auditoria;
+using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Application.Devoluciones;
 using BabelHub.Ecommerce.Application.Pedidos;
@@ -42,7 +44,7 @@ public sealed class PantallasDeDevolucionesTests
 
     private static Resultado<PaginaDeDevoluciones> Pagina(params DevolucionVista[] devoluciones) => Resultado<PaginaDeDevoluciones>.Exito(new PaginaDeDevoluciones(devoluciones, 1, 20, devoluciones.Length));
 
-    private static Task<AnfitrionWeb> Iniciar(RolWeb rol, HostWeb host, DevolucionesFalsas falso) =>
+    private static Task<AnfitrionWeb> Iniciar(RolWeb rol, HostWeb host, DevolucionesFalsas falso, DenegacionesDePrueba? denegaciones = null) =>
         AnfitrionConSesion.Iniciar(
             new SesionesWebDePrueba().ConSesionValida(rol, rol == RolWeb.Cliente ? null : Guid.NewGuid()),
             host,
@@ -50,6 +52,11 @@ public sealed class PantallasDeDevolucionesTests
             {
                 s.AddSingleton<IDevolucionesDelCliente>(falso);
                 s.AddSingleton<IGestionDeDevoluciones>(falso);
+                if (denegaciones is not null)
+                {
+                    s.AddSingleton<IDenegacionDeAcceso>(denegaciones);
+                    s.AgregarRegistroDeDenegaciones();
+                }
             });
 
     private static async Task<(HttpStatusCode Estado, string Html)> Pedir(AnfitrionWeb anfitrion, string ruta, HostWeb host)
@@ -431,6 +438,27 @@ public sealed class PantallasDeDevolucionesTests
         Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
         Assert.Equal(laRechazaLaAplicacion ? 1 : 0, falso.Llamadas.Count);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-24")]
+    [InlineData(RolWeb.Cliente, "/cuenta/devoluciones?cuenta=0a1b2c3d-0000-0000-0000-000000000001")]
+    [InlineData(RolWeb.Cliente, "/cuenta/devoluciones?q=A1B2&sucursal=ayacucho")]
+    [InlineData(RolWeb.Encargado, "/sucursal/LIM-01/devoluciones?cuentaId=0a1b2c3d-0000-0000-0000-000000000001")]
+    [InlineData(RolWeb.AdministradorCentral, "/administracion/devoluciones?cuenta=0a1b2c3d-0000-0000-0000-000000000001")]
+    public async Task Forzar_la_cuenta_o_la_sucursal_en_devoluciones_se_rechaza_y_queda_un_solo_acceso_denegado(RolWeb rol, string ruta)
+    {
+        var falso = new DevolucionesFalsas();
+        var denegaciones = new DenegacionesDePrueba();
+        var host = rol == RolWeb.Cliente ? HostWeb.Tienda : HostWeb.Gestion;
+        await using var anfitrion = await Iniciar(rol, host, falso, denegaciones);
+
+        var (estado, _) = await Pedir(anfitrion, ruta, host);
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Equal("recurso-ajeno", Assert.Single(denegaciones.Registradas).Motivo);
+        // La pantalla de sucursal pregunta además a la Aplicación por el acceso, sin pintar datos.
+        Assert.All(falso.Llamadas, llamada => Assert.StartsWith("listar-sucursal:", llamada, StringComparison.Ordinal));
     }
 
     [Fact]

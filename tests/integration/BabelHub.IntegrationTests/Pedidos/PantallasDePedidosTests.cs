@@ -1,4 +1,6 @@
 using System.Net;
+using BabelHub.Ecommerce.Application.Auditoria;
+using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Api.Web.Formato;
 using BabelHub.Ecommerce.Application.Pedidos;
@@ -546,6 +548,38 @@ public sealed class PantallasDePedidosTests
         Assert.Equal(HttpStatusCode.BadRequest, estado);
         Assert.Contains("ECO-VALIDACION-INVALIDA", cuerpo, StringComparison.Ordinal);
         Assert.Empty(falso.Llamadas);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-24")]
+    [InlineData(RolWeb.Cliente, "/cuenta/pedidos?cuenta=0a1b2c3d-0000-0000-0000-000000000001")]
+    [InlineData(RolWeb.Cliente, "/cuenta/pedidos?q=A1B2&cuentaId=0a1b2c3d-0000-0000-0000-000000000001")]
+    [InlineData(RolWeb.Encargado, "/sucursal/LIM-01/pedidos?cuenta=0a1b2c3d-0000-0000-0000-000000000001")]
+    [InlineData(RolWeb.Logistica, "/logistica/pedidos?otra=1&usuarioId=0a1b2c3d-0000-0000-0000-000000000001")]
+    [InlineData(RolWeb.AdministradorCentral, "/administracion/pedidos?cuenta=0a1b2c3d-0000-0000-0000-000000000001")]
+    public async Task Forzar_la_cuenta_en_una_lista_de_pedidos_se_rechaza_y_queda_un_solo_acceso_denegado(RolWeb rol, string ruta)
+    {
+        var denegaciones = new DenegacionesDePrueba();
+        var cliente = new PedidosDelClienteFalso();
+        var recojo = new GestionDeRecojoFalsa();
+        var despacho = new GestionDeDespachoFalsa();
+        var administracion = new AdministracionFalsa();
+        var host = rol == RolWeb.Cliente ? HostWeb.Tienda : HostWeb.Gestion;
+        await using var anfitrion = await Iniciar(rol, host, s =>
+        {
+            s.AddSingleton<IPedidosDelCliente>(cliente);
+            s.AddSingleton<IGestionDeRecojo>(recojo);
+            s.AddSingleton<IGestionDeDespacho>(despacho);
+            s.AddSingleton<IAdministracionDePedidos>(administracion);
+            s.AddSingleton<IDenegacionDeAcceso>(denegaciones);
+            s.AgregarRegistroDeDenegaciones();
+        });
+
+        var (estado, _) = await Pedir(anfitrion, ruta, host, html: false);
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Equal("recurso-ajeno", Assert.Single(denegaciones.Registradas).Motivo);
+        Assert.Empty(cliente.Llamadas);
     }
 
     [Fact]

@@ -30,7 +30,7 @@ public sealed class MisPedidosController(IPedidosDelCliente pedidos, ContextoDeP
     {
         Response.Headers.CacheControl = "no-store";
         // «sucursal» no es un filtro de esta lista: se pasa a la Aplicación, que la rechaza y anota el acceso denegado (BUS-24).
-        if (RechazarConsulta(Request, ["q", "estado", "pagina", "sucursal"]) is { } consulta)
+        if (await RechazarConsulta(Request, ["q", "estado", "pagina", "sucursal"]) is { } consulta)
         {
             return await Falla(consulta, RutaDeLaLista, cancelacion);
         }
@@ -60,7 +60,7 @@ public sealed class MisPedidosController(IPedidosDelCliente pedidos, ContextoDeP
     {
         Response.Headers.CacheControl = "no-store";
         var ruta = $"{RutaDeLaLista}/{pedidoId:D}";
-        if (RechazarConsulta(Request, ["hecho", "omitidas"]) is { } consulta)
+        if (await RechazarConsulta(Request, ["hecho", "omitidas"]) is { } consulta)
         {
             return await Falla(consulta, ruta, cancelacion);
         }

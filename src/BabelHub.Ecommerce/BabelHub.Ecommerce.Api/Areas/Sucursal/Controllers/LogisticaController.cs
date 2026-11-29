@@ -1,4 +1,5 @@
 using System.Globalization;
+using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Envios;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
@@ -97,7 +98,7 @@ public sealed class LogisticaController(IEnviosDeLogistica envios, IPreferenciaD
     public async Task<IActionResult> Lista(CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        if (RechazarConsulta(Request, ClavesDeConsulta) is { } invalida)
+        if (await RechazarConsulta(Request, ClavesDeConsulta) is { } invalida)
         {
             return await Falla(invalida, cancelacion);
         }
@@ -228,7 +229,7 @@ public sealed class LogisticaController(IEnviosDeLogistica envios, IPreferenciaD
     /// <summary>Un <c>POST</c> de logística no lleva consulta ni más campos que el token antifalsificación: lo demás es validación y no se repite.</summary>
     private async Task<ErrorDeAplicacion?> EntradaInvalida()
     {
-        if (RechazarConsulta(Request, []) is { } consulta)
+        if (await RechazarConsulta(Request, []) is { } consulta)
         {
             return consulta;
         }
@@ -249,8 +250,9 @@ public sealed class LogisticaController(IEnviosDeLogistica envios, IPreferenciaD
         return null;
     }
 
-    private static ErrorDeAplicacion? RechazarConsulta(HttpRequest solicitud, IReadOnlyCollection<string> admitidas)
+    private static async Task<ErrorDeAplicacion?> RechazarConsulta(HttpRequest solicitud, IReadOnlyCollection<string> admitidas)
     {
+        await EntradasHttpDelCarrito.RegistrarAlcanceForzado(solicitud.HttpContext, admitidas).ConfigureAwait(false);
         foreach (var (clave, valores) in solicitud.Query)
         {
             if (!admitidas.Contains(clave, StringComparer.Ordinal))

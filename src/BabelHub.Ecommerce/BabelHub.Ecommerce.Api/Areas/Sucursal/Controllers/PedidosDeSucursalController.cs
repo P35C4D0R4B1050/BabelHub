@@ -33,7 +33,7 @@ public sealed class PedidosDeSucursalController(IGestionDeRecojo recojo, Context
         var forzada = Request.Query["sucursal"].ToString() is { Length: > 0 } otra ? otra : null;
         var vacio = BuscadorDeRecojo(codigo, null, null);
         Task<IActionResult> MalEscrita(ErrorDeAplicacion error) => SinBuscar(error, f => recojo.Listar(codigo, f, cancelacion), forzada, vacio, Titulo, cancelacion);
-        if (RechazarConsulta(Request, ["q", "estado", "pagina", "sucursal"]) is { } consulta)
+        if (await RechazarConsulta(Request, ["q", "estado", "pagina", "sucursal"]) is { } consulta)
         {
             return await MalEscrita(consulta);
         }
@@ -69,7 +69,7 @@ public sealed class PedidosDeSucursalController(IGestionDeRecojo recojo, Context
         Response.Headers.CacheControl = "no-store";
         var lista = RutaDeLaLista(codigo);
         var ruta = $"{lista}/{pedidoId:D}";
-        if (RechazarConsulta(Request, ["hecho", "omitidas"]) is { } consulta)
+        if (await RechazarConsulta(Request, ["hecho", "omitidas"]) is { } consulta)
         {
             return await Falla(consulta, ruta, cancelacion);
         }

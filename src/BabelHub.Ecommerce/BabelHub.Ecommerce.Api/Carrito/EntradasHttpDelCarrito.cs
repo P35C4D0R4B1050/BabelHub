@@ -19,6 +19,8 @@ public static partial class EntradasHttpDelCarrito
 
     private static readonly string[] ClavesDeRutaPermitidas = ["area", "controller", "action", "lineaId"];
 
+    private static readonly string[] SucursalForzada = ["sucursal", "sucursalId"];
+
     public const int TopeDelCuerpo = 16 * 1024;
 
     /// <summary>Un <c>GET</c> no admite consulta: cualquier parámetro es validación, y uno que es un identificador prohibido además registra el acceso denegado. <see langword="null"/> si no hay consulta.</summary>
@@ -33,17 +35,34 @@ public static partial class EntradasHttpDelCarrito
         return null;
     }
 
-    /// <summary>Como <see cref="RechazarConsulta(HttpContext)"/> pero admite los parámetros de consulta de <paramref name="permitidos"/> (el pago acepta el <c>pedidoId</c>): cualquier otro es validación, y uno prohibido además registra el acceso denegado.</summary>
+    /// <summary>Como <see cref="RechazarConsulta(HttpContext)"/> pero admite los parámetros de consulta de <paramref name="permitidos"/> (el pago acepta el <c>pedidoId</c>): cualquier otro es validación, y uno que fuerza el alcance además registra el acceso denegado.</summary>
     public static async Task<ErrorDeAplicacion?> RechazarConsulta(HttpContext contexto, IReadOnlyCollection<string> permitidos)
     {
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(permitidos);
+        await RegistrarAlcanceForzado(contexto, permitidos).ConfigureAwait(false);
         foreach (var clave in contexto.Request.Query.Keys.Where(k => !permitidos.Contains(k, StringComparer.Ordinal)))
         {
-            return await Rechazar(contexto, clave).ConfigureAwait(false) ?? Invalido(Nombre(clave));
+            return Invalido(Nombre(clave));
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Registra, una sola vez por solicitud, el acceso denegado de una consulta que fuerza una cuenta (o cualquier identificador prohibido) o una sucursal que la pantalla no declara (<c>web-busqueda-en-listas</c> BUS-24). La usan también las
+    /// pantallas con su propia validación de la consulta, antes de rechazarla.
+    /// </summary>
+    public static async Task RegistrarAlcanceForzado(HttpContext contexto, IReadOnlyCollection<string> admitidas)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        ArgumentNullException.ThrowIfNull(admitidas);
+        var forzada = contexto.Request.Query.Keys.FirstOrDefault(k => !admitidas.Contains(k, StringComparer.Ordinal)
+            && (Prohibidos.Contains(k, StringComparer.OrdinalIgnoreCase) || SucursalForzada.Contains(k, StringComparer.OrdinalIgnoreCase)));
+        if (forzada is not null && contexto.RequestServices.GetService<IRegistradorDeDenegacionesHttp>() is { } registrador)
+        {
+            await registrador.Registrar(contexto, CategoriaDeError.Prohibido, "recurso-ajeno", null).ConfigureAwait(false);
+        }
     }
 
     public static readonly ErrorDeAplicacion CuerpoInvalido = new(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo("cuerpo", "formato-invalido")]);

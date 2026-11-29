@@ -1,4 +1,5 @@
 using System.Globalization;
+using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Controllers;
 using BabelHub.Ecommerce.Api.Envios;
 using BabelHub.Ecommerce.Api.Plataforma;
@@ -107,8 +108,9 @@ public abstract class ControladorDeDevoluciones(ContextoDePagina pagina, Opcione
     protected static string? Aviso(string? clave) => clave is not null && AvisoPorAccion.TryGetValue(clave, out var texto) ? texto : null;
 
     /// <summary>Rechaza una consulta con claves que la pantalla no declara o con valores repetidos.</summary>
-    protected static ErrorDeAplicacion? RechazarConsulta(HttpRequest solicitud, IReadOnlyCollection<string> admitidas)
+    protected static async Task<ErrorDeAplicacion?> RechazarConsulta(HttpRequest solicitud, IReadOnlyCollection<string> admitidas)
     {
+        await EntradasHttpDelCarrito.RegistrarAlcanceForzado(solicitud.HttpContext, admitidas).ConfigureAwait(false);
         foreach (var (clave, valores) in solicitud.Query)
         {
             if (!admitidas.Contains(clave, StringComparer.Ordinal))
@@ -126,11 +128,15 @@ public abstract class ControladorDeDevoluciones(ContextoDePagina pagina, Opcione
     }
 
     /// <summary>La consulta de una lista o de un detalle: solo las claves admitidas, sin repetidas, y de ellas <c>pagina</c> y <c>hecho</c> leídas con su validación.</summary>
-    protected static ErrorDeAplicacion? LeerLaConsulta(HttpRequest solicitud, IReadOnlyCollection<string> admitidas, out int pagina, out string? hecho)
+    protected static async Task<(ErrorDeAplicacion? Invalida, int Pagina, string? Hecho)> LeerLaConsulta(HttpRequest solicitud, IReadOnlyCollection<string> admitidas)
     {
-        pagina = 1;
-        hecho = null;
-        return RechazarConsulta(solicitud, admitidas) ?? LeerPagina(solicitud, out pagina, out hecho);
+        if (await RechazarConsulta(solicitud, admitidas).ConfigureAwait(false) is { } consulta)
+        {
+            return (consulta, 1, null);
+        }
+
+        var invalida = LeerPagina(solicitud, out var pagina, out var hecho);
+        return (invalida, pagina, hecho);
     }
 
     /// <summary>La página (entero positivo, tope 10 000) de una lista; <c>hecho</c> es el aviso de la última acción y solo admite las claves conocidas.</summary>

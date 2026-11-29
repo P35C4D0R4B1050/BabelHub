@@ -32,7 +32,8 @@ public sealed class DevolucionesController(IDevolucionesDelCliente devoluciones,
     public async Task<IActionResult> Lista(CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        if (LeerLaConsulta(Request, ["q", "tipo", "pagina", "hecho"], out var numero, out var hecho) is { } invalida)
+        var (invalida, numero, hecho) = await LeerLaConsulta(Request, ["q", "tipo", "pagina", "hecho"]);
+        if (invalida is not null)
         {
             return await Falla(invalida, RutaDeLaLista, cancelacion);
         }
@@ -70,7 +71,8 @@ public sealed class DevolucionesController(IDevolucionesDelCliente devoluciones,
     {
         Response.Headers.CacheControl = "no-store";
         var ruta = $"{RutaDeLaLista}/{devolucionId:D}";
-        if (LeerLaConsulta(Request, ["hecho"], out _, out var hecho) is { } invalida)
+        var (invalida, _, hecho) = await LeerLaConsulta(Request, ["hecho"]);
+        if (invalida is not null)
         {
             return await Falla(invalida, ruta, cancelacion);
         }
