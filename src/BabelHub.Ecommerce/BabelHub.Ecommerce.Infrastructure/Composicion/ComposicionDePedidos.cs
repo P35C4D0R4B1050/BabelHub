@@ -6,7 +6,9 @@ using BabelHub.Ecommerce.Application.Pedidos;
 using BabelHub.Ecommerce.Application.Pedidos.Interno;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Infrastructure.Pedidos;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace BabelHub.Ecommerce.Infrastructure.Composicion;
@@ -25,6 +27,8 @@ public static class ComposicionDePedidos
             // El repositorio real (T28) sobre el esquema `pedidos` bajo `EjecutarComo(pedidos)`.
             servicios.TryAddScoped<AccesoAlEsquemaDePedidos>();
             servicios.TryAddScoped<IRepositorioDePedidos, RepositorioDePedidosPostgres>();
+            // Va junto al de pedidos: la cancelación de una cuenta y la emisión lo usan en la misma transacción.
+            servicios.TryAddScoped<IRepositorioDeDocumentos, RepositorioDeDocumentosPostgres>();
         }
 
         if (Hay<IClienteDelInventario>(servicios))
@@ -91,6 +95,7 @@ public static class ComposicionDePedidos
         servicios.TryAddEnumerable(ServiceDescriptor.Scoped<IPendientesDeCuenta, ContarPendientesDePedidos>());
         servicios.TryAddScoped<IPendientesDeCuentaPorTipo, ContarPendientesDePedidos>();
         servicios.TryAddEnumerable(ServiceDescriptor.Scoped<IAplicadorDeCancelacion, AnonimizarContactoDeUnaCuenta>());
+        AgregarLosComprobantes(servicios);
 
         return servicios.AgregarDoblesProvisionalesDePedidos(esProduccion);
     }
@@ -103,13 +108,69 @@ public static class ComposicionDePedidos
     {
         ArgumentNullException.ThrowIfNull(servicios);
         ArgumentNullException.ThrowIfNull(alcanceDeSistema);
-        servicios.TryAddSingleton(sp => new ServicioDeTrabajosDePedidos(TrabajosDePedidos.Todos(
-            sp.GetRequiredService<IServiceScopeFactory>(),
-            sp.GetRequiredService<IRegistroDeTrabajosDeFondo>(),
-            alcanceDeSistema(sp),
-            new AlertasTecnicasPorCorrida(sp.GetRequiredService<IServiceScopeFactory>()),
-            sp.GetRequiredService<IReloj>())));
+        // Los trabajos de los comprobantes, solo los que quedaron compuestos.
+        var conNotas = Hay<EmitirNotasDeAnulacion>(servicios);
+        var conCierres = Hay<CerrarAnonimizacionesPendientes>(servicios);
+        var conDepuracion = Hay<DepurarComprobantesVencidos>(servicios);
+        servicios.TryAddSingleton(sp =>
+        {
+            var fabrica = sp.GetRequiredService<IServiceScopeFactory>();
+            var registro = sp.GetRequiredService<IRegistroDeTrabajosDeFondo>();
+            var alcance = alcanceDeSistema(sp);
+            var alertas = new AlertasTecnicasPorCorrida(fabrica);
+            var reloj = sp.GetRequiredService<IReloj>();
+            return new ServicioDeTrabajosDePedidos(
+            [
+                .. TrabajosDePedidos.Todos(fabrica, registro, alcance, alertas, reloj),
+                .. TrabajosDeComprobantes.Todos(fabrica, registro, alcance, alertas, reloj, conNotas, conCierres, conDepuracion),
+            ]);
+        });
         return servicios;
+    }
+
+    /// <summary>
+    /// Los comprobantes (<c>ecommerce-comprobantes</c> T09, T10): se componen solo con su repositorio, la auditoría y la configuración; lo que además depende de Pagos, de Identidad o del registro de supresiones, solo con ellos. Se registran antes que los
+    /// respaldos pendientes, que no los pisan. La configuración del comercio se valida al arrancar (CPB-25).
+    /// </summary>
+    private static void AgregarLosComprobantes(IServiceCollection servicios)
+    {
+        if (!(Hay<IRepositorioDeDocumentos>(servicios) && Hay<IAuditoria>(servicios) && Hay<IConfiguration>(servicios)))
+        {
+            return;
+        }
+
+        servicios.TryAddSingleton(sp =>
+        {
+            var entorno = sp.GetService<IHostEnvironment>();
+            return OpcionesDelComercio.Cargar(sp.GetRequiredService<IConfiguration>(), permitirHttp: entorno is not null && (entorno.IsDevelopment() || entorno.IsEnvironment("Test")));
+        });
+        servicios.TryAddSingleton<IEmisorDeLosComprobantes>(sp => sp.GetRequiredService<OpcionesDelComercio>());
+        servicios.TryAddSingleton<IDireccionDeVerificacion>(sp => sp.GetRequiredService<OpcionesDelComercio>());
+        servicios.ValidarElComercioAlArrancar();
+        servicios.TryAddSingleton<IGeneradorDeCodigosDeVerificacion, AleatorioGeneradorDeCodigosDeVerificacion>();
+        servicios.TryAddScoped<IEmisionDeComprobantes, EmisionDeComprobantes>();
+        servicios.TryAddScoped<ConsultasDeComprobantes>();
+        servicios.TryAddScoped<ConsultaDeNotasPendientes>();
+        servicios.TryAddScoped<DepurarComprobantesVencidos>();
+        servicios.TryAddScoped<PasoDeRestauracionDeComprobantes>();
+        servicios.TryAddScoped<ReaplicarAnonimizacionDeComprobante>();
+        servicios.TryAddSingleton<IAplicadorDeAnonimizacionDeComprobante, AplicadorDeAnonimizacionEnAlcance>();
+        servicios.TryAddEnumerable(ServiceDescriptor.Singleton<IPasoDeRestauracion, PasoDeRestauracionDeComprobantesEnAlcance>());
+        if (Hay<IReembolsosCompletados>(servicios))
+        {
+            servicios.TryAddScoped<EmitirNotasDeAnulacion>();
+        }
+
+        if (Hay<IRegistroDeSupresiones>(servicios))
+        {
+            servicios.TryAddScoped<CierreDeAnonimizaciones>();
+            servicios.TryAddScoped<CerrarAnonimizacionesPendientes>();
+            if (Hay<ILecturaDeSolicitudesDeDatos>(servicios))
+            {
+                servicios.TryAddScoped<AnonimizarComprobanteAPedido>();
+                servicios.TryAddScoped<IComprobantesDelPedido, ComprobantesDelPedido>();
+            }
+        }
     }
 
     private static bool Hay<T>(IServiceCollection servicios) => servicios.Any(d => d.ServiceType == typeof(T));
