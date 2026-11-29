@@ -190,6 +190,75 @@
                     <input type="hidden" name="totalVisto" value="@Model.TotalVisto" />
                     @if (pedido is not null) { <input type="hidden" name="pedidoId" value="@pedido" /> }
 
+                    @{
+                        var guardado = checkout.Comprobante;
+                        var tipoElegido = Campo("tipoDeComprobante", guardado is null ? null : guardado.Tipo == TipoDeComprobanteDeCompra.Factura ? "factura" : "boleta");
+                        var documentoElegido = Campo("tipoDeDocumento", guardado?.TipoDeDocumento == TipoDeDocumentoDeCompra.CarneDeExtranjeria ? "ce" : "dni");
+                        var deBoleta = new (string Nombre, string Etiqueta, string Autocompletar, int Largo, string? Modo, string Valor)[]
+                        {
+                            ("nombreDelComprobante", "Nombre para la boleta", "name", 200, null, Campo("nombreDelComprobante", guardado?.Nombre ?? Model.NombreDeLaCuenta)),
+                            ("numeroDeDocumento", "Número de documento", "off", 12, null, Campo("numeroDeDocumento", guardado?.NumeroDeDocumento)),
+                        };
+                        var deFactura = new (string Nombre, string Etiqueta, string Autocompletar, int Largo, string? Modo, string Valor)[]
+                        {
+                            ("ruc", "RUC (11 dígitos)", "off", 11, "numeric", Campo("ruc", guardado?.Ruc)),
+                            ("razonSocial", "Razón social", "organization", 200, null, Campo("razonSocial", guardado?.RazonSocial)),
+                            ("direccionFiscal", "Dirección fiscal", "off", 200, null, Campo("direccionFiscal", guardado?.DireccionFiscal)),
+                        };
+                    }
+                    <fieldset class="bh-comprobante-datos space-y-3" aria-describedby="ayuda-comprobante">
+                        <legend class="mb-1 font-semibold">Datos del comprobante</legend>
+                        <p id="ayuda-comprobante" class="text-sm">Emitimos un comprobante de demostración, sin valor tributario.</p>
+                        <div class="grid max-w-md grid-cols-2 gap-3">
+                            <label class="bh-caja-suave flex cursor-pointer items-center gap-3"><input type="radio" class="radio radio-primary radio-sm" name="tipoDeComprobante" value="boleta" checked="@(tipoElegido != "factura")" />Boleta</label>
+                            <label class="bh-caja-suave flex cursor-pointer items-center gap-3"><input type="radio" class="radio radio-primary radio-sm" name="tipoDeComprobante" value="factura" checked="@(tipoElegido == "factura")" />Factura</label>
+                        </div>
+                        <div class="grid gap-3" data-bh-solo-boleta>
+                            <label class="flex max-w-xs flex-col gap-1 text-sm" for="comprobante-tipoDeDocumento">
+                                <span>Documento de identidad</span>
+                                <select id="comprobante-tipoDeDocumento" name="tipoDeDocumento" class="select w-full">
+                                    <option value="dni" selected="@(documentoElegido != "ce")">DNI</option>
+                                    <option value="ce" selected="@(documentoElegido == "ce")">Carné de extranjería</option>
+                                </select>
+                            </label>
+                            @if (Model.Error("tipoDeDocumento") is { } errorDelDocumento)
+                            {
+                                <p class="-mt-2 text-sm text-error">@errorDelDocumento</p>
+                            }
+                            @foreach (var c in deBoleta)
+                            {
+                                var error = Model.Error(c.Nombre);
+                                <label class="flex flex-col gap-1 text-sm" for="comprobante-@c.Nombre">
+                                    <span>@c.Etiqueta</span>
+                                    <input id="comprobante-@c.Nombre" class="input w-full @(error is null ? string.Empty : "input-error")" type="text" name="@c.Nombre" value="@c.Valor" maxlength="@c.Largo" inputmode="@c.Modo" autocomplete="@c.Autocompletar" aria-invalid="@(error is null ? "false" : "true")" aria-describedby="@(error is null ? null : "error-" + c.Nombre)" />
+                                </label>
+                                @if (error is not null)
+                                {
+                                    <p id="error-@c.Nombre" class="-mt-2 text-sm text-error">@error</p>
+                                }
+                            }
+                        </div>
+                        <div class="grid gap-3" data-bh-solo-factura>
+                            <p class="text-sm">Para factura pedimos los datos de la empresa en lugar del documento de identidad.</p>
+                            @foreach (var c in deFactura)
+                            {
+                                var error = Model.Error(c.Nombre);
+                                <label class="flex flex-col gap-1 text-sm" for="comprobante-@c.Nombre">
+                                    <span>@c.Etiqueta</span>
+                                    <input id="comprobante-@c.Nombre" class="input w-full @(error is null ? string.Empty : "input-error")" type="text" name="@c.Nombre" value="@c.Valor" maxlength="@c.Largo" inputmode="@c.Modo" autocomplete="@c.Autocompletar" aria-invalid="@(error is null ? "false" : "true")" aria-describedby="@(error is null ? null : "error-" + c.Nombre)" />
+                                </label>
+                                @if (error is not null)
+                                {
+                                    <p id="error-@c.Nombre" class="-mt-2 text-sm text-error">@error</p>
+                                }
+                            }
+                        </div>
+                        @if (Model.Error("comprobante") is not null)
+                        {
+                            <p class="text-sm text-error">Revisa los datos del comprobante.</p>
+                        }
+                    </fieldset>
+
                     <fieldset class="space-y-3">
                         <legend class="font-semibold">Para continuar, acepta:</legend>
                         @foreach (var texto in Model.Textos)

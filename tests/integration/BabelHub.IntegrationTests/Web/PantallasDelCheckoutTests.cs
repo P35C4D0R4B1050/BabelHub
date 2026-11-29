@@ -55,12 +55,23 @@ public sealed class PantallasDelCheckoutTests
         Linea("Cien años de soledad", FormatoDeEdicion.Digital, 1, 20m, DisponibilidadDeLineaDeCheckout.DisponibleAlInstante),
     ];
 
+    /// <summary>Solo la consulta de la cuenta, para precargar el nombre de la boleta.</summary>
+    public class CuentaConNombre : System.Reflection.DispatchProxy
+    {
+        protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args) =>
+            targetMethod!.Name == nameof(BabelHub.Ecommerce.Application.Identidad.ICuentaDelCliente.Consultar)
+                ? Task.FromResult(Resultado<BabelHub.Ecommerce.Application.Identidad.CuentaDelCliente>.Exito(
+                    new BabelHub.Ecommerce.Application.Identidad.CuentaDelCliente((Guid)args![0]!, "Lectora de Prueba", "lectora@ejemplo.test", true, null, false, false, 0)))
+                : throw new NotSupportedException();
+    }
+
     private static async Task<AnfitrionWeb> Iniciar(CheckoutDelClienteFalso falso, ExigenciaDeVerificacionFalsa? exigencia = null, ITextosLegales? textos = null)
     {
         var actor = new ActorFijo(ActorActual.DeUsuario(Guid.NewGuid(), "cliente", null));
         return await AnfitrionWeb.Iniciar(servicios =>
         {
             servicios.AddSingleton<ICheckoutDelCliente>(falso);
+            servicios.AddSingleton(System.Reflection.DispatchProxy.Create<BabelHub.Ecommerce.Application.Identidad.ICuentaDelCliente, CuentaConNombre>());
             servicios.AddSingleton<IExigenciaDeVerificacionDePersona>(exigencia ?? new ExigenciaDeVerificacionFalsa());
             servicios.AddSingleton<ITextosLegales>(textos ?? new TextosDelCarrito());
             servicios.AddSingleton<IActorActual>(actor);
@@ -472,6 +483,70 @@ public sealed class PantallasDelCheckoutTests
         Assert.Contains("Falta aceptar los textos", html, StringComparison.Ordinal);
         Assert.Contains("id=\"error-privacidadVersion\"", html, StringComparison.Ordinal);
         Assert.Matches("name=\"terminosVersion\" value=\"t-1\" checked", html);
+        Assert.DoesNotContain("pagar", falso.Llamadas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CPB-01")]
+    public async Task El_paso_de_datos_trae_boleta_elegida_con_el_nombre_de_la_cuenta_y_los_campos_de_factura_sin_guiones()
+    {
+        await using var anfitrion = await Iniciar(Con(ConEntrega(Mixto)));
+
+        var (html, _) = await Pedir(anfitrion);
+
+        Assert.Matches("name=\"tipoDeComprobante\" value=\"boleta\" checked", html);
+        Assert.DoesNotMatch("name=\"tipoDeComprobante\" value=\"factura\" checked", html);
+        Assert.Matches("name=\"nombreDelComprobante\" value=\"Lectora de Prueba\"", html);
+        Assert.Contains("name=\"numeroDeDocumento\"", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"ce\">Carné de extranjería</option>", html, StringComparison.Ordinal);
+        Assert.Contains("data-bh-solo-boleta", html, StringComparison.Ordinal);
+        var factura = html[html.IndexOf("data-bh-solo-factura", StringComparison.Ordinal)..html.IndexOf("</fieldset>", html.IndexOf("data-bh-solo-factura", StringComparison.Ordinal), StringComparison.Ordinal)];
+        Assert.All(new[] { "ruc", "razonSocial", "direccionFiscal" }, campo => Assert.Contains($"name=\"{campo}\"", factura, StringComparison.Ordinal));
+        Assert.DoesNotContain("numeroDeDocumento", factura, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CPB-02")]
+    public async Task Un_dato_del_comprobante_que_no_cumple_se_dice_junto_a_su_campo_conservando_lo_escrito_y_no_se_paga()
+    {
+        var falso = Con(ConEntrega(Mixto));
+        falso.RespuestaDeVistaPorLlamada = llamada => llamada == "comprobante"
+            ? Resultado<VistaDelCheckout>.Fallo(new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo("nombre", "obligatorio"), new ErrorDeCampo("numeroDeDocumento", "formato-invalido")]))
+            : null;
+        await using var anfitrion = await Iniciar(falso);
+
+        var (html, respuesta, _) = await Enviar(
+            anfitrion, "/checkout", CamposDePago(new("tipoDeComprobante", "boleta"), new("nombreDelComprobante", ""), new("tipoDeDocumento", "ce"), new("numeroDeDocumento", "123")));
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains("id=\"error-nombreDelComprobante\"", html, StringComparison.Ordinal);
+        Assert.Contains("id=\"error-numeroDeDocumento\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("id=\"error-nombre\"", html, StringComparison.Ordinal);
+        Assert.Matches("name=\"numeroDeDocumento\" value=\"123\"", html);
+        Assert.Matches("<option value=\"ce\" selected", html);
+        Assert.DoesNotContain("aceptaciones", falso.Llamadas);
+        Assert.DoesNotContain("pagar", falso.Llamadas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CPB-01")]
+    public async Task Una_factura_se_registra_antes_de_pagar_y_un_tipo_desconocido_no_se_registra()
+    {
+        var falso = Con(ConEntrega(Mixto));
+        await using var anfitrion = await Iniciar(falso);
+
+        var (_, respuesta, _) = await Enviar(
+            anfitrion, "/checkout", CamposDePago(new("tipoDeComprobante", "factura"), new("ruc", "20123456786"), new("razonSocial", "Empresa SAC"), new("direccionFiscal", "Av. Los Libros 123"), new("numeroDeDocumento", "")));
+        var registrado = Assert.Single(falso.Entradas.OfType<RegistrarComprobanteEntrada>()).Datos;
+        var orden = falso.Llamadas.Where(l => l is "comprobante" or "aceptaciones" or "pagar").ToArray();
+        falso.Llamadas.Clear();
+        var (_, desconocido, _) = await Enviar(anfitrion, "/checkout", CamposDePago(new KeyValuePair<string, string>("tipoDeComprobante", "ticket")));
+
+        Assert.Equal(HttpStatusCode.SeeOther, respuesta.StatusCode);
+        Assert.Equal(["comprobante", "aceptaciones", "pagar"], orden);
+        Assert.Equal((TipoDeComprobanteDeCompra.Factura, "20123456786", "Empresa SAC", "Av. Los Libros 123", null), (registrado.Tipo, registrado.Ruc, registrado.RazonSocial, registrado.DireccionFiscal, registrado.NumeroDeDocumento));
+        Assert.Equal(HttpStatusCode.BadRequest, desconocido.StatusCode);
+        Assert.DoesNotContain("comprobante", falso.Llamadas);
         Assert.DoesNotContain("pagar", falso.Llamadas);
     }
 

@@ -31,6 +31,9 @@ public static class PlantillasDeBorrador
 
     private static readonly string[] CamposDeSolicitudDeTraslado = ["recurso", "edicion", "origen", "destino", "cantidad", "motivo"];
 
+    /// <summary>Del paso de datos solo se conserva lo del comprobante (<c>ecommerce-comprobantes</c> §5): ni aceptaciones ni el total.</summary>
+    private static readonly string[] CamposDelComprobante = ["tipoDeComprobante", "nombreDelComprobante", "tipoDeDocumento", "numeroDeDocumento", "ruc", "razonSocial", "direccionFiscal"];
+
     /// <summary>Plantilla y campos admitidos; <see langword="null"/> es que la pantalla decide sus campos (con las prohibiciones de siempre).</summary>
     private static readonly Dictionary<string, string[]?> Conservables = new(StringComparer.Ordinal)
     {
@@ -38,6 +41,7 @@ public static class PlantillasDeBorrador
         ["/cuenta/datos"] = null,
         ["/checkout/datos"] = null,
         ["/checkout/entrega"] = null,
+        ["/checkout"] = CamposDelComprobante,
         ["/sucursal/{codigo}/ajustes/nuevo"] = CamposDeAjuste,
         ["/administracion/sucursales/{codigo}/ajustes/nuevo"] = CamposDeAjuste,
         ["/sucursal/{codigo}/traslados/nuevo"] = CamposDeSolicitudDeTraslado,

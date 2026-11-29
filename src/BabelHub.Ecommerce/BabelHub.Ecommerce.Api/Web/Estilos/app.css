@@ -862,6 +862,132 @@ body {
   color: var(--color-accent);
 }
 
+/* ---------- Comprobantes de demostración (bh-comprobante) ---------- */
+.bh-comprobante-datos:has(input[value="factura"]:checked) [data-bh-solo-boleta],
+.bh-comprobante-datos:not(:has(input[value="factura"]:checked)) [data-bh-solo-factura] {
+  display: none;
+}
+
+.bh-comprobante {
+  position: relative;
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  background: var(--color-base-100);
+  border: 1px solid var(--bh-linea);
+  border-radius: var(--radius-box);
+  overflow: hidden;
+}
+
+.bh-comprobante::after {
+  content: attr(data-bh-marca);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 11vw, 6rem);
+  rotate: -24deg;
+  color: color-mix(in oklab, var(--color-base-content) 7%, transparent);
+  pointer-events: none;
+}
+
+.bh-demo-banda {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+  border: 2px dashed var(--color-base-content);
+  border-radius: var(--radius-field);
+}
+
+.bh-demo-anulado {
+  border-style: solid;
+  color: var(--bh-coral-texto);
+  border-color: var(--bh-coral-texto);
+}
+
+.bh-comprobante-cabecera {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+.bh-comprobante-cabecera .bh-logo {
+  height: 2.75rem;
+}
+
+.bh-comprobante-recuadro {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.9rem 1.1rem;
+  text-align: center;
+  border: 2px solid var(--color-base-content);
+  border-radius: var(--radius-box);
+}
+
+@media (min-width: 40rem) {
+  .bh-comprobante-cabecera {
+    grid-template-columns: minmax(0, 1fr) 16rem;
+  }
+}
+
+.bh-comprobante-pie {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 40rem) {
+  .bh-comprobante-pie {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+  }
+}
+
+.bh-comprobante-totales {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.bh-comprobante-totales > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bh-comprobante-total {
+  border-top: 2px solid var(--color-base-content);
+  padding-top: 0.4rem;
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.bh-comprobante-qr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bh-linea);
+}
+
+.bh-qr-chico {
+  width: 7.5rem;
+}
+
+@media print {
+  .bh-comprobante {
+    border: 0;
+    padding: 0;
+  }
+}
+
+
 /* ---------- Contraseña y QR (web-acceso) ---------- */
 .bh-medidor[hidden],
 .bh-coincidencia[hidden] {
