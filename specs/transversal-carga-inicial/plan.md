@@ -101,6 +101,13 @@ Ninguna (CIN-18). Se verifica visualmente el catálogo existente con lo cargado 
 - [ ] Alcance y rol comprobados en la Aplicación; la Api no tiene reglas de negocio.
 - [ ] Sin secretos, imágenes ni archivos digitales en el repositorio, la base ni las VMs; salidas fuera del repositorio.
 
+## Ampliación del 2026-11-29 (CIN-21, CIN-22)
+
+- El lector admite, además de las columnas vigentes, las ocho de datos adicionales (cualquiera puede faltar; otra columna sigue rechazando el archivo, CIN-04) y valida cada valor con `DatosDeEdicion` del Dominio, con las mismas reglas de texto de las demás celdas.
+- En una fila «ya cargada», `CargarCatalogoInicial` compara cada edición activa y, si le faltan datos declarados, llama a la edición vigente de la administración (`EditarEdicion`) con la versión leída, enviando la unión de lo registrado y lo que falta y el precio vigente; resultado `Completada`, que el resumen y el registro de la corrida cuentan junto a las demás. Un conflicto de versión o la auditoría caída rechazan la fila sin cambios.
+- `completar-datos.ps1`: el ISBN provisional de las filas posteriores a la 35 es la serie 100 más el número de fila (las series 36 a 40 quedaron usadas por las obras retiradas) y su stock es la recepción más una sucursal.
+- Pruebas: AC-CIN-14 unitaria del lector y del caso de uso e integración de la orden; AC-CIN-12 sobre el archivo versionado.
+
 ## 11. Ajustes de la revisión del plan (2026-11-23)
 
 - **Identidad de operación (D02).** El identificador es una constante `IdentidadesDeOperacion.CargaInicial` de `Shared` (solo constantes; no la referencian Dominio ni Aplicación) usada **solo** en `ModoCargarCatalogo` y `ModoCargarStock` y en un guardia de las dos Api: el middleware de credencial de usuario rechaza como anónima una credencial verificada cuyo `sub` sea ese identificador, y una prueba de arquitectura exige que ningún otro tipo de `src/` la use; Identidad genera identificadores aleatorios, así que no puede coincidir con una cuenta real (prueba de lo anterior en T05 y T07).

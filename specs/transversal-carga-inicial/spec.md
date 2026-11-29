@@ -1,16 +1,12 @@
 ---
 id: transversal-carga-inicial
 titulo: Carga inicial del catálogo y del inventario
-estado: InProgress
+estado: Draft
 servicio: Transversal
 prefijo: CIN
 origen: [RF10, RF17, RF24, RNF05, RNF08, RNF16]
 calidad: [RNF05, RNF08, RNF16]
-depende: [ecommerce-catalogo, inventario-fuentes, inventario-ajustes, transversal-plataforma, transversal-auditoria, transversal-seguridad]
-aprobado_por: Claude (delegado por Diego Amiquero)
-aprobado_en: 2026-11-23
-plan_aprobado_por: Claude (delegado por Diego Amiquero)
-plan_aprobado_en: 2026-11-23
+depende: [ecommerce-catalogo, web-ficha-ampliada, inventario-fuentes, inventario-ajustes, transversal-plataforma, transversal-auditoria, transversal-seguridad]
 ---
 
 # Spec — Carga inicial del catálogo y del inventario
@@ -23,7 +19,7 @@ Dejar la tienda, al desplegarla, con un catálogo y un inventario iniciales vero
 
 | Dentro | Fuera |
 | :--- | :--- |
-| Cargar obras, ediciones, descripciones, precios y portadas desde un archivo de datos versionado y una carpeta de portadas. | Editar o dar de baja lo ya cargado (lo hace la administración del catálogo). |
+| Cargar obras, ediciones, descripciones, precios y portadas desde un archivo de datos versionado y una carpeta de portadas. | Editar o dar de baja lo ya cargado (lo hace la administración del catálogo), salvo completar datos adicionales vacíos (CIN-22). |
 | Generar el archivo de muestra de las ediciones digitales de ejemplo. | Los archivos reales de los libros digitales y los contratos con editoriales (proyecto académico). |
 | Dejar un plan de inventario y cargar las sucursales, las rutas y el stock inicial por sucursal. | Trasladar stock entre sucursales, reservas y devoluciones (`inventario-traslados`, `inventario-seleccion-fuente`); los contactos de aviso de las sucursales. |
 | Resumir lo cargado, lo ya cargado y lo rechazado, y distinguir el éxito, el éxito parcial y el error. | Crear cuentas, sesiones, roles o credenciales del primer despliegue, y la configuración de la pasarela de pagos. |
@@ -35,7 +31,7 @@ Una **fila** del archivo de datos es una obra con su edición impresa y, si la d
 | ID | Patrón | Requisito | Origen |
 | :--- | :--- | :--- | :--- |
 | CIN-01 | Evento | Cuando la persona operadora ejecuta la carga del catálogo con un archivo de datos y una carpeta de portadas, el sistema deberá registrar cada obra con su título, autor, editorial, categoría, descripción, ediciones, precio en soles y portada, con las mismas reglas y límites que el alta de la administración del catálogo (CAT-01, CAT-02, CAT-16, CAT-17). | RF10 |
-| CIN-02 | Ubicuo | El sistema deberá ser idempotente en la carga del catálogo: repetirla con el mismo archivo no deberá duplicar obras, ediciones ni portadas, y una fila cuyo ISBN ya pertenece a la misma obra, por título y autor, deberá informarse como «ya cargada» sin modificarla. | RF10 |
+| CIN-02 | Ubicuo | El sistema deberá ser idempotente en la carga del catálogo: repetirla con el mismo archivo no deberá duplicar obras, ediciones ni portadas, y una fila cuyo ISBN ya pertenece a la misma obra, por título y autor, deberá informarse como «ya cargada» sin modificarla, salvo lo que dispone CIN-22. | RF10 |
 | CIN-03 | No deseado | Si una fila es inválida (un campo obligatorio vacío, un ISBN inválido o repetido, un precio fuera de lo permitido, una descripción de más de 600 caracteres, una licencia incoherente o una portada inválida), entonces el sistema deberá rechazar solo esa fila indicando su número y el campo, seguir con las demás y terminar con un resumen que distinga el éxito del éxito parcial. | RF10 |
 | CIN-04 | No deseado | Si un archivo de datos, de sucursales o de rutas tiene más de 500 filas o 2 MB, no es texto válido, trae columnas desconocidas o faltantes, o un carácter de control o de dirección de texto, entonces el sistema deberá rechazarlo completo antes de escribir nada. | RNF16 |
 | CIN-05 | No deseado | Si el nombre de una portada no es el de un archivo regular simple dentro de la carpeta indicada (con separadores, ruta absoluta, `..`, enlace simbólico, flujo alterno o nombre reservado), entonces el sistema deberá rechazar la fila como portada ausente, y el tipo de la imagen deberá decidirse por su contenido y nunca por su nombre. | RNF16, RF10 |
@@ -54,6 +50,8 @@ Una **fila** del archivo de datos es una obra con su edición impresa y, si la d
 | CIN-18 | Ubicuo | El sistema no deberá ofrecer la carga como pantalla ni como operación de la interfaz web ni de la interfaz de programación, y su ejecución no deberá abrir ningún puerto de red. | RNF05 |
 | CIN-19 | Ubicuo | El sistema no deberá duplicar nada cuando dos ejecuciones de la misma carga corren a la vez: la unicidad del ISBN, de la sucursal y de la ruta la garantiza el sistema, no la orden. | RF10, RF17 |
 | CIN-20 | Ubicuo | El sistema no deberá escribir en el resumen ni en los registros de la carga cadenas de conexión, claves, enlaces firmados, rutas de la máquina, contenido de archivos ni mensajes de excepción de las bibliotecas. | RNF08 |
+| CIN-21 | Opcional | Donde el archivo de datos traiga alguna de las columnas opcionales `paginas`, `encuadernacion`, `alto_cm`, `ancho_cm`, `peso_g`, `idioma`, `anio` o `coleccion`, el sistema deberá aplicar los datos físicos solo a la edición impresa, e idioma, año y colección a cada edición de la fila; una celda vacía o una columna ausente no declara ese dato; los declarados se registran con las reglas de `web-ficha-ampliada` (FIC-01 a FIC-03). | RF10 |
+| CIN-22 | Evento | Cuando una fila «ya cargada» declara datos adicionales que una edición activa de esa obra no tiene, el sistema deberá completar solo los vacíos, sin cambiar los registrados ni ningún otro dato, mediante la edición de la administración y con su auditoría, e informar la fila como «completada»; si no hay nada que completar, o la obra o la edición están dadas de baja, deberá dejarla como está. | RF10, RNF08 |
 
 ## 4. Criterios de aceptación
 
@@ -70,8 +68,9 @@ Una **fila** del archivo de datos es una obra con su edición impresa y, si la d
 | AC-CIN-09 | CIN-12 | **Dado** el plan de AC-CIN-01 y archivos de sucursales y rutas con tres sucursales, **cuando** se ejecuta la carga del inventario en una base sin sucursales, **entonces** existen las tres sucursales con la primera como fuente de recepción y sus rutas, el Inventario conoce cada edición impresa y cada sucursal tiene su stock físico declarado, con sus operaciones auditadas; y repetirla, o ejecutarla dos veces a la vez, no duplica ni cambia nada ni modifica una sucursal o ruta ya existente con otros datos. |
 | AC-CIN-10 | CIN-13 | **Dado** una sucursal con un movimiento previo de una edición (por ejemplo, una merma), **cuando** se repite la carga del inventario, **entonces** esa sucursal y esa edición no se modifican y se informan como «ya cargadas», y el resto no cambia. |
 | AC-CIN-11 | CIN-14 | **Dado** un presupuesto de ajustes agotado a mitad de la carga del inventario, **cuando** continúa, **entonces** se detiene sin deshacer lo cargado, deja el evento de exceso, informa a partir de cuándo puede continuar y termina con el resultado de «parcial por límite»; repetir la orden tras ese plazo, o pedir esperar, completa lo que faltaba sin duplicar nada. |
-| AC-CIN-12 | CIN-15, CIN-16 | **Dado** el archivo de datos versionado del repositorio, **cuando** se valida, **entonces** tiene entre 20 y 40 obras, sus ISBN son válidos y distintos, los precios impresos están entre S/ 25,00 y S/ 120,00, el stock declarado entre 3 y 25 unidades, cada descripción tiene como máximo 600 caracteres y ninguna fila repite una portada y regenerar con la regla documentada los precios y el stock produce el mismo archivo; y una fila con un precio impreso de S/ 10,00, un precio digital de S/ 4,00 o un stock de 0 o de 6 000 se rechaza. |
+| AC-CIN-12 | CIN-15, CIN-16 | **Dado** el archivo de datos versionado del repositorio, **cuando** se valida, **entonces** tiene entre 20 y 500 obras, sus ISBN son válidos y distintos, los precios impresos están entre S/ 25,00 y S/ 120,00, el stock declarado entre 3 y 25 unidades, en tres sucursales en las filas de la primera selección y en dos en las añadidas el 2026-11-29, cada descripción tiene como máximo 600 caracteres y ninguna fila repite una portada y regenerar con la regla documentada los precios y el stock produce el mismo archivo; y una fila con un precio impreso de S/ 10,00, un precio digital de S/ 4,00 o un stock de 0 o de 6 000 se rechaza. |
 | AC-CIN-13 | CIN-17, CIN-18, CIN-20 | **Dado** un entorno sin una variable obligatoria, **cuando** se ejecuta cualquiera de las dos cargas, **entonces** termina antes de escribir nada y nombra la variable sin su valor; ni la interfaz web ni la de programación exponen una ruta de la carga ni aceptan como actor el identificador de la carga presentado en una cabecera o una credencial falsa, la orden no abre puertos y el resumen de una carga con el almacén caído no contiene cadenas de conexión, claves, rutas ni mensajes de excepción. |
+| AC-CIN-14 | CIN-01, CIN-02, CIN-21, CIN-22 | **Dado** una obra ya cargada sin datos adicionales, otra con las páginas ya registradas y otra dada de baja, **cuando** se carga un archivo con las columnas opcionales que declara páginas y año para las tres, **entonces** se completan solo los datos vacíos de las dos primeras, las páginas registradas no cambian, la dada de baja no cambia, no se duplica nada, la auditoría registra cada cambio y el resumen informa «completadas»; repetirla las informa «ya cargadas»; un archivo sin esas columnas se carga como antes; y una fila con un año inválido se rechaza con su número y el campo. |
 
 ## 5. Reglas e invariantes
 
@@ -81,7 +80,7 @@ Una **fila** del archivo de datos es una obra con su edición impresa y, si la d
 - Una edición digital de la carga nunca tiene stock, reserva ni fuente; su archivo es de muestra y no es el libro, y no debe venderse con pagos reales sin reemplazarlo.
 - La descripción, el titular y los demás textos del archivo de datos son texto plano: la carga no los interpreta como una orden ni como marcado, y una celda que empieza con `=`, `+`, `-` o `@` es texto.
 - El archivo de datos y los de sucursales y rutas no tienen datos personales (los autores y las editoriales son datos públicos de las obras; las sucursales se cargan sin contacto de aviso, que se configura después en la administración); ningún secreto aparece en ellos.
-- Una carga completa cabe en el presupuesto por hora del personal (SEG-30) en dos ventanas: el archivo versionado declara stock en la recepción y en dos sucursales más por edición impresa (como máximo 120 operaciones, dos ventanas completas).
+- La carga del inventario respeta el presupuesto por hora del personal (SEG-30) sin debilitarlo: lo que lo excede se completa en las ventanas siguientes (CIN-14). Las filas de la primera selección declaran la recepción y dos sucursales más; las añadidas el 2026-11-29, la recepción y una más (DD-210).
 
 ## 6. Casos límite y errores
 
@@ -95,3 +94,4 @@ Una **fila** del archivo de datos es una obra con su edición impresa y, si la d
 
 - [x] ¿Qué ISBN llevan las obras reales sin ISBN conocido? Resuelto el 2026-11-23 con la decisión delegada DD-70 (`progress/decisiones-delegadas.md`): un identificador provisional de formato válido del rango reservado 979-0, que no se asigna a libros, declarado en el archivo de datos y no inventado por la carga; la persona puede escribir el ISBN real en el archivo antes de cargar.
 - [x] ¿Cuántas sucursales con stock lleva cada obra? Resuelto el 2026-11-23 con la decisión delegada DD-72 (`progress/decisiones-delegadas.md`): la recepción y dos sucursales más por edición impresa, de modo que una carga completa cabe en dos ventanas del presupuesto por hora de ajustes del personal sin debilitar ese límite.
+- [x] ¿Cuántas obras admite el archivo versionado, con qué datos y en cuántas sucursales las nuevas? Resuelto el 2026-11-29 por la persona responsable (DD-209 y DD-210): se agregan las obras de las portadas entregadas, con datos aproximados autorizados, como máximo dos sucursales por libro nuevo, y la carga completa los datos adicionales vacíos de lo ya cargado. El tope de 500 es el de CIN-04.

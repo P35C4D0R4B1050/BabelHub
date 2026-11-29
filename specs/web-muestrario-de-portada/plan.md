@@ -42,7 +42,7 @@ Página pública sin datos personales ni cookies nuevas. Límites vigentes (SEG-
 
 ## 7. Pantallas
 
-`GET /`, según `prototype/ui-v3/pantallas/tienda-inicio.html` y el sistema de diseño. El destacado y el estante son portadas enlazadas con nombre accesible; las otras dos secciones usan la tarjeta de libro con precio; colecciones como tarjetas con enlace a `/catalogo?categoria=…`; «Todos los digitales» a `/catalogo?formato=digital`.
+`GET /`, según `prototype/ui-v3/pantallas/tienda-inicio.html` y el sistema de diseño. El destacado y el estante son portadas enlazadas con nombre accesible; las otras dos secciones usan la tarjeta de libro con precio en una fila con desplazamiento horizontal ajustado por celda (hoja de estilos, sin estilos en línea ni bibliotecas) y enfocable con teclado; un guion propio, con su dirección versionada, muestra y activa los controles anterior y siguiente (D05); colecciones como tarjetas con enlace a `/catalogo?categoria=…`; «Todos los digitales» a `/catalogo?formato=digital`.
 
 ## 8. Estrategia de pruebas
 
@@ -51,6 +51,7 @@ Página pública sin datos personales ni cookies nuevas. Límites vigentes (SEG-
 | AC-MUE-01 a AC-MUE-06, AC-MUE-08, AC-MUE-09, AC-MUE-15, AC-MUE-16 | Unitaria de las reglas y del caso de uso con dobles; integración de las consultas con PostgreSQL | `tests/unit/BabelHub.Ecommerce.UnitTests/Catalogo`, `tests/integration` |
 | AC-MUE-05, AC-MUE-06, AC-MUE-07, AC-MUE-10, AC-MUE-17 | Integración de la Api web con catálogo, Inventario y almacén de alertas caídos o lentos | `tests/integration` |
 | AC-MUE-11 | E2E Playwright sin guiones, teclado, movimiento reducido, 375 px, ambos temas | `tests/e2e/catalogo` |
+| AC-MUE-18 | Integración del HTML y comprobación en el navegador de la fila con y sin guiones | `tests/integration`, `tests/e2e/catalogo` |
 | AC-MUE-12 | Medición de la portada con 200 obras e Inventario lento (Lighthouse como en WEB-21) | `tests/e2e/catalogo`, con el informe de rendimiento de `web-base` |
 
 ## 9. Riesgos
@@ -58,7 +59,7 @@ Página pública sin datos personales ni cookies nuevas. Límites vigentes (SEG-
 | Riesgo | Mitigación |
 | :--- | :--- |
 | R01. La vista de la portada la está cambiando el carril de identidad visual. | La tarea de pantalla empieza cuando ese carril esté fundido; la del servidor avanza antes. |
-| R02. Muchas portadas en la primera carga consumen el cupo de un visitante. | A lo sumo 13 imágenes distintas, carga diferida bajo el pliegue y medición. |
+| R02. Muchas portadas en la primera carga consumen el cupo de un visitante. | A lo sumo 21 imágenes distintas, carga diferida bajo el pliegue y medición de solicitudes frente al límite de visitante (T06). |
 | R03. Con muchas obras, la consulta de ofrecibles se encarece. | Tope de 50 en la serie e índice si el plan de consulta lo pide. |
 | R04. En el peor caso, 1 s más 800 ms dejan poco margen para la meta de carga. | Si AC-MUE-12 falla, se reduce primero la espera de la disponibilidad y luego la del catálogo. |
 

@@ -830,7 +830,7 @@ La revisión de la pasarela pide **al menos cinco productos con foto, descripci�
 - **Aviso sobre el ISBN.** El catálogo exige un ISBN con dígito de control y **no se puede cambiar después**. Para no inventar el de una edición real, cada edición lleva un identificador provisional del rango `979-0` (que no se asigna a libros). La tienda lo muestra como ISBN. Si conoces el ISBN real de una edición, escríbelo en la columna `isbn_impreso` de `catalogo.csv` **antes** de cargar.
 - **Ediciones digitales.** El catálogo versionado no trae ninguna (DD-208): la tienda queda por ahora sin digitales.
 
-**1. Las portadas (solo viajan a VM-VENTAS y de ahí al almacén de objetos; nunca al repositorio).** Las imágenes están en tu equipo (`D:TrabajoBHPortadas`).  Cada una pesa menos de 2 MB (el tope del catálogo, CAT-16) y se verifica por su contenido al subirla. Cópialas a una carpeta **temporal** de VM-VENTAS (con la configuración SSH de §7.4):
+**1. Las portadas (solo viajan a VM-VENTAS y de ahí al almacén de objetos; nunca al repositorio).** Las imágenes están en tu equipo (`D:TrabajoBHPortadas`). Cada una pesa menos de 2 MB (el tope del catálogo, CAT-16) y se verifica por su contenido al subirla. Cópialas a una carpeta **temporal** de VM-VENTAS (con la configuración SSH de §7.4):
 
 ```bash
 # [Tu equipo, en WSL] (D:\ se ve como /mnt/d)
