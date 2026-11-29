@@ -121,3 +121,5 @@ Para retomar: leer el informe de cada carril; fundir primero el muestrario, lueg
 | Versión | Última batería completa en `528cf6db` (verde salvo 2 fallas de entorno) | Batería final con `Guiones`, guía §15 de `v0.1.2` a `v0.1.4`, PR, etiqueta y despliegue (con permiso de la persona) |
 
 Abierto desde antes y a decidir antes de publicar: ningún anfitrión reaplica las supresiones tras restaurar un respaldo (`hallazgos.md`). Uso semanal al pausar: 84 % o más (se renueva el 2 de diciembre).
+
+**Reanudación (2026-11-28, 20:45), DD-202.** Carriles nuevos y ligeros (las sesiones anteriores tenían el contexto muy lleno): «Cerrar la búsqueda», desde `claude/pantallas-paneles-8432b2`, y «Cerrar las boletas», desde `claude/sleepy-haslett-3c1587` y `claude/great-davinci-62299a`. El trabajo sin confirmar sigue en los worktrees antiguos hasta que lo recojan.
