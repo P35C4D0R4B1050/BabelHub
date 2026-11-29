@@ -18,7 +18,7 @@ spec: ecommerce-comprobantes
 ## Documentos (carril E1)
 
 - [x] T03 [Dominio] Comprobante, nota y sus filas, series, estado, tope de notas, anonimización y quién puede ver (cubre: AC-CPB-07, AC-CPB-12, AC-CPB-19, CPB-07, CPB-12, CPB-20)
-- [ ] T04 [Dominio] Entrada «anonimización de comprobante» del registro de supresiones, con su clave, su suma y su verificación (cubre: AC-CPB-31, CPB-31)
+- [x] T04 [Dominio] Entrada «anonimización de comprobante» del registro de supresiones, con su clave, su suma y su verificación (cubre: AC-CPB-31, CPB-31)
 - [ ] T05 [Aplicación] Emisión dentro de la confirmación con auditoría, falla por excepción y compra anterior sin documento; y la implementación de `IReglasDelComprobante` en `Pedidos` con su composición (cubre: AC-CPB-02, AC-CPB-04, AC-CPB-06, AC-CPB-21, CPB-02, CPB-04, CPB-06, CPB-21)
 - [ ] T06 [Aplicación] Trabajo de notas: reembolsos sin nota, pendientes, reintento, alerta y consulta para la administración (cubre: AC-CPB-19, AC-CPB-26, CPB-19, CPB-26)
 - [ ] T07 [Aplicación] Ver documentos y verificar por código: alcance, rechazo uniforme, auditoría y presupuesto del personal (cubre: AC-CPB-12, AC-CPB-14, AC-CPB-16, AC-CPB-29, CPB-14, CPB-16, CPB-29)
