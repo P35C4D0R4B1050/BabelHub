@@ -6,7 +6,10 @@ namespace BabelHub.Ecommerce.Application.Envios.Interno;
 /// La búsqueda y el filtro de sucursal de los envíos (<c>web-busqueda-en-listas</c> BUS-03). Con <see cref="Busca"/>, un envío vale si cumple <b>alguna</b>: su número corto o el de su pedido empieza por <see cref="PrefijoDeNumero"/> (hexadecimal en
 /// minúsculas) o su sucursal de origen es una de <see cref="CodigosDeSucursales"/>; sin ninguna de las dos no vale ninguno. <see cref="CodigoDeOrigen"/> se cumple además.
 /// </summary>
-internal sealed record CriterioDeEnvios(bool Busca, string? PrefijoDeNumero = null, IReadOnlyList<string>? CodigosDeSucursales = null, string? CodigoDeOrigen = null);
+internal sealed record CriterioDeEnvios(bool Busca, string? PrefijoDeNumero = null, IReadOnlyList<string>? CodigosDeSucursales = null, string? CodigoDeOrigen = null)
+{
+    public override string ToString() => nameof(CriterioDeEnvios);
+}
 
 /// <summary>El almacén (Infraestructura) no pudo atender a tiempo (un <c>lock_timeout</c>, una conexión caída): se responde «servicio no disponible» sin dejar nada a medias.</summary>
 internal sealed class EnviosNoDisponiblesException : Exception

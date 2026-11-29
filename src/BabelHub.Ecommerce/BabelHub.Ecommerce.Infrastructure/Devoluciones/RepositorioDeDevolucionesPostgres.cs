@@ -205,6 +205,41 @@ internal sealed class RepositorioDeDevolucionesPostgres(AccesoAlEsquemaDeDevoluc
     public Task<PaginaDeDevolucionesDelDominio> ListarDeLaSucursal(string codigoDeSucursal, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default) =>
         Buscando("d.tipo = 'impreso' AND d.origen = 'solicitud' AND d.codigo_de_sucursal_receptora = @valor", () => [new NpgsqlParameter("valor", codigoDeSucursal)], busqueda, pagina, tamano, cancelacion);
 
+    public Task<IReadOnlyList<Guid>> LineasDevueltas(IReadOnlyCollection<Guid>? pedidoIds, string? codigoDeSucursal, CancellationToken cancelacion = default)
+    {
+        if (pedidoIds is null && codigoDeSucursal is null)
+        {
+            throw new ArgumentException("Las líneas devueltas se piden de un alcance: unos pedidos o una sucursal.", nameof(pedidoIds));
+        }
+
+        return acceso.Ejecutar<IReadOnlyList<Guid>>(
+            async (conexion, transaccion, token) =>
+            {
+                // El texto de la sentencia es fijo; el alcance llega como parámetro.
+                var condicion = pedidoIds is null ? "d.tipo = 'impreso' AND d.origen = 'solicitud' AND d.codigo_de_sucursal_receptora = @sucursal" : "d.pedido_id = ANY (@pedidos)";
+                await using var comando = new NpgsqlCommand(
+                    $"SELECT DISTINCT l.linea_id FROM devoluciones.devoluciones d JOIN devoluciones.lineas_de_devolucion l ON l.devolucion_id = d.id WHERE {condicion}", conexion, transaccion);
+                if (pedidoIds is null)
+                {
+                    comando.Parameters.AddWithValue("sucursal", codigoDeSucursal!);
+                }
+                else
+                {
+                    comando.Parameters.AddWithValue("pedidos", pedidoIds.ToArray());
+                }
+
+                var lineas = new List<Guid>();
+                await using var lector = await comando.ExecuteReaderAsync(token).ConfigureAwait(false);
+                while (await lector.ReadAsync(token).ConfigureAwait(false))
+                {
+                    lineas.Add(lector.GetGuid(0));
+                }
+
+                return lineas;
+            },
+            cancelacion);
+    }
+
     /// <summary>
     /// La página del alcance (<paramref name="alcance"/>, que nunca se amplía) con la búsqueda y el tipo (<c>web-busqueda-en-listas</c> BUS-02, BUS-14): el número corto de la devolución o del pedido por su comienzo o una de <b>sus</b> líneas
     /// entre las que coincidieron por título. El texto de la condición es fijo; lo buscado llega como parámetro.

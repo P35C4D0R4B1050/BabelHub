@@ -135,6 +135,8 @@ internal sealed record FiltroDeTraslados(
 {
     /// <summary>Con algún criterio de búsqueda solo valen los traslados que cumplen <b>alguno</b>: una de esas ediciones, ese comienzo de número o una de esas fuentes como origen o destino.</summary>
     public bool Busca => EdicionIds is not null || ComienzoDeNumero is not null || FuentesCoincidentes is not null;
+
+    public override string ToString() => nameof(FiltroDeTraslados);
 }
 
 /// <summary>Una página de traslados leída del repositorio.</summary>

@@ -6,7 +6,10 @@ namespace BabelHub.Ecommerce.Application.Devoluciones.Interno;
 /// La búsqueda y el filtro por tipo de una lista de devoluciones (<c>web-busqueda-en-listas</c> BUS-03, BUS-14). Con <see cref="Busca"/> vale la devolución que cumple <b>alguna</b>: su número corto o el de su pedido empieza por
 /// <see cref="PrefijoDeNumero"/> (hexadecimal en minúsculas) o tiene entre <b>sus</b> líneas una de <see cref="LineasDePedido"/> (las que coincidieron por título). <see cref="Tipo"/> se cumple además. Siempre dentro del alcance de la lista.
 /// </summary>
-internal sealed record BusquedaDeDevoluciones(bool Busca, string? PrefijoDeNumero = null, IReadOnlyList<Guid>? LineasDePedido = null, TipoDeDevolucion? Tipo = null);
+internal sealed record BusquedaDeDevoluciones(bool Busca, string? PrefijoDeNumero = null, IReadOnlyList<Guid>? LineasDePedido = null, TipoDeDevolucion? Tipo = null)
+{
+    public override string ToString() => nameof(BusquedaDeDevoluciones);
+}
 
 /// <summary>Una línea del pedido con lo que hace falta para tomar su cupo (DEV-03): su identificador, el pedido, lo comprado y las unidades que se piden.</summary>
 internal sealed record CupoPedido(Guid LineaId, Guid PedidoId, int CantidadComprada, int Unidades);
@@ -64,6 +67,11 @@ internal interface IRepositorioDeDevoluciones
 
     /// <summary>Solo las de <b>impresos</b> con esa sucursal receptora (un encargado nunca ve un reporte ni un digital, DEV-28).</summary>
     Task<PaginaDeDevolucionesDelDominio> ListarDeLaSucursal(string codigoDeSucursal, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default);
+
+    /// <summary>
+    /// Las líneas de pedido que están en las devoluciones de un alcance: las de esos pedidos o las de impresos de esa sucursal receptora. Contra ellas, y ninguna más, se compara un título buscado (<c>web-busqueda-en-listas</c> BUS-14).
+    /// </summary>
+    Task<IReadOnlyList<Guid>> LineasDevueltas(IReadOnlyCollection<Guid>? pedidoIds, string? codigoDeSucursal, CancellationToken cancelacion = default);
 
     Task<PaginaDeDevolucionesDelDominio> ListarDeLaAdministracion(
         FiltroDeLaAdministracion filtro, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default);

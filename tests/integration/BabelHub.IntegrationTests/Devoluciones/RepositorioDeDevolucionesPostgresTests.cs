@@ -413,6 +413,11 @@ public sealed class RepositorioDeDevolucionesPostgresTests(PostgresDeDevolucione
         Assert.Empty(await DeLima(new BusquedaDeDevoluciones(true, null, [lineaDeArequipa])));
         Assert.Equal(new[] { deArequipa.Id }, await Todas(new BusquedaDeDevoluciones(true, null, [lineaDeArequipa])));
         Assert.Empty(await Todas(new BusquedaDeDevoluciones(true)));
+        // Las líneas contra las que se compara un título son solo las del alcance.
+        var lineasDeLima = deLima.Lineas.Select(l => l.LineaDePedidoId).ToList();
+        Assert.Equal(lineasDeLima.Order(), (await En(token => bd.Devoluciones.LineasDevueltas(null, "lima-central", token))).Order());
+        Assert.Equal(lineasDeLima.Concat(deArequipa.Lineas.Select(l => l.LineaDePedidoId)).Order(), (await En(token => bd.Devoluciones.LineasDevueltas([pedido], null, token))).Order());
+        Assert.Empty(await En(token => bd.Devoluciones.LineasDevueltas([Guid.NewGuid()], null, token)));
         Assert.Empty(await DeLima(new BusquedaDeDevoluciones(false, Tipo: TipoDeDevolucion.Digital)));
         Assert.Equal(2, (await En(token => bd.Devoluciones.ListarDePedidos([pedido], 1, 10, new BusquedaDeDevoluciones(false, Tipo: TipoDeDevolucion.Impreso), token))).Total);
         Assert.Empty((await En(token => bd.Devoluciones.ListarDePedidos([Guid.NewGuid()], 1, 10, new BusquedaDeDevoluciones(true, Corto(pedido)), token))).Devoluciones);
