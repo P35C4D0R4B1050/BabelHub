@@ -296,6 +296,7 @@ internal sealed class EntornoDePagosConPostgres : IAsyncDisposable
         dobleProgreso.Con(nameof(IProgresoDelCheckout.PagoPendiente), _ => Task.FromResult(ResultadoDelAvisoDePago.Aplicado));
         dobleProgreso.Con(nameof(IProgresoDelCheckout.PagoAprobado), _ => Task.FromResult(ResultadoDelAvisoDePago.Aplicado));
         dobleProgreso.Con(nameof(IProgresoDelCheckout.PagoResuelto), _ => Task.FromResult(ResultadoDelAvisoDePago.Aplicado));
+        dobleProgreso.Con(nameof(IProgresoDelCheckout.IntencionResueltaSinPedido), _ => Task.FromResult(ResultadoDelAvisoDePago.Aplicado));
 
         // El plazo de respuesta de la pasarela es corto en las pruebas: el cobro lento (11 s) se corta a los 300 ms y el reloj de la prueba hace el resto.
         servicios.AddSingleton(new OpcionesDelCobro(TimeSpan.FromMilliseconds(300)));

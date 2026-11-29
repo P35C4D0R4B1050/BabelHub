@@ -31,6 +31,23 @@ public sealed class TrabajosDePagosTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CPB-27")]
+    public async Task Al_cerrar_por_vencimiento_queda_anotado_el_aviso_a_Carrito_una_sola_vez()
+    {
+        var e = await EntornoDePagosExtensiones.ConIntencionLista();
+        var cerrar = new CerrarIntencionesVencidas(e.Repositorio, e.Unidad, Bloqueo(e), e.Alertas, e.Reloj);
+        e.Reloj.Ahora = IntencionesDePrueba.Inicio.AddMinutes(16);
+
+        await cerrar.Ejecutar(10);
+        await cerrar.Ejecutar(10);
+
+        var intencion = e.Repositorio.Intenciones.Single();
+        var aviso = Assert.Single(e.Repositorio.AvisosACarrito);
+        Assert.Equal((intencion.Id, intencion.Id, TransicionDeAviso.Vencido), aviso.Clave);
+        Assert.Equal(EstadoDeAvisoACarrito.Pendiente, aviso.Estado);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-PAG-15")]
     public async Task Una_intencion_vigente_o_con_cobro_no_se_cierra_y_repetir_no_cambia_nada()
     {

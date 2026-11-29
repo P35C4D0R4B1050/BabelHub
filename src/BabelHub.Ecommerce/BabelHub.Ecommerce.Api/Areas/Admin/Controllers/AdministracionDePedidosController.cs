@@ -116,8 +116,14 @@ public sealed class AdministracionDePedidosController(IAdministracionDePedidos a
             }
         }
 
+        vista.Comprobantes = await ComprobantesDelDetalle(pedidoId, ruta, cancelacion);
         return View("~/Areas/Admin/Views/AdministracionDePedidos/Detalle.cshtml", vista);
     }
+
+    [HttpGet(RutaDeLaLista + "/{pedidoId:guid}/comprobantes/{documentoId:guid}")]
+    [SinCacheNiReferencia]
+    public Task<IActionResult> Comprobante(Guid pedidoId, Guid documentoId, CancellationToken cancelacion) =>
+        MostrarElDocumento(pedidoId, documentoId, $"{RutaDeLaLista}/{pedidoId:D}", cancelacion);
 
     [HttpPost(RutaDeLaLista + "/{pedidoId:guid}/anular")]
     public async Task<IActionResult> Anular(Guid pedidoId, CancellationToken cancelacion)
@@ -146,6 +152,32 @@ public sealed class AdministracionDePedidosController(IAdministracionDePedidos a
 
         var resultado = await administracion.ReintentarElReembolso(pedidoId, cancelacion);
         return resultado.EsExito ? Redirigir($"{ruta}?hecho=reembolso") : await Falla(resultado.Error!, ruta, cancelacion);
+    }
+
+    [HttpGet(RutaDeLaLista + "/notas-pendientes")]
+    public async Task<IActionResult> NotasPendientes(CancellationToken cancelacion)
+    {
+        const string ruta = RutaDeLaLista + "/notas-pendientes";
+        Response.Headers.CacheControl = "no-store";
+        if (RechazarConsulta(Request, []) is { } consulta)
+        {
+            return await Falla(consulta, ruta, cancelacion);
+        }
+
+        if (HttpContext.RequestServices.GetService<IComprobantesDelPedido>() is not { } comprobantes)
+        {
+            return await Falla(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "servicio-no-disponible"), ruta, cancelacion);
+        }
+
+        var resultado = await comprobantes.NotasPendientes(cancelacion);
+        if (!resultado.EsExito)
+        {
+            return await Falla(resultado.Error!, ruta, cancelacion);
+        }
+
+        var vista = await Pagina.Completar(new NotasPendientesVista(), "Notas pendientes", AreaDeLaPagina.Admin, cancelacion);
+        vista.Notas = [.. resultado.Valor.Select(n => new NotaPendienteVista(Corto(n.PedidoId), $"{RutaDeLaLista}/{n.PedidoId:D}", FormatoPeruano.FechaYHora(n.ReembolsoCompletadoEn), n.Atrasada))];
+        return View("~/Areas/Admin/Views/AdministracionDePedidos/NotasPendientes.cshtml", vista);
     }
 
     [HttpGet(RutaDeLasOperacionesFallidas)]

@@ -143,6 +143,13 @@ internal sealed class AvisarACarrito(IRepositorioDePagos repositorio, IUnidadDeT
     {
         try
         {
+            // Cerrada sin cobro: antes de la transición, el checkout deja de guardar los datos del comprobante (ecommerce-comprobantes CPB-27).
+            if (intencion.Estado == EstadoDeIntencion.CerradaSinCobro
+                && await carrito.IntencionResueltaSinPedido(intencion.Id, cancelacion).ConfigureAwait(false) == ResultadoDelAvisoDePago.AunNo)
+            {
+                return false;
+            }
+
             var resultado = aviso.Transicion switch
             {
                 // Los instantes son los de Pagos, leídos ahora (tras reservas.extender); una compra solo digital no tiene reserva y se informa el límite de espera.

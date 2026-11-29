@@ -25,6 +25,7 @@ public sealed class CorreccionesDeLaRevisionDeEco4cTests
         e.Inventario.FijarFuente(impreso, "sede-central", false, null);
         await new ElegirEntrega(e.ServiciosDelCheckout()).Ejecutar(new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Recojo));
         await new RegistrarAceptaciones(e.ServiciosDelCheckout()).Ejecutar(new RegistrarAceptacionesEntrada(Los2));
+        e.ConComprobante();
         var checkout = e.Checkouts.Todos.Single();
         e.Inventario.AlReservar = ResultadoDeReservar.Reservada(new ReservaObtenida(
             Guid.Empty,

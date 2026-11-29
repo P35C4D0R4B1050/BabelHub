@@ -10,7 +10,7 @@ archivo="${E2E_ENV_FILE:-${LOCALAPPDATA:-$HOME}/babelhub-e2e/env}"
 set -a; source "$archivo"; set +a
 
 psql_en() {  # psql_en <base>: lee el SQL de la entrada estándar
-  docker compose -p bhe2e -f infra/docker-compose.local.yml --env-file "$archivo" exec -T postgres psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_ADMIN_USER" -d "$1"
+  docker compose -p "${E2E_PROYECTO:-bhe2e}" -f infra/docker-compose.local.yml --env-file "$archivo" exec -T postgres psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_ADMIN_USER" -d "$1"
 }
 
 # El identificador de una sucursal es el SHA-256 de «babelhub:sucursal:<código>» (16 primeros bytes, como un Guid .NET): D20 de docs/03-diseno-de-software/08.

@@ -103,6 +103,22 @@ public sealed class EmisionDeComprobantesTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CPB-06")]
+    [Trait("Criterio", "AC-CPB-23")]
+    public async Task UnaCompraNuevaSinDatosNoCreaElPedido_YLaRepeticionDeUnPedidoYaCreadoSigueRespondiendoCreado()
+    {
+        var nueva = Compra(null);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Caso().Confirmar(nueva));
+
+        Assert.Empty(_pedidos.Pedidos);
+        Assert.Empty(_documentos.Documentos);
+
+        var anterior = Compra(null, anterior: true);
+        await Caso().Confirmar(anterior);
+        Assert.Equal(ResultadoDeConfirmarCompra.Creado, await Caso().Confirmar(anterior with { CompraAnterior = false }));
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-CPB-02")]
     public void LasReglasAceptanLoValidoYaRecortado_YNombranSoloLosCamposQueNoCumplen()
     {

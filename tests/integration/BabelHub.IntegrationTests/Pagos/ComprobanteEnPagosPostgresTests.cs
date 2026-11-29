@@ -120,6 +120,10 @@ public sealed class ComprobanteEnPagosPostgresTests(PostgresDePagosFixture bd) :
         Assert.True((await Leer(anterior.Id)).CompraAnterior);
         Assert.False((await Leer(nueva.Id)).CompraAnterior);
 
+        // Quien no nombra la columna (la imagen anterior, aún en servicio durante el despliegue) deja la compra marcada como anterior.
+        await bd.Ejecutar($"UPDATE pagos.intenciones SET compra_anterior = DEFAULT WHERE id = '{nueva.Id}'");
+        Assert.True((await Leer(nueva.Id)).CompraAnterior);
+
         // Guardarla no cambia la marca.
         var leida = await Leer(anterior.Id);
         leida.Cancelar(Inicio.AddMinutes(1));

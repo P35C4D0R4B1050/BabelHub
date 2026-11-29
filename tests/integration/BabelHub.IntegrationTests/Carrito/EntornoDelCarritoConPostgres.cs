@@ -302,6 +302,8 @@ public sealed class EntornoDelCarritoConPostgres : IAsyncDisposable
         servicios.AddSingleton(Doble<IClienteDelInventario>());
         servicios.AddSingleton(Doble<IConsentimientoDeAvisos>());
         servicios.AddSingleton(Doble<ILimitadorDelCarrito>());
+        // Las reglas reales del comprobante, que son de Pedidos: sin sus datos no se pasa al pago (ecommerce-comprobantes CPB-02).
+        servicios.AddSingleton<IReglasDelComprobante, BabelHub.Ecommerce.Application.Pedidos.Interno.ReglasDelComprobanteDePedidos>();
         servicios.AgregarCarrito(AppSettingsOpcionesDeEnvio.Desde("12.00"), esProduccion: false);
         _proveedor = servicios.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
@@ -448,6 +450,8 @@ public sealed class EntornoDelCarritoConPostgres : IAsyncDisposable
             : new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Recojo, null);
         var vista = await Como(cuenta, sp => sp.GetRequiredService<ICheckoutDelCliente>().ElegirEntrega(entrega));
         await Como(cuenta, sp => sp.GetRequiredService<ICheckoutDelCliente>().RegistrarAceptaciones(new RegistrarAceptacionesEntrada(textos)));
+        var comprobante = await Como(cuenta, sp => sp.GetRequiredService<ICheckoutDelCliente>().RegistrarComprobante(new RegistrarComprobanteEntrada(DatosDeComprobante.Boleta("Ana Pérez Quispe", TipoDeDocumentoDeCompra.Dni, "11111111"))));
+        Assert.True(comprobante.EsExito, $"RegistrarComprobante: {comprobante.Error?.Clave}");
         Assert.True(vista.EsExito, $"ElegirEntrega: {vista.Error?.Clave}");
         return vista.Valor;
     }

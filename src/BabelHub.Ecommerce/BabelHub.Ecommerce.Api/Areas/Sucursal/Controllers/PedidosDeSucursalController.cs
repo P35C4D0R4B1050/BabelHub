@@ -94,8 +94,14 @@ public sealed class PedidosDeSucursalController(IGestionDeRecojo recojo, Context
                 new AccionSobreLineasVista("listas", "Marcar listas", ruta + "/listas", "sucursal"),
                 new AccionSobreLineasVista("entregar", "Entregar", ruta + "/entregar", "exito"),
             ];
+        vista.Comprobantes = await ComprobantesDelDetalle(pedidoId, ruta, cancelacion);
         return View("~/Areas/Sucursal/Views/PedidosDeSucursal/Detalle.cshtml", vista);
     }
+
+    [HttpGet(Plantilla + "/{pedidoId:guid}/comprobantes/{documentoId:guid}")]
+    [SinCacheNiReferencia]
+    public Task<IActionResult> Comprobante(string codigo, Guid pedidoId, Guid documentoId, CancellationToken cancelacion) =>
+        MostrarElDocumento(pedidoId, documentoId, $"{RutaDeLaLista(codigo)}/{pedidoId:D}", cancelacion);
 
     [HttpPost(Plantilla + "/{pedidoId:guid}/preparar")]
     public Task<IActionResult> Preparar(string codigo, Guid pedidoId, CancellationToken cancelacion) =>

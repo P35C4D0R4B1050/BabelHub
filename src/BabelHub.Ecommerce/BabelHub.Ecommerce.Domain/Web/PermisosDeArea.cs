@@ -95,6 +95,8 @@ public enum CapacidadDeAcceso
     TextosLegales,
     LibroDeReclamaciones,
     EnviarHoja,
+    /// <summary>Verificar un comprobante por su código: lectura pública (<c>ecommerce-comprobantes</c> CPB-14).</summary>
+    VerificarComprobante,
 }
 
 public enum ClaseDeCapacidad
@@ -141,6 +143,7 @@ public static class PoliticaDeAccesoConTextosPendientes
                 CapacidadDeAcceso.TextosLegales,
                 CapacidadDeAcceso.LibroDeReclamaciones,
                 CapacidadDeAcceso.EnviarHoja,
+                CapacidadDeAcceso.VerificarComprobante,
             };
         }
 
@@ -152,6 +155,7 @@ public static class PoliticaDeAccesoConTextosPendientes
             CapacidadDeAcceso.TextosLegales,
             CapacidadDeAcceso.LibroDeReclamaciones,
             CapacidadDeAcceso.EnviarHoja,
+            CapacidadDeAcceso.VerificarComprobante,
         };
         if (rol == RolDeInterfaz.Cliente)
         {

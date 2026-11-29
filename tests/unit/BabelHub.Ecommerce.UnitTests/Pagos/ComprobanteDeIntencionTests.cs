@@ -99,6 +99,24 @@ public sealed class ComprobanteDeIntencionTests
         Assert.Null(intencion.Comprobante);
     }
 
+    [Theory]
+    [InlineData("sin-numero")]
+    [InlineData("mezclada")]
+    [InlineData("factura-sin-ruc")]
+    [InlineData("demasiado-largo")]
+    public void LaInstantanea_NoAdmiteDatosIncompletosNiMezclados(string caso)
+    {
+        var datos = caso switch
+        {
+            "sin-numero" => Boleta() with { NumeroDeDocumento = null },
+            "mezclada" => Boleta() with { Ruc = "20123456786" },
+            "factura-sin-ruc" => new ComprobanteDeIntencion(true, null, null, null, null, "Librería S. A.", "Jr. Lima 123, Ayacucho"),
+            _ => Boleta(new string('1', 21)),
+        };
+
+        Assert.Throws<ArgumentException>(() => SoloDigital(datos));
+    }
+
     [Fact]
     [Trait("Criterio", "AC-CPB-27")]
     public void UnRechazoQueAdmiteReintento_ConservaLosDatos()

@@ -30,6 +30,7 @@ public sealed class CopiasDeAdaptadoresTests
         "Application/Plataforma/MotorDeLimitesNoDisponible.cs",
         "Api/Plataforma/ManejoDeErrores.cs",
         "Api/Plataforma/DenegacionesHttp.cs",
+        "Api/Plataforma/RutaRegistrable.cs",
         "Application/Plataforma/AlcanceDeDatosDenegado.cs",
         "Api/Plataforma/LimitesDeUsoHttp.cs",
         "Api/Plataforma/CredencialDeServicio.cs",

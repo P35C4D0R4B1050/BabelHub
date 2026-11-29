@@ -71,8 +71,16 @@ public sealed class ComprobantesPostgresTests(PostgresDePedidosFixture bd) : IAs
 
     private RepositorioDeDocumentosPostgres Documentos => new(new AccesoAlEsquemaDePedidos(bd.Unidad, bd.Unidad));
 
-    private static OpcionesDelComercio Comercio(Dictionary<string, string?> valores, bool permitirHttp = false) =>
-        OpcionesDelComercio.Cargar(new ConfigurationBuilder().AddInMemoryCollection(valores).Build(), permitirHttp);
+    private static OpcionesDelComercio Comercio(Dictionary<string, string?> valores, bool permitirHttp = false)
+    {
+        // Fuera de Development y Test la dirección de la tienda es obligatoria: la prueba que no habla de ella usa una.
+        if (!permitirHttp)
+        {
+            valores.TryAdd("Comercio:UrlDeLaTienda", "https://tienda.example");
+        }
+
+        return OpcionesDelComercio.Cargar(new ConfigurationBuilder().AddInMemoryCollection(valores).Build(), permitirHttp);
+    }
 
     private ConfirmarCompra Confirmacion() => new(
         bd.Pedidos, new MarcaDeCancelacionFalsa(), new AccesosDeBibliotecaFalsos(), new AleatorioGeneradorDeNumerosDePedido(), _auditoria, new SinAvisos(), _reloj,
@@ -346,7 +354,7 @@ public sealed class ComprobantesPostgresTests(PostgresDePedidosFixture bd) : IAs
 
         Assert.Equal(("Librería de prueba", "20123456786", null), (comercio.Actual.RazonSocial, comercio.Actual.Ruc, comercio.Actual.Contacto));
         Assert.Equal("https://tienda.example/comprobante/" + codigo.Valor, comercio.De(codigo));
-        Assert.Throws<InvalidOperationException>(() => Comercio([]).De(codigo));
+        Assert.Throws<InvalidOperationException>(() => Comercio([], permitirHttp: true).De(codigo));
         Assert.StartsWith("http://localhost:5000/comprobante/", Comercio(new() { ["Comercio:UrlDeLaTienda"] = "http://localhost:5000" }, permitirHttp: true).De(codigo), StringComparison.Ordinal);
     }
 }

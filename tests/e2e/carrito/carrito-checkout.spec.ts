@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { darLosDatosDeLaBoleta } from '../pedidos/ayudas';
 
 // Recorridos del carrito y del checkout (ecommerce-carrito-checkout, T36): compra mixta, compra solo digital (cuatro pasos o menos),
 // visitante que pulsa pagar, avisos tras fusionar el carrito y las pantallas (temas, teclado, contraste, teléfono).
@@ -27,6 +28,7 @@ async function aceptarYPagar(page: Page) {
   for (const casilla of await page.getByRole('group', { name: 'Para continuar, acepta:' }).getByRole('checkbox').all()) {
     await casilla.check();
   }
+  await darLosDatosDeLaBoleta(page);
   await page.getByRole('button', { name: /^Ir al pago/ }).click();
 }
 
@@ -62,6 +64,7 @@ test.describe('Carrito y checkout: compra mixta', () => {
     await page.goto('/checkout');
     await page.getByRole('button', { name: 'Elegir recojo' }).click();
     // Sin marcar los textos no se paga y se dice junto a la casilla.
+    await darLosDatosDeLaBoleta(page);
     await page.getByRole('button', { name: /^Ir al pago/ }).click();
     await expect(page.getByRole('alert').first()).toBeVisible();
     await expect(page.getByText('Revisa tus libros')).toBeVisible();

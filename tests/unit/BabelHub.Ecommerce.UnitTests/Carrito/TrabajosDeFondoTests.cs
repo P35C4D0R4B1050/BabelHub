@@ -170,6 +170,30 @@ public sealed class TrabajosDeFondoTests
         Assert.Equal(EstadoDelCheckout.EnPago, muerto.Checkout.Estado);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Criterio", "AC-CPB-27")]
+    public async Task Con_la_compra_trabada_los_datos_del_comprobante_se_eliminan_a_los_30_dias_sin_cancelar_el_checkout(bool sinRespuesta)
+    {
+        var (e, c) = await ConCheckout();
+        var carrito = e.Carritos.Todos.Single();
+        c.RegistrarComprobante(ComprobanteDelCheckout.DeBoleta("Ana Pérez", DocumentoDelCheckout.Dni, "12345678"), Inicio);
+        c.PrepararPasoAlPago(Guid.NewGuid(), CostoDeEnvio.Crear(12m), s => s, s => s, carrito, Inicio);
+        c.ConfirmarEnPago(c.PedidoId!.Value, c.GeneracionDeReserva, c.HuellaDeInstantanea!, Inicio.AddMinutes(15), carrito);
+        ComoSistema(e);
+        e.Reloj.Ahora = Inicio.AddDays(31);
+        e.Pagos.AlCancelar = ResultadoDeCancelarIntencion.NoCancelable;
+        e.Pagos.NoResponde = sinRespuesta;
+
+        var resultado = await PurgarContacto(e);
+
+        Assert.Equal(1, resultado.Valor.Tocados);
+        var guardado = Assert.Single(e.Checkouts.Todos);
+        Assert.Equal(EstadoDelCheckout.EnPago, guardado.Estado);
+        Assert.Null(guardado.Comprobante);
+    }
+
     [Fact]
     public async Task Los_checkouts_terminados_de_mas_de_30_dias_se_eliminan()
     {

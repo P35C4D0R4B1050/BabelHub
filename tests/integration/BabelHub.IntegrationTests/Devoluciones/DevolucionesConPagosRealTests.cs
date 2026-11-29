@@ -115,6 +115,7 @@ public sealed class DevolucionesConPagosRealTests(PostgresDelEcommerceCompletoFi
         var entrega = await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICheckoutDelCliente>().ElegirEntrega(new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Domicilio, new ContactoDeCompra("Rosa Quispe Ficticia", "987654321", "Jr. Ficticio 123, Ayacucho", "ayacucho"))));
         Assert.True(entrega.EsExito, entrega.Error?.Clave);
         Assert.True((await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICheckoutDelCliente>().RegistrarAceptaciones(new RegistrarAceptacionesEntrada(textos)))).EsExito);
+        Assert.True((await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICheckoutDelCliente>().RegistrarComprobante(new RegistrarComprobanteEntrada(DatosDeComprobante.Boleta("Rosa Quispe Ficticia", TipoDeDocumentoDeCompra.Dni, "11111111"))))).EsExito);
         var total = entrega.Valor.Total;
         var pasar = await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICheckoutDelCliente>().PasarAlPago(new PasarAlPagoEntrada(total, textos)));
         Assert.True(pasar.EsExito, pasar.Error?.Clave);

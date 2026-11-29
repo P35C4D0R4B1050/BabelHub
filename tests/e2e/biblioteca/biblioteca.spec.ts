@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { agregarAlCarrito } from '../pedidos/ayudas';
+import { agregarAlCarrito, darLosDatosDeLaBoleta } from '../pedidos/ayudas';
 
 // Recorrido de la biblioteca digital de punta a punta (ecommerce-biblioteca-digital T25; AC-BIB-01, AC-BIB-02, AC-BIB-04, AC-BIB-12, AC-BIB-14, BIB-12): un cliente recién sembrado compra el libro
 // digital de la obra ficticia «El zorro y el cóndor del Ande» (checkout 100 % digital, sin entrega), paga con el simulador, y el acceso aparece en «Mi biblioteca» con su formato y «0 de 5 descargas
@@ -43,6 +43,7 @@ async function comprarElLibroDigital(page: Page) {
   for (const casilla of await page.getByRole('group', { name: 'Para continuar, acepta:' }).getByRole('checkbox').all()) {
     await casilla.check();
   }
+  await darLosDatosDeLaBoleta(page);
   await page.getByRole('button', { name: /^Ir al pago/ }).click();
 
   await expect(page).toHaveURL(/\/checkout\/pago/);

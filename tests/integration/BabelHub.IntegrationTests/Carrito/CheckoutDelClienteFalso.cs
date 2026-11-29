@@ -29,6 +29,8 @@ public sealed class CheckoutDelClienteFalso : ICheckoutDelCliente
 
     public Task<Resultado<VistaDelCheckout>> RegistrarAceptaciones(RegistrarAceptacionesEntrada entrada, CancellationToken cancelacion = default) => Vista("aceptaciones", entrada);
 
+    public Task<Resultado<VistaDelCheckout>> RegistrarComprobante(RegistrarComprobanteEntrada entrada, CancellationToken cancelacion = default) => Vista("comprobante", entrada);
+
     public Task<Resultado<ResultadoDePasarAlPago>> PasarAlPago(PasarAlPagoEntrada entrada, CancellationToken cancelacion = default)
     {
         Llamadas.Add("pagar");

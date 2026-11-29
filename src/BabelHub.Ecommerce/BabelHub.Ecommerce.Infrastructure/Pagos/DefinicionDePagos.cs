@@ -75,12 +75,12 @@ public static class DefinicionDePagos
         ALTER TABLE pagos.intenciones DROP CONSTRAINT IF EXISTS intenciones_comprobante_solo_sin_resolver;
         ALTER TABLE pagos.intenciones ADD CONSTRAINT intenciones_comprobante_solo_sin_resolver CHECK (comprobante_tipo IS NULL OR (estado IN ('abierta', 'con_cobro', 'aprobada') AND desvinculada_en IS NULL));
         CREATE INDEX IF NOT EXISTS intenciones_con_comprobante ON pagos.intenciones (creada_en) WHERE comprobante_tipo IS NOT NULL;
-        -- La marca de compra anterior (CPB-23): las intenciones que existen al crear la columna quedan marcadas y las nuevas no. Todo en el mismo paso que la crea, así repetir las definiciones no vuelve a marcar.
+        -- La marca de compra anterior (CPB-23): las intenciones que existen al crear la columna quedan marcadas y las nuevas no, porque esta versión la escribe en cada inserción. Por omisión es verdadera para que lo que inserte la imagen anterior
+        -- mientras dura el despliegue también quede como anterior. Se crea en un paso condicionado, así repetir las definiciones no vuelve a marcar.
         DO $compra_anterior$
         BEGIN
             IF NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'pagos.intenciones'::regclass AND attname = 'compra_anterior' AND NOT attisdropped) THEN
                 ALTER TABLE pagos.intenciones ADD COLUMN compra_anterior boolean NOT NULL DEFAULT true;
-                ALTER TABLE pagos.intenciones ALTER COLUMN compra_anterior SET DEFAULT false;
             END IF;
         END
         $compra_anterior$;

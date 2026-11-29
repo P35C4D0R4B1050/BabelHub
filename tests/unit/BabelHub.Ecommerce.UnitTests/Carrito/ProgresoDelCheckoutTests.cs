@@ -28,6 +28,7 @@ public sealed class ProgresoDelCheckoutTests
         await new ElegirEntrega(e.ServiciosDelCheckout()).Ejecutar(new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Domicilio, new ContactoDeCompra("Ana Pérez", "987654321", "Jr. Lima 123", "ayacucho")));
         TextoVistoDeCompra[] textos = [.. Los2, new TextoVistoDeCompra(TextoLegalDeCompra.ReembolsoDigital, "r-1")];
         await new RegistrarAceptaciones(e.ServiciosDelCheckout()).Ejecutar(new RegistrarAceptacionesEntrada(textos));
+        e.ConComprobante();
         var checkout = e.Checkouts.Todos.Single();
         e.Inventario.AlReservar = ResultadoDeReservar.Reservada(new ReservaObtenida(Guid.Empty, Inicio.AddMinutes(15), [new SeleccionDeLinea(checkout.Lineas.Single(l => !l.EsDigital).LineaId, impreso, true, "sede-central", false, null, 10)], false));
         var pago = await new PasarAlPago(e.ServiciosDelCheckout()).Ejecutar(new PasarAlPagoEntrada(152m, textos));
@@ -90,6 +91,7 @@ public sealed class ProgresoDelCheckoutTests
         await new IniciarCheckout(e.ServiciosDelCheckout()).Ejecutar(new IniciarCheckoutEntrada());
         await new ElegirEntrega(e.ServiciosDelCheckout()).Ejecutar(new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Recojo));
         await new RegistrarAceptaciones(e.ServiciosDelCheckout()).Ejecutar(new RegistrarAceptacionesEntrada(Los2));
+        e.ConComprobante();
         var prep = await new PrepararPasoAlPago(e.ServiciosDelCheckout()).Ejecutar(new PasarAlPagoEntrada(10m, Los2));
         var pedido = prep.Valor.PedidoId!.Value;
         _ = s;

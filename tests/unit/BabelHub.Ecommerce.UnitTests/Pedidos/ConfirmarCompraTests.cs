@@ -32,7 +32,7 @@ public sealed class ConfirmarCompraTests
         var envio = tipo == TipoDeEntregaDeCompra.Domicilio ? 12m : 0m;
         var contacto = tipo == TipoDeEntregaDeCompra.Domicilio ? new ContactoDeLaCompra("Ana Pérez", "987654321", "Jr. Lima 123", "ayacucho") : null;
         return new CompraAprobada(
-            Guid.NewGuid(), Cuenta, tipo, tipo == TipoDeEntregaDeCompra.Recojo ? "LIM" : null, tipo == TipoDeEntregaDeCompra.Domicilio ? "ayacucho" : null, envio, lineas.Sum(l => l.Importe) + envio, contacto, Aceptaciones(lineas.Any(l => l.EsDigital)), lineas);
+            Guid.NewGuid(), Cuenta, tipo, tipo == TipoDeEntregaDeCompra.Recojo ? "LIM" : null, tipo == TipoDeEntregaDeCompra.Domicilio ? "ayacucho" : null, envio, lineas.Sum(l => l.Importe) + envio, contacto, Aceptaciones(lineas.Any(l => l.EsDigital)), lineas, CompraAnterior: true);
     }
 
     private sealed class Entorno

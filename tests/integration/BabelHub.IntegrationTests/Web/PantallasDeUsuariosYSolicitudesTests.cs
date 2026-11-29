@@ -54,7 +54,17 @@ public sealed class PantallasDeUsuariosYSolicitudesTests : IAsyncLifetime
         });
         dS.Con(nameof(ISolicitudesDeDatos.Consultar), _ => Task.FromResult(De(new DetalleDeSolicitud(s, Usuario, "<script>alert('x')</script> Te enviamos tus datos.", null))));
         dS.Con(nameof(ISolicitudesDeDatos.Responder), a => { _llamadas.Add("responder"); _argumentos["resolucion"] = a[2]; _argumentos["motivo"] = a[4]; return Task.FromResult(De(s)); });
-        _anfitrion = await AnfitrionConSesion.Iniciar(_sesiones, HostWeb.Gestion, servicios: sv => { sv.AddSingleton(usuarios); sv.AddSingleton(solicitudes); });
+        var comprobantes = DobleDeMetodos.Crear<BabelHub.Ecommerce.Application.Pedidos.IComprobantesDelPedido>(out var dC);
+        dC.Con(nameof(BabelHub.Ecommerce.Application.Pedidos.IComprobantesDelPedido.Anonimizar), a =>
+        {
+            _llamadas.Add("anonimizar");
+            _argumentos["solicitud"] = a[0];
+            _argumentos["numero"] = a[1];
+            return Task.FromResult(De(new BabelHub.Ecommerce.Application.Pedidos.ResumenDeDocumento(
+                Guid.NewGuid(), BabelHub.Ecommerce.Application.Pedidos.ClaseDeDocumento.Boleta, "B001-1", new DateTimeOffset(2026, 11, 1, 15, 0, 0, TimeSpan.Zero), 10m,
+                BabelHub.Ecommerce.Application.Pedidos.EstadoDeDocumento.Vigente, null)));
+        });
+        _anfitrion = await AnfitrionConSesion.Iniciar(_sesiones, HostWeb.Gestion, servicios: sv => { sv.AddSingleton(usuarios); sv.AddSingleton(solicitudes); sv.AddSingleton(comprobantes); });
     }
 
     public async Task DisposeAsync() => await _anfitrion.DisposeAsync();
@@ -73,6 +83,31 @@ public sealed class PantallasDeUsuariosYSolicitudesTests : IAsyncLifetime
         solicitud.Headers.TryAddWithoutValidation("Accept", "text/html");
         solicitud.Content = new FormUrlEncodedContent(campos.Select(c => new KeyValuePair<string, string>(c.Campo, c.Valor)));
         return await _anfitrion.Cliente.SendAsync(solicitud);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CPB-31")]
+    public async Task Una_solicitud_abierta_ofrece_anonimizar_un_comprobante_con_confirmacion_y_dice_por_que_no_se_pudo()
+    {
+        var ruta = $"/administracion/solicitudes/{Solicitud:D}";
+
+        using var detalle = await Pedir(ruta);
+        using var sinConfirmar = await Enviar(ruta + "/anonimizar-comprobante", ("numero", "B001-1"));
+        Assert.Empty(_llamadas);
+        using var hecho = await Enviar(ruta + "/anonimizar-comprobante", ("numero", "B001-1"), ("confirmar", "si"));
+        using var despues = await Pedir(ruta + "?aviso=anonimizado");
+        _falla = new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo("numero", "no-es-un-comprobante-de-la-cuenta")]);
+        using var ajeno = await Enviar(ruta + "/anonimizar-comprobante", ("numero", "B001-9"), ("confirmar", "si"));
+
+        var html = WebUtility.HtmlDecode(await detalle.Content.ReadAsStringAsync());
+        Assert.Contains("Anonimizar datos del comprobante", html, StringComparison.Ordinal);
+        Assert.Contains($"action=\"{ruta}/anonimizar-comprobante\"", html, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, sinConfirmar.StatusCode);
+        Assert.Equal((HttpStatusCode.SeeOther, ruta + "?aviso=anonimizado"), (hecho.StatusCode, hecho.Headers.Location?.OriginalString));
+        Assert.Equal((Solicitud, "B001-9"), ((Guid)_argumentos["solicitud"]!, (string)_argumentos["numero"]!));
+        Assert.Contains("Anonimizamos los datos del comprobante", WebUtility.HtmlDecode(await despues.Content.ReadAsStringAsync()), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, ajeno.StatusCode);
+        Assert.Contains("no es un comprobante de un pedido de quien presentó la solicitud", WebUtility.HtmlDecode(await ajeno.Content.ReadAsStringAsync()), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -29,6 +29,7 @@ public sealed class IntencionYConfirmacionTests
         }
 
         await new RegistrarAceptaciones(e.ServiciosDelCheckout()).Ejecutar(new RegistrarAceptacionesEntrada(textos));
+        e.ConComprobante();
         var preparado = await new PrepararPasoAlPago(e.ServiciosDelCheckout()).Ejecutar(new PasarAlPagoEntrada(soloDigital ? 20m : 120m, textos));
         Assert.True(preparado.EsExito, preparado.Error?.Clave);
         e.Bitacora.Bloqueos.Clear();

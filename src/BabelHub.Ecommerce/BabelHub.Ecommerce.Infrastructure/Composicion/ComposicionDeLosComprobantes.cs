@@ -48,6 +48,8 @@ public static class ComposicionDeLosComprobantes
     {
         public Task<Resultado<DocumentosDelPedido>> Listar(Guid pedidoId, CancellationToken cancelacion = default) => PendienteAsync<DocumentosDelPedido>();
 
+        public Task<Resultado<DocumentosDelPedido?>> ListarParaElDetalle(Guid pedidoId, CancellationToken cancelacion = default) => PendienteAsync<DocumentosDelPedido?>();
+
         public Task<Resultado<DocumentoCompleto>> Abrir(Guid pedidoId, Guid documentoId, CancellationToken cancelacion = default) => PendienteAsync<DocumentoCompleto>();
 
         public Task<Resultado<VerificacionDeDocumento>> Verificar(string? codigo, CancellationToken cancelacion = default) => PendienteAsync<VerificacionDeDocumento>();

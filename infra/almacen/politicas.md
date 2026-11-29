@@ -35,7 +35,7 @@ Las acciones son `crear` (`OBJECT_CREATE`: agrega y no sobrescribe), `leer`, `li
 | :--- | :--- | :--- |
 | `registro-lector` | Equipo de la persona responsable | `leer` y `listar` en `supresiones-copia` (verificación al restaurar sin sellos). |
 | `registro-vigilante` | VM-AUX | Solo `listar` en `supresiones-copia`. |
-| `supresiones-registro` | El servicio (Identidad) | `crear`, `leer` y `listar` solo en `supresiones-entradas`. No toca `supresiones-sellos`. |
+| `supresiones-registro` | El servicio (Identidad y Pedidos) | `crear`, `leer` y `listar` solo en `supresiones-entradas`. No toca `supresiones-sellos`. |
 | `supresiones-sello` | VM-AUX | `crear` solo en `supresiones-sellos`; `leer` y `listar` en `supresiones-entradas`. |
 | `respaldos-copia-registro` | VM-AUX | `crear` solo en `supresiones-copia`. |
 | `cuota-lectura` | VM-AUX | `uso` de cada contenedor. |

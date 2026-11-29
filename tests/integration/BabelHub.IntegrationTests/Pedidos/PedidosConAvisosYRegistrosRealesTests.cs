@@ -94,7 +94,7 @@ public sealed class PedidosConAvisosYRegistrosRealesTests(PostgresDelEcommerceCo
         }
 
         var total = lineas.Sum(l => l.Importe) + 12m;
-        return new CompraAprobada(pedido, cuenta, TipoDeEntregaDeCompra.Domicilio, null, "ayacucho", 12m, total, new ContactoDeLaCompra(NombreDelContacto, TelefonoDelContacto, DireccionDelContacto, "ayacucho"), aceptaciones, lineas);
+        return new CompraAprobada(pedido, cuenta, TipoDeEntregaDeCompra.Domicilio, null, "ayacucho", 12m, total, new ContactoDeLaCompra(NombreDelContacto, TelefonoDelContacto, DireccionDelContacto, "ayacucho"), aceptaciones, lineas, CompraAnterior: true);
     }
 
     private async Task PrepararLaEdicionDigital() =>

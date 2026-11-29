@@ -74,7 +74,7 @@ public sealed class EnviosConAvisosRealesTests(PostgresDelEcommerceCompletoFixtu
         var pedido = Guid.NewGuid();
         var lineas = new List<LineaDeCompraAprobada> { new(Guid.NewGuid(), Guid.NewGuid(), false, "Ficciones", null, 1, 50m, 50m, "lima", false, null, null) };
         var aceptaciones = new List<AceptacionDeCompra> { new(TextoLegalDeCompra.Terminos, "v1", ahora), new(TextoLegalDeCompra.Privacidad, "v1", ahora) };
-        var compra = new CompraAprobada(pedido, cuenta, TipoDeEntregaDeCompra.Domicilio, null, "ayacucho", 12m, 62m, new ContactoDeLaCompra("Rosa Quispe Ficticia", "987654321", "Jr. Ficticio 123, Ayacucho", "ayacucho"), aceptaciones, lineas);
+        var compra = new CompraAprobada(pedido, cuenta, TipoDeEntregaDeCompra.Domicilio, null, "ayacucho", 12m, 62m, new ContactoDeLaCompra("Rosa Quispe Ficticia", "987654321", "Jr. Ficticio 123, Ayacucho", "ayacucho"), aceptaciones, lineas, CompraAnterior: true);
         Assert.Equal(ResultadoDeConfirmarCompra.Creado, await anfitrion.Como(ActorActual.DelSistema(), sp => sp.GetRequiredService<IConfirmacionDeCompra>().Confirmar(compra)));
         var ids = new List<Guid> { lineas[0].LineaId };
         Assert.True((await anfitrion.Como(DeLogistica(), sp => sp.GetRequiredService<IGestionDeDespacho>().Preparar(new OperarLineasEntrada(pedido, ids)))).EsExito);

@@ -5,6 +5,7 @@ using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Application.Carrito;
+using BabelHub.Ecommerce.Application.Identidad;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 using BabelHub.Shared.Errores;
@@ -22,8 +23,11 @@ namespace BabelHub.Ecommerce.Api.Areas.Tienda.Controllers;
 [Area("Tienda")]
 [RequestSizeLimit(EntradasHttpDelCarrito.TopeDelCuerpo)]
 [RequiereSesion]
-public sealed partial class CheckoutController(ICheckoutDelCliente checkout, IExigenciaDeVerificacionDePersona verificacion, ITextosLegales textos, ContextoDePagina pagina, OpcionesDeErrores errores, IBorradoresDePantalla? borradores = null) : Controller
+public sealed partial class CheckoutController(
+    ICheckoutDelCliente checkout, IExigenciaDeVerificacionDePersona verificacion, ITextosLegales textos, ContextoDePagina pagina, OpcionesDeErrores errores, IBorradoresDePantalla? borradores = null, ICuentaDelCliente? cuenta = null, IActorActual? actores = null) : Controller
 {
+    private static readonly string[] CamposDelComprobante = ["tipoDeComprobante", "nombreDelComprobante", "tipoDeDocumento", "numeroDeDocumento", "ruc", "razonSocial", "direccionFiscal"];
+
     public const string RutaDelPago = "/checkout/pago";
 
     public const string RutaDelEstadoDelPago = "/checkout/pago/estado";
@@ -44,6 +48,7 @@ public sealed partial class CheckoutController(ICheckoutDelCliente checkout, IEx
         "totalVisto",
         "pedidoId",
         VerificacionDePersonaWeb.CampoDelToken,
+        .. CamposDelComprobante,
     ];
 
     // ---------- Iniciar y ver ----------
@@ -77,16 +82,16 @@ public sealed partial class CheckoutController(ICheckoutDelCliente checkout, IEx
 
         // Con un retiro pendiente la Aplicación no entrega el pedidoId: se muestra la revisión con su aviso, sin redirigir al pago (CAR-26).
         var vista = await Armar(resultado.Valor, cancelacion);
-        await RecuperarElBorradorDeLaEntrega(vista, cancelacion);
+        await RecuperarLosBorradores(vista, cancelacion);
         Response.Headers.CacheControl = "no-store";
         return View("Index", vista);
     }
 
     /// <summary>
-    /// Lo que la persona tenía escrito en los datos de entrega cuando venció su sesión (WEB-25): una sola vez, solo para ella y por 30 minutos como máximo. Recuperarlo es un favor: si falla, el formulario sale vacío.
+    /// Lo que la persona tenía escrito en los datos de entrega o del comprobante cuando venció su sesión (WEB-25): una sola vez, solo para ella y por 30 minutos como máximo. Recuperarlo es un favor: si falla, el formulario sale vacío.
     /// Las claves se leen sin distinguir mayúsculas (el borrador guarda el nombre de cada propiedad).
     /// </summary>
-    private async Task RecuperarElBorradorDeLaEntrega(CheckoutVista vista, CancellationToken cancelacion)
+    private async Task RecuperarLosBorradores(CheckoutVista vista, CancellationToken cancelacion)
     {
         if (borradores is null || HttpContext.ActorDeLaSolicitud() is not { } actor)
         {
@@ -95,9 +100,18 @@ public sealed partial class CheckoutController(ICheckoutDelCliente checkout, IEx
 
         try
         {
-            if (await borradores.Recuperar(actor.UsuarioId, "/checkout/entrega", cancelacion) is { Count: > 0 } recuperado)
+            var valores = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var plantilla in new[] { "/checkout/entrega", "/checkout" })
             {
-                vista.Valores = new Dictionary<string, string>(recuperado, StringComparer.OrdinalIgnoreCase);
+                foreach (var (campo, valor) in await borradores.Recuperar(actor.UsuarioId, plantilla, cancelacion) ?? new Dictionary<string, string>())
+                {
+                    valores[campo] = valor;
+                }
+            }
+
+            if (valores.Count > 0)
+            {
+                vista.Valores = valores;
             }
         }
         catch (Exception) when (!cancelacion.IsCancellationRequested)
@@ -161,7 +175,7 @@ public sealed partial class CheckoutController(ICheckoutDelCliente checkout, IEx
     /// </summary>
     [HttpPost("/checkout")]
     [VerificacionDePersona(AccionProtegida.Reserva)]
-    public async Task<IActionResult> PasarAlPago(CancellationToken cancelacion)
+    public async Task<IActionResult> PasarAlPago([FromForm] FormularioDelComprobanteDelCheckout? comprobante, CancellationToken cancelacion)
     {
         var (campos, error) = await EntradasHttpDelCarrito.Leer(HttpContext, CamposDePasarAlPago, cancelacion);
         if (campos is null)
@@ -227,6 +241,21 @@ public sealed partial class CheckoutController(ICheckoutDelCliente checkout, IEx
             return await Falla(EntradasHttpDelCarrito.Invalido("huellaDelNumero"), cancelacion);
         }
 
+        // Los datos del comprobante se validan y se guardan antes de todo lo demás: si no cumplen, no se inicia el pago (CPB-02).
+        if (campos.TryGetValue("tipoDeComprobante", out var tipoDeComprobante))
+        {
+            if (LeerElComprobante(campos, tipoDeComprobante) is not { } datos)
+            {
+                return await Falla(EntradasHttpDelCarrito.Invalido("tipoDeComprobante"), cancelacion);
+            }
+
+            var registrado = await checkout.RegistrarComprobante(new RegistrarComprobanteEntrada(datos, pedidoId), cancelacion);
+            if (!registrado.EsExito)
+            {
+                return await FallaEnLaPagina(ConLosNombresDelFormulario(registrado.Error!), campos, cancelacion);
+            }
+        }
+
         var aceptaciones = await checkout.RegistrarAceptaciones(new RegistrarAceptacionesEntrada(vistos, whatsapp, huella, pedidoId), cancelacion);
         if (!aceptaciones.EsExito)
         {
@@ -248,6 +277,28 @@ public sealed partial class CheckoutController(ICheckoutDelCliente checkout, IEx
 
         return Redirigir(pago.PagoEnCurso ? RutaDelEstadoDelPago : RutaDelPago);
     }
+
+    /// <summary>Lo escrito para la boleta o la factura, sin validar (lo hace quien emite); nulo si el tipo no es uno de los dos.</summary>
+    private static DatosDeComprobante? LeerElComprobante(IReadOnlyDictionary<string, string> campos, string tipo) => tipo switch
+    {
+        "boleta" => DatosDeComprobante.Boleta(
+            campos.GetValueOrDefault("nombreDelComprobante"),
+            campos.GetValueOrDefault("tipoDeDocumento") switch
+            {
+                "dni" => TipoDeDocumentoDeCompra.Dni,
+                "ce" => TipoDeDocumentoDeCompra.CarneDeExtranjeria,
+                _ => null,
+            },
+            campos.GetValueOrDefault("numeroDeDocumento")),
+        "factura" => DatosDeComprobante.Factura(campos.GetValueOrDefault("ruc"), campos.GetValueOrDefault("razonSocial"), campos.GetValueOrDefault("direccionFiscal")),
+        _ => null,
+    };
+
+    /// <summary>El «nombre» del comprobante se llama distinto en la pantalla para no confundirse con el del contacto de entrega.</summary>
+    private static ErrorDeAplicacion ConLosNombresDelFormulario(ErrorDeAplicacion error) =>
+        error.Categoria == CategoriaDeError.Validacion
+            ? new ErrorDeAplicacion(error.Categoria, error.Clave, [.. error.Errores.Select(e => e.Campo == "nombre" ? new ErrorDeCampo("nombreDelComprobante", e.Clave) : e)])
+            : error;
 
     // ---------- Volver y reiniciar ----------
 
@@ -343,7 +394,31 @@ public sealed partial class CheckoutController(ICheckoutDelCliente checkout, IEx
         var modelo = await pagina.Completar(new CheckoutVista(), "Tu compra", cancelacion: cancelacion);
         ConstructorDeLaVistaDelCheckout.Armar(modelo, vista);
         modelo.Textos = await TextosParaAceptar(vista, modelo.HayDigitales, cancelacion);
+        if (vista.Comprobante is null && vista.Estado == EstadoVisibleDelCheckout.EnEdicion)
+        {
+            modelo.NombreDeLaCuenta = await NombreDeLaCuenta(cancelacion);
+        }
+
         return modelo;
+    }
+
+    /// <summary>El nombre de la cuenta para precargar la boleta (CPB-01); es un favor: sin él, el campo sale vacío.</summary>
+    private async Task<string?> NombreDeLaCuenta(CancellationToken cancelacion)
+    {
+        if (cuenta is null || actores?.Actual is not { UsuarioId: { } usuario })
+        {
+            return null;
+        }
+
+        try
+        {
+            var consultada = await cuenta.Consultar(usuario, cancelacion);
+            return consultada.EsExito ? consultada.Valor.Nombre : null;
+        }
+        catch (Exception) when (!cancelacion.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 
     /// <summary>

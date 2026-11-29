@@ -19,7 +19,7 @@ public sealed class PasarAlPagoTests
 
     private sealed record Escenario(EntornoDelCarrito Entorno, Checkout Checkout, Guid Impreso, decimal Total, TextoVistoDeCompra[] Textos);
 
-    private static async Task<Escenario> Listo(bool soloDigital = false)
+    private static async Task<Escenario> Listo(bool soloDigital = false, bool conComprobante = true)
     {
         var e = EntornoDelCarrito.DeCliente();
         var impreso = soloDigital ? Guid.Empty : e.Impreso(10, 40m, "Impreso");
@@ -33,6 +33,11 @@ public sealed class PasarAlPagoTests
 
         var textos = soloDigital ? Los3 : Los2;
         await new RegistrarAceptaciones(e.ServiciosDelCheckout()).Ejecutar(new RegistrarAceptacionesEntrada(textos));
+        if (conComprobante)
+        {
+            e.ConComprobante();
+        }
+
         e.Bitacora.Bloqueos.Clear();
         return new Escenario(e, e.Checkouts.Todos.Single(), impreso, soloDigital ? 20m : 120m, textos);
     }
@@ -86,6 +91,23 @@ public sealed class PasarAlPagoTests
         Assert.True(resultado.EsExito, resultado.Error?.Clave);
         var comprobante = Assert.Single(s.Entorno.Pagos.Instantaneas).Comprobante!;
         Assert.Equal((TipoDeComprobanteDeCompra.Boleta, "47474747"), (comprobante.Tipo, comprobante.NumeroDeDocumento));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [Trait("Criterio", "AC-CPB-02")]
+    public async Task Sin_los_datos_del_comprobante_no_se_reserva_ni_se_crea_la_intencion(bool soloDigital)
+    {
+        var s = await Listo(soloDigital, conComprobante: false);
+
+        var resultado = await Pagar(s);
+
+        Assert.False(resultado.EsExito);
+        Assert.Equal((CategoriaDeError.Validacion, ClavesDelCarrito.ValidacionFallida), (resultado.Error!.Categoria, resultado.Error.Clave));
+        Assert.Equal("comprobante", Assert.Single(resultado.Error.Errores!).Campo);
+        Assert.Equal((0, EstadoDelCheckout.EnEdicion), (s.Entorno.Pagos.Creaciones, s.Checkout.Estado));
+        Assert.Empty(s.Entorno.Inventario.Reservas);
     }
 
     [Fact]

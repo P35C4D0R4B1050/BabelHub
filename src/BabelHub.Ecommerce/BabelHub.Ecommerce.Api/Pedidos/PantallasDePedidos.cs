@@ -114,6 +114,9 @@ public sealed class DetalleDePedidoVista : ModeloBaseDePagina
 
     public ContactoDelPedidoVista? Contacto { get; set; }
 
+    /// <summary>Los comprobantes del pedido; nulo si quien mira no los ve (<c>ecommerce-comprobantes</c> CPB-12).</summary>
+    public ComprobantesDelDetalleVista? Comprobantes { get; set; }
+
     /// <summary>El contacto no se pudo mostrar porque su lectura no se pudo auditar (falla cerrada): el resto del detalle sí se muestra.</summary>
     public bool ContactoOculto { get; set; }
 
@@ -525,6 +528,46 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
     {
         var omitidas = operadas.Lineas.Count(l => l.Resultado != ResultadoVisibleDeLinea.Aplicada);
         return Redirigir($"{rutaDelDetalle}?hecho={accion}" + (omitidas > 0 ? $"&omitidas={omitidas}" : string.Empty));
+    }
+
+    /// <summary>Lo que el detalle pinta de los comprobantes; sin el módulo compuesto o sin permiso, nada. Nunca interrumpe el detalle.</summary>
+    protected async Task<ComprobantesDelDetalleVista?> ComprobantesDelDetalle(Guid pedidoId, string rutaDelDetalle, CancellationToken cancelacion)
+    {
+        if (HttpContext.RequestServices.GetService<IComprobantesDelPedido>() is not { } comprobantes)
+        {
+            return null;
+        }
+
+        var resultado = await comprobantes.ListarParaElDetalle(pedidoId, cancelacion);
+        return !resultado.EsExito ? new ComprobantesDelDetalleVista(false, []) : resultado.Valor is { } documentos ? TextosDeComprobantes.Enlaces(documentos, rutaDelDetalle) : null;
+    }
+
+    /// <summary>El documento completo, listo para imprimir (CPB-11): el alcance, la auditoría y el presupuesto los decide la Aplicación.</summary>
+    protected async Task<IActionResult> MostrarElDocumento(Guid pedidoId, Guid documentoId, string rutaDelDetalle, CancellationToken cancelacion)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (RechazarConsulta(Request, []) is { } consulta)
+        {
+            return await Falla(consulta, rutaDelDetalle, cancelacion);
+        }
+
+        if (HttpContext.RequestServices.GetService<IComprobantesDelPedido>() is not { } comprobantes)
+        {
+            return await Falla(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "servicio-no-disponible"), rutaDelDetalle, cancelacion);
+        }
+
+        var resultado = await comprobantes.Abrir(pedidoId, documentoId, cancelacion);
+        if (!resultado.EsExito)
+        {
+            return await Falla(resultado.Error!, rutaDelDetalle, cancelacion);
+        }
+
+        var documento = resultado.Valor;
+        var vista = await pagina.Completar(new DocumentoVista(), $"{TextosDeComprobantes.Titulo(documento.Resumen.Clase)} {documento.Resumen.Numero}", area, cancelacion);
+        vista.Documento = documento;
+        vista.RutaDelPedido = rutaDelDetalle;
+        vista.Qr = HttpContext.RequestServices.GetService<IGeneradorDeCodigoQr>()?.Generar(new ValorSecreto(documento.DireccionDeVerificacion));
+        return View("~/Views/Comprobantes/Documento.cshtml", vista);
     }
 
     protected async Task<IActionResult> Falla(ErrorDeAplicacion error, string rutaDeReintento, CancellationToken cancelacion)

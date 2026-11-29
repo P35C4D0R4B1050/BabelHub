@@ -392,6 +392,8 @@ internal sealed class ComprobantesDelPedido(ConsultasDeComprobantes consultas, C
 {
     public Task<Resultado<DocumentosDelPedido>> Listar(Guid pedidoId, CancellationToken cancelacion = default) => consultas.Listar(pedidoId, cancelacion);
 
+    public Task<Resultado<DocumentosDelPedido?>> ListarParaElDetalle(Guid pedidoId, CancellationToken cancelacion = default) => consultas.ListarParaElDetalle(pedidoId, cancelacion);
+
     public Task<Resultado<DocumentoCompleto>> Abrir(Guid pedidoId, Guid documentoId, CancellationToken cancelacion = default) => consultas.Abrir(pedidoId, documentoId, cancelacion);
 
     public Task<Resultado<VerificacionDeDocumento>> Verificar(string? codigo, CancellationToken cancelacion = default) => consultas.Verificar(codigo, cancelacion);

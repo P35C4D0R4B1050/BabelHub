@@ -108,6 +108,7 @@ public sealed class PagosYPedidosRealesTests(PostgresDelEcommerceCompletoFixture
         var entrega = await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICheckoutDelCliente>().ElegirEntrega(new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Domicilio, new ContactoDeCompra(NombreDelContacto, "987654321", "Jr. Ficticio 123, Ayacucho", "ayacucho"))));
         Assert.True(entrega.EsExito, entrega.Error?.Clave);
         Assert.True((await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICheckoutDelCliente>().RegistrarAceptaciones(new RegistrarAceptacionesEntrada(textos)))).EsExito);
+        Assert.True((await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICheckoutDelCliente>().RegistrarComprobante(new RegistrarComprobanteEntrada(DatosDeComprobante.Boleta(NombreCentinelaDelAdquirente, TipoDeDocumentoDeCompra.Dni, DocumentoCentinelaDelAdquirente))))).EsExito);
         var total = entrega.Valor.Total;
         var pasar = await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICheckoutDelCliente>().PasarAlPago(new PasarAlPagoEntrada(total, textos)));
         Assert.True(pasar.EsExito, pasar.Error?.Clave);
@@ -166,6 +167,31 @@ public sealed class PagosYPedidosRealesTests(PostgresDelEcommerceCompletoFixture
 
         Assert.Null(await bd.Consultar<string>("SELECT contacto_nombre FROM pagos.intenciones WHERE id = @p", ("p", pedido)));
         Assert.Equal(1, await bd.Consultar<int>("SELECT count(*) FROM pagos.intenciones WHERE id = @p AND contacto_liberado_en IS NOT NULL", ("p", pedido)));
+    }
+
+    private const string NombreCentinelaDelAdquirente = "Adquirente Centinela Ficticio";
+    private const string DocumentoCentinelaDelAdquirente = "73915286";
+
+    [Fact]
+    [Trait("Criterio", "AC-CPB-22")]
+    public async Task Los_datos_del_comprobante_no_quedan_en_la_auditoria_ni_en_los_avisos()
+    {
+        await using var anfitrion = Anfitrion();
+        var (cuenta, pedido) = await ComprarADomicilioHastaElPago(anfitrion);
+        await CobrarAprobado(anfitrion, cuenta, pedido);
+        await Reanudar(anfitrion);
+        Assert.Equal(1, await bd.Consultar<int>("SELECT count(*) FROM pedidos.documentos WHERE pedido_id = @p", ("p", pedido)));
+
+        // Cada fila de cada tabla de la auditoría y de los avisos.
+        var escrito = await bd.Consultar<string>(
+            """
+            SELECT coalesce(string_agg(query_to_xml(format('SELECT * FROM %I.%I', table_schema, table_name), true, false, '')::text, ''), '')
+              FROM information_schema.tables WHERE table_schema IN ('auditoria', 'notificaciones') AND table_type = 'BASE TABLE'
+            """);
+
+        Assert.Contains(pedido.ToString("D"), escrito, StringComparison.Ordinal);
+        Assert.DoesNotContain(NombreCentinelaDelAdquirente, escrito, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(DocumentoCentinelaDelAdquirente, escrito, StringComparison.Ordinal);
     }
 
     private Task<Guid> CobrarAprobado(AnfitrionRealDelEcommerce anfitrion, Guid cuenta, Guid pedido) => CobrarConEscenario(anfitrion, cuenta, pedido, EscenariosDelSimulador.Aprobado);

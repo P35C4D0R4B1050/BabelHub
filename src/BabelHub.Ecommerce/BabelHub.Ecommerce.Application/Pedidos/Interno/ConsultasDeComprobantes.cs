@@ -39,6 +39,26 @@ internal sealed class ConsultasDeComprobantes(
         }
     }
 
+    public async Task<Resultado<DocumentosDelPedido?>> ListarParaElDetalle(Guid pedidoId, CancellationToken cancelacion = default)
+    {
+        try
+        {
+            if (actores.Actual is not { Tipo: TipoDeActor.Usuario, UsuarioId: { } usuario, Rol: { } rol } actor
+                || await pedidos.Obtener(pedidoId, conBloqueo: false, cancelacion).ConfigureAwait(false) is not { } pedido
+                || !await autorizador.PuedeVerLosDocumentos(pedido, new SolicitanteDePedidos(rol, usuario, actor.SucursalId), cancelacion).ConfigureAwait(false))
+            {
+                return Resultado<DocumentosDelPedido?>.Exito(null);
+            }
+
+            var guardados = Ordenados(await documentos.DeUnPedido(pedidoId, conBloqueo: false, cancelacion).ConfigureAwait(false));
+            return Resultado<DocumentosDelPedido?>.Exito(new DocumentosDelPedido(pedidoId, [.. guardados.Select(d => Resumen(d, guardados))], SinComprobantePorCompraAnterior: guardados.Count == 0));
+        }
+        catch (Exception excepcion) when (excepcion is not OperationCanceledException)
+        {
+            return Resultado<DocumentosDelPedido?>.Fallo(NoDisponible());
+        }
+    }
+
     public async Task<Resultado<DocumentoCompleto>> Abrir(Guid pedidoId, Guid documentoId, CancellationToken cancelacion = default)
     {
         try

@@ -68,6 +68,9 @@ public sealed class CheckoutVista : ModeloBaseDePagina
 
     public IReadOnlyList<TextoParaAceptar> Textos { get; set; } = [];
 
+    /// <summary>El nombre de la cuenta, para precargar el de la boleta mientras no haya datos guardados (CPB-01).</summary>
+    public string? NombreDeLaCuenta { get; set; }
+
     /// <summary>El mensaje de un bloqueo (por ejemplo «el total cambió») y su título, arriba de la pantalla y con foco.</summary>
     public string? AlertaTitulo { get; set; }
 
@@ -155,4 +158,31 @@ public sealed class FormularioDeEntregaDelCheckout
 
     [Conservar]
     public string? Region { get; set; }
+}
+
+/// <summary>
+/// Los datos del comprobante del paso de datos, para que la sesión que vence conserve lo escrito (WEB-25, <c>ecommerce-comprobantes</c> §5). El modelo solo declara qué campos se conservan; la acción lee el formulario con su lector estricto.
+/// </summary>
+public sealed class FormularioDelComprobanteDelCheckout
+{
+    [Conservar("tipoDeComprobante")]
+    public string? TipoDeComprobante { get; set; }
+
+    [Conservar("nombreDelComprobante")]
+    public string? NombreDelComprobante { get; set; }
+
+    [Conservar("tipoDeDocumento")]
+    public string? TipoDeDocumento { get; set; }
+
+    [Conservar("numeroDeDocumento")]
+    public string? NumeroDeDocumento { get; set; }
+
+    [Conservar("ruc")]
+    public string? Ruc { get; set; }
+
+    [Conservar("razonSocial")]
+    public string? RazonSocial { get; set; }
+
+    [Conservar("direccionFiscal")]
+    public string? DireccionFiscal { get; set; }
 }

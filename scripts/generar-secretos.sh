@@ -119,13 +119,21 @@ entorno_y_pagos() {
   if [[ "$ENTORNO" == production ]]; then pendiente "$1" BABELHUB__Pagos__LlavePrivada "la llave privada de producción de Culqi (sk_live_…); solo en este archivo y en el de la otra VM del E-commerce"; fi
 }
 
+# Los comprobantes (ecommerce-comprobantes CPB-09, CPB-13): la dirección de la tienda con la que se forma la del QR, y el emisor, que puede quedar vacío (el documento muestra sus textos de reemplazo).
+comercio_de_los_comprobantes() {
+  linea "$1" BABELHUB__Comercio__UrlDeLaTienda "https://$HOST_DE_LA_TIENDA"
+  linea "$1" BABELHUB__Comercio__RazonSocial ""
+  linea "$1" BABELHUB__Comercio__Ruc ""
+}
+
 ALCANCES=(LecturaDeDisponibilidad OperacionDeUsuario LecturaDeContacto ExpiracionDeReservas ConsultaDePendientes BajaDeTitular OrigenReenviado ConsultaDeAuditoria LecturaDeAlertas MarcarAlerta Historial SolicitarAviso)
 credenciales_de_servicio() { for a in "${ALCANCES[@]}"; do linea "$1" "BABELHUB__Seguridad__Credenciales__$a" "$(valor "cred-$a" 40)"; done; }
 
 HOST_TIENDA="$DOMINIO"
 HOST_GESTION="gestion.$DOMINIO"
 HOSTS_TIENDA="$DOMINIO,www.$DOMINIO"
-[[ "$ENSAYO" -eq 1 ]] && HOSTS_TIENDA="localhost" && HOST_GESTION="gestion.localhost"
+HOST_DE_LA_TIENDA="$DOMINIO"
+[[ "$ENSAYO" -eq 1 ]] && HOSTS_TIENDA="localhost" && HOST_GESTION="gestion.localhost" && HOST_DE_LA_TIENDA="localhost"
 TURNSTILE_HOSTS="$HOSTS_TIENDA,$HOST_GESTION"
 
 # TLS hacia PostgreSQL (AM24): toda cadena que llega a la base exige TLS Y verifica al servidor con la CA privada (la raíz de confianza del proceso, ca-bundle.pem de desplegar.sh): `SSL Mode=VerifyFull` valida la cadena de
@@ -179,6 +187,7 @@ linea "$f" BABELHUB__Carrito__CostoDeEnvio "30.00"
 pendiente "$f" BABELHUB__Contacto__Telefono "teléfono del comercio que se muestra en el pie y en /contacto (entre comillas dobles; sin dólar, comillas, almohadilla ni barra invertida)"
 pendiente "$f" BABELHUB__Contacto__Correo "correo de atención al cliente (no la cuenta que envía los avisos)"
 pendiente "$f" BABELHUB__Contacto__Direccion "dirección del comercio (entre comillas dobles; sin dólar, comillas, almohadilla ni barra invertida)"
+comercio_de_los_comprobantes "$f"
 linea "$f" BABELHUB__Seguridad__ClaveDeRedisDeLimites "$(valor redis-limites 40)"
 linea "$f" BABELHUB__Seguridad__ClaveDeHuella "$(valor huella-ecommerce 0 versionada)"
 linea "$f" BABELHUB__Auditoria__ClaveDeCursor "$(valor cursor-ecommerce 40)"
@@ -248,6 +257,7 @@ linea "$f" BABELHUB__Carrito__CostoDeEnvio "30.00"
 pendiente "$f" BABELHUB__Contacto__Telefono "teléfono del comercio que se muestra en el pie y en /contacto (entre comillas dobles; sin dólar, comillas, almohadilla ni barra invertida)"
 pendiente "$f" BABELHUB__Contacto__Correo "correo de atención al cliente (no la cuenta que envía los avisos)"
 pendiente "$f" BABELHUB__Contacto__Direccion "dirección del comercio (entre comillas dobles; sin dólar, comillas, almohadilla ni barra invertida)"
+comercio_de_los_comprobantes "$f"
 linea "$f" BABELHUB__Seguridad__ClaveDeRedisDeLimites "$(valor redis-limites 40)"
 linea "$f" BABELHUB__Seguridad__ClaveDeHuella "$(valor huella-ecommerce 0 versionada)"
 linea "$f" BABELHUB__Auditoria__ClaveDeCursor "$(valor cursor-ecommerce 40)"

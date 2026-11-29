@@ -124,6 +124,12 @@ internal sealed class PrepararPasoAlPago(ServiciosDelCheckout servicios) : ICaso
             return Resultado<PasoAlPagoPreparado>.Fallo(entrega);
         }
 
+        // Una compra nueva no reserva ni crea la intención sin los datos del comprobante (CPB-02). La que ya está en pago tiene su intención: la anterior a esta versión sigue sin ellos (CPB-23).
+        if (vivo.Estado != EstadoDelCheckout.EnPago && vivo.Comprobante is null)
+        {
+            return Resultado<PasoAlPagoPreparado>.Fallo(ComprobanteObligatorio());
+        }
+
         // Con un retiro pendiente con el checkout en pago, el resultado es la revisión (aunque no quede ninguna línea): no se exige una línea vigente.
         var conRetiro = delCarrito.TieneRetirosPendientes && vivo.Estado == EstadoDelCheckout.EnPago;
         var lineasVigentes = ServiciosDelCheckout.LineasParaElCheckout(delCarrito, ediciones);
@@ -214,6 +220,12 @@ internal sealed class PrepararPasoAlPago(ServiciosDelCheckout servicios) : ICaso
             // Reabierta la intención y aplicado el retiro, se devuelve la revisión («tu carrito cambió»): no se sigue al pago.
             await GuardarTodo(cuenta, checkout, delCarrito, quitadas, cancelacion).ConfigureAwait(false);
             return new PasoAlPagoPreparado(DesenlaceDePrepararPaso.RevisionPorRetiro, cuenta, checkout.PedidoId, checkout.GeneracionDeReserva, null, null, checkout.Estado, null, [], null, null, servicios.Vista(checkout, delCarrito, null, new DatosDeEnvio(nombres, null)) with { CarritoCambio = true });
+        }
+
+        // Otra vez, sobre el checkout bloqueado: mientras tanto pudo volver a edición o perder los datos (CPB-02).
+        if (checkout.Estado != EstadoDelCheckout.EnPago && checkout.Comprobante is null)
+        {
+            throw new RechazoDePasarAlPagoException(ComprobanteObligatorio());
         }
 
         // Se revalida lo precargado: el carrito no cambió de composición mientras tanto.
@@ -400,6 +412,9 @@ internal sealed class PrepararPasoAlPago(ServiciosDelCheckout servicios) : ICaso
     }
 
     /// <summary>La entrega y el contacto completos (CAR-08, CAR-30, AC-CAR-26): un carrito con impresos necesita su entrega y, a domicilio, el contacto.</summary>
+    private static ErrorDeAplicacion ComprobanteObligatorio() =>
+        new(CategoriaDeError.Validacion, ClavesDelCarrito.ValidacionFallida, [new ErrorDeCampo("comprobante", ConstructorDeValidacion.Obligatorio)]);
+
     private static ErrorDeAplicacion? ComprobarLaEntrega(Checkout vivo) =>
         (vivo.RequiereEntrega && vivo.TipoDeEntrega is null) || (vivo.TipoDeEntrega == Tipo.Domicilio && vivo.Contacto is null)
             ? new ErrorDeAplicacion(CategoriaDeError.Validacion, ClavesDelCarrito.DatosDeEntregaIncompletos)

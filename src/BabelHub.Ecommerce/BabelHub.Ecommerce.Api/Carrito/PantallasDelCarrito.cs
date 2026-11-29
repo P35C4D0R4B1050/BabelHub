@@ -82,6 +82,14 @@ public static class PantallasDelCarrito
     private static string TextoDelCampo(string campo, string clave) => (campo, clave) switch
     {
         ("telefono", _) => "Escribe un celular de 9 dígitos que empiece con 9.",
+        ("nombreDelComprobante", _) => "Escribe el nombre para tu boleta (hasta 200 caracteres).",
+        ("tipoDeDocumento", _) => "Elige tu documento de identidad.",
+        ("numeroDeDocumento", "obligatorio") => "Escribe el número de tu documento.",
+        ("numeroDeDocumento", _) => "DNI: 8 dígitos. Carné de extranjería: de 9 a 12 letras o dígitos.",
+        ("ruc", "obligatorio") => "Escribe el RUC.",
+        ("ruc", _) => "Revisa el RUC: son 11 dígitos válidos.",
+        ("razonSocial", _) => "Escribe la razón social (hasta 200 caracteres).",
+        ("direccionFiscal", _) => "Escribe la dirección fiscal (de 10 a 200 caracteres).",
         ("nombre", "obligatorio") => "Escribe tu nombre completo.",
         ("direccion", "obligatorio") => "Escribe tu dirección de entrega.",
         ("region", "obligatorio") => "Escribe la región de entrega.",
@@ -134,7 +142,8 @@ public static class PantallasDelCarrito
         modelo.Errores = porCampo;
         // Lista blanca de lo que la pantalla repinta: nada más de lo recibido vuelve a salir.
         modelo.Valores = campos
-            .Where(c => c.Key is "nombre" or "telefono" or "direccion" or "region" or "consentimientoDeWhatsApp" or "terminosVersion" or "privacidadVersion" or "reembolsoDigitalVersion")
+            .Where(c => c.Key is "nombre" or "telefono" or "direccion" or "region" or "consentimientoDeWhatsApp" or "terminosVersion" or "privacidadVersion" or "reembolsoDigitalVersion"
+                or "tipoDeComprobante" or "nombreDelComprobante" or "tipoDeDocumento" or "numeroDeDocumento" or "ruc" or "razonSocial" or "direccionFiscal")
             .ToDictionary(c => c.Key, c => c.Value, StringComparer.Ordinal);
     }
 

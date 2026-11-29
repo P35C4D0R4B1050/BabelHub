@@ -32,17 +32,17 @@ spec: ecommerce-comprobantes
 - [x] T12 [Aplicación] Pedir y validar por el puerto, congelar sin ir a la pasarela, entregar en la confirmación y `IReembolsosCompletados` (cubre: AC-CPB-03, CPB-03)
 - [x] T13 [Aplicación] Eliminación en todos los casos de CPB-27, con y sin contacto y con el tope de 30 días, sin ejecutar la cancelación si falla; el reintento aprobado tras un rechazo conserva los datos (cubre: AC-CPB-27, CPB-27)
 - [x] T14 [Infraestructura] Columnas, migración con la marca de compra anterior puesta una sola vez (probada con dos migraciones seguidas), consultas de depuración y reembolsos completados, con integración (cubre: AC-CPB-03, AC-CPB-23, AC-CPB-27)
-- [ ] T15 [Infraestructura] Versión nueva de la política de privacidad, su publicación y el inventario, ARCO y borrador (cubre: AC-CPB-28, CPB-28)
+- [x] T15 [Infraestructura] Versión nueva de la política de privacidad, su publicación y el inventario, ARCO y borrador (cubre: AC-CPB-28, CPB-28)
 
 ## Interfaz (carril P)
 
-- [ ] T16 [Web] Paso de datos con boleta o factura sin guiones, errores sin repetir valores y borrador (cubre: AC-CPB-01, AC-CPB-02, CPB-01)
-- [ ] T17 [Web] Documento imprimible con QR y leyenda, enlaces desde cada detalle de pedido y «sin comprobante» (cubre: AC-CPB-10, AC-CPB-11, AC-CPB-13, CPB-10, CPB-11, CPB-13)
-- [ ] T18 [Web] Notas pendientes y acción de anonimizar en la solicitud sobre datos (cubre: AC-CPB-26, AC-CPB-31)
-- [ ] T19 [Web] Verificación pública, titular con sesión, cabeceras y límites (cubre: AC-CPB-14, AC-CPB-15, AC-CPB-16, CPB-15)
-- [ ] T20 [Web] Código fuera de registros y Nginx, y configuración de la dirección de la tienda y del emisor (cubre: AC-CPB-17, CPB-17)
+- [x] T16 [Web] Paso de datos con boleta o factura sin guiones, errores sin repetir valores y borrador (cubre: AC-CPB-01, AC-CPB-02, CPB-01)
+- [x] T17 [Web] Documento imprimible con QR y leyenda, enlaces desde cada detalle de pedido y «sin comprobante» (cubre: AC-CPB-10, AC-CPB-11, AC-CPB-13, CPB-10, CPB-11, CPB-13)
+- [x] T18 [Web] Notas pendientes y acción de anonimizar en la solicitud sobre datos (cubre: AC-CPB-26, AC-CPB-31)
+- [x] T19 [Web] Verificación pública, titular con sesión, cabeceras y límites (cubre: AC-CPB-14, AC-CPB-15, AC-CPB-16, CPB-15)
+- [x] T20 [Web] Código fuera de registros y Nginx, y configuración de la dirección de la tienda y del emisor (cubre: AC-CPB-17, CPB-17)
 
 ## Cierre (con todo fundido)
 
-- [ ] T21 [Aplicación] Exigir los datos al crear la intención y la emisión en toda compra nueva (cubre: AC-CPB-06, AC-CPB-23, CPB-23)
-- [ ] T22 [Pruebas] Centinelas de los datos del adquirente y del código, y E2E de compra con boleta y factura, impresión, teclado, 375 px, accesibilidad y `ui-review` (cubre: AC-CPB-01, AC-CPB-11, AC-CPB-17, AC-CPB-22, AC-CPB-24, CPB-22, CPB-24)
+- [x] T21 [Aplicación] Exigir los datos al crear la intención y la emisión en toda compra nueva (cubre: AC-CPB-06, AC-CPB-23, CPB-23)
+- [x] T22 [Pruebas] Centinelas de los datos del adquirente y del código, y E2E de compra con boleta y factura, impresión, teclado, 375 px, accesibilidad y `ui-review` (cubre: AC-CPB-01, AC-CPB-11, AC-CPB-17, AC-CPB-22, AC-CPB-24, CPB-22, CPB-24)

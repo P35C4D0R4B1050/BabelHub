@@ -30,7 +30,7 @@
         }
     }
 }
-<svg class="bh-qr" viewBox="0 0 @lienzo @lienzo" role="img" aria-label="Código QR para agregar esta cuenta a tu aplicación de autenticación" shape-rendering="crispEdges" focusable="false" data-bh-qr>
+<svg class="bh-qr" viewBox="0 0 @lienzo @lienzo" role="img" aria-label="@(ViewData["EtiquetaDelQr"] as string ?? "Código QR para agregar esta cuenta a tu aplicación de autenticación")" shape-rendering="crispEdges" focusable="false" data-bh-qr>
     <rect class="bh-qr-fondo" width="@lienzo" height="@lienzo"></rect>
     <path class="bh-qr-tinta" d="@trazo.ToString()"></path>
 </svg>

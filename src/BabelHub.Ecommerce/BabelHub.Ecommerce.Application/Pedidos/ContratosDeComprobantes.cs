@@ -97,6 +97,12 @@ public interface IComprobantesDelPedido
     /// <summary>Los documentos de un pedido para quien puede verlos (CPB-12): su titular, la administración central y el encargado si todo el pedido es recojo en su sucursal. Cualquier otro recibe lo mismo que ante un pedido inexistente, con el acceso denegado registrado.</summary>
     Task<Resultado<DocumentosDelPedido>> Listar(Guid pedidoId, CancellationToken cancelacion = default);
 
+    /// <summary>
+    /// La misma lista para pintarla dentro del detalle de un pedido que la persona ya está viendo: si no le corresponde verla (por ejemplo, un encargado ante un pedido de varias sucursales) devuelve nulo <b>sin</b> registrar un acceso denegado, porque no la
+    /// pidió. No sirve para abrir nada.
+    /// </summary>
+    Task<Resultado<DocumentosDelPedido?>> ListarParaElDetalle(Guid pedidoId, CancellationToken cancelacion = default);
+
     /// <summary>El documento completo, con el mismo alcance; si quien lo abre es del personal, se audita antes de entregarlo y consume el presupuesto de lectura del contacto (CPB-29).</summary>
     Task<Resultado<DocumentoCompleto>> Abrir(Guid pedidoId, Guid documentoId, CancellationToken cancelacion = default);
 
