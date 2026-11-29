@@ -4,7 +4,7 @@ using BabelHub.Ecommerce.Infrastructure.Plataforma;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace BabelHub.Ecommerce.Infrastructure.Pedidos;
+namespace BabelHub.Ecommerce.Infrastructure.Composicion;
 
 /// <summary>
 /// El emisor de los comprobantes y la dirección de la tienda, tomados solo de la configuración del entorno (<c>ecommerce-comprobantes</c> CPB-09, CPB-13, CPB-25): <c>BABELHUB__Comercio__RazonSocial</c>, <c>…__Ruc</c> y <c>…__UrlDeLaTienda</c>, más el contacto

@@ -155,8 +155,8 @@ public sealed class AnfitrionDelEcommerceTests
         // Un RUC mal formado impide arrancar un anfitrión con esa comprobación, sin repetir el valor.
         var invalida = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Comercio:Ruc"] = "123" }).Build();
         using var arranque = new HostBuilder()
-            .ConfigureServices(s => BabelHub.Ecommerce.Infrastructure.Pedidos.ValidacionDelComercio.ValidarElComercioAlArrancar(
-                s.AddSingleton(_ => BabelHub.Ecommerce.Infrastructure.Pedidos.OpcionesDelComercio.Cargar(invalida, permitirHttp: false))))
+            .ConfigureServices(s => BabelHub.Ecommerce.Infrastructure.Composicion.ValidacionDelComercio.ValidarElComercioAlArrancar(
+                s.AddSingleton(_ => BabelHub.Ecommerce.Infrastructure.Composicion.OpcionesDelComercio.Cargar(invalida, permitirHttp: false))))
             .Build();
         await Assert.ThrowsAsync<ConfiguracionDeSecretosInvalidaException>(() => arranque.StartAsync());
     }

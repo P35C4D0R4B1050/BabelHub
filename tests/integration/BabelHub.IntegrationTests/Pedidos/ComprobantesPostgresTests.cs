@@ -6,6 +6,7 @@ using BabelHub.Ecommerce.Application.Pedidos.Interno;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Plataforma.Interno;
 using BabelHub.Ecommerce.Domain.Pedidos;
+using BabelHub.Ecommerce.Infrastructure.Composicion;
 using BabelHub.Ecommerce.Infrastructure.Pedidos;
 using BabelHub.Ecommerce.Infrastructure.Plataforma;
 using Microsoft.Extensions.Configuration;

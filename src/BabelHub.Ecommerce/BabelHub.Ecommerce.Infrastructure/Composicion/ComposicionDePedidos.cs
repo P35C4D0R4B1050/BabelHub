@@ -6,6 +6,7 @@ using BabelHub.Ecommerce.Application.Pedidos;
 using BabelHub.Ecommerce.Application.Pedidos.Interno;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Infrastructure.Pedidos;
+using BabelHub.Ecommerce.Infrastructure.Plataforma;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -152,6 +153,7 @@ public static class ComposicionDePedidos
         servicios.TryAddScoped<ConsultasDeComprobantes>();
         servicios.TryAddScoped<ConsultaDeNotasPendientes>();
         servicios.TryAddScoped<DepurarComprobantesVencidos>();
+        servicios.TryAddSingleton<AlcanceComoSistema>();
         servicios.TryAddScoped<PasoDeRestauracionDeComprobantes>();
         servicios.TryAddScoped<ReaplicarAnonimizacionDeComprobante>();
         servicios.TryAddSingleton<IAplicadorDeAnonimizacionDeComprobante, AplicadorDeAnonimizacionEnAlcance>();
