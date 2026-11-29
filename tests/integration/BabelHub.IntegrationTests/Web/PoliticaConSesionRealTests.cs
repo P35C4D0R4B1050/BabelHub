@@ -117,6 +117,7 @@ public sealed class PoliticaConSesionRealTests(PostgresDeLaWebFixture bd) : IAsy
     [
         "GET /cuenta/pedidos → Pedidos",
         "GET /cuenta/pedidos/{pedidoId:guid} → Pedidos",
+        "GET /comprobante/{**codigo} → VerificarComprobante",
     ];
 
     private static IEnumerable<string> AtribuidasEsperadas(HostWeb host) =>
@@ -162,8 +163,8 @@ public sealed class PoliticaConSesionRealTests(PostgresDeLaWebFixture bd) : IAsy
             var url = Regex.Replace(Regex.Replace("/" + endpoint.RoutePattern.RawText!.TrimStart('/'), @"\{[^}:]+:guid\}", Guid.NewGuid().ToString("D")), @"\{[^}]+\}", "terminos");
             foreach (var metodo in endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? ["GET"])
             {
-                // Las rutas del Libro de Reclamaciones están atribuidas a propósito (WEB-41; la lista cerrada de la otra prueba las fija): con textos pendientes siguen abiertas y no se «niegan».
-                var delLibro = endpoint.Metadata.GetMetadata<PermitidaConTextosPendientesAttribute>() is { Capacidad: CapacidadWeb.LibroDeReclamaciones or CapacidadWeb.EnviarHoja or CapacidadWeb.Cuenta or CapacidadWeb.Pedidos };
+                // Las rutas del Libro de Reclamaciones y la verificación de un comprobante (ecommerce-comprobantes CPB-14) están atribuidas a propósito (WEB-41; la lista cerrada de la otra prueba las fija): con textos pendientes siguen abiertas y no se «niegan».
+                var delLibro = endpoint.Metadata.GetMetadata<PermitidaConTextosPendientesAttribute>() is { Capacidad: CapacidadWeb.LibroDeReclamaciones or CapacidadWeb.EnviarHoja or CapacidadWeb.Cuenta or CapacidadWeb.Pedidos or CapacidadWeb.VerificarComprobante };
                 if (delLibro || (permitidas.Contains(url) && (metodo == "GET" || url == "/sesion/cerrar" || url == "/textos/aceptar")))
                 {
                     continue;

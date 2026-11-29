@@ -39,7 +39,7 @@ spec: ecommerce-comprobantes
 - [x] T16 [Web] Paso de datos con boleta o factura sin guiones, errores sin repetir valores y borrador (cubre: AC-CPB-01, AC-CPB-02, CPB-01)
 - [x] T17 [Web] Documento imprimible con QR y leyenda, enlaces desde cada detalle de pedido y «sin comprobante» (cubre: AC-CPB-10, AC-CPB-11, AC-CPB-13, CPB-10, CPB-11, CPB-13)
 - [x] T18 [Web] Notas pendientes y acción de anonimizar en la solicitud sobre datos (cubre: AC-CPB-26, AC-CPB-31)
-- [ ] T19 [Web] Verificación pública, titular con sesión, cabeceras y límites (cubre: AC-CPB-14, AC-CPB-15, AC-CPB-16, CPB-15)
+- [x] T19 [Web] Verificación pública, titular con sesión, cabeceras y límites (cubre: AC-CPB-14, AC-CPB-15, AC-CPB-16, CPB-15)
 - [ ] T20 [Web] Código fuera de registros y Nginx, y configuración de la dirección de la tienda y del emisor (cubre: AC-CPB-17, CPB-17)
 
 ## Cierre (con todo fundido)

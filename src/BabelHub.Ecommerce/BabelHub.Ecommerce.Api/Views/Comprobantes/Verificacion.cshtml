@@ -1,0 +1,28 @@
+@using BabelHub.Ecommerce.Api.Areas.Tienda.Controllers
+@using BabelHub.Ecommerce.Api.Pedidos
+@using BabelHub.Ecommerce.Api.Web.Formato
+@using BabelHub.Ecommerce.Application.Pedidos
+@model VerificacionVista
+@* La verificación pública de un documento (ecommerce-comprobantes CPB-10, CPB-14; prototype/ui-v3 comun-comprobante-verificacion): sin datos personales ni líneas. *@
+@{
+    var documento = Model.Documento;
+    var anulado = documento.Estado == EstadoDeDocumento.Anulado;
+}
+<div class="mx-auto max-w-xl">
+    <div class="bh-caja space-y-4 p-6 sm:p-8">
+        <p class="text-sm font-semibold uppercase tracking-wider bh-texto-coral">Verificación de comprobante</p>
+        <h1 class="bh-titulo">@documento.Numero</h1>
+        <dl class="bh-datos">
+            <dt>Tipo</dt><dd>@TextosDeComprobantes.Titulo(documento.Clase)</dd>
+            <dt>Serie y correlativo</dt><dd>@documento.Numero</dd>
+            <dt>Fecha de emisión</dt><dd>@FormatoPeruano.Fecha(documento.Fecha)</dd>
+            <dt>Total</dt><dd>@FormatoPeruano.Soles(documento.Total)</dd>
+            <dt>Estado</dt><dd><span class="bh-chip @(anulado ? "bh-chip-error" : "bh-chip-exito")"><bh-icono nombre="@(anulado ? "aviso" : "exito")" clase="size-3.5" />@TextosDeComprobantes.Estado(documento.Estado)</span></dd>
+        </dl>
+        <p class="text-sm">@TextosDeComprobantes.Leyenda. Aquí no se muestran datos personales.</p>
+        @if (Model.RutaDelDocumento is not null)
+        {
+            <a class="btn btn-primary" href="@Model.RutaDelDocumento">Ver el comprobante completo</a>
+        }
+    </div>
+</div>

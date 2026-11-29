@@ -48,6 +48,7 @@ internal sealed class AreasDeInterfaz : IAreasDeInterfaz
         CapacidadWeb.TextosLegales => CapacidadDeAcceso.TextosLegales,
         CapacidadWeb.LibroDeReclamaciones => CapacidadDeAcceso.LibroDeReclamaciones,
         CapacidadWeb.EnviarHoja => CapacidadDeAcceso.EnviarHoja,
+        CapacidadWeb.VerificarComprobante => CapacidadDeAcceso.VerificarComprobante,
         _ => throw new ArgumentOutOfRangeException(nameof(capacidad)),
     };
 

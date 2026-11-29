@@ -15,6 +15,8 @@ public enum CapacidadWeb
     TextosLegales,
     LibroDeReclamaciones,
     EnviarHoja,
+    /// <summary>Verificar un comprobante por su código: lectura pública (<c>ecommerce-comprobantes</c> CPB-14).</summary>
+    VerificarComprobante,
 }
 
 /// <summary>Lo que la Presentación sabe de la solicitud y entrega a la política: nada de HTTP, solo datos ya reducidos.</summary>

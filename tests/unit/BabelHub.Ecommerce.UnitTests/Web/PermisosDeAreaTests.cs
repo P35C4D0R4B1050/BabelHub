@@ -89,7 +89,7 @@ public sealed class PermisosDeAreaTests
         var permitidas = PoliticaDeAccesoConTextosPendientes.Capacidades(RolDeInterfaz.Cliente, identidadCaida: false);
 
         Assert.Equal(
-            [CapacidadDeAcceso.Cuenta, CapacidadDeAcceso.Pedidos, CapacidadDeAcceso.Aceptar, CapacidadDeAcceso.CerrarSesion, CapacidadDeAcceso.TextosLegales, CapacidadDeAcceso.LibroDeReclamaciones, CapacidadDeAcceso.EnviarHoja],
+            [CapacidadDeAcceso.Cuenta, CapacidadDeAcceso.Pedidos, CapacidadDeAcceso.Aceptar, CapacidadDeAcceso.CerrarSesion, CapacidadDeAcceso.TextosLegales, CapacidadDeAcceso.LibroDeReclamaciones, CapacidadDeAcceso.EnviarHoja, CapacidadDeAcceso.VerificarComprobante],
             permitidas.Order());
     }
 
@@ -116,7 +116,7 @@ public sealed class PermisosDeAreaTests
         var permitidas = PoliticaDeAccesoConTextosPendientes.Capacidades(rol, identidadCaida: true);
 
         Assert.Equal(
-            [CapacidadDeAcceso.CerrarSesion, CapacidadDeAcceso.TextosLegales, CapacidadDeAcceso.LibroDeReclamaciones, CapacidadDeAcceso.EnviarHoja],
+            [CapacidadDeAcceso.CerrarSesion, CapacidadDeAcceso.TextosLegales, CapacidadDeAcceso.LibroDeReclamaciones, CapacidadDeAcceso.EnviarHoja, CapacidadDeAcceso.VerificarComprobante],
             permitidas.Order());
     }
 
