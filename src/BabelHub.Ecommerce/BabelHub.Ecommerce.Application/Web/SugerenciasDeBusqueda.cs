@@ -43,8 +43,17 @@ public sealed record ConsultaDeSugerencias(string? Lista, string? Texto, string?
 }
 
 /// <summary>
-/// Las sugerencias de una lista (BUS-07, BUS-08, BUS-19 a BUS-22): reserva primero el cupo propio, comprueba la lista y lo escrito (de 3 a 100 caracteres), deja que el dueño compruebe el acceso y devuelve hasta 8, primero las que empiezan
-/// por lo escrito. Solo los tipos por los que la lista busca; nunca datos de personas.
+/// El cupo propio de las sugerencias (BUS-22): 20 por minuto de la persona con sesión o, sin ella, del origen. Se reserva antes de cualquier otra comprobación, también en una petición que después se corta antes de llegar a las sugerencias.
+/// </summary>
+public interface ICupoDeSugerencias
+{
+    /// <summary>Reserva una petición: devuelve el rechazo (límite excedido o servicio no disponible) o nada si puede seguir.</summary>
+    Task<ErrorDeAplicacion?> Reservar(CancellationToken cancelacion = default);
+}
+
+/// <summary>
+/// Las sugerencias de una lista (BUS-07, BUS-08, BUS-19 a BUS-21), con el cupo ya reservado por <see cref="ICupoDeSugerencias"/>: comprueba la lista y lo escrito (de 3 a 100 caracteres), deja que el dueño compruebe el acceso y devuelve hasta 8,
+/// primero las que empiezan por lo escrito. Solo los tipos por los que la lista busca; nunca datos de personas.
 /// </summary>
 public interface ISugerenciasDeBusqueda
 {

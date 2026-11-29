@@ -12,6 +12,14 @@ namespace BabelHub.Ecommerce.Infrastructure.Composicion;
 /// </summary>
 public static class ComposicionDeLasPantallasDeGestion
 {
+    /// <summary>El cupo propio de las sugerencias (BUS-22), que la Presentación reserva en lugar de los límites generales.</summary>
+    public static IServiceCollection AgregarCupoDeSugerencias(this IServiceCollection servicios)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.TryAddScoped<ICupoDeSugerencias, CupoDeSugerencias>();
+        return servicios;
+    }
+
     public static IServiceCollection AgregarPantallasDeGestionDeLaWeb(this IServiceCollection servicios)
     {
         ArgumentNullException.ThrowIfNull(servicios);
@@ -26,6 +34,7 @@ public static class ComposicionDeLasPantallasDeGestion
         // La búsqueda en los reembolsos (web-busqueda-en-listas): pide IReembolsos (Pagos) e IBusquedaEnPedidos (Pedidos), ya compuestos.
         servicios.TryAddScoped<IReembolsosEnPantalla, ReembolsosDeLaGestion>();
         // Las sugerencias de todas las listas (T08): reúne a los dueños que registra cada módulo y suma a Web como dueña de las suyas.
+        servicios.AgregarCupoDeSugerencias();
         servicios.TryAddScoped<ISugerenciasDeBusqueda, SugerenciasDeLaBusqueda>();
         servicios.TryAddEnumerable(ServiceDescriptor.Scoped<IProveedorDeSugerencias, ProveedorDeSugerenciasDeLaGestion>());
         return servicios;

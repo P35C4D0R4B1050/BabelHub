@@ -6,6 +6,7 @@ using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Application.Auditoria;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
+using BabelHub.Ecommerce.Infrastructure.Composicion;
 using BabelHub.Ecommerce.Infrastructure.Plataforma;
 using BabelHub.Ecommerce.Infrastructure.Web;
 using Microsoft.AspNetCore.Builder;
@@ -41,10 +42,12 @@ public sealed class SugerenciasWebTests
     {
         public List<ClaveDePolitica> Reservas { get; } = [];
 
+        public ResultadoDeLimite? Forzado { get; set; }
+
         public Task<ResultadoDeLimite> Reservar(ClaveDePolitica politica, string? sujeto = null, string? claveDelLlamador = null, HuellaDeSujeto? huellaDelLlamador = null, ClaveDeIdempotencia? idempotencia = null, CancellationToken cancelacion = default)
         {
             Reservas.Add(politica);
-            return Task.FromResult(ResultadoDeLimite.PermitidoSinContar());
+            return Task.FromResult(Forzado ?? ResultadoDeLimite.PermitidoSinContar());
         }
 
         public Task Liberar(ReservaDeLimite reserva, CancellationToken cancelacion = default) => Task.CompletedTask;
@@ -54,7 +57,23 @@ public sealed class SugerenciasWebTests
         public Task Fallar(ReservaDeLimite reserva, CancellationToken cancelacion = default) => Task.CompletedTask;
     }
 
-    private static Task<AnfitrionWeb> Iniciar(SugerenciasFalsas sugerencias, SesionesWebDePrueba sesiones, DenegacionesDePrueba? denegaciones = null, ILoggerProvider? registroTecnico = null)
+    /// <summary>Una política de textos pendientes que corta antes de la acción, como la real con una ruta sin capacidad declarada.</summary>
+    private sealed class PoliticaQueRedirige : IPoliticaDeAccesoPorTextos
+    {
+        public Task<DecisionDeAcceso> Resolver(SolicitudDeAcceso solicitud, CancellationToken cancelacion = default) =>
+            Task.FromResult(new DecisionDeAcceso(TipoDeDecisionDeAcceso.Redirige, TextosPendientes: true));
+
+        public Task<string?> TomarRetorno(string valorDeLaCookie, RolWeb rol, CancellationToken cancelacion = default) => Task.FromResult<string?>(null);
+    }
+
+    private static Task<AnfitrionWeb> Iniciar(
+        SugerenciasFalsas sugerencias,
+        SesionesWebDePrueba sesiones,
+        DenegacionesDePrueba? denegaciones = null,
+        ILoggerProvider? registroTecnico = null,
+        LimitesAnotados? limites = null,
+        IPoliticaDeAccesoPorTextos? politica = null,
+        IDesafioDelIngreso? desafio = null)
     {
         var registro = denegaciones ?? new DenegacionesDePrueba();
         return AnfitrionConSesion.IniciarCon(
@@ -65,12 +84,34 @@ public sealed class SugerenciasWebTests
                 s.AddSingleton<ISugerenciasDeBusqueda>(sugerencias);
                 s.AddSingleton<IDenegacionDeAcceso>(registro);
                 s.AgregarRegistroDeDenegaciones();
+                s.AgregarLimitesHttp(new OpcionesDeLimitesHttp { SinSesionPorOrigen = PoliticasDeLimite.SolicitudesSinSesionPorOrigen, PorUsuario = PoliticasDeLimite.SolicitudesPorUsuario });
+                s.AddSingleton<IControlDeLimites>(limites ?? new LimitesAnotados());
+                s.AgregarCupoDeSugerencias();
+                if (politica is not null)
+                {
+                    s.AddSingleton(politica);
+                }
+
+                if (desafio is not null)
+                {
+                    s.AddSingleton(desafio);
+                }
+
                 if (registroTecnico is not null)
                 {
                     s.AddLogging(r => r.SetMinimumLevel(LogLevel.Trace).AddProvider(registroTecnico));
                 }
             },
-            antesDeLasRutas: app => app.UsarRegistroDeDenegaciones());
+            antesDeLasRutas: app => app.UsarRegistroDeDenegaciones(),
+            despuesDelHandler: app =>
+            {
+                // El orden del anfitrión real: la sesión, los límites y después la política de textos pendientes.
+                app.UsarLimitesGeneralesDelEcommerce();
+                if (politica is not null)
+                {
+                    app.UsarPoliticaDeTextosPendientes();
+                }
+            });
     }
 
     private static async Task<HttpResponseMessage> Pedir(AnfitrionWeb anfitrion, string consulta, bool conCookie = true)
@@ -111,6 +152,7 @@ public sealed class SugerenciasWebTests
     [Trait("Criterio", "AC-BUS-10")]
     [InlineData(EstadoDeCarga.VencidaPorInactividad)]
     [InlineData(EstadoDeCarga.Cerrada)]
+    [InlineData(EstadoDeCarga.CerradaConBorrador)]
     public async Task ConLaSesionVencida_EnUnaListaPrivada_Responde401_SinRedirigirNiBorrarLaCookie_YAnotaUnAccesoDenegado(EstadoDeCarga estado)
     {
         var sugerencias = new SugerenciasFalsas { Respuesta = _ => Resultado<IReadOnlyList<Sugerencia>>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoAutenticado, "no-autenticado")) };
@@ -169,14 +211,79 @@ public sealed class SugerenciasWebTests
     [Trait("Criterio", "AC-BUS-22")]
     public async Task UnParametroDeMasORepetido_SeRechazaSinBuscar_PeroCuentaParaElCupo(string consulta)
     {
-        var sugerencias = new SugerenciasFalsas { Respuesta = _ => Resultado<IReadOnlyList<Sugerencia>>.Fallo(RechazosDeBusqueda.Campo("lista", ConstructorDeValidacion.FormatoInvalido)) };
-        await using var anfitrion = await Iniciar(sugerencias, new SesionesWebDePrueba().ConSesionValida());
+        var sugerencias = new SugerenciasFalsas();
+        var limites = new LimitesAnotados();
+        await using var anfitrion = await Iniciar(sugerencias, new SesionesWebDePrueba().ConSesionValida(), limites: limites);
 
         using var respuesta = await Pedir(anfitrion, consulta);
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
-        // La Aplicación recibe una consulta sin lista ni texto: reserva el cupo y no busca nada.
-        Assert.Equal(new ConsultaDeSugerencias(null, null), Assert.Single(sugerencias.Consultas));
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        // El cupo ya está reservado y a la Aplicación no se le pregunta nada.
+        Assert.Equal([PoliticasDeLimite.SugerenciasPorUsuario], limites.Reservas);
+        Assert.Empty(sugerencias.Consultas);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-22")]
+    [InlineData("?lista=mis-pedidos&q=abc")]
+    [InlineData("?lista=mis-pedidos&q=abc&otro=1")]
+    public async Task ConTextosPendientes_LaPeticionCortadaAntesDeLaAccion_ReservaIgualElCupoPropio(string consulta)
+    {
+        var sugerencias = new SugerenciasFalsas();
+        var limites = new LimitesAnotados();
+        await using var anfitrion = await Iniciar(sugerencias, new SesionesWebDePrueba().ConSesionValida(), limites: limites, politica: new PoliticaQueRedirige());
+
+        using var cortada = await Pedir(anfitrion, consulta);
+        limites.Forzado = ResultadoDeLimite.Excedido("sugerencias-por-usuario", 42, DateTimeOffset.UnixEpoch);
+        using var sobrante = await Pedir(anfitrion, consulta);
+
+        Assert.Equal(HttpStatusCode.Redirect, cortada.StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, sobrante.StatusCode);
+        Assert.Equal("42", sobrante.Headers.GetValues("Retry-After").Single());
+        Assert.Contains("no-store", sobrante.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        Assert.Equal([PoliticasDeLimite.SugerenciasPorUsuario, PoliticasDeLimite.SugerenciasPorUsuario], limites.Reservas);
+        Assert.Empty(sugerencias.Consultas);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-22")]
+    [InlineData("/sugerencias?lista=catalogo-de-la-tienda&q=abc")]
+    [InlineData("/Sugerencias?lista=catalogo-de-la-tienda&q=abc")]
+    public async Task ConUnPasoDelIngresoPendiente_LaPeticionCortadaAntesDeLaAccion_ReservaElCupoDelOrigen(string ruta)
+    {
+        var sugerencias = new SugerenciasFalsas();
+        var limites = new LimitesAnotados();
+        await using var anfitrion = await Iniciar(sugerencias, new SesionesWebDePrueba(), limites: limites, desafio: new DesafioDePrueba());
+
+        async Task<HttpResponseMessage> ConDesafio()
+        {
+            using var solicitud = new HttpRequestMessage(HttpMethod.Get, ruta);
+            solicitud.Headers.Add("Cookie", $"{CookieDelDesafio.Nombre}=Qw3ErTy5UiOp7AsDf9GhJk1LzXc2VbNm4QwErTyUiOp");
+            return await anfitrion.Cliente.SendAsync(solicitud);
+        }
+
+        using var cortada = await ConDesafio();
+        limites.Forzado = ResultadoDeLimite.Excedido("sugerencias-por-origen", 30, DateTimeOffset.UnixEpoch);
+        using var sobrante = await ConDesafio();
+
+        Assert.Equal(HttpStatusCode.Redirect, cortada.StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, sobrante.StatusCode);
+        Assert.Equal([PoliticasDeLimite.SugerenciasPorOrigen, PoliticasDeLimite.SugerenciasPorOrigen], limites.Reservas);
+        Assert.Empty(sugerencias.Consultas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-22")]
+    public async Task ConLaBarraFinal_LaMismaAccionCuentaParaElLimiteGeneralYParaElPropio()
+    {
+        var limites = new LimitesAnotados();
+        await using var anfitrion = await Iniciar(new SugerenciasFalsas(), new SesionesWebDePrueba().ConSesionValida(), limites: limites);
+
+        using var respuesta = await Pedir(anfitrion, "/?lista=mis-pedidos&q=abc");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal([PoliticasDeLimite.SolicitudesPorUsuario, PoliticasDeLimite.SugerenciasPorUsuario], limites.Reservas);
     }
 
     private sealed class RegistroEnMemoria : ILoggerProvider, ILogger
@@ -233,6 +340,8 @@ public sealed class SugerenciasWebTests
         constructor.Services.AgregarLimitesHttp(new OpcionesDeLimitesHttp { SinSesionPorOrigen = PoliticasDeLimite.SolicitudesSinSesionPorOrigen, PorUsuario = PoliticasDeLimite.SolicitudesPorUsuario });
         constructor.Services.AddSingleton(new OpcionesDeErrores("ECO"));
         constructor.Services.AddSingleton<IControlDeLimites>(limites);
+        var cupo = new CupoAnotado();
+        constructor.Services.AddSingleton<ICupoDeSugerencias>(cupo);
         await using var app = constructor.Build();
         app.Use(async (contexto, siguiente) =>
         {
@@ -269,5 +378,17 @@ public sealed class SugerenciasWebTests
         Assert.Equal(
             [PoliticasDeLimite.SolicitudesSinSesionPorOrigen, PoliticasDeLimite.SolicitudesPorUsuario, PoliticasDeLimite.SolicitudesSinSesionPorOrigen],
             limites.Reservas);
+        Assert.Equal(2, cupo.Pedidos);
+    }
+
+    private sealed class CupoAnotado : ICupoDeSugerencias
+    {
+        public int Pedidos { get; private set; }
+
+        public Task<ErrorDeAplicacion?> Reservar(CancellationToken cancelacion = default)
+        {
+            Pedidos++;
+            return Task.FromResult<ErrorDeAplicacion?>(null);
+        }
     }
 }

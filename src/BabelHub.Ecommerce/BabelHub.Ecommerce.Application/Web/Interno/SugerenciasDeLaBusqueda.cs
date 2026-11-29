@@ -5,13 +5,11 @@ using BabelHub.Ecommerce.Domain.Web;
 namespace BabelHub.Ecommerce.Application.Web.Interno;
 
 /// <summary>
-/// <see cref="ISugerenciasDeBusqueda"/> (<c>web-busqueda-en-listas</c> T08; plan §4). Orden fijo: el cupo propio (BUS-22), que cuenta también una petición que luego se rechaza; la lista; el acceso, que comprueba su dueño (BUS-19); la forma de lo
+/// <see cref="ISugerenciasDeBusqueda"/> (<c>web-busqueda-en-listas</c> T08; plan §4). Orden fijo, con el cupo propio ya reservado (<see cref="CupoDeSugerencias"/>): la lista; el acceso, que comprueba su dueño (BUS-19); la forma de lo
 /// escrito, y los candidatos de los tipos que esa lista busca (BUS-08): lo del dueño (números o títulos propios), los títulos, autores e ISBN del catálogo y las sucursales de la lista pública. Si algo necesario no responde no hay sugerencias
 /// parciales (BUS-10). Nunca datos de personas.
 /// </summary>
 internal sealed class SugerenciasDeLaBusqueda(
-    IActorActual actores,
-    IControlDeLimites limites,
     IEnumerable<IProveedorDeSugerencias> duenos,
     ISugerenciasDelCatalogo? catalogo = null,
     IClienteDelInventario? inventario = null) : ISugerenciasDeBusqueda
@@ -22,11 +20,6 @@ internal sealed class SugerenciasDeLaBusqueda(
     public async Task<Resultado<IReadOnlyList<Sugerencia>>> Sugerir(ConsultaDeSugerencias consulta, CancellationToken cancelacion = default)
     {
         ArgumentNullException.ThrowIfNull(consulta);
-        if (await Cupo(cancelacion).ConfigureAwait(false) is { } sinCupo)
-        {
-            return Fallo(sinCupo);
-        }
-
         if (ListaBuscable.De(consulta.Lista) is not { CamposSugeridos.Count: > 0 } lista)
         {
             return Fallo(RechazosDeBusqueda.Campo("lista", ConstructorDeValidacion.FormatoInvalido));
@@ -94,20 +87,6 @@ internal sealed class SugerenciasDeLaBusqueda(
             s => texto.EsComienzoDeTexto(s.Texto) || texto.EsComienzoDeIsbn(s.Texto) || texto.EsComienzoDeNumero(s.Texto)));
 
         static Resultado<IReadOnlyList<Sugerencia>> Fallo(ErrorDeAplicacion error) => Resultado<IReadOnlyList<Sugerencia>>.Fallo(error);
-    }
-
-    /// <summary>20 por minuto: de la persona con sesión o, sin ella, del origen (BUS-22). El rechazo deja su evento por la política.</summary>
-    private async Task<ErrorDeAplicacion?> Cupo(CancellationToken cancelacion)
-    {
-        var resultado = actores.Actual is { Tipo: TipoDeActor.Usuario, UsuarioId: { } usuario }
-            ? await limites.Reservar(PoliticasDeLimite.SugerenciasPorUsuario, usuario.ToString("D"), cancelacion: cancelacion).ConfigureAwait(false)
-            : await limites.Reservar(PoliticasDeLimite.SugerenciasPorOrigen, cancelacion: cancelacion).ConfigureAwait(false);
-        return resultado.Estado switch
-        {
-            EstadoDeLimite.Permitido => null,
-            EstadoDeLimite.Excedido => RechazosDeBusqueda.LimiteExcedido(Math.Max(1, resultado.EsperaEnSegundos ?? 1)),
-            _ => RechazosDeBusqueda.ServicioNoDisponible(),
-        };
     }
 
     private static TipoDeSugerencia Tipo(CampoDeBusqueda campo) => campo switch
