@@ -5,7 +5,7 @@ estado: Draft
 
 # Plan — Carga inicial del catálogo y del inventario
 
-> **Cómo se construye.** Parte de la spec `transversal-carga-inicial` (20 requisitos, 13 criterios, Approved el 2026-11-23; decisiones DD-70 a DD-74 de `progress/decisiones-delegadas.md`). No agrega comportamiento al catálogo ni al inventario: **llama a sus casos de uso**. Los niveles de rigor (C, E, B) son los de `docs/07-proceso-de-desarrollo/05-desarrollo-por-bloques.md` §2.
+> **Cómo se construye.** Parte de la spec `transversal-carga-inicial` (24 requisitos y 14 criterios tras la ampliación del 2026-11-29; decisiones DD-70 a DD-74 de `progress/decisiones-delegadas.md`). No agrega comportamiento al catálogo ni al inventario: **llama a sus casos de uso**. Los niveles de rigor (C, E, B) son los de `docs/07-proceso-de-desarrollo/05-desarrollo-por-bloques.md` §2.
 
 ## 1. Resumen técnico
 
@@ -104,7 +104,10 @@ Ninguna (CIN-18). Se verifica visualmente el catálogo existente con lo cargado 
 ## Ampliación del 2026-11-29 (CIN-21, CIN-22)
 
 - El lector admite, además de las columnas vigentes, las ocho de datos adicionales (cualquiera puede faltar; otra columna sigue rechazando el archivo, CIN-04) y valida cada valor con `DatosDeEdicion` del Dominio, con las mismas reglas de texto de las demás celdas.
-- En una fila «ya cargada», `CargarCatalogoInicial` compara cada edición activa y, si le faltan datos declarados, llama a la edición vigente de la administración (`EditarEdicion`) con la versión leída, enviando la unión de lo registrado y lo que falta y el precio vigente; relee la versión de la obra antes de cada edición; resultado `Completada`, que el resumen y el registro de la corrida cuentan junto a las demás. Un conflicto de versión o la auditoría caída rechazan la fila sin cambiar esa edición y conservando las ya completadas (CIN-22). Solo se tocan las ediciones cuyo ISBN declara la fila.
+- Columnas nuevas del archivo de datos (opcionales, después de las vigentes): `paginas`, `encuadernacion`, `alto_cm`, `ancho_cm`, `peso_g`, `idioma`, `anio`, `coleccion`.
+- Una fila «completada» entra al plan de inventario como una «ya cargada» y no cambia el código de salida; una rechazada al completar también deja su edición impresa en el plan y cuenta como rechazada (salida de éxito parcial).
+- R05 (identidad de la carga): además de altas, ahora edita ediciones para completar datos vacíos, solo desde la orden de operación y con la misma auditoría; `docs/05-seguridad` se actualiza en T12.
+- En una fila «ya cargada», `CargarCatalogoInicial` compara cada edición activa y, si le faltan datos declarados, llama a la edición vigente de la administración (`EditarEdicion`) con los datos, la versión y el precio releídos juntos justo antes, enviando la unión de lo registrado y lo que falta y el precio vigente; relee la obra antes de cada edición y recalcula la unión; resultado `Completada`, que el resumen y el registro de la corrida cuentan junto a las demás. Un conflicto de versión o la auditoría caída rechazan la fila sin cambiar esa edición y conservando las ya completadas (CIN-22). Solo se tocan las ediciones cuyo ISBN declara la fila.
 - `completar-datos.ps1`: el ISBN provisional de las filas posteriores a la 35 es la serie 100 más el número de fila (las series 36 a 40 quedaron usadas por las obras retiradas) y su stock es la recepción más una sucursal.
 - Pruebas: AC-CIN-14 unitaria del lector y del caso de uso e integración de la orden; AC-CIN-12 sobre el archivo versionado.
 
