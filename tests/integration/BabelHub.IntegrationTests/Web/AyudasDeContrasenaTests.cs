@@ -73,7 +73,7 @@ public sealed class AyudasDeContrasenaTests : IAsyncLifetime
             Assert.DoesNotContain(inerte, texto, StringComparison.Ordinal);
         }
 
-        Assert.Contains("<script src=\"/js/contrasenas.js\" defer></script>", html, StringComparison.Ordinal);
+        Assert.Matches(@"<script src=""/js/contrasenas\.js\?v=[^""]+"" defer></script>", html);
     }
 
     [Theory]

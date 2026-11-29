@@ -1161,6 +1161,8 @@ Debe decir `UPDATE 1` y mostrar una fila con esa versión de privacidad.
 sudo docker ps -q --filter label=com.docker.compose.service=nginx | xargs -r sudo docker restart
 ```
 
+**9 bis. [Cloudflare] Purgar la caché**, cuando las dos VMs ya sirvan la versión nueva: dominio → **Almacenamiento en caché** → **Configuración** → **Purgar todo**. Cloudflare y los navegadores guardan durante horas la hoja de estilos y los guiones; en `v0.1.4` sus direcciones no llevan la huella del contenido y, sin purgar, la tienda se ve rota con la hoja anterior (pasó en el despliegue del 2026-11-29). Después recarga con `Ctrl+F5`.
+
 **10. Comprobar** desde tu equipo:
 
 ```bash

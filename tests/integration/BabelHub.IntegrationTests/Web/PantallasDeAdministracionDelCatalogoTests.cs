@@ -257,7 +257,7 @@ public sealed partial class PantallasDeAdministracionDelCatalogoTests
         Assert.Contains("Stock inicial (opcional, de 1 a 5 000)", html, StringComparison.Ordinal);
         Assert.Contains("el stock no se edita aquí", html, StringComparison.Ordinal);
         Assert.Contains("La edición solo se vende si la licencia incluye Perú", html, StringComparison.Ordinal);
-        Assert.Contains("<script src=\"/js/admin-catalogo.js\" defer></script>", html, StringComparison.Ordinal);
+        Assert.Matches(@"<script src=""/js/admin-catalogo\.js\?v=[^""]+"" defer></script>", html);
         Assert.Contains("role=\"alert\"", html, StringComparison.Ordinal);
         Assert.Contains("<fieldset", html, StringComparison.Ordinal);
         Assert.Contains("<legend", html, StringComparison.Ordinal);

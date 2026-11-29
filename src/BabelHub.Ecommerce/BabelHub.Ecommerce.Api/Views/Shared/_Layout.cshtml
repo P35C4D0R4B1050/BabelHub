@@ -18,12 +18,12 @@ else
     @* El token antifalsificación para htmx (WEB-05): bh.js lo envía en la cabecera de cada solicitud, sin scripts en línea. *@
     <meta name="csrf-token" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/css/app.css" />
-    <script src="/lib/htmx/htmx.min.js" defer></script>
-    <script src="/js/bh.js" defer></script>
-    <script src="/js/contrasenas.js" defer></script>
-    <script src="/js/buscador.js" defer></script>
+    <link rel="icon" href="/img/favicon.svg" asp-append-version="true" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/app.css" asp-append-version="true" />
+    <script src="/lib/htmx/htmx.min.js" asp-append-version="true" defer></script>
+    <script src="/js/bh.js" asp-append-version="true" defer></script>
+    <script src="/js/contrasenas.js" asp-append-version="true" defer></script>
+    <script src="/js/buscador.js" asp-append-version="true" defer></script>
 </head>
 <body class="flex min-h-screen flex-col bg-base-100 text-base-content">
     <a class="bh-saltar" href="#contenido">Saltar al contenido</a>

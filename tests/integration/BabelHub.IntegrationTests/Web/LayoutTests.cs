@@ -83,15 +83,39 @@ public sealed partial class LayoutTests
 
         var (_, html) = await Pedir(anfitrion, "/");
 
-        Assert.Contains("href=\"/css/app.css\"", html, StringComparison.Ordinal);
-        Assert.Contains("src=\"/lib/htmx/htmx.min.js\"", html, StringComparison.Ordinal);
-        Assert.Contains("src=\"/js/bh.js\"", html, StringComparison.Ordinal);
+        // Cada archivo fijo lleva la huella de su contenido (?v=…): tras desplegar, ni el navegador ni Cloudflare sirven la versión anterior.
+        // La hoja se genera al construir la imagen: donde aún no existe no hay huella; la prueba de las vistas cubre que la pida.
+        Assert.Matches(@"href=""/css/app\.css(\?v=[^""]+)?""", html);
+        Assert.Matches(@"src=""/lib/htmx/htmx\.min\.js\?v=[^""]+""", html);
+        Assert.Matches(@"src=""/js/bh\.js\?v=[^""]+""", html);
+        Assert.DoesNotMatch(@"src=""/(js|lib)/[^""?]+""", html);
         Assert.DoesNotMatch(@"<script(?![^>]*\bsrc=)", html);
         Assert.DoesNotContain("https://", html, StringComparison.Ordinal);
         Assert.DoesNotMatch(@"\sstyle=""", html);
         Assert.DoesNotMatch(@"\son[a-z]+=""", html);
         Assert.Contains("name=\"htmx-config\"", html, StringComparison.Ordinal);
         Assert.Contains("\"allowEval\":false", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-WEB-06")]
+    public void Toda_vista_pide_sus_archivos_fijos_con_la_huella_del_contenido()
+    {
+        var carpeta = new DirectoryInfo(AppContext.BaseDirectory);
+        while (carpeta is not null && !File.Exists(Path.Combine(carpeta.FullName, "BabelHub.sln")))
+        {
+            carpeta = carpeta.Parent;
+        }
+
+        Assert.NotNull(carpeta);
+        var vistas = Directory.GetFiles(Path.Combine(carpeta.FullName, "src", "BabelHub.Ecommerce", "BabelHub.Ecommerce.Api"), "*.cshtml", SearchOption.AllDirectories);
+        var etiquetas = vistas
+            .SelectMany(vista => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(vista), @"<(script|link)\b[^>]*(src|href)=""~?/(css|js|lib|img)/[^>]*>")
+                .Select(etiqueta => (Vista: Path.GetFileName(vista), etiqueta.Value)))
+            .ToList();
+
+        Assert.NotEmpty(etiquetas);
+        Assert.DoesNotContain(etiquetas, e => !e.Value.Contains("asp-append-version=\"true\"", StringComparison.Ordinal));
     }
 
     [Fact]
