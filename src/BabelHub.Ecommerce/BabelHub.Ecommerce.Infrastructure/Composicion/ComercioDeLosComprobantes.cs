@@ -8,7 +8,7 @@ namespace BabelHub.Ecommerce.Infrastructure.Composicion;
 
 /// <summary>
 /// El emisor de los comprobantes y la dirección de la tienda, tomados solo de la configuración del entorno (<c>ecommerce-comprobantes</c> CPB-09, CPB-13, CPB-25): <c>BABELHUB__Comercio__RazonSocial</c>, <c>…__Ruc</c> y <c>…__UrlDeLaTienda</c>, más el contacto
-/// del comercio que ya se configura (<c>BABELHUB__Contacto__…</c>). Razón social y RUC pueden faltar; presentes y mal formados, el servicio no arranca y el error nombra la variable, nunca su valor.
+/// del comercio que ya se configura (<c>BABELHUB__Contacto__…</c>). Razón social y RUC pueden faltar, y la dirección solo en Development y Test; presentes y mal formados, el servicio no arranca y el error nombra la variable, nunca su valor.
 /// </summary>
 public sealed class OpcionesDelComercio : IEmisorDeLosComprobantes, IDireccionDeVerificacion
 {
@@ -38,8 +38,15 @@ public sealed class OpcionesDelComercio : IEmisorDeLosComprobantes, IDireccionDe
 
         Uri? tienda = null;
         var escrita = configuracion[Raiz + "UrlDeLaTienda"]?.Trim();
-        if (!string.IsNullOrEmpty(escrita)
-            && !(Uri.TryCreate(escrita, UriKind.Absolute, out tienda)
+        if (string.IsNullOrEmpty(escrita))
+        {
+            // Sin ella no habría dirección que imprimir en el QR: fuera de Development y Test es obligatoria (CPB-13; plan §6).
+            if (!permitirHttp)
+            {
+                lector.Problema(Raiz + "UrlDeLaTienda", "es obligatoria: la dirección https de la tienda");
+            }
+        }
+        else if (!(Uri.TryCreate(escrita, UriKind.Absolute, out tienda)
                  && (tienda.Scheme == Uri.UriSchemeHttps || (permitirHttp && tienda.Scheme == Uri.UriSchemeHttp))
                  && tienda.Query.Length == 0 && tienda.Fragment.Length == 0 && tienda.UserInfo.Length == 0))
         {

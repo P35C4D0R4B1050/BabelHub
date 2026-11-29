@@ -78,6 +78,7 @@ public sealed class AnfitrionDelEcommerceTests
         [OpcionesDelAnfitrionDelEcommerce.RutaDelRedis] = "redis-contadores.interno:6379",
         [OpcionesDelAnfitrionDelEcommerce.RutaDeLosProxies] = "10.0.0.0/8",
         ["Ecommerce:Redis:Tls"] = "1",
+        ["Comercio:UrlDeLaTienda"] = "https://tienda.example",
         ["Correo:Smtp:Servidor"] = "smtp.example.org",
         ["Correo:Smtp:Cuenta"] = "avisos@example.org",
         ["Correo:Smtp:Credencial"] = Secreto(),

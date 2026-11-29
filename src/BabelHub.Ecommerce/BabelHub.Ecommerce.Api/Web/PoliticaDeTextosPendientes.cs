@@ -233,7 +233,7 @@ public sealed class PoliticaDeTextosPendientesMiddleware(RequestDelegate siguien
             sucursal,
             metadatos?.GetMetadata<SinConsultaDeEstadoAttribute>() is not null,
             plantilla,
-            esGet ? contexto.Request.Path.Value : null,
+            esGet ? RutaRegistrable.De(contexto.Request.Path) : null,
             pantallaCompleta,
             metadatos?.GetMetadata<SinRetornoAttribute>() is not null);
     }

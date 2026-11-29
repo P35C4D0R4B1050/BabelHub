@@ -180,7 +180,7 @@ public sealed class ManejadorDeExcepciones(OpcionesDeErrores opciones, ILogger<M
     /// <summary>Registra la caída (solo el tipo de la excepción y el identificador de seguimiento, nunca su mensaje) y responde el 503 uniforme.</summary>
     private ProblemaDto AvisarBaseNoDisponible(HttpContext httpContext, OpcionesDeErrores opciones, Exception excepcion)
     {
-        registro.LogWarning("Base de datos no disponible en {Metodo} {Ruta}: {Tipo} (traza {Traza})", httpContext.Request.Method, httpContext.Request.Path.Value, excepcion.GetType().Name, httpContext.TraceIdentifier);
+        registro.LogWarning("Base de datos no disponible en {Metodo} {Ruta}: {Tipo} (traza {Traza})", httpContext.Request.Method, RutaRegistrable.De(httpContext.Request.Path), excepcion.GetType().Name, httpContext.TraceIdentifier);
         return ProblemasHttp.Crear(httpContext, opciones, CategoriaDeError.NoDisponible);
     }
 
@@ -227,7 +227,7 @@ public sealed class ManejadorDeExcepciones(OpcionesDeErrores opciones, ILogger<M
 
         if (problema is null)
         {
-            registro.LogError(exception, "Error inesperado en {Metodo} {Ruta}", httpContext.Request.Method, httpContext.Request.Path.Value);
+            registro.LogError(exception, "Error inesperado en {Metodo} {Ruta}", httpContext.Request.Method, RutaRegistrable.De(httpContext.Request.Path));
             problema = ProblemasHttp.Crear(httpContext, opciones, CategoriaDeError.Inesperado);
         }
 

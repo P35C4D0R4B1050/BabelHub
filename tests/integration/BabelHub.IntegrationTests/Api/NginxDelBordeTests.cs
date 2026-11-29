@@ -176,6 +176,31 @@ public sealed class NginxDelBordeTests : IAsyncLifetime
         Assert.Equal("200", await EstadoDe(servidor, "/api/ecommerce/v1/integraciones/pasarela/avisos"));
     }
 
+    /// <summary>El código de un comprobante viaja en la ruta: ni el registro de acceso ni el de errores lo anotan, tampoco con la dirección en mayúsculas, con un límite excedido o con la aplicación caída.</summary>
+    [Theory]
+    [InlineData("tienda.example.org")]
+    [InlineData("gestion.example.org")]
+    [Trait("Criterio", "AC-CPB-17")]
+    public async Task ElCodigoDeUnComprobante_NoQuedaEnLosRegistrosDelBorde(string servidor)
+    {
+        const string centinela = "c0de0000c0de0000c0de0000c0de0000";
+        Assert.Equal("200", await EstadoDe(servidor, $"/comprobante/{centinela}"));
+        await EstadoDe(servidor, $"/COMPROBANTE/{centinela}");
+        await EstadoDe(servidor, $"//comprobante/{centinela}");
+        // Más pedidos seguidos que la ráfaga: el rechazo del límite tampoco anota la ruta.
+        var rafaga = await _tunel!.ExecAsync(["sh", "-c", $"for i in $(seq 1 80); do wget -q -O /dev/null -T 5 --header='Host: {servidor}' http://borde:8080/comprobante/{centinela} 2>/dev/null & done; wait"]);
+        Assert.Equal(0, rafaga.ExitCode);
+        await Task.Delay(TimeSpan.FromSeconds(5));
+        await _eco!.StopAsync();
+        Assert.NotEqual("200", await EstadoDe(servidor, $"/comprobante/{centinela}"));
+        await EstadoDe(servidor, "/testigo-de-los-registros");
+
+        var (salida, errores) = await _borde!.GetLogsAsync();
+        var registros = salida + errores;
+        Assert.Contains("testigo-de-los-registros", registros, StringComparison.Ordinal);
+        Assert.DoesNotContain(centinela, registros, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     [Trait("Criterio", "AC-SEG-15")]
     public async Task ConLaDireccionDelClienteEntregadaPorElTunel_ElBordeLaFijaComoXOrigenCliente()

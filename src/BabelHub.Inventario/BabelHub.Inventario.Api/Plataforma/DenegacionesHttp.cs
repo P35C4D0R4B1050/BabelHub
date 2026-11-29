@@ -30,12 +30,12 @@ public sealed class RegistradorDeDenegacionesHttp(IDenegacionDeAcceso denegacion
         DenegacionDeAcceso denegacion;
         try
         {
-            denegacion = new DenegacionDeAcceso(string.IsNullOrEmpty(motivo) ? predeterminado : motivo, contexto.Request.Path.Value) { CodigoDeError = codigo };
+            denegacion = new DenegacionDeAcceso(string.IsNullOrEmpty(motivo) ? predeterminado : motivo, RutaRegistrable.De(contexto.Request.Path)) { CodigoDeError = codigo };
         }
         catch (ArgumentException)
         {
             // Un motivo o un código con otra forma no puede hacer perder el evento: se registra con el motivo predeterminado de su categoría.
-            denegacion = new DenegacionDeAcceso(predeterminado, contexto.Request.Path.Value);
+            denegacion = new DenegacionDeAcceso(predeterminado, RutaRegistrable.De(contexto.Request.Path));
         }
 
         await denegaciones.Registrar(denegacion, CancellationToken.None).ConfigureAwait(false);
@@ -141,5 +141,5 @@ public static class DenegacionesHttpExtensiones
 /// <summary>La ruta de la solicitud en curso (sin la consulta) para los accesos denegados que registra la Aplicación con una ruta nula (T19): el módulo de auditoría la reduce a su plantilla.</summary>
 public sealed class RutaDeLaSolicitudHttp(IHttpContextAccessor acceso) : IRutaDeLaSolicitud
 {
-    public string? Actual => acceso.HttpContext?.Request.Path.Value;
+    public string? Actual => acceso.HttpContext is { } contexto ? RutaRegistrable.De(contexto.Request.Path) : null;
 }
