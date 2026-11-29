@@ -131,6 +131,32 @@ public sealed class DescripcionDeLaObraEnLaFichaTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-FIC-05")]
+    [Trait("Criterio", "AC-FIC-06")]
+    public async Task La_ficha_muestra_los_detalles_registrados_con_su_unidad_sin_etiquetas_vacias_y_el_marcado_tal_como_se_escribio()
+    {
+        var obra = Obra(null);
+        var impresa = obra.Ediciones[0] with { Datos = new DatosAdicionalesDeEdicion(320, "Tapa blanda", 23m, 12.5m, 400, "Quechua", 2020, "<b>Serie</b>") };
+        await using var anfitrion = await Iniciar(obra with { Ediciones = [impresa, obra.Ediciones[1] with { Datos = new DatosAdicionalesDeEdicion(Idioma: "Aimara") }] });
+
+        var crudo = await anfitrion.Cliente.GetStringAsync($"/catalogo/obras/{ObraId}");
+        var html = WebUtility.HtmlDecode(crudo);
+        var digital = WebUtility.HtmlDecode(await anfitrion.Cliente.GetStringAsync($"/catalogo/obras/{ObraId}?edicion=digital"));
+
+        foreach (var texto in new[] { "Detalles del libro", "<dd>320</dd>", "Tapa blanda", "23 × 12.5 cm", "400 g", "Quechua", "<dd>2020</dd>" })
+        {
+            Assert.Contains(texto, html, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain("<b>Serie</b>", crudo, StringComparison.Ordinal);
+        Assert.Contains("Aimara", digital, StringComparison.Ordinal);
+        foreach (var etiqueta in new[] { "<dt>Páginas</dt>", "<dt>Peso</dt>", "<dt>Colección</dt>", "<dt>Año de publicación</dt>" })
+        {
+            Assert.DoesNotContain(etiqueta, digital, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-CAT-20")]
     public async Task La_lista_del_catalogo_no_muestra_la_descripcion()
     {

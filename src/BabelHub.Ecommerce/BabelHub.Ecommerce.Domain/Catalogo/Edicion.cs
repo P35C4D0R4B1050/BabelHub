@@ -36,8 +36,10 @@ public sealed class Edicion
         DateTimeOffset? retiradaEn,
         DateTimeOffset? dadaDeBajaEn,
         LicenciaDigital? licencia,
-        ArchivoDeEdicion? archivo)
+        ArchivoDeEdicion? archivo,
+        DatosDeEdicion datos)
     {
+        Datos = datos;
         Id = id;
         Tipo = tipo;
         Isbn = isbn;
@@ -73,19 +75,22 @@ public sealed class Edicion
     /// <summary>El libro: de una digital siempre; de una impresa, nunca. Se conserva al dar de baja o retirar la edición (BIB-09).</summary>
     public ArchivoDeEdicion? Archivo { get; private set; }
 
+    /// <summary>Los datos adicionales de la edición; vacíos si no se registraron.</summary>
+    public DatosDeEdicion Datos { get; private set; }
+
     public bool EsDigital => Tipo == TipoDeEdicion.Digital;
 
     public bool EstaDadaDeBaja => Estado == EstadoDeEdicion.Baja;
 
-    public static Edicion Impresa(Guid id, Isbn isbn, Precio precio)
+    public static Edicion Impresa(Guid id, Isbn isbn, Precio precio, DatosDeEdicion? datos = null)
     {
         ArgumentNullException.ThrowIfNull(isbn);
         ArgumentNullException.ThrowIfNull(precio);
         ExigirIdentificador(id);
-        return new Edicion(id, TipoDeEdicion.Impresa, isbn, precio, EstadoDeEdicion.Activa, null, null, null, null, null);
+        return new Edicion(id, TipoDeEdicion.Impresa, isbn, precio, EstadoDeEdicion.Activa, null, null, null, null, null, datos ?? DatosDeEdicion.Vacios);
     }
 
-    public static Edicion Digital(Guid id, Isbn isbn, Precio precio, LicenciaDigital licencia, ArchivoDeEdicion archivo)
+    public static Edicion Digital(Guid id, Isbn isbn, Precio precio, LicenciaDigital licencia, ArchivoDeEdicion archivo, DatosDeEdicion? datos = null)
     {
         ArgumentNullException.ThrowIfNull(isbn);
         ArgumentNullException.ThrowIfNull(precio);
@@ -93,7 +98,7 @@ public sealed class Edicion
         ArgumentNullException.ThrowIfNull(archivo);
         ExigirIdentificador(id);
         ExigirFormatoAcorde(licencia, archivo);
-        return new Edicion(id, TipoDeEdicion.Digital, isbn, precio, EstadoDeEdicion.Activa, null, null, null, licencia, archivo);
+        return new Edicion(id, TipoDeEdicion.Digital, isbn, precio, EstadoDeEdicion.Activa, null, null, null, licencia, archivo, ExigirSinDatosFisicos(datos));
     }
 
     /// <summary>Reconstruye una edición guardada (con su licencia y archivo si es digital).</summary>
@@ -107,7 +112,8 @@ public sealed class Edicion
         DateTimeOffset? retiradaEn,
         DateTimeOffset? dadaDeBajaEn,
         LicenciaDigital? licencia,
-        ArchivoDeEdicion? archivo)
+        ArchivoDeEdicion? archivo,
+        DatosDeEdicion? datos = null)
     {
         ArgumentNullException.ThrowIfNull(isbn);
         ArgumentNullException.ThrowIfNull(precio);
@@ -122,7 +128,7 @@ public sealed class Edicion
             throw new ArgumentException("Una edición impresa no tiene licencia, archivo ni se retira de la venta.", nameof(tipo));
         }
 
-        return new Edicion(id, tipo, isbn, precio, estado, motivoDeRetiro, retiradaEn, dadaDeBajaEn, licencia, archivo);
+        return new Edicion(id, tipo, isbn, precio, estado, motivoDeRetiro, retiradaEn, dadaDeBajaEn, licencia, archivo, datos ?? DatosDeEdicion.Vacios);
     }
 
     /// <summary>
@@ -145,6 +151,14 @@ public sealed class Edicion
     }
 
     public bool SeOfrece(DateOnly hoyEnLima) => MotivoDeNoDisponiblePara(hoyEnLima) is null;
+
+    internal void CambiarDatos(DatosDeEdicion datos) => Datos = EsDigital ? ExigirSinDatosFisicos(datos) : datos;
+
+    private static DatosDeEdicion ExigirSinDatosFisicos(DatosDeEdicion? datos)
+    {
+        var propuestos = datos ?? DatosDeEdicion.Vacios;
+        return propuestos == propuestos.SinDatosFisicos() ? propuestos : throw new ArgumentException("Una edición digital no tiene datos de un libro impreso.", nameof(datos));
+    }
 
     internal void CambiarPrecio(Precio precio) => Precio = precio;
 

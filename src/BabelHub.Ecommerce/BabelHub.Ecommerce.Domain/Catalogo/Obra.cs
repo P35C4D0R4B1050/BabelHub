@@ -73,14 +73,15 @@ public sealed record DatosDeObra(string? Titulo, string? Autor, string? Editoria
 public sealed record CambiosDeObra(IReadOnlyList<string> CamposCambiados);
 
 /// <summary>Lo que se quiere cambiar de una edición; lo que viene nulo no se toca. El ISBN y el tipo no cambian nunca.</summary>
-public sealed record CambioDeEdicion(Precio? Precio = null, LicenciaDigital? Licencia = null, ArchivoDeEdicion? Archivo = null);
+public sealed record CambioDeEdicion(Precio? Precio = null, LicenciaDigital? Licencia = null, ArchivoDeEdicion? Archivo = null, DatosDeEdicion? Datos = null);
 
 /// <summary>Lo que cambió de verdad en una edición, con los valores anteriores: el precio y la licencia para la auditoría, y el archivo reemplazado para encolar su descarte.</summary>
 public sealed record CambiosDeEdicion(
     Edicion Edicion,
     Precio? PrecioAnterior,
     LicenciaDigital? LicenciaAnterior,
-    ArchivoDeEdicion? ArchivoAnterior)
+    ArchivoDeEdicion? ArchivoAnterior,
+    IReadOnlyList<string>? DatosCambiados = null)
 {
     public bool CambioElPrecio => PrecioAnterior is not null;
 
@@ -380,8 +381,15 @@ public sealed class Obra
             edicion.ReemplazarArchivo(cambio.Archivo);
         }
 
+        IReadOnlyList<string> datosCambiados = [];
+        if (cambio.Datos is not null)
+        {
+            datosCambiados = cambio.Datos.CamposDistintos(edicion.Datos);
+            edicion.CambiarDatos(cambio.Datos);
+        }
+
         Version++;
-        return ResultadoDeObra<CambiosDeEdicion>.Exito(new CambiosDeEdicion(edicion, precioAnterior, licenciaAnterior, archivoAnterior));
+        return ResultadoDeObra<CambiosDeEdicion>.Exito(new CambiosDeEdicion(edicion, precioAnterior, licenciaAnterior, archivoAnterior, datosCambiados));
     }
 
     /// <summary>

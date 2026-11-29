@@ -11,6 +11,7 @@
   var CAMPOS = {
     titulo: 'El título', autor: 'El autor', editorial: 'La editorial', categoria: 'La categoría', descripcion: 'La descripción', portadaRef: 'La portada', ediciones: 'Las ediciones', version: 'La versión',
     isbn: 'El ISBN', precio: 'El precio', formato: 'El formato', 'licencia.titular': 'El titular', 'licencia.territorios': 'Los territorios', 'licencia.vigenteHasta': 'La vigencia',
+    'datos.paginas': 'Las páginas', 'datos.encuadernacion': 'La encuadernación', 'datos.altoCm': 'El alto', 'datos.anchoCm': 'El ancho', 'datos.pesoG': 'El peso', 'datos.idioma': 'El idioma', 'datos.anio': 'El año', 'datos.coleccion': 'La colección',
     archivoRef: 'El archivo', stockInicial: 'El stock inicial', cantidad: 'La cantidad', referencia: 'La referencia', nota: 'La nota', token: 'El formulario', motivo: 'El motivo', cuerpo: 'Los datos'
   };
   var MOTIVOS = {
@@ -118,8 +119,24 @@
     return licencia;
   }
 
+  // Los datos adicionales del libro (web-ficha-ampliada): si el formulario los tiene, viajan todos y un vacío borra el dato; un número mal escrito viaja como -1 para que el servidor lo rechace.
+  function datosDe(form, prefijo) {
+    var campos = { paginas: true, encuadernacion: false, altoCm: true, anchoCm: true, pesoG: true, idioma: false, anio: true, coleccion: false };
+    var datos = null;
+    Object.keys(campos).forEach(function (nombre) {
+      var c = campo(form, prefijo + nombre);
+      if (!c) { return; }
+      datos = datos || {};
+      if (!campos[nombre]) { datos[nombre] = texto(c.value) || null; return; }
+      datos[nombre] = c.validity.badInput ? -1 : numero(c.value);
+    });
+    return datos;
+  }
+
   async function edicionNueva(form, tipo) {
     var base = { formato: tipo, isbn: valor(form, tipo + '-isbn'), precio: numero(valor(form, tipo + '-precio')) };
+    var datos = datosDe(form, tipo + '-datos-');
+    if (datos) { base.datos = datos; }
     if (tipo === 'impresa') {
       var stock = numero(valor(form, 'impresa-stock'));
       if (stock !== null) { base.stockInicial = stock; }
@@ -172,6 +189,8 @@
       var libro = await archivoDe(form, 'archivo', 'libro');
       if (!libro.ok) { return { ok: false, problema: libro.problema }; }
       if (libro.ref) { cuerpo.archivoRef = libro.ref; }
+      var datos = datosDe(form, 'datos-');
+      if (datos) { cuerpo.datos = datos; }
       var r = await enviar('PUT', form.dataset.url, cuerpo);
       return r.ok ? { ok: true, recargar: true } : r;
     },

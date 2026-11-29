@@ -90,9 +90,15 @@ internal sealed class ConstructorDeEdiciones(ConsumirReferenciaDeArchivo referen
         var isbn = Isbn.Crear(entrada.Isbn);
         var precio = Precio.Crear(entrada.Precio);
 
+        var (datos, erroresDeDatos) = Datos(entrada.Datos, entrada.Formato == FormatoDeEdicion.Digital, prefijo + "datos.");
+        if (erroresDeDatos.Count > 0)
+        {
+            return FallosDelCatalogo.De<EdicionConstruida>(CategoriaDeError.Validacion, ClavesDelCatalogo.ValidacionFallida, erroresDeDatos);
+        }
+
         if (entrada.Formato == FormatoDeEdicion.Impresa)
         {
-            return Resultado<EdicionConstruida>.Exito(new EdicionConstruida(Edicion.Impresa(Guid.NewGuid(), isbn, precio), entrada.StockInicial));
+            return Resultado<EdicionConstruida>.Exito(new EdicionConstruida(Edicion.Impresa(Guid.NewGuid(), isbn, precio, datos), entrada.StockInicial));
         }
 
         var licencia = Licencia(entrada.Licencia!);
@@ -108,7 +114,14 @@ internal sealed class ConstructorDeEdiciones(ConsumirReferenciaDeArchivo referen
         }
 
         return Resultado<EdicionConstruida>.Exito(
-            new EdicionConstruida(Edicion.Digital(Guid.NewGuid(), isbn, precio, licencia.Licencia, archivo.Valor.ComoArchivoDeEdicion()), null));
+            new EdicionConstruida(Edicion.Digital(Guid.NewGuid(), isbn, precio, licencia.Licencia, archivo.Valor.ComoArchivoDeEdicion(), datos), null));
+    }
+
+    /// <summary>Los datos adicionales de la entrada, recortados y validados por el Dominio con el año de Lima (FIC-02, FIC-03); los nombres de los campos llevan <paramref name="prefijo"/>.</summary>
+    public (DatosDeEdicion Datos, IReadOnlyList<ErrorDeCampo> Errores) Datos(DatosAdicionalesDeEdicion? entrada, bool esDigital, string prefijo)
+    {
+        var datos = (entrada?.ADominio() ?? DatosDeEdicion.Vacios).Normalizar();
+        return (datos, datos.Validar(esDigital, reloj.HoyEnLima.Year + 1).Select(campo => new ErrorDeCampo(prefijo + campo, ConstructorDeValidacion.FormatoInvalido)).ToList());
     }
 
     /// <summary>La licencia de la entrada, validada por el Dominio con el día de Lima (solo al registrar o cambiar).</summary>
@@ -123,6 +136,15 @@ internal sealed class ConstructorDeEdiciones(ConsumirReferenciaDeArchivo referen
             entrada.Formato == FormatoDeArchivoDigital.Epub ? FormatoDigital.Epub : FormatoDigital.Pdf,
             reloj.HoyEnLima);
     }
+}
+
+/// <summary>La traducción de los datos adicionales entre el contrato y el Dominio.</summary>
+internal static class TraduccionDeDatosDeEdicion
+{
+    public static DatosDeEdicion ADominio(this DatosAdicionalesDeEdicion d) => new(d.Paginas, d.Encuadernacion, d.AltoCm, d.AnchoCm, d.PesoG, d.Idioma, d.Anio, d.Coleccion);
+
+    public static DatosAdicionalesDeEdicion? AContrato(this DatosDeEdicion d) =>
+        d.EstaVacio ? null : new(d.Paginas, d.Encuadernacion, d.AltoCm, d.AnchoCm, d.PesoG, d.Idioma, d.Anio, d.Coleccion);
 }
 
 /// <summary>Las solicitudes de auditoría del módulo (CAT-11, CAT-15, CAT-19): el objeto es la obra o la edición (identificadores opacos) y el detalle solo lleva las claves que declara la acción, sin textos libres ni claves del almacén.</summary>

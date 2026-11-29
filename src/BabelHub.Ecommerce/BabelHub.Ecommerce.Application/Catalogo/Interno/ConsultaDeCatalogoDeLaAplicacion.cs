@@ -191,7 +191,8 @@ internal sealed class ConsultaDeCatalogoDeLaAplicacion(
                     e.EsDigital ? FormatoDeEdicion.Digital : FormatoDeEdicion.Impresa,
                     e.Isbn.Isbn13,
                     e.Precio.Valor,
-                    disponibilidad.TryGetValue(e.Id, out var d) ? d : new DisponibilidadDeEdicion(e.Id, EstadoDeDisponibilidad.NoSePuedeConfirmar, null, [], FrescuraDeLaDisponibilidad.NoSePuedeConfirmar, null, null)))
+                    disponibilidad.TryGetValue(e.Id, out var d) ? d : new DisponibilidadDeEdicion(e.Id, EstadoDeDisponibilidad.NoSePuedeConfirmar, null, [], FrescuraDeLaDisponibilidad.NoSePuedeConfirmar, null, null),
+                    e.Datos.AContrato()))
                 .ToList(),
             obra.Descripcion);
 }

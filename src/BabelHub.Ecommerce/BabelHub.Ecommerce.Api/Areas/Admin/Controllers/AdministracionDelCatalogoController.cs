@@ -168,7 +168,7 @@ public sealed class AdministracionDelCatalogoController(
             return await Falla(error);
         }
 
-        var resultado = await catalogo.EditarEdicion(new EditarEdicionEntrada(obraId, edicionId, version, cuerpo.Precio, licencia, cuerpo.ArchivoRef), cancelacion);
+        var resultado = await catalogo.EditarEdicion(new EditarEdicionEntrada(obraId, edicionId, version, cuerpo.Precio, licencia, cuerpo.ArchivoRef, cuerpo.Datos), cancelacion);
         return resultado.EsExito ? Respuesta(StatusCodes.Status200OK, resultado.Valor) : await Falla(resultado.Error!);
     }
 

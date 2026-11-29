@@ -62,6 +62,20 @@ public static class DefinicionDelCatalogo
             CONSTRAINT ediciones_baja_con_fecha CHECK ((estado = 'baja') = (dada_de_baja_en IS NOT NULL))
         );
         -- La búsqueda por el comienzo del ISBN (web-busqueda-en-listas BUS-03): el índice único no sirve para LIKE con la ordenación por omisión.
+        -- Los datos adicionales de una edición (web-ficha-ampliada): columnas anulables que una migración idempotente agrega sin reescribir filas.
+        ALTER TABLE catalogo.ediciones ADD COLUMN IF NOT EXISTS paginas integer CHECK (paginas BETWEEN 1 AND 5000);
+        ALTER TABLE catalogo.ediciones ADD COLUMN IF NOT EXISTS encuadernacion text CHECK (char_length(encuadernacion) BETWEEN 1 AND 40);
+        ALTER TABLE catalogo.ediciones ADD COLUMN IF NOT EXISTS alto_cm numeric(4, 1) CHECK (alto_cm BETWEEN 1 AND 100);
+        ALTER TABLE catalogo.ediciones ADD COLUMN IF NOT EXISTS ancho_cm numeric(4, 1) CHECK (ancho_cm BETWEEN 1 AND 100);
+        ALTER TABLE catalogo.ediciones ADD COLUMN IF NOT EXISTS peso_g integer CHECK (peso_g BETWEEN 1 AND 20000);
+        ALTER TABLE catalogo.ediciones ADD COLUMN IF NOT EXISTS idioma text CHECK (char_length(idioma) BETWEEN 1 AND 40);
+        ALTER TABLE catalogo.ediciones ADD COLUMN IF NOT EXISTS anio integer CHECK (anio >= 1450);
+        ALTER TABLE catalogo.ediciones ADD COLUMN IF NOT EXISTS coleccion text CHECK (char_length(coleccion) BETWEEN 1 AND 100);
+        ALTER TABLE catalogo.ediciones DROP CONSTRAINT IF EXISTS ediciones_medidas_en_pareja;
+        ALTER TABLE catalogo.ediciones ADD CONSTRAINT ediciones_medidas_en_pareja CHECK ((alto_cm IS NULL) = (ancho_cm IS NULL));
+        ALTER TABLE catalogo.ediciones DROP CONSTRAINT IF EXISTS ediciones_digital_sin_datos_fisicos;
+        ALTER TABLE catalogo.ediciones ADD CONSTRAINT ediciones_digital_sin_datos_fisicos CHECK (tipo = 'impresa' OR num_nonnulls(paginas, encuadernacion, alto_cm, ancho_cm, peso_g) = 0);
+
         CREATE INDEX IF NOT EXISTS ediciones_isbn13_prefijo ON catalogo.ediciones (isbn13 text_pattern_ops);
         CREATE UNIQUE INDEX IF NOT EXISTS ediciones_un_tipo_por_obra ON catalogo.ediciones (obra_id, tipo) WHERE estado <> 'baja';
         CREATE INDEX IF NOT EXISTS ediciones_por_obra ON catalogo.ediciones (obra_id);
@@ -180,7 +194,7 @@ public static class DefinicionDelCatalogo
         GRANT SELECT, INSERT ON catalogo.obras TO rol_catalogo;
         GRANT UPDATE (titulo, autor, editorial, categoria, descripcion, portada_clave, portada_huella, portada_tipo, estado, dada_de_baja_en, version) ON catalogo.obras TO rol_catalogo;
         GRANT SELECT, INSERT ON catalogo.ediciones TO rol_catalogo;
-        GRANT UPDATE (precio, estado, motivo_de_retiro, retirada_en, dada_de_baja_en) ON catalogo.ediciones TO rol_catalogo;
+        GRANT UPDATE (precio, estado, motivo_de_retiro, retirada_en, dada_de_baja_en, paginas, encuadernacion, alto_cm, ancho_cm, peso_g, idioma, anio, coleccion) ON catalogo.ediciones TO rol_catalogo;
         GRANT SELECT, INSERT ON catalogo.licencias TO rol_catalogo;
         GRANT UPDATE (tipo, titular, territorios, vigente_hasta, formato) ON catalogo.licencias TO rol_catalogo;
         GRANT SELECT, INSERT ON catalogo.archivos_digitales TO rol_catalogo;

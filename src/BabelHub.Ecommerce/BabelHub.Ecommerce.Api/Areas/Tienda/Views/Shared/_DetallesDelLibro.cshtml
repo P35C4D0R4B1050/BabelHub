@@ -1,0 +1,47 @@
+@model BabelHub.Ecommerce.Api.Areas.Tienda.Controllers.EdicionDeLaVista
+@* «Detalles del libro» (web-ficha-ampliada, FIC-06 a FIC-09): el formato, el ISBN, la editorial y solo los datos registrados; un dato ausente no deja etiqueta ni valor. Lo digital no tiene datos físicos. *@
+@{
+    var datos = Model.Datos;
+    var es = System.Globalization.CultureInfo.GetCultureInfo("es-PE");
+    string Medida(decimal valor) => valor.ToString("0.#", es);
+    var id = "detalles-" + Model.EdicionId.ToString("N");
+}
+<section class="border-t border-base-300 pt-4" aria-labelledby="@id">
+    <h3 id="@id" class="mb-2 font-display text-xl">Detalles del libro</h3>
+    <dl class="bh-datos text-sm">
+        <dt>Formato</dt><dd>@(Model.EsDigital ? "Libro digital" : "Libro impreso")</dd>
+        <dt>ISBN</dt><dd>@Model.Isbn</dd>
+        <dt>Editorial</dt><dd>@ViewData["Editorial"]</dd>
+        @if (datos?.Coleccion is { } coleccion)
+        {
+            <dt>Colección</dt><dd>@coleccion</dd>
+        }
+        @if (datos?.Idioma is { } idioma)
+        {
+            <dt>Idioma</dt><dd>@idioma</dd>
+        }
+        @if (datos?.Anio is { } anio)
+        {
+            <dt>Año de publicación</dt><dd>@anio</dd>
+        }
+        @if (!Model.EsDigital)
+        {
+            if (datos?.Paginas is { } paginas)
+            {
+                <dt>Páginas</dt><dd>@paginas</dd>
+            }
+            if (datos?.Encuadernacion is { } encuadernacion)
+            {
+                <dt>Encuadernación</dt><dd>@encuadernacion</dd>
+            }
+            if (datos is { AltoCm: { } alto, AnchoCm: { } ancho })
+            {
+                <dt>Dimensiones (alto × ancho)</dt><dd>@Medida(alto) × @Medida(ancho) cm</dd>
+            }
+            if (datos?.PesoG is { } peso)
+            {
+                <dt>Peso</dt><dd>@peso g</dd>
+            }
+        }
+    </dl>
+</section>

@@ -35,7 +35,8 @@ public sealed record EdicionDeAdministracionVista(
     string? Territorios,
     string? VigenteHasta,
     string? FormatoDeLicencia,
-    string? ArchivoTexto);
+    string? ArchivoTexto,
+    DatosAdicionalesDeEdicion? Datos = null);
 
 /// <summary>Los campos de la licencia de una edición digital con su prefijo de nombre, para pintar el formulario (alta y edición).</summary>
 public sealed record CamposDeLicenciaVista(string Prefijo, string Tipo, string Formato, string? Titular, string? Territorios, string? Vigencia);
@@ -379,7 +380,8 @@ public sealed class PantallasDelCatalogoDeAdministracionController(
             licencia is null ? null : string.Join(", ", licencia.Territorios),
             licencia?.VigenteHasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             licencia is null ? null : (licencia.Formato == FormatoDeArchivoDigital.Epub ? "epub" : "pdf"),
-            e.Archivo is null ? null : $"{e.Archivo.Tipo.ToUpperInvariant()} · {Tamano(e.Archivo.TamanoEnBytes)} · huella {e.Archivo.HuellaCorta}");
+            e.Archivo is null ? null : $"{e.Archivo.Tipo.ToUpperInvariant()} · {Tamano(e.Archivo.TamanoEnBytes)} · huella {e.Archivo.HuellaCorta}",
+            e.Datos);
     }
 
     /// <summary>

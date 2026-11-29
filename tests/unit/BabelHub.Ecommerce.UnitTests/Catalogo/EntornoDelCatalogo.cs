@@ -68,7 +68,7 @@ internal sealed class RepositorioDeObrasEnMemoria : IRepositorioDeObras, IInstan
             o.Estado,
             o.DadaDeBajaEn,
             o.CreadaEn,
-            o.Ediciones.Select(e => Edicion.Rehidratar(e.Id, e.Tipo, e.Isbn, e.Precio, e.Estado, e.MotivoDeRetiro, e.RetiradaEn, e.DadaDeBajaEn, e.Licencia, e.Archivo)));
+            o.Ediciones.Select(e => Edicion.Rehidratar(e.Id, e.Tipo, e.Isbn, e.Precio, e.Estado, e.MotivoDeRetiro, e.RetiradaEn, e.DadaDeBajaEn, e.Licencia, e.Archivo, e.Datos)));
 
     public Task<Obra?> Obtener(Guid obraId, bool paraActualizar, CancellationToken cancelacion = default) =>
         Task.FromResult(_obras.TryGetValue(obraId, out var obra) ? Clonar(obra) : null);

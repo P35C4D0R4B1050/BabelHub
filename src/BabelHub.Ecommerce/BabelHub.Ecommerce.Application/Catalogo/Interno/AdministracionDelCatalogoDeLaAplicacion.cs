@@ -115,7 +115,8 @@ internal sealed class LecturasDeAdministracion(
                     licencia.Formato == FormatoDigital.Epub ? FormatoDeArchivoDigital.Epub : FormatoDeArchivoDigital.Pdf)
                 : null,
             edicion.Archivo is { } archivo ? new ArchivoDeEdicionDeAdministracion(TiposDeArchivo.Nombre(archivo.TipoDetectado), archivo.TamanoEnBytes, archivo.Huella.Corta, archivo.SubidoEn) : null,
-            edicion.EsDigital || edicion.EstaDadaDeBaja || sinRegistrar is null ? null : sinRegistrar.Contains(edicion.Id));
+            edicion.EsDigital || edicion.EstaDadaDeBaja || sinRegistrar is null ? null : sinRegistrar.Contains(edicion.Id),
+            edicion.Datos.AContrato());
 }
 
 /// <summary>

@@ -55,6 +55,9 @@
                 <input id="i-stock" name="impresa-stock" class="input w-full sm:w-64" type="number" min="1" max="5000" step="1" inputmode="numeric" aria-describedby="i-stock-ayuda" />
                 <p id="i-stock-ayuda" class="mt-1 text-xs opacity-70">Entra a la fuente de recepción como un ingreso auditado. Los lotes siguientes se registran con «Registrar ingreso»; el stock no se edita aquí. Si el Inventario no responde, la edición se crea igual y verás el aviso de ingreso pendiente.</p>
             </div>
+            <div class="sm:col-span-2">
+                <partial name="~/Areas/Admin/Views/Catalogo/_CamposDeDatos.cshtml" model='("impresa-datos-", "i-datos", true, (BabelHub.Ecommerce.Application.Catalogo.DatosAdicionalesDeEdicion?)null)' />
+            </div>
         </div>
     </fieldset>
 
@@ -76,6 +79,7 @@
                     <input id="d-archivo" name="digital-archivo" type="file" accept=".epub,.pdf,application/epub+zip,application/pdf" class="file-input w-full" />
                 </div>
             </div>
+            <partial name="~/Areas/Admin/Views/Catalogo/_CamposDeDatos.cshtml" model='("digital-datos-", "d-datos", false, (BabelHub.Ecommerce.Application.Catalogo.DatosAdicionalesDeEdicion?)null)' />
             <partial name="~/Areas/Admin/Views/Catalogo/_CamposDeLicencia.cshtml" model="@(new CamposDeLicenciaVista("digital-", "comercial", "epub", null, null, null))" />
         </div>
     </fieldset>

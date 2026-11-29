@@ -108,7 +108,18 @@ public sealed record BusquedaDeObras(
 }
 
 /// <summary>Una edición como la ve un cliente: su ISBN-13, su precio (el de una digital se muestra sin IGV, referencial) y su disponibilidad.</summary>
-public sealed record EdicionDeObra(Guid EdicionId, FormatoDeEdicion Formato, string Isbn, decimal Precio, DisponibilidadDeEdicion Disponibilidad);
+public sealed record EdicionDeObra(Guid EdicionId, FormatoDeEdicion Formato, string Isbn, decimal Precio, DisponibilidadDeEdicion Disponibilidad, DatosAdicionalesDeEdicion? Datos = null);
+
+/// <summary>Los datos adicionales y opcionales de una edición (<c>web-ficha-ampliada</c>): idioma, año y colección en cualquiera; lo demás solo en la impresa.</summary>
+public sealed record DatosAdicionalesDeEdicion(
+    int? Paginas = null,
+    string? Encuadernacion = null,
+    decimal? AltoCm = null,
+    decimal? AnchoCm = null,
+    int? PesoG = null,
+    string? Idioma = null,
+    int? Anio = null,
+    string? Coleccion = null);
 
 /// <summary>Una obra con sus ediciones no dadas de baja. <see cref="PortadaHuella"/> son los 64 hexadecimales de la ruta <c>/portadas/{huella}</c>.</summary>
 public sealed record ResumenDeObra(
@@ -167,7 +178,8 @@ public sealed record NuevaEdicionEntrada(
     decimal Precio,
     LicenciaDeEdicionEntrada? Licencia,
     Guid? ArchivoRef,
-    int? StockInicial);
+    int? StockInicial,
+    DatosAdicionalesDeEdicion? Datos = null);
 
 /// <summary>Registra una obra con su portada (ya subida, <see cref="PortadaRef"/>) y al menos una edición (a lo más una impresa y una digital).</summary>
 public sealed record RegistrarObraEntrada(string? Titulo, string? Autor, string? Editorial, string? Categoria, Guid? PortadaRef, IReadOnlyList<NuevaEdicionEntrada>? Ediciones, string? Descripcion = null);
@@ -180,8 +192,8 @@ public sealed record DarDeBajaObraEntrada(Guid ObraId, long Version);
 /// <summary>Agrega una edición a una obra existente (también con su stock inicial si es impresa).</summary>
 public sealed record RegistrarEdicionEntrada(Guid ObraId, long Version, NuevaEdicionEntrada Edicion);
 
-/// <summary>Edita una edición: el precio, la licencia (solo digital) o el libro (<see cref="ArchivoRef"/>, solo digital); lo que viene nulo no cambia. El ISBN y el formato no cambian.</summary>
-public sealed record EditarEdicionEntrada(Guid ObraId, Guid EdicionId, long Version, decimal? Precio, LicenciaDeEdicionEntrada? Licencia, Guid? ArchivoRef);
+/// <summary>Edita una edición: el precio, la licencia (solo digital), el libro (<see cref="ArchivoRef"/>, solo digital) o los datos adicionales (presentes, reemplazan a todos); lo que viene nulo no cambia. El ISBN y el formato no cambian.</summary>
+public sealed record EditarEdicionEntrada(Guid ObraId, Guid EdicionId, long Version, decimal? Precio, LicenciaDeEdicionEntrada? Licencia, Guid? ArchivoRef, DatosAdicionalesDeEdicion? Datos = null);
 
 public sealed record DarDeBajaEdicionEntrada(Guid ObraId, Guid EdicionId, long Version);
 
@@ -220,7 +232,8 @@ public sealed record EdicionDeAdministracion(
     MotivoDeNoDisponibleDeEdicion? MotivoDeNoDisponible,
     LicenciaDeEdicionDeAdministracion? Licencia,
     ArchivoDeEdicionDeAdministracion? Archivo,
-    bool? RegistroPendienteEnElInventario = null);
+    bool? RegistroPendienteEnElInventario = null,
+    DatosAdicionalesDeEdicion? Datos = null);
 
 public sealed record LicenciaDeEdicionDeAdministracion(
     TipoDeLicenciaDeEdicion Tipo,

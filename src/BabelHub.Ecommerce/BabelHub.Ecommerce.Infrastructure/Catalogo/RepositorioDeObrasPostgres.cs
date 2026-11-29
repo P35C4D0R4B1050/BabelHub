@@ -15,7 +15,8 @@ public sealed class RepositorioDeObrasPostgres(AccesoAlEsquemaDelCatalogo acceso
     internal const string ColumnasDeEdicion = """
         e.id, e.tipo, e.isbn_ingresado, e.precio, e.estado, e.motivo_de_retiro, e.retirada_en, e.dada_de_baja_en,
         l.tipo, l.titular, l.territorios, l.vigente_hasta, l.formato,
-        a.clave_en_almacen, a.tipo_detectado, a.tamano, a.huella_sha256, a.subido_en, a.subido_por
+        a.clave_en_almacen, a.tipo_detectado, a.tamano, a.huella_sha256, a.subido_en, a.subido_por,
+        e.paginas, e.encuadernacion, e.alto_cm, e.ancho_cm, e.peso_g, e.idioma, e.anio, e.coleccion
         """;
 
     public Task<Obra?> Obtener(Guid obraId, bool paraActualizar, CancellationToken cancelacion = default) =>
@@ -168,7 +169,7 @@ public sealed class RepositorioDeObrasPostgres(AccesoAlEsquemaDelCatalogo acceso
             await using var filas = await comando.ExecuteReaderAsync(cancelacion).ConfigureAwait(false);
             while (await filas.ReadAsync(cancelacion).ConfigureAwait(false))
             {
-                var obraId = filas.GetGuid(19);
+                var obraId = filas.GetGuid(27);
                 if (!porObra.TryGetValue(obraId, out var lista))
                 {
                     lista = [];
@@ -224,7 +225,16 @@ public sealed class RepositorioDeObrasPostgres(AccesoAlEsquemaDelCatalogo acceso
             AccesoAlEsquemaDelCatalogo.LeerNulable<DateTimeOffset>(filas, 6),
             AccesoAlEsquemaDelCatalogo.LeerNulable<DateTimeOffset>(filas, 7),
             licencia,
-            archivo);
+            archivo,
+            new DatosDeEdicion(
+                AccesoAlEsquemaDelCatalogo.LeerNulable<int>(filas, 19),
+                AccesoAlEsquemaDelCatalogo.LeerTexto(filas, 20),
+                AccesoAlEsquemaDelCatalogo.LeerNulable<decimal>(filas, 21),
+                AccesoAlEsquemaDelCatalogo.LeerNulable<decimal>(filas, 22),
+                AccesoAlEsquemaDelCatalogo.LeerNulable<int>(filas, 23),
+                AccesoAlEsquemaDelCatalogo.LeerTexto(filas, 24),
+                AccesoAlEsquemaDelCatalogo.LeerNulable<int>(filas, 25),
+                AccesoAlEsquemaDelCatalogo.LeerTexto(filas, 26)));
     }
 
     private static void ParametrosDeObra(NpgsqlCommand comando, Obra obra, long version)
@@ -256,8 +266,8 @@ public sealed class RepositorioDeObrasPostgres(AccesoAlEsquemaDelCatalogo acceso
     {
         await using (var comando = new NpgsqlCommand(
             """
-            INSERT INTO catalogo.ediciones (id, obra_id, tipo, isbn13, isbn_ingresado, precio, estado, motivo_de_retiro, retirada_en, dada_de_baja_en)
-            VALUES (@id, @obra, @tipo, @isbn13, @ingresado, @precio, @estado, @motivo, @retirada, @baja)
+            INSERT INTO catalogo.ediciones (id, obra_id, tipo, isbn13, isbn_ingresado, precio, estado, motivo_de_retiro, retirada_en, dada_de_baja_en, paginas, encuadernacion, alto_cm, ancho_cm, peso_g, idioma, anio, coleccion)
+            VALUES (@id, @obra, @tipo, @isbn13, @ingresado, @precio, @estado, @motivo, @retirada, @baja, @paginas, @encuadernacion, @alto, @ancho, @peso, @idioma, @anio, @coleccion)
             ON CONFLICT (isbn13) DO NOTHING
             """,
             conexion,
@@ -273,6 +283,7 @@ public sealed class RepositorioDeObrasPostgres(AccesoAlEsquemaDelCatalogo acceso
             comando.Parameters.AddWithValue("motivo", AccesoAlEsquemaDelCatalogo.ONulo(edicion.MotivoDeRetiro));
             comando.Parameters.AddWithValue("retirada", AccesoAlEsquemaDelCatalogo.UtcONulo(edicion.RetiradaEn));
             comando.Parameters.AddWithValue("baja", AccesoAlEsquemaDelCatalogo.UtcONulo(edicion.DadaDeBajaEn));
+            ParametrosDeDatos(comando, edicion.Datos);
             if (await comando.ExecuteNonQueryAsync(cancelacion).ConfigureAwait(false) == 0)
             {
                 return false;
@@ -286,7 +297,7 @@ public sealed class RepositorioDeObrasPostgres(AccesoAlEsquemaDelCatalogo acceso
     private static async Task ActualizarEdicion(NpgsqlConnection conexion, NpgsqlTransaction transaccion, Edicion edicion, CancellationToken cancelacion)
     {
         await using (var comando = new NpgsqlCommand(
-            "UPDATE catalogo.ediciones SET precio = @precio, estado = @estado, motivo_de_retiro = @motivo, retirada_en = @retirada, dada_de_baja_en = @baja WHERE id = @id",
+            "UPDATE catalogo.ediciones SET precio = @precio, estado = @estado, motivo_de_retiro = @motivo, retirada_en = @retirada, dada_de_baja_en = @baja, paginas = @paginas, encuadernacion = @encuadernacion, alto_cm = @alto, ancho_cm = @ancho, peso_g = @peso, idioma = @idioma, anio = @anio, coleccion = @coleccion WHERE id = @id",
             conexion,
             transaccion))
         {
@@ -296,10 +307,23 @@ public sealed class RepositorioDeObrasPostgres(AccesoAlEsquemaDelCatalogo acceso
             comando.Parameters.AddWithValue("motivo", AccesoAlEsquemaDelCatalogo.ONulo(edicion.MotivoDeRetiro));
             comando.Parameters.AddWithValue("retirada", AccesoAlEsquemaDelCatalogo.UtcONulo(edicion.RetiradaEn));
             comando.Parameters.AddWithValue("baja", AccesoAlEsquemaDelCatalogo.UtcONulo(edicion.DadaDeBajaEn));
+            ParametrosDeDatos(comando, edicion.Datos);
             await comando.ExecuteNonQueryAsync(cancelacion).ConfigureAwait(false);
         }
 
         await EscribirLicenciaYArchivo(conexion, transaccion, edicion, cancelacion).ConfigureAwait(false);
+    }
+
+    private static void ParametrosDeDatos(NpgsqlCommand comando, DatosDeEdicion datos)
+    {
+        comando.Parameters.AddWithValue("paginas", (object?)datos.Paginas ?? DBNull.Value);
+        comando.Parameters.AddWithValue("encuadernacion", (object?)datos.Encuadernacion ?? DBNull.Value);
+        comando.Parameters.AddWithValue("alto", (object?)datos.AltoCm ?? DBNull.Value);
+        comando.Parameters.AddWithValue("ancho", (object?)datos.AnchoCm ?? DBNull.Value);
+        comando.Parameters.AddWithValue("peso", (object?)datos.PesoG ?? DBNull.Value);
+        comando.Parameters.AddWithValue("idioma", (object?)datos.Idioma ?? DBNull.Value);
+        comando.Parameters.AddWithValue("anio", (object?)datos.Anio ?? DBNull.Value);
+        comando.Parameters.AddWithValue("coleccion", (object?)datos.Coleccion ?? DBNull.Value);
     }
 
     private static async Task EscribirLicenciaYArchivo(NpgsqlConnection conexion, NpgsqlTransaction transaccion, Edicion edicion, CancellationToken cancelacion)

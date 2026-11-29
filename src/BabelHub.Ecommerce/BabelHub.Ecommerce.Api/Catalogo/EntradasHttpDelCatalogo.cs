@@ -10,7 +10,7 @@ namespace BabelHub.Ecommerce.Api.Catalogo;
 
 public sealed record LicenciaHttp(TipoDeLicenciaDeEdicion? Tipo, string? Titular, string[]? Territorios, DateOnly? VigenteHasta, FormatoDeArchivoDigital? Formato);
 
-public sealed record EdicionHttp(FormatoDeEdicion? Formato, string? Isbn, decimal? Precio, LicenciaHttp? Licencia, Guid? ArchivoRef, int? StockInicial);
+public sealed record EdicionHttp(FormatoDeEdicion? Formato, string? Isbn, decimal? Precio, LicenciaHttp? Licencia, Guid? ArchivoRef, int? StockInicial, DatosAdicionalesDeEdicion? Datos = null);
 
 public sealed record RegistrarObraHttp(string? Titulo, string? Autor, string? Editorial, string? Categoria, Guid? PortadaRef, EdicionHttp[]? Ediciones, string? Descripcion = null);
 
@@ -20,7 +20,7 @@ public sealed record VersionHttp(long? Version);
 
 public sealed record RegistrarEdicionHttp(long? Version, EdicionHttp? Edicion);
 
-public sealed record EditarEdicionHttp(long? Version, decimal? Precio, LicenciaHttp? Licencia, Guid? ArchivoRef);
+public sealed record EditarEdicionHttp(long? Version, decimal? Precio, LicenciaHttp? Licencia, Guid? ArchivoRef, DatosAdicionalesDeEdicion? Datos = null);
 
 public sealed record RetirarHttp(string? Motivo);
 
@@ -107,6 +107,6 @@ public static class CuerpoDelCatalogo
         }
 
         var licencia = ALicencia(edicion.Licencia, out error);
-        return error is not null ? null : new NuevaEdicionEntrada(edicion.Formato.Value, edicion.Isbn, edicion.Precio.Value, licencia, edicion.ArchivoRef, edicion.StockInicial);
+        return error is not null ? null : new NuevaEdicionEntrada(edicion.Formato.Value, edicion.Isbn, edicion.Precio.Value, licencia, edicion.ArchivoRef, edicion.StockInicial, edicion.Datos);
     }
 }

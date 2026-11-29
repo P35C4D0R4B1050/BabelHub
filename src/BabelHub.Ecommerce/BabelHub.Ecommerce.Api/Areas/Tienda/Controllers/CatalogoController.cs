@@ -22,7 +22,7 @@ public sealed record FiltrosDelCatalogo(string? Texto, string? Autor, string? Ed
 }
 
 /// <summary>Una edición de una tarjeta o de la ficha, ya lista para pintar: precio con formato peruano, la disponibilidad con texto, icono y color, y si la ficha ofrece agregarla al carrito (CAT-12).</summary>
-public sealed record EdicionDeLaVista(Guid EdicionId, bool EsDigital, string Isbn, decimal Precio, string PrecioTexto, DisponibilidadVista Disponibilidad, string? Aviso, bool SePuedeAgregar);
+public sealed record EdicionDeLaVista(Guid EdicionId, bool EsDigital, string Isbn, decimal Precio, string PrecioTexto, DisponibilidadVista Disponibilidad, string? Aviso, bool SePuedeAgregar, DatosAdicionalesDeEdicion? Datos = null);
 
 /// <summary>
 /// Una sucursal de la ficha: lo vendible si se pudo confirmar (nulo si no), si se puede elegir, si va preseleccionada, hasta cuántas unidades admite una adición y su texto; el estado nunca va solo con color.
@@ -377,7 +377,7 @@ public sealed class CatalogoController(IConsultaDeCatalogo catalogo, ContextoDeP
         var sePuedeAgregar = esDigital
             ? d.Estado == EstadoDeDisponibilidadDelCatalogo.DisponibleAlInstante
             : d.Estado is EstadoDeDisponibilidadDelCatalogo.Disponible or EstadoDeDisponibilidadDelCatalogo.NoSePuedeConfirmar;
-        return new EdicionDeLaVista(edicion.EdicionId, esDigital, edicion.Isbn, edicion.Precio, FormatoPeruano.Soles(edicion.Precio), vista, aviso, sePuedeAgregar);
+        return new EdicionDeLaVista(edicion.EdicionId, esDigital, edicion.Isbn, edicion.Precio, FormatoPeruano.Soles(edicion.Precio), vista, aviso, sePuedeAgregar, edicion.Datos);
     }
 
     private static string EstadoDeStock(int vendible) => vendible <= 0 ? "Sin stock" : vendible <= 2 ? "Pocas unidades" : "Disponible";

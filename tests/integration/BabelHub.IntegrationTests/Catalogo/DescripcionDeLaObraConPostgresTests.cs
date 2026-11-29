@@ -77,6 +77,25 @@ public sealed class DescripcionDeLaObraConPostgresTests(PostgresDelCatalogoYAudi
     }
 
     [Fact]
+    [Trait("Criterio", "AC-FIC-01")]
+    public async Task Los_datos_adicionales_se_guardan_y_se_reemplazan_con_el_permiso_de_columna()
+    {
+        var portada = await _host.SubirYReferenciar("portada", Png(80, 60, 900));
+        var datos = new { paginas = 320, encuadernacion = "Tapa blanda", altoCm = 23.0m, anchoCm = 12.5m, pesoG = 400, idioma = "Español", anio = 2020, coleccion = "Serie" };
+        using var alta = await _host.Json(HttpMethod.Post, "/administracion/obras", new { titulo = "Con datos", autor = "Ana", editorial = "Andina", categoria = "Técnico", portadaRef = portada, ediciones = new[] { new { formato = "impresa", isbn = "9790000000018", precio = 40m, datos } } });
+        Assert.Equal(HttpStatusCode.Created, alta.StatusCode);
+        var json = await CatalogoApiHost.Leer(alta);
+        var obraId = ObraId(json);
+        var edicionId = json.GetProperty("edicionIds")[0].GetGuid();
+        var consulta = $"SELECT concat_ws('|', paginas, alto_cm, ancho_cm, coleccion) FROM catalogo.ediciones WHERE id = '{edicionId:D}'";
+        Assert.Equal("320|23.0|12.5|Serie", await bd.Consultar<string>(consulta));
+
+        using var cambio = await _host.Json(HttpMethod.Put, $"/administracion/obras/{obraId}/ediciones/{edicionId}", new { version = json.GetProperty("version").GetInt64(), datos = new { paginas = 330 } });
+        Assert.Equal(HttpStatusCode.OK, cambio.StatusCode);
+        Assert.Equal("330", await bd.Consultar<string>(consulta));
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-CAT-20")]
     public async Task La_edicion_reemplaza_o_quita_la_descripcion_con_el_permiso_de_columna_y_la_auditoria_solo_nombra_el_campo()
     {

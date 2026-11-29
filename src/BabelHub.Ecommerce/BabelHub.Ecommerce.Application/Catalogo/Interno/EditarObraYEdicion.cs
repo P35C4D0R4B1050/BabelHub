@@ -143,6 +143,18 @@ internal sealed class EditarEdicion(
             return FallosDelCatalogo.Fallo<ResultadoDeEscritura>(TraductorDeRechazos.De(new RechazoDeObra(RechazoDeCatalogo.SoloEdicionDigital)));
         }
 
+        DatosDeEdicion? datosNuevos = null;
+        if (entrada.Datos is not null)
+        {
+            var (datos, erroresDeDatos) = constructor.Datos(entrada.Datos, edicion.EsDigital, "datos.");
+            if (erroresDeDatos.Count > 0)
+            {
+                return FallosDelCatalogo.De<ResultadoDeEscritura>(CategoriaDeError.Validacion, ClavesDelCatalogo.ValidacionFallida, erroresDeDatos);
+            }
+
+            datosNuevos = datos;
+        }
+
         var usuarioId = autorizador.UsuarioId!.Value;
         LicenciaDigital? licenciaNueva = null;
         if (entrada.Licencia is not null)
@@ -172,7 +184,7 @@ internal sealed class EditarEdicion(
         }
 
         var versionLeida = obra.Version;
-        var cambio = new CambioDeEdicion(entrada.Precio is { } precio ? Precio.Crear(precio) : null, licenciaNueva, archivoNuevo);
+        var cambio = new CambioDeEdicion(entrada.Precio is { } precio ? Precio.Crear(precio) : null, licenciaNueva, archivoNuevo, datosNuevos);
         var edicionEditada = obra.EditarEdicion(entrada.EdicionId, cambio);
         if (!edicionEditada.EsExito)
         {
@@ -205,6 +217,7 @@ internal sealed class EditarEdicion(
             await auditoria.Registrar(AuditoriaDelCatalogo.ArchivoReemplazado(cambios.Edicion, cambios.ArchivoAnterior), cancelacion).ConfigureAwait(false);
         }
 
+        campos.AddRange(cambios.DatosCambiados ?? []);
         await auditoria.Registrar(AuditoriaDelCatalogo.EdicionEditada(cambios.Edicion, campos), cancelacion).ConfigureAwait(false);
         return Resultado<ResultadoDeEscritura>.Exito(new ResultadoDeEscritura(obra.Id, obra.Version));
     }

@@ -1,0 +1,31 @@
+@using System.Globalization
+@model (string Prefijo, string Id, bool Impresa, BabelHub.Ecommerce.Application.Catalogo.DatosAdicionalesDeEdicion? Datos)
+@* Los datos adicionales y opcionales de una edición (web-ficha-ampliada). admin-catalogo.js los envía todos: un campo vacío borra el dato. *@
+@{
+    var d = Model.Datos;
+    var campos = new List<(string Nombre, string Etiqueta, string? Valor, string Tipo, int Largo)>();
+    if (Model.Impresa)
+    {
+        campos.Add(("paginas", "Páginas", d?.Paginas?.ToString(CultureInfo.InvariantCulture), "number", 4));
+        campos.Add(("encuadernacion", "Encuadernación", d?.Encuadernacion, "text", 40));
+        campos.Add(("altoCm", "Alto (cm)", d?.AltoCm?.ToString("0.#", CultureInfo.InvariantCulture), "number", 5));
+        campos.Add(("anchoCm", "Ancho (cm)", d?.AnchoCm?.ToString("0.#", CultureInfo.InvariantCulture), "number", 5));
+        campos.Add(("pesoG", "Peso (g)", d?.PesoG?.ToString(CultureInfo.InvariantCulture), "number", 5));
+    }
+
+    campos.Add(("idioma", "Idioma", d?.Idioma, "text", 40));
+    campos.Add(("anio", "Año de publicación", d?.Anio?.ToString(CultureInfo.InvariantCulture), "number", 4));
+    campos.Add(("coleccion", "Colección", d?.Coleccion, "text", 100));
+}
+<fieldset class="space-y-2">
+    <legend class="text-sm font-semibold">Detalles del libro (opcional)</legend>
+    <div class="grid gap-3 sm:grid-cols-3">
+        @foreach (var campo in campos)
+        {
+            <div>
+                <label class="block text-sm" for="@(Model.Id)-@campo.Nombre">@campo.Etiqueta</label>
+                <input id="@(Model.Id)-@campo.Nombre" name="@(Model.Prefijo)@campo.Nombre" class="input w-full" type="@campo.Tipo" step="@(campo.Nombre is "altoCm" or "anchoCm" ? "0.1" : "1")" maxlength="@campo.Largo" value="@campo.Valor" />
+            </div>
+        }
+    </div>
+</fieldset>

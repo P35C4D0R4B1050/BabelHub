@@ -61,10 +61,7 @@
                     <span class="font-display text-4xl">@impresa.PrecioTexto</span>
                     <vc:bh-disponibilidad modelo="@impresa.Disponibilidad" />
                 </div>
-                <dl class="bh-datos text-sm">
-                    <dt>ISBN</dt><dd>@impresa.Isbn</dd>
-                    <dt>Editorial</dt><dd>@Model.Editorial</dd>
-                </dl>
+                <partial name="_DetallesDelLibro" model="impresa" view-data='new ViewDataDictionary(ViewData) { { "Editorial", Model.Editorial } }' />
                 @if (impresa.Aviso is not null)
                 {
                     <div class="alert alert-warning alert-soft items-start" role="status"><bh-icono nombre="aviso" clase="size-5 mt-0.5" /><span>@impresa.Aviso</span></div>
@@ -157,10 +154,7 @@
                     </div>
                     <p class="text-sm">Sin IGV: los libros digitales descargables están exonerados (precio referencial).</p>
                 }
-                <dl class="bh-datos text-sm">
-                    <dt>ISBN</dt><dd>@digital.Isbn</dd>
-                    <dt>Idioma</dt><dd>Español</dd>
-                </dl>
+                <partial name="_DetallesDelLibro" model="digital" view-data='new ViewDataDictionary(ViewData) { { "Editorial", Model.Editorial } }' />
                 @if (digital.Aviso is not null)
                 {
                     <div class="alert alert-info alert-soft items-start" role="status"><bh-icono nombre="candado" clase="size-5 mt-0.5" /><span>@digital.Aviso@(Model.Impresa is not null ? " Puedes verlo en impreso." : string.Empty)</span></div>

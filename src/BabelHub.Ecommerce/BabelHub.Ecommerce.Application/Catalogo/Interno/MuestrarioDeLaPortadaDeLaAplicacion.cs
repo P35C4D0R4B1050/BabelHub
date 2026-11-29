@@ -131,7 +131,7 @@ internal sealed class MuestrarioDeLaPortadaDeLaAplicacion(
             obra.Categoria,
             obra.Portada.Huella.Hex,
             Ofrecidas(obra, hoy)
-                .Select(e => new EdicionDeObra(e.Id, e.EsDigital ? FormatoDeEdicion.Digital : FormatoDeEdicion.Impresa, e.Isbn.Isbn13, e.Precio.Valor, datos[e.Id]))
+                .Select(e => new EdicionDeObra(e.Id, e.EsDigital ? FormatoDeEdicion.Digital : FormatoDeEdicion.Impresa, e.Isbn.Isbn13, e.Precio.Valor, datos[e.Id], e.Datos.AContrato()))
                 .ToList(),
             obra.Descripcion);
 }
