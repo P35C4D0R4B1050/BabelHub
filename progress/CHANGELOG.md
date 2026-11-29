@@ -2,6 +2,20 @@
 
 Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progress-log`. El detalle de cada sesión está en `log/`.
 
+## 2026-11-28 — Versión 0.1.4 integrada y verificada (sin publicar)
+
+### Cubierto
+- Identidad visual nueva en toda la aplicación y portada con muestrario automático.
+- Paneles de gestión (resumen, inventario, ajustes, traslados, sucursales y rutas) e indicadores con descarga en CSV.
+- Búsqueda con sugerencias y filtros en las listas; boletas y facturas de demostración con QR.
+- Pantalla del límite de solicitudes, compresión de archivos fijos y tope de conexiones por proceso.
+- Specs `web-paneles-de-gestion`, `web-muestrario-de-portada`, `ecommerce-indicadores`, `web-busqueda-en-listas` y `ecommerce-comprobantes` en `Done`. Batería en `610f12c5` con 3 fallos, resueltos y repetidos en verde (39 de 39).
+- Guía de despliegue §15.6 para pasar de `v0.1.2` a `v0.1.4`.
+
+### Pendiente
+- Publicar (PR, integración continua con `Guiones`, etiqueta, lanzamiento) y desplegar, con permiso de la persona; revisión visual de la aplicación por la persona.
+- Número de comprobante en las solicitudes de datos (DD-203, DD-204) y reaplicación de supresiones al restaurar (`hallazgos.md`).
+
 ## 2026-11-28 — Versión 0.1.4: alcance decidido
 
 ### Cubierto

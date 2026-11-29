@@ -123,3 +123,5 @@ Para retomar: leer el informe de cada carril; fundir primero el muestrario, lueg
 Abierto desde antes y a decidir antes de publicar: ningún anfitrión reaplica las supresiones tras restaurar un respaldo (`hallazgos.md`). Uso semanal al pausar: 84 % o más (se renueva el 2 de diciembre).
 
 **Reanudación (2026-11-28, 20:45), DD-202.** Carriles nuevos y ligeros (las sesiones anteriores tenían el contexto muy lleno): «Cerrar la búsqueda», desde `claude/pantallas-paneles-8432b2`, y «Cerrar las boletas», desde `claude/sleepy-haslett-3c1587` y `claude/great-davinci-62299a`. El trabajo sin confirmar sigue en los worktrees antiguos hasta que lo recojan.
+
+**Estado (2026-11-28, noche).** `v0.1.4` integrada y verificada en `claude/v014`; sin publicar. Sigue: permiso para publicar, CI, etiqueta, lanzamiento, revisión visual de la persona y despliegue con la guía §15.6.

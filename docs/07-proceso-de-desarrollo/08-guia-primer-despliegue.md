@@ -1099,13 +1099,37 @@ La primera debe dar `200` y la segunda un número mayor que `0`. En el navegador
 
 **Para volver atrás** solo antes de la primera compra por sucursal, restaurando el respaldo del paso 2 (se pierde lo escrito después). Con compras ya hechas, se corrige hacia adelante.
 
-### 15.6 Actualizar a `v0.1.4`: las conexiones de la tienda y la gestión a la base
+### 15.6 Actualizar a `v0.1.4` (desde `v0.1.2` o desde `v0.1.3`)
 
-La tienda (VM-VENTAS) y la gestión (VM-INVENTARIO) son dos procesos que entran a la base con la misma cuenta, `ecommerce_acceso`, limitada a 20 conexiones. Hasta `v0.1.3` cada uno podía abrir 16 y, con los dos ocupados, la base rechazaba conexiones y una pantalla respondía «servicio no disponible». Desde `v0.1.4` la tienda abre como máximo 12 y la gestión 6.
+Qué trae, además de lo de `v0.1.3` (§15.5):
 
-**No hay que cambiar secretos, bases ni migraciones:** basta desplegar las dos VMs, una enseguida de la otra (mientras solo una esté actualizada, las dos juntas todavía pueden pasar de 20; deteniéndolas antes, como en el paso 4 de §15.5, no ocurre).
+- **Identidad visual nueva** y portada con muestrario automático.
+- **Paneles de gestión:** resumen, inventario, ajustes y traslados de la sucursal, traslados de la red, sucursales y rutas, e indicadores con descarga en CSV.
+- **Búsqueda** con sugerencias y filtros en las listas.
+- **Boletas y facturas de demostración** (sin valor tributario), con DNI o carné obligatorio al comprar y un código QR por comprobante.
+- Compresión de los archivos fijos, pantalla en español al superar el límite de solicitudes y menos conexiones a la base por proceso.
 
-Comprueba antes que ninguna cadena de conexión fije su propio tope, porque mandaría sobre el nuevo reparto. En **VM-VENTAS**:
+**Cambia las bases de datos** (el despliegue las migra solo), **los secretos**, la **política de privacidad** y la **configuración de Nginx**. Tras la primera compra con `v0.1.4` **no se vuelve atrás**: un problema se corrige hacia adelante. Los libros impresos que ya estén en un carrito (desde `v0.1.2`) deben quitarse y volver a agregarse eligiendo sucursal.
+
+Antes necesitas la etiqueta `v0.1.4` publicada y sus tres digests (§5).
+
+**1 a 4. Como en §15.5, pasos 1 a 4**, cambiando `v0.1.3` por `v0.1.4`: traer el código en cada VM (`sudo git fetch --tags && sudo git checkout v0.1.4`), respaldo bajo demanda, comprobar los tres ceros y detener la tienda y la gestión.
+
+**5. Secretos.** Si vienes de `v0.1.2`, haz primero el paso 5 de §15.5 (costo de envío y dirección del personal). Después, la dirección de la tienda para los comprobantes, obligatoria en las dos VMs: sin ella el E-commerce no arranca. En **VM-VENTAS**:
+
+```bash
+sudo sh -c 'f=/etc/babelhub/secretos/ecommerce.env; test -f "$f" || { echo "PARA: esta no es VM-VENTAS"; exit 1; }; grep -q "^BABELHUB__Comercio__UrlDeLaTienda=" "$f" || printf "\nBABELHUB__Comercio__UrlDeLaTienda=\"https://babel-hub.shop\"\n" >> "$f"; grep "^BABELHUB__Comercio__UrlDeLaTienda=" "$f"'
+```
+
+En **VM-INVENTARIO**:
+
+```bash
+sudo sh -c 'f=/etc/babelhub/secretos/ecommerce-gestion.env; test -f "$f" || { echo "PARA: esta no es VM-INVENTARIO"; exit 1; }; grep -q "^BABELHUB__Comercio__UrlDeLaTienda=" "$f" || printf "\nBABELHUB__Comercio__UrlDeLaTienda=\"https://babel-hub.shop\"\n" >> "$f"; grep "^BABELHUB__Comercio__UrlDeLaTienda=" "$f"'
+```
+
+Opcionales, en los dos archivos: `BABELHUB__Comercio__RazonSocial` y `BABELHUB__Comercio__Ruc` (los del comercio emisor). Si faltan, el comprobante sale con un texto de reemplazo. **No inventes un RUC.**
+
+Ninguna cadena de conexión debe fijar su propio tope: desde `v0.1.4` la tienda abre como máximo 12 conexiones y la gestión 6, y la cuenta `ecommerce_acceso` admite 20. En **VM-VENTAS**:
 
 ```bash
 sudo grep -ciE "Maximum Pool Size|MaxPoolSize" /etc/babelhub/secretos/ecommerce.env
@@ -1117,21 +1141,47 @@ En **VM-INVENTARIO**:
 sudo grep -ciE "Maximum Pool Size|MaxPoolSize" /etc/babelhub/secretos/ecommerce-gestion.env
 ```
 
-Las dos deben decir `0`. Si alguna no, quita ese parámetro de la cadena (o deja que la suma de la tienda y la gestión no pase de 18).
+Las dos deben decir `0`.
 
-Después de desplegar, **[VM-INVENTARIO]** mira cuántas conexiones usa la cuenta (la orden solo lee):
+**6. [VM-INVENTARIO] Desplegar con los digests de `v0.1.4`** (comando de §11): migra las bases y levanta el Inventario y la gestión.
+
+**7. [VM-INVENTARIO] Publicar la versión nueva de la política de privacidad**, antes de desplegar la tienda. La versión sale de `tests/integration/BabelHub.IntegrationTests/Web/versiones-de-referencia-de-textos.json`; en `v0.1.4` es `2026-11-28-e353ce29` y los otros dos textos no cambian. Todas las personas deberán aceptarla de nuevo. Anota quién y cuándo en la bitácora de despliegue.
+
+```bash
+sudo docker exec babelhub-inventario-postgres-1 psql -v ON_ERROR_STOP=1 -U postgres -d ecommerce -c "update identidad.versiones_de_textos set privacidad = '2026-11-28-e353ce29', vigente_desde = current_date where id = 1" -c "select terminos, privacidad, reembolso, vigente_desde from identidad.versiones_de_textos"
+```
+
+Debe decir `UPDATE 1` y mostrar una fila con esa versión de privacidad.
+
+**8. [VM-VENTAS] Desplegar la tienda** con el comando de §13.1 (con `--sin evolution-api` mientras no tengas el número de WhatsApp).
+
+**9. [Cada VM] Reiniciar Nginx** para que lea su configuración nueva (el despliegue no lo recrea si solo cambió ese archivo). Si la VM no tiene Nginx, la orden no hace nada.
+
+```bash
+sudo docker ps -q --filter label=com.docker.compose.service=nginx | xargs -r sudo docker restart
+```
+
+**10. Comprobar** desde tu equipo:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://babel-hub.shop/
+```
+
+```bash
+curl -s https://babel-hub.shop/legal/privacidad | grep -c "Tu boleta o factura de demostración"
+```
+
+La primera debe dar `200` y la segunda un número mayor que `0`. En el navegador: la portada muestra el diseño nuevo y sus secciones; el catálogo busca con sugerencias; una ficha deja elegir sucursal; el encargado entra a la gestión y ve su resumen; la administración ve «Indicadores»; y, con la pasarela simulada o en una prueba, una compra pide boleta o factura y el detalle del pedido enlaza el comprobante con su QR.
+
+**[VM-INVENTARIO]** Las conexiones de la cuenta (la orden solo lee) deben ser 18 o menos:
 
 ```bash
 sudo docker exec babelhub-inventario-postgres-1 psql -U postgres -d postgres -Atc "select count(*) from pg_stat_activity where usename = 'ecommerce_acceso'"
 ```
 
-Debe ser 18 o menos. Y que la base ya no rechace a nadie:
+**Limitación conocida de la restauración.** Tras restaurar un respaldo, las anonimizaciones pedidas (incluidas las de comprobantes) no se vuelven a aplicar solas (`progress/hallazgos.md`); además, una vez anonimizado un comprobante a pedido, la imagen anterior no puede abrir esa base restaurada (`infra/README.md`).
 
-```bash
-sudo docker logs --since 1h babelhub-inventario-postgres-1 2>&1 | grep -c "too many connections"
-```
-
-Debe decir `0`.
+**Para volver atrás** solo antes de la primera compra con `v0.1.4`: restaura el respaldo del paso 2 y devuelve la versión anterior de la política (`infra/README.md`, «Comprobantes de demostración»).
 
 ## 16. Si algo sale mal: tabla de rescate
 
