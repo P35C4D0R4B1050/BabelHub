@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { agregarAlCarrito, clave, EDICION_IMPRESA_DEL_ZORRO, ingresarComoClienteNuevo, sinViolacionesDeAccesibilidad } from '../pedidos/ayudas';
+import { agregarAlCarrito, clave, EDICION_IMPRESA_DEL_ZORRO, ingresarComoClienteNuevo, sinViolacionesDeAccesibilidad, darLosDatosDeLaBoleta } from '../pedidos/ayudas';
 
 // La pantalla de pago y su estado (ecommerce-pagos T36; AC-PAG-04, AC-PAG-05, AC-PAG-12): los dos medios (Yape y tarjeta), el rechazo con su mensaje de lista cerrada y el reintento con otro medio, el pago pendiente de
 // confirmación y la confirmación del pago aprobado, con teclado, contraste AA en los dos temas y 375 px. El cobro es el simulador de la pasarela (tokens `tok_*`); ningún dato de tarjeta se escribe: el campo es el identificador
@@ -20,6 +20,7 @@ async function llegarAlPago(page: Page) {
   for (const casilla of await page.getByRole('group', { name: 'Para continuar, acepta:' }).getByRole('checkbox').all()) {
     await casilla.check();
   }
+  await darLosDatosDeLaBoleta(page);
   await page.getByRole('button', { name: /^Ir al pago/ }).click();
   await expect(page).toHaveURL(/\/checkout\/pago/);
   await expect(page.getByRole('heading', { level: 1, name: 'Pagar tu compra' })).toBeVisible();

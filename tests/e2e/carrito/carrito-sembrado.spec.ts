@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { agregarAlCarrito, AYACUCHO, clave, conOrigenPropio, EDICION_DIGITAL_DEL_ZORRO, EDICION_IMPRESA_DEL_RIO, EDICION_IMPRESA_DEL_ZORRO, ingresarComoClienteNuevo, LIMA } from '../pedidos/ayudas';
+import { agregarAlCarrito, AYACUCHO, clave, conOrigenPropio, EDICION_DIGITAL_DEL_ZORRO, EDICION_IMPRESA_DEL_RIO, EDICION_IMPRESA_DEL_ZORRO, ingresarComoClienteNuevo, LIMA, darLosDatosDeLaBoleta } from '../pedidos/ayudas';
 
 // Los recorridos del carrito y del checkout con el entorno sembrado (ecommerce-carrito-checkout T36): compra mixta en cinco pasos, compra solo digital en cuatro o menos, visitante que debe ingresar para pagar, el
 // bloqueo sin aceptar los textos y la accesibilidad de ambas pantallas en los dos temas. La sesión de cada recorrido sale del sembrador de desarrollo y el libro se agrega con el formulario de
@@ -60,6 +60,7 @@ test.describe('Carrito y checkout con el entorno sembrado', () => {
     await expect(page.getByRole('group', { name: 'Para continuar, acepta:' }).getByRole('checkbox')).toHaveCount(3);
 
     await marcarLosTextos(page);
+    await darLosDatosDeLaBoleta(page);
     await page.getByRole('button', { name: /^Ir al pago/ }).click();
     await expect(page).toHaveURL(/\/checkout\/pago/);
   });
@@ -86,6 +87,7 @@ test.describe('Carrito y checkout con el entorno sembrado', () => {
     await expect(resumen).toContainText(/143[.,]50/);
 
     await marcarLosTextos(page);
+    await darLosDatosDeLaBoleta(page);
     await page.getByRole('button', { name: /^Ir al pago/ }).click();
     await expect(page).toHaveURL(/\/checkout\/pago/);
     await expect(page.getByRole('button', { name: /^Pagar S\/\s*143[.,]50/ })).toBeVisible();
@@ -97,6 +99,7 @@ test.describe('Carrito y checkout con el entorno sembrado', () => {
     await page.getByRole('button', { name: 'Elegir recojo' }).click();
 
     // Sin marcar los textos no se paga y se dice junto a la casilla.
+    await darLosDatosDeLaBoleta(page);
     await page.getByRole('button', { name: /^Ir al pago/ }).click();
     await expect(page.getByRole('alert').first()).toBeVisible();
     await expect(page.getByText('Revisa tus libros')).toBeVisible();
@@ -117,6 +120,7 @@ test.describe('Carrito y checkout con el entorno sembrado', () => {
     await expect(page.getByText('No aplica (solo digitales)').first()).toBeVisible();
 
     await marcarLosTextos(page);
+    await darLosDatosDeLaBoleta(page);
     await page.getByRole('button', { name: /^Ir al pago/ }).click();
     await expect(page).toHaveURL(/\/checkout\/pago/);
   });

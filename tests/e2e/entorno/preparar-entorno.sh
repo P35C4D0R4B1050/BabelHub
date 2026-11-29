@@ -17,8 +17,9 @@ poner POSTGRES_ADMIN_USER postgres
 poner POSTGRES_ADMIN_PASSWORD "$(alea 24)"
 poner POSTGRES_ECOMMERCE_PASSWORD "$(alea 24)"
 poner POSTGRES_INVENTARIO_PASSWORD "$(alea 24)"
-poner POSTGRES_PORT 55432
-poner REDIS_PORT 56379
+poner POSTGRES_PORT "${E2E_POSTGRES_PORT:-55432}"
+poner REDIS_PORT "${E2E_REDIS_PORT:-56379}"
+[ -z "${E2E_REDIS_CONTADORES_PORT:-}" ] || poner REDIS_CONTADORES_PORT "$E2E_REDIS_CONTADORES_PORT"
 poner BABELHUB__Seguridad__ClaveDeRedisDeLimites "$(alea 40)"
 set -a; source "$archivo"; set +a
 base="Host=localhost;Port=$POSTGRES_PORT"
@@ -47,6 +48,8 @@ poner BABELHUB__Web__HostsPermitidos "localhost"
 poner BABELHUB__Web__ClaveDeSesionesTienda "$(alea 40)"
 poner BABELHUB__Web__ClaveDeSesionesGestion "$(alea 40)"
 poner BABELHUB__Carrito__CostoDeEnvio "30.00"
+# La dirección con la que se forma el QR de cada comprobante (ecommerce-comprobantes CPB-13).
+poner BABELHUB__Comercio__UrlDeLaTienda "https://localhost:8443"
 poner BABELHUB__Pagos__Pasarela simulador
 # Sin operador logístico real (DD-22): el simulador genera las guías de los envíos.
 poner BABELHUB__Envios__Operador simulador
@@ -72,10 +75,10 @@ poner BABELHUB__Inventario__ClaveDeBajas "$(alea 40)"
 poner BABELHUB__Identidad__UrlDeLaClaveDeVerificacion "http://localhost:8080/.well-known/jwks.json"
 poner BABELHUB__Identidad__UrlDeLasRevocaciones "http://localhost:8080/.well-known/revocaciones"
 
-docker compose -p bhe2e -f infra/docker-compose.local.yml --env-file "$archivo" up -d postgres redis redis-contadores
+docker compose -p "${E2E_PROYECTO:-bhe2e}" -f infra/docker-compose.local.yml --env-file "$archivo" up -d postgres redis redis-contadores
 set -a; source "$archivo"; set +a
 for i in $(seq 1 30); do
-  docker compose -p bhe2e -f infra/docker-compose.local.yml --env-file "$archivo" exec -T postgres pg_isready -U "$POSTGRES_ADMIN_USER" >/dev/null 2>&1 && break
+  docker compose -p "${E2E_PROYECTO:-bhe2e}" -f infra/docker-compose.local.yml --env-file "$archivo" exec -T postgres pg_isready -U "$POSTGRES_ADMIN_USER" >/dev/null 2>&1 && break
   sleep 2
 done
 # Las variables de la cuenta propietaria de cada servicio se pasan solo a su migración.

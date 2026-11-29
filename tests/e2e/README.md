@@ -59,6 +59,12 @@ Requisitos previos de los recorridos del catálogo: el CSS compilado (`scripts/c
 Los `storageState` (cookies de sesión) van en `tests/e2e/.auth/`, que Git ignora: nunca se suben. Los `trace` de Playwright pueden contener cookies; `test-results/` también está ignorado.
 
 
+### Comprobantes de demostración (`ecommerce-comprobantes` T22)
+
+`pedidos/comprobantes.spec.ts` compra con boleta y con factura, revisa el documento (impresión, teclado, 375 px en el proyecto `telefono`, axe en claro y oscuro) y su verificación pública. Con `E2E_REGISTROS` (las salidas de los hosts, separadas por `;`) comprueba además que no lleven los datos del adquirente ni el código. Cada compra consume stock: `sembrar-datos.sh --limpiar` antes de cada archivo.
+
+Para un entorno propio, sin tocar el `bhe2e` de otra sesión: `E2E_PROYECTO`, `E2E_ENV_FILE`, `E2E_POSTGRES_PORT`, `E2E_REDIS_PORT` y `E2E_REDIS_CONTADORES_PORT` antes de `preparar-entorno.sh` (los puertos de los hosts son fijos).
+
 ### Recorrido de compra y pedido (T36 del carrito y T41 de Pedidos)
 
 `pedidos/compra-y-pedido.spec.ts` compra un libro impreso con recojo, paga con el simulador y comprueba «Mis pedidos», su detalle, la cancelación y que otra cuenta no ve el pedido; corre en Chromium de escritorio y de teléfono y en WebKit (Firefox, informativo, se omite si el sistema no lo deja lanzar). Necesita el host del E-commerce **por HTTPS** (el navegador envía un `Origin` https que debe coincidir con el esquema de la solicitud) y datos sembrados:

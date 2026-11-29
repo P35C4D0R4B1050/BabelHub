@@ -66,7 +66,16 @@ export async function agregarAlCarrito(page: Page, edicionId: string, cantidad: 
   await expect(page.getByRole('heading', { level: 1, name: 'Tu carrito' })).toBeVisible();
 }
 
-export async function aceptarLosTextosYPagar(page: Page) {
+// Desde ecommerce-comprobantes (CPB-01) el paso de datos pide el comprobante: la boleta viene elegida y aquí se completa con datos ficticios.
+export const BOLETA = { nombre: 'Adquirente Centinela Ficticio', dni: '47474747' };
+
+export async function darLosDatosDeLaBoleta(page: Page) {
+  await page.getByLabel('Nombre para la boleta').fill(BOLETA.nombre);
+  await page.getByLabel('Número de documento').fill(BOLETA.dni);
+}
+
+export async function aceptarLosTextosYPagar(page: Page, darElComprobante: (page: Page) => Promise<void> = darLosDatosDeLaBoleta) {
+  await darElComprobante(page);
   for (const casilla of await page.getByRole('group', { name: 'Para continuar, acepta:' }).getByRole('checkbox').all()) {
     await casilla.check();
   }

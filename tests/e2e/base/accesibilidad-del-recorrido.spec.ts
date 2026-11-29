@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { agregarAlCarrito, clave, conOrigenPropio, EDICION_IMPRESA_DEL_ZORRO, ingresarComoClienteNuevo } from '../pedidos/ayudas';
+import { agregarAlCarrito, clave, conOrigenPropio, EDICION_IMPRESA_DEL_ZORRO, ingresarComoClienteNuevo, darLosDatosDeLaBoleta } from '../pedidos/ayudas';
 
 // La revisión automática de accesibilidad con axe en el recorrido de compra y en las pantallas base (web-base T33; AC-WEB-07, AC-WEB-15): 0 incumplimientos de nivel A y AA (WCAG 2.0, 2.1 y 2.2 AA) en cada paso,
 // en los dos temas, y el foco por teclado visible en el recorrido. La lista manual de teclado y lector de pantalla está en `docs/06-experiencia-de-usuario/10-lista-manual-de-accesibilidad.md` (la ejecuta una persona).
@@ -79,6 +79,7 @@ test.describe('Accesibilidad del recorrido de compra y de las pantallas base', (
       for (const casilla of await page.getByRole('group', { name: 'Para continuar, acepta:' }).getByRole('checkbox').all()) {
         await casilla.check();
       }
+      await darLosDatosDeLaBoleta(page);
       await page.getByRole('button', { name: /^Ir al pago/ }).click();
       await expect(page.getByRole('heading', { level: 1, name: 'Pagar tu compra' })).toBeVisible();
       await axe(page, 'pago');
