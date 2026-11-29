@@ -61,6 +61,9 @@ public static class ComposicionDePagos
         servicios.TryAddScoped<AccesoAlEsquemaDePagos>();
         servicios.TryAddScoped<IRepositorioDePagos, RepositorioDePagosPostgres>();
         servicios.TryAddScoped<IRepositorioDeReembolsos, RepositorioDeReembolsosPostgres>();
+        // Los reembolsos completados que Pedidos convierte en notas de anulación (ecommerce-comprobantes T14).
+        servicios.TryAddScoped<ILecturasDeReembolsosCompletados, RepositorioDeReembolsosPostgres>();
+        servicios.TryAddScoped<IReembolsosCompletados, ReembolsosDeLoCompradoDeLaAplicacion>();
         // Las cifras para los indicadores (ecommerce-indicadores T07).
         servicios.TryAddScoped<ILecturasDeCifrasDePagos, LecturasDeCifrasDePagosPostgres>();
         servicios.TryAddScoped<ICifrasDeCobros, CifrasDePagosDeLaAplicacion>();

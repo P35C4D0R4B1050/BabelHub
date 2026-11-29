@@ -353,7 +353,8 @@ internal sealed partial class ServiciosDelCheckout(
             pedido,
             conRetiro,
             DesgloseDelEnvio: desglose,
-            TieneLineasSinSucursal: anterior);
+            TieneLineasSinSucursal: anterior,
+            Comprobante: checkout.Comprobante is { } comprobante ? ComprobantesDelCarrito.AContrato(comprobante) : null);
     }
 
     private static DisponibilidadDeLineaDeCheckout DisponibilidadDe(LineaDelCheckout l, IReadOnlyDictionary<Guid, InformacionDeLinea>? informacion)

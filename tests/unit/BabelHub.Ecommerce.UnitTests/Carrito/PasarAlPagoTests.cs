@@ -75,6 +75,20 @@ public sealed class PasarAlPagoTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CPB-03")]
+    public async Task La_intencion_se_crea_con_los_datos_del_comprobante_del_checkout()
+    {
+        var s = await Listo(soloDigital: true);
+        Assert.Equal(EfectoDeTransicion.Aplicada, s.Checkout.RegistrarComprobante(ComprobanteDelCheckout.DeBoleta("Ana Pérez", DocumentoDelCheckout.Dni, "47474747"), Inicio).Efecto);
+
+        var resultado = await Pagar(s);
+
+        Assert.True(resultado.EsExito, resultado.Error?.Clave);
+        var comprobante = Assert.Single(s.Entorno.Pagos.Instantaneas).Comprobante!;
+        Assert.Equal((TipoDeComprobanteDeCompra.Boleta, "47474747"), (comprobante.Tipo, comprobante.NumeroDeDocumento));
+    }
+
+    [Fact]
     public async Task Un_carrito_solo_digital_no_reserva_y_crea_la_intencion()
     {
         var s = await Listo(soloDigital: true);

@@ -114,12 +114,20 @@ internal sealed class PurgarContactoYCheckoutsVencidos(ServiciosDelCheckout serv
         return Resultado<ResumenDeTrabajoDelCarrito>.Exito(new ResumenDeTrabajoDelCarrito(tocados));
     }
 
-    /// <summary>Un checkout vivo vencido: abandonado en <c>reservando</c> o <c>en_pago</c> se cancela (con su intención cancelada antes y la liberación anotada); en <c>en_edicion</c> o <c>pago_pendiente</c> se le elimina el contacto.</summary>
+    /// <summary>El contacto y los datos del comprobante vencen cada uno con su regla: el segundo no depende de que haya contacto (<c>ecommerce-comprobantes</c> CPB-27).</summary>
+    private static ResultadoDeCheckout EliminarLoVencido(Checkout checkout, DateTimeOffset ahora)
+    {
+        var contacto = checkout.EliminarContacto(MotivoDeEliminacionDeContacto.Vencido, ahora);
+        var comprobante = checkout.EliminarComprobante(MotivoDeEliminacionDeContacto.Vencido, ahora);
+        return contacto.Efecto == EfectoDeTransicion.Aplicada ? contacto : comprobante;
+    }
+
+    /// <summary>Un checkout vivo vencido: abandonado en <c>reservando</c> o <c>en_pago</c> se cancela (con su intención cancelada antes y la liberación anotada); en <c>en_edicion</c> o <c>pago_pendiente</c> se le eliminan el contacto y los datos del comprobante.</summary>
     private async Task<int> VencerUno(Guid cuenta, CancellationToken cancelacion)
     {
         var carrito = servicios.Carrito;
         var leido = await carrito.Checkouts.ObtenerVivoDeCuenta(cuenta, conBloqueo: false, cancelacion).ConfigureAwait(false);
-        if (leido is null || !(leido.ContactoVencido(carrito.Reloj.Ahora) || leido.Estado is EstadoDelCheckout.Reservando or EstadoDelCheckout.EnPago))
+        if (leido is null || !(leido.ContactoVencido(carrito.Reloj.Ahora) || leido.ComprobanteVencido(carrito.Reloj.Ahora) || leido.Estado is EstadoDelCheckout.Reservando or EstadoDelCheckout.EnPago))
         {
             return 0;
         }
@@ -152,7 +160,7 @@ internal sealed class PurgarContactoYCheckoutsVencidos(ServiciosDelCheckout serv
                     return (Guid?)null;
                 }
 
-                var efecto = abandonado ? checkout.CancelarPorVencimiento(delCarrito, ahora) : checkout.EliminarContacto(MotivoDeEliminacionDeContacto.Vencido, ahora);
+                var efecto = abandonado ? checkout.CancelarPorVencimiento(delCarrito, ahora) : EliminarLoVencido(checkout, ahora);
                 if (efecto.Efecto != EfectoDeTransicion.Aplicada)
                 {
                     return null;

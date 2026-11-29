@@ -129,8 +129,19 @@ internal sealed class CompletarCompra(IRepositorioDePagos repositorio, IUnidadDe
             contacto,
             Aceptaciones(intencion),
             lineas,
-            intencion.EnviosPorSucursal?.Select(e => new EnvioDeSucursalDeLaCompra(e.CodigoDeSucursal, e.Importe.Valor)).ToArray());
+            intencion.EnviosPorSucursal?.Select(e => new EnvioDeSucursalDeLaCompra(e.CodigoDeSucursal, e.Importe.Valor)).ToArray(),
+            intencion.Comprobante is { } comprobante ? Entregar(comprobante) : null,
+            intencion.CompraAnterior);
     }
+
+    /// <summary>Los datos congelados del comprobante, tal como los espera quien lo emite (<c>ecommerce-comprobantes</c> CPB-04).</summary>
+    private static DatosDeComprobante Entregar(ComprobanteDeIntencion datos) =>
+        datos.EsFactura
+            ? DatosDeComprobante.Factura(datos.Ruc, datos.RazonSocial, datos.DireccionFiscal)
+            : DatosDeComprobante.Boleta(
+                datos.Nombre,
+                datos.TipoDeDocumento == DocumentoDeLaIntencion.CarneDeExtranjeria ? TipoDeDocumentoDeCompra.CarneDeExtranjeria : TipoDeDocumentoDeCompra.Dni,
+                datos.NumeroDeDocumento);
 
     private static List<AceptacionDeCompra> Aceptaciones(IntencionDePago intencion)
     {

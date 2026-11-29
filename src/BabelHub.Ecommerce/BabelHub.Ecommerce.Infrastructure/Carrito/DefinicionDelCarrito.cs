@@ -148,6 +148,23 @@ public static class DefinicionDelCarrito
         );
         -- Sobre una base anterior: lo que cobró cada sucursal se guarda junto a la suma (nulo en lo anterior). Repetible.
         ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS envios_congelados jsonb;
+        -- Los datos del comprobante (ecommerce-comprobantes CPB-03, CPB-27): completos según su tipo y nulos en lo anterior. Repetible.
+        ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS comprobante_tipo text CHECK (comprobante_tipo IN ('boleta', 'factura'));
+        ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS comprobante_nombre text CHECK (char_length(comprobante_nombre) BETWEEN 1 AND 200);
+        ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS comprobante_documento text CHECK (comprobante_documento IN ('dni', 'carne_de_extranjeria'));
+        ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS comprobante_numero text CHECK (char_length(comprobante_numero) BETWEEN 1 AND 20);
+        ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS comprobante_ruc text CHECK (char_length(comprobante_ruc) BETWEEN 1 AND 20);
+        ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS comprobante_razon_social text CHECK (char_length(comprobante_razon_social) BETWEEN 1 AND 200);
+        ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS comprobante_direccion text CHECK (char_length(comprobante_direccion) BETWEEN 1 AND 200);
+        ALTER TABLE carrito.checkouts DROP CONSTRAINT IF EXISTS checkouts_comprobante_completo;
+        ALTER TABLE carrito.checkouts ADD CONSTRAINT checkouts_comprobante_completo CHECK (
+            CASE coalesce(comprobante_tipo, '')
+                WHEN 'boleta' THEN num_nonnulls(comprobante_nombre, comprobante_documento, comprobante_numero) = 3 AND num_nonnulls(comprobante_ruc, comprobante_razon_social, comprobante_direccion) = 0
+                WHEN 'factura' THEN num_nonnulls(comprobante_ruc, comprobante_razon_social, comprobante_direccion) = 3 AND num_nonnulls(comprobante_nombre, comprobante_documento, comprobante_numero) = 0
+                ELSE num_nonnulls(comprobante_nombre, comprobante_documento, comprobante_numero, comprobante_ruc, comprobante_razon_social, comprobante_direccion) = 0
+            END);
+        ALTER TABLE carrito.checkouts DROP CONSTRAINT IF EXISTS checkouts_comprobante_solo_vivo;
+        ALTER TABLE carrito.checkouts ADD CONSTRAINT checkouts_comprobante_solo_vivo CHECK (comprobante_tipo IS NULL OR estado IN ('en_edicion', 'reservando', 'en_pago', 'pago_pendiente'));
         CREATE UNIQUE INDEX IF NOT EXISTS checkouts_uno_vivo_por_cuenta ON carrito.checkouts (cuenta_id) WHERE estado IN ('en_edicion', 'reservando', 'en_pago', 'pago_pendiente');
         CREATE UNIQUE INDEX IF NOT EXISTS checkouts_pedido_unico ON carrito.checkouts (pedido_id) WHERE pedido_id IS NOT NULL;
         CREATE INDEX IF NOT EXISTS checkouts_por_cuenta ON carrito.checkouts (cuenta_id);
@@ -231,7 +248,8 @@ public static class DefinicionDelCarrito
         GRANT UPDATE (
             estado, paso, version, tipo_de_entrega, codigo_de_sucursal_de_recojo, region_de_entrega, direccion, contacto_nombre, contacto_telefono, envio_congelado, total_congelado, envios_congelados, pedido_id, reservando_desde,
             huella_de_reserva, generacion_de_reserva, huella_de_instantanea, reserva_expira_en, pedido_descartado, reserva_a_liberar_desde, pedido_a_liberar, limite_pendiente_en, pago_pendiente_desde,
-            terminos_version, terminos_aceptado_en, privacidad_version, privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, modificado_en
+            terminos_version, terminos_aceptado_en, privacidad_version, privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, modificado_en,
+            comprobante_tipo, comprobante_nombre, comprobante_documento, comprobante_numero, comprobante_ruc, comprobante_razon_social, comprobante_direccion
         ) ON carrito.checkouts TO rol_carrito;
         GRANT SELECT, INSERT, DELETE ON carrito.lineas_del_checkout TO rol_carrito;
         GRANT SELECT, INSERT, DELETE ON carrito.fusiones_aplicadas TO rol_carrito;

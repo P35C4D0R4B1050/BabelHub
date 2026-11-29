@@ -22,7 +22,8 @@ public sealed class RepositorioDeCheckoutsPostgres(AccesoAlEsquemaDelCarrito acc
     private const string Columnas =
         "id, cuenta_id, carrito_id, estado, paso, version, tipo_de_entrega, codigo_de_sucursal_de_recojo, region_de_entrega, direccion, contacto_nombre, contacto_telefono, envio_congelado, total_congelado, "
         + "pedido_id, reservando_desde, huella_de_reserva, generacion_de_reserva, huella_de_instantanea, reserva_expira_en, pedido_descartado, reserva_a_liberar_desde, pedido_a_liberar, limite_pendiente_en, "
-        + "pago_pendiente_desde, terminos_version, terminos_aceptado_en, privacidad_version, privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, creado_en, modificado_en, envios_congelados";
+        + "pago_pendiente_desde, terminos_version, terminos_aceptado_en, privacidad_version, privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, creado_en, modificado_en, envios_congelados, "
+        + "comprobante_tipo, comprobante_nombre, comprobante_documento, comprobante_numero, comprobante_ruc, comprobante_razon_social, comprobante_direccion";
 
     private static readonly string[] RestriccionesDelVivo = ["checkouts_uno_vivo_por_cuenta", "checkouts_pkey", "checkouts_pedido_unico"];
 
@@ -87,7 +88,7 @@ public sealed class RepositorioDeCheckoutsPostgres(AccesoAlEsquemaDelCarrito acc
                 {
                     await using (var comando = new NpgsqlCommand(
                         $"INSERT INTO carrito.checkouts ({Columnas}) VALUES (@id, @cuenta, @carrito, @estado, @paso, @version, @tipo, @sucursal, @region, @direccion, @nombre, @telefono, @envio, @total, @pedido, @reservando, "
-                        + "@huellaReserva, @generacion, @huellaInstantanea, @expira, @descartado, @liberarDesde, @liberar, @limite, @pendienteDesde, @terminosVersion, @terminosEn, @privacidadVersion, @privacidadEn, @reembolsoVersion, @reembolsoEn, @creado, @modificado, @envios)",
+                        + "@huellaReserva, @generacion, @huellaInstantanea, @expira, @descartado, @liberarDesde, @liberar, @limite, @pendienteDesde, @terminosVersion, @terminosEn, @privacidadVersion, @privacidadEn, @reembolsoVersion, @reembolsoEn, @creado, @modificado, @envios, @comprobanteTipo, @comprobanteNombre, @comprobanteDocumento, @comprobanteNumero, @comprobanteRuc, @comprobanteRazon, @comprobanteDireccion)",
                         conexion,
                         transaccion))
                     {
@@ -120,7 +121,9 @@ public sealed class RepositorioDeCheckoutsPostgres(AccesoAlEsquemaDelCarrito acc
                         huella_de_reserva = @huellaReserva, generacion_de_reserva = @generacion, huella_de_instantanea = @huellaInstantanea, reserva_expira_en = @expira, pedido_descartado = @descartado,
                         reserva_a_liberar_desde = @liberarDesde, pedido_a_liberar = @liberar, limite_pendiente_en = @limite, pago_pendiente_desde = @pendienteDesde,
                         terminos_version = @terminosVersion, terminos_aceptado_en = @terminosEn, privacidad_version = @privacidadVersion, privacidad_aceptado_en = @privacidadEn,
-                        reembolso_digital_version = @reembolsoVersion, reembolso_digital_aceptado_en = @reembolsoEn, modificado_en = @modificado
+                        reembolso_digital_version = @reembolsoVersion, reembolso_digital_aceptado_en = @reembolsoEn, modificado_en = @modificado,
+                        comprobante_tipo = @comprobanteTipo, comprobante_nombre = @comprobanteNombre, comprobante_documento = @comprobanteDocumento, comprobante_numero = @comprobanteNumero,
+                        comprobante_ruc = @comprobanteRuc, comprobante_razon_social = @comprobanteRazon, comprobante_direccion = @comprobanteDireccion
                     WHERE id = @id AND version <= @version
                     """,
                     conexion,
@@ -308,7 +311,20 @@ public sealed class RepositorioDeCheckoutsPostgres(AccesoAlEsquemaDelCarrito acc
             aceptaciones,
             AccesoAlEsquemaDelCarrito.LeerInstante(f, 31)!.Value,
             AccesoAlEsquemaDelCarrito.LeerInstante(f, 32)!.Value,
-            DeTextoDeEnvios(AccesoAlEsquemaDelCarrito.LeerTexto(f, 33)));
+            DeTextoDeEnvios(AccesoAlEsquemaDelCarrito.LeerTexto(f, 33)),
+            LeerComprobante(f, 34));
+    }
+
+    /// <summary>Los siete campos del comprobante desde la columna <paramref name="primera"/>; la base garantiza que están completos.</summary>
+    private static ComprobanteDelCheckout? LeerComprobante(NpgsqlDataReader f, int primera)
+    {
+        string Campo(int desplazamiento) => AccesoAlEsquemaDelCarrito.LeerTexto(f, primera + desplazamiento)!;
+        return AccesoAlEsquemaDelCarrito.LeerTexto(f, primera) switch
+        {
+            null => null,
+            "factura" => ComprobanteDelCheckout.DeFactura(Campo(4), Campo(5), Campo(6)),
+            _ => ComprobanteDelCheckout.DeBoleta(Campo(1), Campo(2) == "carne_de_extranjeria" ? DocumentoDelCheckout.CarneDeExtranjeria : DocumentoDelCheckout.Dni, Campo(3)),
+        };
     }
 
     private static void Agregar(List<AceptacionDeTexto> aceptaciones, TextoLegal texto, NpgsqlDataReader f, int version, int fecha)
@@ -416,6 +432,14 @@ public sealed class RepositorioDeCheckoutsPostgres(AccesoAlEsquemaDelCarrito acc
         Aceptacion(p, c, TextoLegal.Privacidad, "privacidadVersion", "privacidadEn");
         Aceptacion(p, c, TextoLegal.ReembolsoDigital, "reembolsoVersion", "reembolsoEn");
         p.AddWithValue("modificado", c.ModificadoPorLaPersonaEn.ToUniversalTime());
+        var comprobante = c.Comprobante;
+        p.AddWithValue("comprobanteTipo", NpgsqlDbType.Text, AccesoAlEsquemaDelCarrito.ONulo(comprobante is null ? null : comprobante.EsFactura ? "factura" : "boleta"));
+        p.AddWithValue("comprobanteNombre", NpgsqlDbType.Text, AccesoAlEsquemaDelCarrito.ONulo(comprobante?.Nombre));
+        p.AddWithValue("comprobanteDocumento", NpgsqlDbType.Text, AccesoAlEsquemaDelCarrito.ONulo(comprobante?.TipoDeDocumento switch { null => null, DocumentoDelCheckout.CarneDeExtranjeria => "carne_de_extranjeria", _ => "dni" }));
+        p.AddWithValue("comprobanteNumero", NpgsqlDbType.Text, AccesoAlEsquemaDelCarrito.ONulo(comprobante?.NumeroDeDocumento));
+        p.AddWithValue("comprobanteRuc", NpgsqlDbType.Text, AccesoAlEsquemaDelCarrito.ONulo(comprobante?.Ruc));
+        p.AddWithValue("comprobanteRazon", NpgsqlDbType.Text, AccesoAlEsquemaDelCarrito.ONulo(comprobante?.RazonSocial));
+        p.AddWithValue("comprobanteDireccion", NpgsqlDbType.Text, AccesoAlEsquemaDelCarrito.ONulo(comprobante?.DireccionFiscal));
     }
 
     private static void Aceptacion(NpgsqlParameterCollection p, Checkout c, TextoLegal texto, string version, string fecha)
@@ -505,7 +529,8 @@ public sealed class RepositorioDeCheckoutsPostgres(AccesoAlEsquemaDelCarrito acc
         IReadOnlyList<AceptacionDeTexto> Aceptaciones,
         DateTimeOffset CreadoEn,
         DateTimeOffset Modificado,
-        IReadOnlyList<EnvioDeSucursal>? Envios)
+        IReadOnlyList<EnvioDeSucursal>? Envios,
+        ComprobanteDelCheckout? Comprobante)
     {
         public DatosGuardadosDelCheckout ConLineas(IReadOnlyList<LineaDelCheckout> lineas) => new()
         {
@@ -539,6 +564,7 @@ public sealed class RepositorioDeCheckoutsPostgres(AccesoAlEsquemaDelCarrito acc
             PedidoALiberar = PedidoALiberar,
             LimitePendienteEn = LimitePendienteEn,
             PagoPendienteDesde = PagoPendienteDesde,
+            Comprobante = Comprobante,
         };
     }
 }

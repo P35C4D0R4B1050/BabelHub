@@ -57,6 +57,33 @@ public static class DefinicionDePagos
         );
         -- Venta por sucursal (PAG-53): el envío de cada sucursal tal como llegó con la compra. Repetible sobre una base anterior, cuyas filas quedan nulas.
         ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS envios_por_sucursal jsonb;
+        -- Los datos del comprobante (ecommerce-comprobantes CPB-03, CPB-27): completos según su tipo y nulos en lo anterior. Repetible.
+        ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS comprobante_tipo text CHECK (comprobante_tipo IN ('boleta', 'factura'));
+        ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS comprobante_nombre text CHECK (char_length(comprobante_nombre) BETWEEN 1 AND 200);
+        ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS comprobante_documento text CHECK (comprobante_documento IN ('dni', 'carne_de_extranjeria'));
+        ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS comprobante_numero text CHECK (char_length(comprobante_numero) BETWEEN 1 AND 20);
+        ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS comprobante_ruc text CHECK (char_length(comprobante_ruc) BETWEEN 1 AND 20);
+        ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS comprobante_razon_social text CHECK (char_length(comprobante_razon_social) BETWEEN 1 AND 200);
+        ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS comprobante_direccion text CHECK (char_length(comprobante_direccion) BETWEEN 1 AND 200);
+        ALTER TABLE pagos.intenciones DROP CONSTRAINT IF EXISTS intenciones_comprobante_completo;
+        ALTER TABLE pagos.intenciones ADD CONSTRAINT intenciones_comprobante_completo CHECK (
+            CASE coalesce(comprobante_tipo, '')
+                WHEN 'boleta' THEN num_nonnulls(comprobante_nombre, comprobante_documento, comprobante_numero) = 3 AND num_nonnulls(comprobante_ruc, comprobante_razon_social, comprobante_direccion) = 0
+                WHEN 'factura' THEN num_nonnulls(comprobante_ruc, comprobante_razon_social, comprobante_direccion) = 3 AND num_nonnulls(comprobante_nombre, comprobante_documento, comprobante_numero) = 0
+                ELSE num_nonnulls(comprobante_nombre, comprobante_documento, comprobante_numero, comprobante_ruc, comprobante_razon_social, comprobante_direccion) = 0
+            END);
+        ALTER TABLE pagos.intenciones DROP CONSTRAINT IF EXISTS intenciones_comprobante_solo_sin_resolver;
+        ALTER TABLE pagos.intenciones ADD CONSTRAINT intenciones_comprobante_solo_sin_resolver CHECK (comprobante_tipo IS NULL OR (estado IN ('abierta', 'con_cobro', 'aprobada') AND desvinculada_en IS NULL));
+        CREATE INDEX IF NOT EXISTS intenciones_con_comprobante ON pagos.intenciones (creada_en) WHERE comprobante_tipo IS NOT NULL;
+        -- La marca de compra anterior (CPB-23): las intenciones que existen al crear la columna quedan marcadas y las nuevas no. Todo en el mismo paso que la crea, así repetir las definiciones no vuelve a marcar.
+        DO $compra_anterior$
+        BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = 'pagos.intenciones'::regclass AND attname = 'compra_anterior' AND NOT attisdropped) THEN
+                ALTER TABLE pagos.intenciones ADD COLUMN compra_anterior boolean NOT NULL DEFAULT true;
+                ALTER TABLE pagos.intenciones ALTER COLUMN compra_anterior SET DEFAULT false;
+            END IF;
+        END
+        $compra_anterior$;
         CREATE INDEX IF NOT EXISTS intenciones_por_cuenta ON pagos.intenciones (cuenta_id) WHERE cuenta_id IS NOT NULL;
         CREATE INDEX IF NOT EXISTS intenciones_abiertas_por_vencimiento ON pagos.intenciones (vence_en) WHERE estado = 'abierta';
         CREATE INDEX IF NOT EXISTS intenciones_aprobadas ON pagos.intenciones (aprobado_en) WHERE estado = 'aprobada';
@@ -165,6 +192,8 @@ public static class DefinicionDePagos
             monto numeric(12, 2) NOT NULL CHECK (monto > 0),
             PRIMARY KEY (reembolso_id, linea_id)
         );
+        -- El recorrido por identificador de los reembolsos completados de lo comprado (ecommerce-comprobantes D03).
+        CREATE INDEX IF NOT EXISTS reembolsos_completados_de_lo_comprado ON pagos.reembolsos (id) WHERE estado = 'reembolsado' AND origen <> 'compensacion';
 
         -- El aviso del estado del pago al cliente (correo y WhatsApp): sin destinatario ni cuerpo; se purga a los 90 días. El evento es la clave natural pago:<intención>:<intento>:<evento>.
         CREATE TABLE IF NOT EXISTS pagos.avisos_de_pago (
@@ -209,7 +238,8 @@ public static class DefinicionDePagos
         GRANT UPDATE (
             cuenta_id, estado, motivo_de_cierre, tiene_impresos, tipo_de_entrega, codigo_de_sucursal_de_recojo, region_de_entrega, total, envio, huella_de_instantanea, instantanea_obsoleta, iniciada_en, aprobado_en,
             confirmacion_iniciada_en, reservas_confirmadas_en, reclamada_hasta, vence_en, limite_pendiente_en, reserva_expira_en, reserva_extendida, terminos_version, terminos_aceptado_en, privacidad_version,
-            privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, contacto_nombre, contacto_telefono, contacto_direccion, contacto_liberado_en, desvinculada_en, cerrada_en, envios_por_sucursal
+            privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, contacto_nombre, contacto_telefono, contacto_direccion, contacto_liberado_en, desvinculada_en, cerrada_en, envios_por_sucursal,
+            comprobante_tipo, comprobante_nombre, comprobante_documento, comprobante_numero, comprobante_ruc, comprobante_razon_social, comprobante_direccion
         ) ON pagos.intenciones TO rol_pagos;
         GRANT SELECT, INSERT, DELETE ON pagos.intencion_lineas TO rol_pagos;
         GRANT SELECT, INSERT, DELETE ON pagos.intencion_reserva_lineas TO rol_pagos;

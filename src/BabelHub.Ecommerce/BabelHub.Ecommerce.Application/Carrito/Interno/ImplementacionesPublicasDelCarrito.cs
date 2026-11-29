@@ -28,7 +28,7 @@ internal sealed class CarritoDelCliente(ServiciosDelCarrito servicios) : ICarrit
 }
 
 /// <summary><see cref="ICheckoutDelCliente"/> (T26b): cada operación es el caso de uso de su nombre; <c>VolverAlCarrito</c> y <c>Reiniciar</c> son el mismo caso de uso con su variante. Se registra por alcance de solicitud.</summary>
-internal sealed class CheckoutDelCliente(ServiciosDelCheckout servicios) : ICheckoutDelCliente
+internal sealed class CheckoutDelCliente(ServiciosDelCheckout servicios, IReglasDelComprobante? reglas = null) : ICheckoutDelCliente
 {
     public Task<Resultado<VistaDelCheckout>> Iniciar(IniciarCheckoutEntrada entrada, CancellationToken cancelacion = default) =>
         new IniciarCheckout(servicios).Ejecutar(entrada, cancelacion);
@@ -38,6 +38,9 @@ internal sealed class CheckoutDelCliente(ServiciosDelCheckout servicios) : IChec
 
     public Task<Resultado<VistaDelCheckout>> ElegirEntrega(ElegirEntregaEntrada entrada, CancellationToken cancelacion = default) =>
         new ElegirEntrega(servicios).Ejecutar(entrada, cancelacion);
+
+    public Task<Resultado<VistaDelCheckout>> RegistrarComprobante(RegistrarComprobanteEntrada entrada, CancellationToken cancelacion = default) =>
+        new RegistrarComprobante(servicios, reglas).Ejecutar(entrada, cancelacion);
 
     public Task<Resultado<VistaDelCheckout>> RegistrarAceptaciones(RegistrarAceptacionesEntrada entrada, CancellationToken cancelacion = default) =>
         new RegistrarAceptaciones(servicios).Ejecutar(entrada, cancelacion);
