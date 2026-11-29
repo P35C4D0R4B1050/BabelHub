@@ -179,6 +179,25 @@ public sealed class AceptacionesTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CPB-28")]
+    public void Con_una_politica_de_privacidad_nueva_hay_que_aceptarla_antes_de_pagar()
+    {
+        var checkout = Nuevo(Impreso(1));
+        var carrito = CarritoCon(Impreso(1));
+        checkout.Aceptar(TextoLegal.Terminos, "t-1", Ahora);
+        checkout.Aceptar(TextoLegal.Privacidad, "p-1", Ahora);
+        var vigentes = new Dictionary<TextoLegal, string> { [TextoLegal.Terminos] = "t-1", [TextoLegal.Privacidad] = "p-2" };
+
+        var invalidadas = checkout.RevalidarTextos(vigentes, Ahora.AddMinutes(1));
+
+        Assert.Equal([TextoLegal.Privacidad], invalidadas.Invalidadas);
+        Assert.Equal(RechazoDeCheckout.AceptacionRequerida, Preparar(checkout, carrito).Rechazo);
+
+        checkout.Aceptar(TextoLegal.Privacidad, "p-2", Ahora.AddMinutes(2));
+        Assert.Equal(EfectoDeTransicion.Aplicada, Preparar(checkout, carrito).Efecto);
+    }
+
+    [Fact]
     public void Revalidar_con_las_mismas_versiones_no_invalida_nada_ni_cambia_la_version_del_checkout()
     {
         var checkout = Nuevo(Impreso(1));

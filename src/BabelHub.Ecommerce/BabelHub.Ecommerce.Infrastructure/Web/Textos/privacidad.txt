@@ -3,14 +3,21 @@ RESUMEN: Qué datos tuyos trata BabelHub, para qué, por cuánto tiempo y qué c
 ## 1. Quién trata tus datos
 BabelHub es el comercio que trata tus datos personales. Los datos de contacto del comercio (teléfono, correo y dirección) están en el pie de cada página y en la página de Contacto.
 ## 2. Qué datos tratamos
-Tratamos tu nombre y correo (verificado), tu contraseña (solo un resumen que nadie puede leer), tus pedidos y tu biblioteca digital, y, si lo activas, tu número de WhatsApp para avisarte del estado de tus pedidos. No guardamos datos de tarjeta.
+Tratamos tu nombre y correo (verificado), tu contraseña (solo un resumen que nadie puede leer), tus pedidos y tu biblioteca digital, los datos de la boleta o factura de cada compra (apartado 4) y, si lo activas, tu número de WhatsApp para avisarte del estado de tus pedidos. No guardamos datos de tarjeta.
 ## 3. Para qué los usamos
-Para crear y proteger tu cuenta, procesar tus compras, entregar tus libros, avisarte del estado de tu pedido y atender tus reclamos. No usamos tus datos para publicidad ni los compartimos con editoriales.
-## 4. Cuánto tiempo los conservamos
-Mientras tu cuenta esté activa. Los registros de auditoría y las hojas de reclamación se conservan al menos dos años por obligación legal y luego se anonimizan.
-## 5. Tus derechos
-Puedes acceder, rectificar, cancelar y oponerte al tratamiento de tus datos desde tu cuenta, en «Mi cuenta». Las solicitudes sobre datos personales se presentan desde tu cuenta; el correo de contacto del pie es solo para consultas generales y no sirve para ejercer estos derechos. Respondemos tus solicitudes dentro de los plazos de la ley.
-## 6. Cookies que usa el sitio
+Para crear y proteger tu cuenta, procesar tus compras, emitir tu boleta o factura de demostración y permitir verificarla, entregar tus libros, avisarte del estado de tu pedido y atender tus reclamos. No usamos tus datos para publicidad ni los compartimos con editoriales.
+## 4. Tu boleta o factura de demostración
+Cada compra nueva tiene una boleta o una factura de demostración, sin valor tributario: no se envía a la autoridad tributaria. Para la boleta te pedimos tu nombre y el tipo y número de tu documento de identidad (DNI o carné de extranjería); para la factura, el RUC, la razón social y la dirección fiscal. Un RUC que empieza con 10 contiene el DNI de su titular.
+El documento guarda además un código de cliente que sale de tu cuenta y, en una boleta con envío a domicilio, la dirección de entrega. Los datos que se piden para la boleta o factura no se envían a la pasarela de pago.
+Los usamos para emitir el documento, guardarlo junto a tu pedido, imprimirlo y comprobar que existe y si sigue vigente. Si se te reembolsa, se emite una nota de anulación con los datos que el documento conserve en ese momento.
+Ven el documento completo tú, desde tu cuenta; la administración central; y el encargado de una sucursal solo cuando todo el pedido son libros impresos que se recogen en su sucursal. Cada vez que alguien del personal lo abre queda registrado.
+Cada documento lleva un código QR y una dirección web para verificarlo. Quien la abra sin ser tú con tu sesión ve solo el tipo, la serie y el número, la fecha de emisión, el total y el estado (vigente o anulado; en una nota, emitida), sin tus datos ni los libros comprados.
+Lo que escribes durante la compra se borra al emitirse el documento, al terminar la compra sin pedido, al cancelarla o reiniciarla sin un pago pendiente, a lo sumo a los 30 días y al cancelar tu cuenta; si tu sesión vence mientras escribes, se guarda cifrado hasta 30 minutos para que no lo pierdas. En los documentos emitidos, tus datos, la dirección de entrega y el código de cliente se anonimizan al cancelar tu cuenta o a los dos años de la emisión, y también cuando la administración atiende así una solicitud tuya de rectificación o de cancelación. Se conservan el tipo, el número, la fecha, los libros, los importes, el estado y el código de verificación.
+## 5. Cuánto tiempo los conservamos
+Mientras tu cuenta esté activa. Los registros de auditoría y las hojas de reclamación se conservan al menos dos años por obligación legal y luego se anonimizan. Los datos de la boleta o factura se conservan como dice el apartado 4.
+## 6. Tus derechos
+Puedes acceder, rectificar, cancelar y oponerte al tratamiento de tus datos desde tu cuenta, en «Mi cuenta». Las solicitudes sobre datos personales se presentan desde tu cuenta; el correo de contacto del pie es solo para consultas generales y no sirve para ejercer estos derechos. Un documento emitido no se edita: para corregir o suprimir tus datos en una boleta o factura, presenta una solicitud de rectificación o de cancelación; al atenderla, la administración puede anonimizar los datos de ese documento y de sus notas, conservando el número y los importes. Respondemos tus solicitudes dentro de los plazos de la ley.
+## 7. Cookies que usa el sitio
 Todas las cookies llevan la marca de seguridad y ninguna contiene datos personales: son identificadores opacos o preferencias.
 - __Host-bh-tienda y __Host-bh-gestion: identifican tu sesión en la tienda o en la gestión del personal. Son necesarias. Duran lo que dure tu sesión (se cierra a los 30 minutos sin actividad).
 - __Host-bh-desafio: mantiene el paso pendiente del ingreso del personal (segundo factor o contraseña temporal). Es necesaria. Dura 5 minutos.
@@ -19,9 +26,9 @@ Todas las cookies llevan la marca de seguridad y ninguna contiene datos personal
 - bh-tema: recuerda si prefieres el tema claro o el oscuro. Dura un año.
 - __Host-bh-carrito: guarda tu carrito mientras compras sin haber ingresado. Es necesaria. Dura 30 días.
 - bh-sucursal: recuerda tu sucursal preferida. Dura un año.
-## 7. Proveedores y dónde se guardan tus datos
+## 8. Proveedores y dónde se guardan tus datos
 Para operar la tienda usamos proveedores que tratan datos solo para prestarnos su servicio: Oracle Cloud (servidores y almacenamiento, en su región de Santiago de Chile), Cloudflare (red de acceso a la web y copias de respaldo, que se guardan cifradas fuera del Perú) y Google (envío de los correos de tu cuenta). Esto supone transferir datos fuera del Perú. Cuando se habilite el pago en línea, la pasarela recibirá el importe, una referencia de la compra y, si lo exige, tu correo.
-## 8. Ley aplicable
+## 9. Ley aplicable
 Esta política se rige por las leyes del Perú, en especial la Ley N.° 29733, de Protección de Datos Personales, y la Ley N.° 29571, Código de Protección y Defensa del Consumidor. Si no estás conforme con nuestra respuesta, puedes acudir al Indecopi.
-## 9. Cambios en esta política
+## 10. Cambios en esta política
 Si cambiamos esta política publicaremos una nueva versión con su fecha de vigencia y te pediremos aceptarla.
