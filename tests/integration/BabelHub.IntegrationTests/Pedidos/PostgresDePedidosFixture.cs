@@ -86,7 +86,7 @@ public sealed class PostgresDePedidosFixture : IAsyncLifetime
     }
 
     /// <summary>Vacía las tablas entre pruebas.</summary>
-    public Task Limpiar() => Ejecutar("TRUNCATE pedidos.depuraciones_de_pedidos, pedidos.liberaciones_de_contacto, pedidos.estados_de_traslado_recibidos, pedidos.liberaciones_de_reserva, pedidos.entrega_lineas, pedidos.entregas, pedidos.anulacion_lineas, pedidos.anulaciones, pedidos.lineas_de_pedido, pedidos.pedidos CASCADE");
+    public Task Limpiar() => Ejecutar("TRUNCATE pedidos.depuraciones_de_documentos, pedidos.notas_pendientes, pedidos.lineas_de_documento, pedidos.documentos, pedidos.depuraciones_de_pedidos, pedidos.liberaciones_de_contacto, pedidos.estados_de_traslado_recibidos, pedidos.liberaciones_de_reserva, pedidos.entrega_lineas, pedidos.entregas, pedidos.anulacion_lineas, pedidos.anulaciones, pedidos.lineas_de_pedido, pedidos.pedidos CASCADE; UPDATE pedidos.series_de_comprobantes SET ultimo = 0");
 }
 
 [CollectionDefinition(Nombre)]

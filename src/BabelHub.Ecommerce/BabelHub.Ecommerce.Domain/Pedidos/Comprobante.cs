@@ -113,7 +113,7 @@ public sealed record FilaDelDocumento(int Numero, Guid? LineaDePedidoId, string?
 /// Lo común a un comprobante y a su nota (<c>ecommerce-comprobantes</c> CPB-07): una copia fija que no se edita ni se borra; solo se anonimizan el adquirente, la dirección de entrega y el código de cliente (CPB-18, CPB-31). Su texto no repite ningún dato.
 /// </summary>
 [DebuggerDisplay("Documento {Id}")]
-public abstract class DocumentoEmitido
+public abstract partial class DocumentoEmitido
 {
     private protected DocumentoEmitido(
         Guid id,
@@ -256,7 +256,7 @@ public sealed class ResultadoDeEmitirNota
 }
 
 /// <summary>La boleta o factura de un pedido (CPB-04, CPB-07): exactamente una por pedido, con la copia de lo cobrado.</summary>
-public sealed class Comprobante : DocumentoEmitido
+public sealed partial class Comprobante : DocumentoEmitido
 {
     private const int LargoDelCodigoDeCliente = 12;
 
@@ -380,7 +380,7 @@ public sealed class Comprobante : DocumentoEmitido
 }
 
 /// <summary>La nota de anulación de un reembolso (CPB-19): cita su comprobante y lleva solo lo reembolsado.</summary>
-public sealed class NotaDeAnulacion : DocumentoEmitido
+public sealed partial class NotaDeAnulacion : DocumentoEmitido
 {
     internal NotaDeAnulacion(
         Comprobante comprobante,

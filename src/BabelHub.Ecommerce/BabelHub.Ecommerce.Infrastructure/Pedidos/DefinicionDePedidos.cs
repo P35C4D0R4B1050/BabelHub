@@ -209,6 +209,105 @@ public static class DefinicionDePedidos
             ultimo_intento_en timestamptz
         );
 
+        -- Comprobantes (ecommerce-comprobantes plan §3). El contador de cada serie: la emisión lo incrementa dentro de la transacción, así que serializa y una reversión no consume número (CPB-05).
+        CREATE TABLE IF NOT EXISTS pedidos.series_de_comprobantes (
+            serie text PRIMARY KEY CHECK (serie IN ('B001', 'F001', 'BC01', 'FC01')),
+            ultimo integer NOT NULL CHECK (ultimo >= 0)
+        );
+        INSERT INTO pedidos.series_de_comprobantes (serie, ultimo) VALUES ('B001', 0), ('F001', 0), ('BC01', 0), ('FC01', 0) ON CONFLICT (serie) DO NOTHING;
+
+        -- Copia fija de cada comprobante y nota. Los datos personales (adquirente, dirección y código de cliente) solo viven aquí y solo pueden pasar a nulo.
+        CREATE TABLE IF NOT EXISTS pedidos.documentos (
+            id uuid PRIMARY KEY,
+            pedido_id uuid NOT NULL REFERENCES pedidos.pedidos (id),
+            serie text NOT NULL REFERENCES pedidos.series_de_comprobantes (serie),
+            correlativo integer NOT NULL CHECK (correlativo >= 1),
+            emitido_en timestamptz NOT NULL,
+            total numeric(12, 2) NOT NULL CHECK (total >= 0),
+            codigo_de_verificacion text NOT NULL CHECK (codigo_de_verificacion ~ '^[0-9a-f]{32}$'),
+            comprobante_id uuid REFERENCES pedidos.documentos (id),
+            reembolso_id uuid,
+            emisor_razon_social text NOT NULL CHECK (char_length(emisor_razon_social) BETWEEN 1 AND 200),
+            emisor_ruc text NOT NULL CHECK (char_length(emisor_ruc) BETWEEN 1 AND 60),
+            emisor_contacto text CHECK (char_length(emisor_contacto) BETWEEN 1 AND 600),
+            adquirente_nombre text CHECK (char_length(adquirente_nombre) BETWEEN 1 AND 200),
+            adquirente_tipo_de_documento text CHECK (adquirente_tipo_de_documento IN ('dni', 'carne_de_extranjeria')),
+            adquirente_numero_de_documento text CHECK (char_length(adquirente_numero_de_documento) BETWEEN 8 AND 12),
+            direccion_de_entrega text CHECK (char_length(direccion_de_entrega) BETWEEN 1 AND 200),
+            adquirente_ruc text CHECK (char_length(adquirente_ruc) = 11),
+            adquirente_razon_social text CHECK (char_length(adquirente_razon_social) BETWEEN 1 AND 200),
+            adquirente_direccion_fiscal text CHECK (char_length(adquirente_direccion_fiscal) BETWEEN 10 AND 200),
+            codigo_de_cliente text CHECK (char_length(codigo_de_cliente) = 12),
+            anonimizado_en timestamptz,
+            anonimizado_a_pedido_en timestamptz,
+            cerrado_en_el_registro_en timestamptz,
+            CONSTRAINT documentos_numero_unico UNIQUE (serie, correlativo),
+            CONSTRAINT documentos_codigo_unico UNIQUE (codigo_de_verificacion),
+            CONSTRAINT documentos_nota_cita_su_comprobante CHECK ((serie IN ('BC01', 'FC01')) = (comprobante_id IS NOT NULL) AND (comprobante_id IS NULL) = (reembolso_id IS NULL)),
+            CONSTRAINT documentos_anonimizado_sin_datos CHECK (anonimizado_en IS NULL OR num_nonnulls(
+                adquirente_nombre, adquirente_tipo_de_documento, adquirente_numero_de_documento, direccion_de_entrega, adquirente_ruc, adquirente_razon_social, adquirente_direccion_fiscal, codigo_de_cliente) = 0),
+            CONSTRAINT documentos_con_los_datos_de_su_serie CHECK (anonimizado_en IS NOT NULL OR (codigo_de_cliente IS NOT NULL AND CASE
+                WHEN serie IN ('B001', 'BC01') THEN num_nonnulls(adquirente_nombre, adquirente_tipo_de_documento, adquirente_numero_de_documento) = 3 AND num_nonnulls(adquirente_ruc, adquirente_razon_social, adquirente_direccion_fiscal) = 0
+                ELSE num_nonnulls(adquirente_ruc, adquirente_razon_social, adquirente_direccion_fiscal) = 3 AND num_nonnulls(adquirente_nombre, adquirente_tipo_de_documento, adquirente_numero_de_documento, direccion_de_entrega) = 0
+                END)),
+            CONSTRAINT documentos_a_pedido_anonimizado CHECK (anonimizado_a_pedido_en IS NULL OR anonimizado_en IS NOT NULL),
+            CONSTRAINT documentos_cierre_de_lo_pedido CHECK (cerrado_en_el_registro_en IS NULL OR anonimizado_a_pedido_en IS NOT NULL)
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS documentos_un_comprobante_por_pedido ON pedidos.documentos (pedido_id) WHERE comprobante_id IS NULL;
+        CREATE UNIQUE INDEX IF NOT EXISTS documentos_una_nota_por_reembolso ON pedidos.documentos (reembolso_id) WHERE reembolso_id IS NOT NULL;
+        CREATE INDEX IF NOT EXISTS documentos_por_pedido ON pedidos.documentos (pedido_id);
+        CREATE INDEX IF NOT EXISTS documentos_por_emision ON pedidos.documentos (emitido_en) WHERE comprobante_id IS NULL;
+        CREATE INDEX IF NOT EXISTS documentos_sin_cierre ON pedidos.documentos (anonimizado_a_pedido_en) WHERE anonimizado_a_pedido_en IS NOT NULL AND cerrado_en_el_registro_en IS NULL;
+
+        -- Un documento no se edita: sus datos personales solo se vacían y las marcas de anonimización y cierre se ponen una vez.
+        CREATE OR REPLACE FUNCTION pedidos.proteger_el_documento() RETURNS trigger
+            LANGUAGE plpgsql SET search_path = pg_catalog, pedidos
+            AS $$
+        DECLARE columna text;
+        BEGIN
+            FOREACH columna IN ARRAY ARRAY['adquirente_nombre', 'adquirente_tipo_de_documento', 'adquirente_numero_de_documento', 'direccion_de_entrega', 'adquirente_ruc', 'adquirente_razon_social', 'adquirente_direccion_fiscal', 'codigo_de_cliente']
+            LOOP
+                IF (to_jsonb(NEW) ->> columna) IS DISTINCT FROM (to_jsonb(OLD) ->> columna) AND (to_jsonb(NEW) ->> columna) IS NOT NULL THEN
+                    RAISE EXCEPTION 'Un documento solo se anonimiza.' USING ERRCODE = '23514';
+                END IF;
+            END LOOP;
+            IF (OLD.anonimizado_en IS NOT NULL AND NEW.anonimizado_en IS DISTINCT FROM OLD.anonimizado_en)
+               OR (OLD.anonimizado_a_pedido_en IS NOT NULL AND NEW.anonimizado_a_pedido_en IS DISTINCT FROM OLD.anonimizado_a_pedido_en)
+               OR (OLD.cerrado_en_el_registro_en IS NOT NULL AND NEW.cerrado_en_el_registro_en IS DISTINCT FROM OLD.cerrado_en_el_registro_en) THEN
+                RAISE EXCEPTION 'Las marcas de un documento no cambian.' USING ERRCODE = '23514';
+            END IF;
+            RETURN NEW;
+        END
+        $$;
+        DROP TRIGGER IF EXISTS documentos_proteger ON pedidos.documentos;
+        CREATE TRIGGER documentos_proteger BEFORE UPDATE ON pedidos.documentos
+            FOR EACH ROW EXECUTE FUNCTION pedidos.proteger_el_documento();
+
+        CREATE TABLE IF NOT EXISTS pedidos.lineas_de_documento (
+            documento_id uuid NOT NULL REFERENCES pedidos.documentos (id),
+            posicion integer NOT NULL CHECK (posicion >= 0),
+            numero integer NOT NULL CHECK (numero >= 1),
+            linea_de_pedido_id uuid,
+            isbn text CHECK (char_length(isbn) BETWEEN 1 AND 20),
+            descripcion text NOT NULL CHECK (char_length(descripcion) BETWEEN 1 AND 300),
+            cantidad integer NOT NULL CHECK (cantidad >= 1),
+            precio_unitario numeric(12, 2) NOT NULL CHECK (precio_unitario >= 0),
+            importe numeric(12, 2) NOT NULL CHECK (importe >= 0),
+            PRIMARY KEY (documento_id, posicion)
+        );
+
+        CREATE TABLE IF NOT EXISTS pedidos.notas_pendientes (
+            reembolso_id uuid PRIMARY KEY,
+            pedido_id uuid NOT NULL REFERENCES pedidos.pedidos (id),
+            completado_en timestamptz NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS notas_pendientes_por_antiguedad ON pedidos.notas_pendientes (completado_en);
+
+        CREATE TABLE IF NOT EXISTS pedidos.depuraciones_de_documentos (
+            id smallint PRIMARY KEY CHECK (id = 1),
+            ultima_exitosa_en timestamptz NOT NULL
+        );
+
         -- Una sola fila: cuándo terminó con éxito la última depuración (la alerta de «sin corrida en 24 horas», PED-39).
         CREATE TABLE IF NOT EXISTS pedidos.depuraciones_de_pedidos (
             id smallint PRIMARY KEY CHECK (id = 1),
@@ -240,5 +339,15 @@ public static class DefinicionDePedidos
         GRANT SELECT, INSERT, DELETE ON pedidos.estados_de_traslado_recibidos TO rol_pedidos;
         GRANT SELECT, INSERT, UPDATE (intentos, ultimo_intento_en), DELETE ON pedidos.liberaciones_de_contacto TO rol_pedidos;
         GRANT SELECT, INSERT, UPDATE (ultima_exitosa_en) ON pedidos.depuraciones_de_pedidos TO rol_pedidos;
+        GRANT SELECT, UPDATE (ultimo) ON pedidos.series_de_comprobantes TO rol_pedidos;
+        GRANT SELECT, INSERT ON pedidos.documentos TO rol_pedidos;
+        GRANT EXECUTE ON FUNCTION pedidos.proteger_el_documento() TO rol_pedidos;
+        GRANT UPDATE (
+            adquirente_nombre, adquirente_tipo_de_documento, adquirente_numero_de_documento, direccion_de_entrega, adquirente_ruc, adquirente_razon_social, adquirente_direccion_fiscal, codigo_de_cliente,
+            anonimizado_en, anonimizado_a_pedido_en, cerrado_en_el_registro_en
+        ) ON pedidos.documentos TO rol_pedidos;
+        GRANT SELECT, INSERT ON pedidos.lineas_de_documento TO rol_pedidos;
+        GRANT SELECT, INSERT, DELETE ON pedidos.notas_pendientes TO rol_pedidos;
+        GRANT SELECT, INSERT, UPDATE (ultima_exitosa_en) ON pedidos.depuraciones_de_documentos TO rol_pedidos;
         """;
 }
