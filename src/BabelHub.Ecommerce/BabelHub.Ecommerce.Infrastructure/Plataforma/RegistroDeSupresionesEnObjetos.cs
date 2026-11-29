@@ -227,7 +227,7 @@ public sealed class RegistroDeSupresionesEnObjetos(IAmazonS3 almacen, string con
             var fecha = DateTimeOffset.Parse(raiz.GetProperty("fecha").GetString()!, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind).ToUniversalTime();
             var dto = new EntradaDeSupresionDto(
                 raiz.GetProperty("identificadorOpaco").GetString()!,
-                tipo == TipoDeSupresion.Cancelacion ? ClaseDeSupresion.Cancelacion : ClaseDeSupresion.Anonimizacion,
+                AClase(tipo),
                 fase == FaseDeSupresion.Intencion ? EtapaDeSupresion.Intencion : EtapaDeSupresion.Cierre,
                 fecha,
                 raiz.GetProperty("suma").GetString()!,
@@ -260,7 +260,21 @@ public sealed class RegistroDeSupresionesEnObjetos(IAmazonS3 almacen, string con
         !cancelacion.IsCancellationRequested
         && error is AmazonServiceException or AmazonClientException or HttpRequestException or IOException or TaskCanceledException or TimeoutException;
 
-    private static TipoDeSupresion ATipo(ClaseDeSupresion clase) => clase == ClaseDeSupresion.Cancelacion ? TipoDeSupresion.Cancelacion : TipoDeSupresion.Anonimizacion;
+    private static TipoDeSupresion ATipo(ClaseDeSupresion clase) => clase switch
+    {
+        ClaseDeSupresion.Cancelacion => TipoDeSupresion.Cancelacion,
+        ClaseDeSupresion.Anonimizacion => TipoDeSupresion.Anonimizacion,
+        ClaseDeSupresion.AnonimizacionDeComprobante => TipoDeSupresion.AnonimizacionDeComprobante,
+        _ => throw new ArgumentOutOfRangeException(nameof(clase)),
+    };
+
+    private static ClaseDeSupresion AClase(TipoDeSupresion tipo) => tipo switch
+    {
+        TipoDeSupresion.Cancelacion => ClaseDeSupresion.Cancelacion,
+        TipoDeSupresion.Anonimizacion => ClaseDeSupresion.Anonimizacion,
+        TipoDeSupresion.AnonimizacionDeComprobante => ClaseDeSupresion.AnonimizacionDeComprobante,
+        _ => throw new ArgumentOutOfRangeException(nameof(tipo)),
+    };
 
     private static FaseDeSupresion AFase(EtapaDeSupresion etapa) => etapa == EtapaDeSupresion.Intencion ? FaseDeSupresion.Intencion : FaseDeSupresion.Cierre;
 
@@ -268,6 +282,7 @@ public sealed class RegistroDeSupresionesEnObjetos(IAmazonS3 almacen, string con
     {
         "cancelacion" => TipoDeSupresion.Cancelacion,
         "anonimizacion" => TipoDeSupresion.Anonimizacion,
+        "anonimizacion-de-comprobante" => TipoDeSupresion.AnonimizacionDeComprobante,
         _ => throw new FormatException("tipo desconocido"),
     };
 

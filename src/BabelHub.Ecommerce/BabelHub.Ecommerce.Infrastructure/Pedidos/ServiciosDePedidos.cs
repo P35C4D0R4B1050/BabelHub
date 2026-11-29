@@ -10,6 +10,12 @@ public sealed class AleatorioGeneradorDeNumerosDePedido : IGeneradorDeNumerosDeP
     public NumeroDePedido Siguiente() => NumeroDePedido.Generar(RandomNumberGenerator.GetInt32);
 }
 
+/// <summary>El código de verificación de un documento: 128 bits del generador criptográfico, sin relación con identificadores ni correlativos (<c>ecommerce-comprobantes</c> CPB-13).</summary>
+public sealed class AleatorioGeneradorDeCodigosDeVerificacion : IGeneradorDeCodigosDeVerificacion
+{
+    public CodigoDeVerificacion Siguiente() => CodigoDeVerificacion.DeBytes(RandomNumberGenerator.GetBytes(CodigoDeVerificacion.Bytes));
+}
+
 /// <summary>Los identificadores de las operaciones (entregas y anulaciones): aleatorios y sin patrón (el <c>Guid</c> de .NET sale de un generador criptográfico).</summary>
 public sealed class GeneradorDeIdentificadoresDePedidos : IGeneradorDeIdentificadoresDePedidos
 {

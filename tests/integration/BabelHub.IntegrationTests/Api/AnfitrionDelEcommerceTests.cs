@@ -134,6 +134,37 @@ public sealed class AnfitrionDelEcommerceTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CPB-25")]
+    public async Task ElAnfitrionComponeLosComprobantes_ConSusTrabajosSuRestauracionYLaValidacionAlArrancar()
+    {
+        await using var app = Compuesto();
+        await using var alcance = app.Services.CreateAsyncScope();
+        var servicios = alcance.ServiceProvider;
+
+        Assert.Equal("ComprobantesDelPedido", servicios.GetRequiredService<BabelHub.Ecommerce.Application.Pedidos.IComprobantesDelPedido>().GetType().Name);
+        Assert.NotNull(servicios.GetRequiredService<BabelHub.Ecommerce.Application.Pedidos.Interno.IEmisionDeComprobantes>());
+        Assert.NotNull(servicios.GetRequiredService<BabelHub.Ecommerce.Application.Pedidos.Interno.IRepositorioDeDocumentos>());
+        Assert.Equal("ReglasDelComprobanteDePedidos", servicios.GetRequiredService<BabelHub.Ecommerce.Application.Carrito.IReglasDelComprobante>().GetType().Name);
+        Assert.Equal("LecturaDeSolicitudesDeDatos", servicios.GetRequiredService<BabelHub.Ecommerce.Application.Identidad.ILecturaDeSolicitudesDeDatos>().GetType().Name);
+        Assert.Equal("AplicadorDeAnonimizacionEnAlcance", servicios.GetRequiredService<BabelHub.Ecommerce.Application.Plataforma.IAplicadorDeAnonimizacionDeComprobante>().GetType().Name);
+        Assert.Contains(servicios.GetServices<BabelHub.Ecommerce.Application.Plataforma.IPasoDeRestauracion>(), p => p.Nombre == "pedidos-depurar-comprobantes");
+        Assert.NotNull(servicios.GetRequiredService<BabelHub.Ecommerce.Application.Pedidos.Interno.EmitirNotasDeAnulacion>());
+        Assert.NotNull(servicios.GetRequiredService<BabelHub.Ecommerce.Application.Pedidos.Interno.CerrarAnonimizacionesPendientes>());
+        Assert.NotNull(app.Services.GetRequiredService<Microsoft.Extensions.Options.IStartupValidator>());
+        var trabajos = app.Services.GetServices<IHostedService>().OfType<BabelHub.Ecommerce.Infrastructure.Pedidos.ServicioDeTrabajosDePedidos>().Single().Nombres;
+        Assert.Superset(
+            new HashSet<string> { "pedidos-notas-de-anulacion", "pedidos-cierre-de-anonimizaciones", "pedidos-depuracion-de-comprobantes" }, trabajos.ToHashSet());
+
+        // Un RUC mal formado impide arrancar un anfitrión con esa comprobación, sin repetir el valor.
+        var invalida = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Comercio:Ruc"] = "123" }).Build();
+        using var arranque = new HostBuilder()
+            .ConfigureServices(s => BabelHub.Ecommerce.Infrastructure.Composicion.ValidacionDelComercio.ValidarElComercioAlArrancar(
+                s.AddSingleton(_ => BabelHub.Ecommerce.Infrastructure.Composicion.OpcionesDelComercio.Cargar(invalida, permitirHttp: false))))
+            .Build();
+        await Assert.ThrowsAsync<ConfiguracionDeSecretosInvalidaException>(() => arranque.StartAsync());
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-BUS-19")]
     public async Task ElAnfitrionComponeLasSugerencias_ConUnDuenoPorCadaListaQueSugiere()
     {

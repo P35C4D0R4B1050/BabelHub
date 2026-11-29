@@ -58,6 +58,23 @@ public sealed class RegistroDeSupresionesEnObjetosTests(AlmacenDeObjetosFixture 
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CPB-31")]
+    public async Task LaAnonimizacionDeUnComprobanteSeEscribeConSuTipoPropio_YSeLeeComoTal()
+    {
+        var comprobante = Cuenta();
+        var registro = Registro();
+
+        await registro.Agregar(comprobante, ClaseDeSupresion.AnonimizacionDeComprobante, EtapaDeSupresion.Intencion, Inicio);
+        var leida = await registro.Obtener(comprobante, ClaseDeSupresion.AnonimizacionDeComprobante, EtapaDeSupresion.Intencion);
+        var todas = await registro.LeerConMetadatos();
+
+        Assert.Contains("\"tipo\":\"anonimizacion-de-comprobante\"", await Texto($"entradas/{comprobante}/anonimizacion-de-comprobante-intencion.json"), StringComparison.Ordinal);
+        Assert.Equal(ClaseDeSupresion.AnonimizacionDeComprobante, leida!.Clase);
+        Assert.Equal(ClaseDeSupresion.AnonimizacionDeComprobante, Assert.Single(todas, e => e.Entrada.IdentificadorOpaco == comprobante).Entrada.Clase);
+        Assert.Null(await registro.Obtener(comprobante, ClaseDeSupresion.Anonimizacion, EtapaDeSupresion.Intencion));
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-PLA-37")]
     public async Task UnaEntradaRepetida_EsExitoYNoCambiaLoEscrito()
     {

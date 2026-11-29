@@ -21,6 +21,27 @@ public sealed class RegistroDeSupresionesTests
     // ---------- EntradaDeSupresion ----------
 
     [Fact]
+    [Trait("Criterio", "AC-CPB-31")]
+    public void LaAnonimizacionDeUnComprobanteEsUnTipoPropio_ConSuClaveSuSumaYSuVerificacion()
+    {
+        var intencion = Entrada(tipo: TipoDeSupresion.AnonimizacionDeComprobante);
+        var cierre = Entrada(tipo: TipoDeSupresion.AnonimizacionDeComprobante, fase: FaseDeSupresion.Cierre);
+        var leidas = new[] { Leida(intencion, TimeSpan.FromHours(2)), Leida(cierre, TimeSpan.FromHours(2)), Leida(Entrada(OtraCuenta), TimeSpan.FromHours(2)) };
+        var sello = SelloDelRegistro.Sellar(Ahora, leidas);
+
+        Assert.Equal($"entradas/{Cuenta}/anonimizacion-de-comprobante-intencion.json", intencion.Clave);
+        Assert.Equal($"identificadorOpaco={Cuenta}\ntipo=anonimizacion-de-comprobante\nfase=intencion\nfecha=2026-11-13T12:00:00.0000000Z", intencion.ContenidoCanonico);
+        Assert.Equal(Sha256(intencion.ContenidoCanonico), intencion.Suma);
+        Assert.NotEqual(Entrada(tipo: TipoDeSupresion.Anonimizacion).Suma, intencion.Suma);
+        Assert.True(VerificadorDelRegistro.Verificar(leidas, sello).PermiteAbrir);
+        // Cambiar el tipo de una entrada (una supresión de comprobante hecha pasar por una de cuenta) se detecta.
+        var cambiada = EntradaDeSupresion.Reconstruir(Cuenta, TipoDeSupresion.Anonimizacion, FaseDeSupresion.Intencion, intencion.Fecha, intencion.Suma);
+        Assert.Equal(
+            EstadoDeVerificacionDelRegistro.EntradaAlterada,
+            VerificadorDelRegistro.Verificar([new EntradaLeida(intencion.Clave, cambiada, Ahora.AddHours(-2))], sello).Estado);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-PLA-37")]
     public void LaClaveEsDeterministaYLlevaElIdentificadorElTipoYLaFase()
     {

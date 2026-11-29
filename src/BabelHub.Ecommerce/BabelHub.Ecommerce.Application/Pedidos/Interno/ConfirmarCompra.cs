@@ -14,7 +14,7 @@ namespace BabelHub.Ecommerce.Application.Pedidos.Interno;
 /// La implementación de <see cref="IConfirmacionDeCompra"/> (T11; PED-01, PED-03, PED-12, PED-32, PED-35, PED-36, PED-38): crea el pedido desde <see cref="CompraAprobada"/> <b>dentro de la transacción de Pagos</b> (no abre otra) y pide los accesos digitales a Biblioteca en la misma, de modo que una falla
 /// revierte ambos y Pagos compensa. Orden: (a) <b>sin bloqueo</b>, si el pedido ya existe por <c>id</c> devuelve <c>Creado</c> (una repetición nunca produce <c>CuentaEnCancelacion</c>: Pagos compensaría un pedido que sí existe); (b) si no existe, lee con bloqueo la marca de cancelación y, si la cuenta se
 /// está cancelando, responde <c>CuentaEnCancelacion</c> sin crear nada (PED-38); (c) arma el pedido (el contacto de una compra a domicilio es obligatorio: sin él, <c>Fallo</c> y nada se crea, PED-36); (d) lo inserta con <c>ON CONFLICT DO NOTHING</c> (una colisión de <c>numero</c> se reintenta con un
-/// número nuevo y una de <c>id</c> es <c>Creado</c>); (e) concede los accesos de las líneas digitales (<c>YaPoseidoPorOtraCompra</c> responde <c>DigitalYaPoseida</c>); (f) registra la liberación del contacto pendiente (PED-35) y (g) audita la creación en la misma transacción. Pide los avisos de la compra (h; NOT-02): <c>pedido-confirmado</c> y, con un digital, <c>libro-digital-disponible</c>, al final y en la misma transacción; el de «aprobado» lo crea Pagos.
+/// número nuevo y una de <c>id</c> es <c>Creado</c>); (e) concede los accesos de las líneas digitales (<c>YaPoseidoPorOtraCompra</c> responde <c>DigitalYaPoseida</c>); (f) registra la liberación del contacto pendiente (PED-35) y (g) audita la creación en la misma transacción. Pide los avisos de la compra (h; NOT-02): <c>pedido-confirmado</c> y, con un digital, <c>libro-digital-disponible</c>, al final y en la misma transacción; el de «aprobado» lo crea Pagos. Una compra con datos de comprobante emite exactamente uno aquí (<c>ecommerce-comprobantes</c> CPB-04) y entonces una falla de emisión o de auditoría <b>lanza</b>, en vez de responder <c>Fallo</c>, que compensaría de inmediato (CPB-06); una compra sin datos no emite (CPB-23).
 /// </summary>
 public sealed class ConfirmarCompra(
     IRepositorioDePedidos pedidos,
@@ -23,7 +23,8 @@ public sealed class ConfirmarCompra(
     IGeneradorDeNumerosDePedido numeros,
     IAuditoria auditoria,
     INotificador notificador,
-    IReloj reloj) : IConfirmacionDeCompra
+    IReloj reloj,
+    IEmisionDeComprobantes? comprobantes = null) : IConfirmacionDeCompra
 {
     public const int IntentosDeNumero = 5;
 
@@ -110,9 +111,16 @@ public sealed class ConfirmarCompra(
                 },
                 cancelacion).ConfigureAwait(false);
         }
-        catch (AuditoriaNoDisponibleException)
+        catch (AuditoriaNoDisponibleException) when (compra.Comprobante is null)
         {
             return ResultadoDeConfirmarCompra.Fallo;
+        }
+
+        // El comprobante, lo más tarde posible: su contador queda bloqueado hasta confirmar. Sin quien lo emita, una compra con datos no se completa.
+        if (compra.Comprobante is { } datosDelComprobante)
+        {
+            var emision = comprobantes ?? throw new InvalidOperationException("No hay quien emita el comprobante de la compra.");
+            await emision.Emitir(pedido, datosDelComprobante, cancelacion).ConfigureAwait(false);
         }
 
         // (h) Los avisos de la compra (NOT-02), al final y en la misma transacción: si algo anterior falló, la transacción se revierte y no queda ningún aviso.

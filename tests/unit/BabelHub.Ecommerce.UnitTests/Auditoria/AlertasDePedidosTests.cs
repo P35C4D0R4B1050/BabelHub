@@ -16,6 +16,9 @@ public sealed class AlertasDePedidosTests
         "pedido-liberacion-de-anulacion-ya-cerrada",
         "pedido-estado-de-traslado-de-un-pedido-o-linea-inexistente",
         "pedido-estado-de-traslado-de-una-linea-anulada",
+        "nota-de-anulacion-pendiente",
+        "depuracion-de-comprobantes-sin-exito",
+        "anonimizacion-de-comprobante-sin-cierre",
     };
 
     [Theory]

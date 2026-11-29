@@ -199,9 +199,92 @@ public static class TrabajosDePedidos
     }
 }
 
+/// <summary>
+/// Los trabajos de los comprobantes (<c>ecommerce-comprobantes</c> T10): las notas de anulación cada cinco minutos, los cierres pendientes en el registro de supresiones cada hora y la depuración diaria desde las 03:00 de Lima, que además alerta si lleva
+/// más de un día sin éxito.
+/// </summary>
+public static class TrabajosDeComprobantes
+{
+    public const string NotasDeAnulacion = "pedidos-notas-de-anulacion";
+    public const string CierreDeAnonimizaciones = "pedidos-cierre-de-anonimizaciones";
+    public const string DepuracionDeComprobantes = "pedidos-depuracion-de-comprobantes";
+
+    public static readonly OpcionesDelTrabajoDePedidos CadaCincoMinutos = new(TimeSpan.FromMinutes(5), FallosSeguidosParaAlertar: 3, PlazoMaximoDeLaCorrida: TimeSpan.FromMinutes(4));
+
+    public static IReadOnlyList<TrabajoDeFondoDePedidos> Todos(
+        IServiceScopeFactory fabrica, IRegistroDeTrabajosDeFondo registro, AlcanceDeSistemaDePedidos alcance, IPublicadorDeAlertasTecnicas alertas, IReloj reloj,
+        bool conNotas = true, bool conCierres = true, bool conDepuracion = true, TimeProvider? tiempo = null)
+    {
+        TrabajoDeFondoDePedidos Crear(string nombre, OpcionesDelTrabajoDePedidos opciones, Func<IServiceProvider, CancellationToken, Task<bool>> ejecutar) =>
+            new(
+                nombre,
+                async ct =>
+                {
+                    using var ambito = fabrica.CreateScope();
+                    return await ejecutar(ambito.ServiceProvider, ct).ConfigureAwait(false);
+                },
+                registro,
+                alcance,
+                alertas,
+                reloj,
+                opciones,
+                tiempo);
+
+        var trabajos = new List<TrabajoDeFondoDePedidos>();
+        if (conNotas)
+        {
+            trabajos.Add(Crear(NotasDeAnulacion, CadaCincoMinutos, async (p, ct) => Exigir(await p.GetRequiredService<EmitirNotasDeAnulacion>().Emitir(ct).ConfigureAwait(false))));
+        }
+
+        if (conCierres)
+        {
+            trabajos.Add(Crear(CierreDeAnonimizaciones, TrabajosDePedidos.PorHora, async (p, ct) => Exigir(await p.GetRequiredService<CerrarAnonimizacionesPendientes>().Cerrar(ct).ConfigureAwait(false))));
+        }
+
+        if (conDepuracion)
+        {
+            trabajos.Add(Crear(
+                DepuracionDeComprobantes,
+                TrabajosDePedidos.PorHora,
+                async (p, ct) =>
+                {
+                    var ultima = await p.GetRequiredService<IRepositorioDeDocumentos>().UltimaDepuracionExitosaEn(ct).ConfigureAwait(false);
+                    if (TrabajosDePedidos.TocaHoy(reloj, ultima, TrabajosDePedidos.HoraDeLimaDeLaDepuracion))
+                    {
+                        var depuracion = p.GetRequiredService<DepurarComprobantesVencidos>();
+                        Resultado<ResultadoDeLaDepuracionDeDocumentos> corrida;
+                        do
+                        {
+                            corrida = await depuracion.Depurar(ct).ConfigureAwait(false);
+                            Exigir(corrida);
+                        }
+                        while (corrida.Valor.QuedanMas);
+
+                        return true;
+                    }
+
+                    if (ultima is { } ultimaVez && reloj.Ahora - ultimaVez >= TrabajosDePedidos.SinDepuracionDurante)
+                    {
+                        await alertas.Publicar(new AlertaTecnica(DepurarComprobantesVencidos.AlertaSinExito, reloj.Ahora), ct).ConfigureAwait(false);
+                    }
+
+                    return false;
+                }));
+        }
+
+        return trabajos;
+    }
+
+    private static bool Exigir<T>(Resultado<T> resultado) =>
+        resultado.EsExito ? true : throw new InvalidOperationException("El trabajo de fondo de los comprobantes fue rechazado.");
+}
+
 /// <summary>El servicio en segundo plano que corre los trabajos de Pedidos en paralelo hasta el apagado (lo hospeda la Api, T32, solo en modo <c>Normal</c>).</summary>
 public sealed class ServicioDeTrabajosDePedidos(IEnumerable<TrabajoDeFondoDePedidos> trabajos) : BackgroundService
 {
+    /// <summary>Los nombres estables de los trabajos que corre.</summary>
+    public IReadOnlyList<string> Nombres => [.. trabajos.Select(t => t.Nombre)];
+
     protected override Task ExecuteAsync(CancellationToken cancelacion) =>
         Task.WhenAll(trabajos.Select(trabajo => trabajo.Correr(cancelacion)));
 }
