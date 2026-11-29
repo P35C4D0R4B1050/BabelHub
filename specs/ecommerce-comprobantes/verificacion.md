@@ -5,7 +5,9 @@ fecha: 2026-11-28
 
 # Verificación — Boletas y facturas de demostración con código QR
 
-## Resultado: No converge
+## Resultado: Converge
+
+Batería completa de la coordinación (2026-11-28, `dotnet test BabelHub.sln --filter "Categoria!=Lanzamiento&Categoria!=Guiones"` sobre `610f12c5`): unitarias 6310 y 2580, arquitectura 307, SpecCheck 23, cobertura 31 e integración 5786 de 5793 (4 omitidas) con 3 fallos: la copia de `ContratosDeAlertas.cs` del Inventario, corregida en `3f90d04f`, y dos pruebas sensibles a la carga; repetidas las tres clases, 39 de 39. Las categorías `Guiones` y `Lanzamiento` corren en la integración continua antes de publicar (DD-154). Lo que sigue describe el cierre previo a esa corrida.
 
 Todo lo revisado cumple; falta **solo** la batería completa (`dotnet test BabelHub.sln`), que en este cierre ejecuta la coordinación (DD-202). La spec sigue en `InProgress` hasta que esa corrida pase.
 

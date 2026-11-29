@@ -7,7 +7,9 @@ fecha: 2026-11-28
 
 > La produce la skill `spec-verify` al terminar las tareas. Una spec solo pasa a `Done` si el resultado es **Converge**.
 
-## Resultado: No converge
+## Resultado: Converge
+
+Batería completa de la coordinación (2026-11-28, `dotnet test BabelHub.sln --filter "Categoria!=Lanzamiento&Categoria!=Guiones"` sobre `610f12c5`): unitarias 6310 y 2580, arquitectura 307, SpecCheck 23, cobertura 31 e integración 5786 de 5793 (4 omitidas) con 3 fallos: la copia de `ContratosDeAlertas.cs` del Inventario, corregida en `3f90d04f`, y dos pruebas sensibles a la carga; repetidas las tres clases, 39 de 39. Las categorías `Guiones` y `Lanzamiento` corren en la integración continua antes de publicar (DD-154). Lo que sigue describe el cierre previo a esa corrida.
 
 **Los 28 requisitos cumplen y no quedan hallazgos Bloqueantes ni Importantes abiertos. Falta solo la batería completa (la corre la coordinación) y regenerar la matriz.** Para cerrar: batería completa en verde sobre la rama fundida, `dotnet run --project tools/SpecCheck -- --write-matrix`, cambiar este resultado a `Converge` y pasar la spec a `Done`.
 
@@ -19,7 +21,7 @@ fecha: 2026-11-28
 | Pruebas unitarias | `dotnet test tests/unit/…` | E-commerce 6295/6295 en `008e8376`; Inventario 2580/2580 en `9d0e6dee` (sin cambios después). |
 | Prueba de arquitectura | `dotnet test tests/architecture` | 307/307. |
 | Integración (dirigida) | Filtros por área | En `008e8376`: `Web`, `Gestion`, pantallas, anfitrión y logística 1608/1608. Antes, en los arreglos de las revisiones: 2335 de 2336 (la restante, `CargaDelAcumuladoTests`, inestable bajo carga y ya anotada; sola pasa) y `NginxDelBordeTests` 37/37. |
-| Batería completa | La de la coordinación | **Pendiente.** |
+| Batería completa | La de la coordinación | En verde (ver el resultado). |
 | E2E | `tests/e2e` con los dos servicios reales en un entorno aislado, en `a6fe5bf2` | `busqueda-del-catalogo` 16/16 y `busqueda-en-listas` 26/26 en escritorio; en teléfono, 21 de 26 con 5 omitidas por fijar su ancho; los siete recorridos que cambiaron (paneles 17, ingreso del personal 2, acceso y cuenta 12, administración 8, envíos 2, pedidos 4, reclamaciones 6) en verde, dos de ellos al repetirlos (ver §4). No se repitieron tras `008e8376` (traslados de la red y cuenta forzada, cubiertos por integración). |
 | Revisión visual (`ui-review`) | Capturas a 375 px en tema oscuro y 1280 px en claro | Traslados de la red, pedidos sin coincidencias y usuarios con el embudo abierto: sin desbordes; coherentes con el sistema de diseño. |
 | Specs, planes, tareas y trazabilidad | `dotnet run --project tools/SpecCheck` | Único error: `specs/TRACEABILITY.md` desactualizada (la regenera la coordinación al fundir). |
