@@ -221,6 +221,7 @@ public sealed record EnvioDeSucursalDeLaCompra(string CodigoDeSucursal, decimal 
 /// <summary>
 /// Lo que Pagos entrega a Pedidos cuando se aprueba una compra (D02): todo lo necesario para crear el pedido y los accesos en una sola transacción. El texto no repite el contacto ni los títulos.
 /// <see cref="EnviosPorSucursal"/> es el de la intención guardada: nulo fuera del domicilio y en una compra anterior a la venta por sucursal.
+/// <see cref="Comprobante"/> son los datos congelados en la intención (<c>ecommerce-comprobantes</c> CPB-03) y <see cref="CompraAnterior"/>, que la compra empezó antes de pedirlos: solo entonces puede llegar sin ellos (CPB-23).
 /// </summary>
 public sealed record CompraAprobada(
     Guid PedidoId,
@@ -233,7 +234,9 @@ public sealed record CompraAprobada(
     ContactoDeLaCompra? Contacto,
     IReadOnlyList<AceptacionDeCompra> Aceptaciones,
     IReadOnlyList<LineaDeCompraAprobada> Lineas,
-    IReadOnlyList<EnvioDeSucursalDeLaCompra>? EnviosPorSucursal = null)
+    IReadOnlyList<EnvioDeSucursalDeLaCompra>? EnviosPorSucursal = null,
+    DatosDeComprobante? Comprobante = null,
+    bool CompraAnterior = false)
 {
     public override string ToString() => $"CompraAprobada {{ PedidoId = {PedidoId}, Lineas = {Lineas.Count} }}";
 }
