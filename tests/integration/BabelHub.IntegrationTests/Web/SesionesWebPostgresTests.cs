@@ -288,6 +288,38 @@ public sealed class SesionesWebPostgresTests(PostgresDeLaWebFixture bd) : IAsync
         Assert.True(await e.BorradoresDePantalla.Conservar(new ConservarBorrador(cookie, "/reclamaciones/nueva", campos, (_, _) => Task.FromResult(true))));
     }
 
+    [Theory]
+    [Trait("Criterio", "AC-BUS-10")]
+    [Trait("Criterio", "AC-WEB-20")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Una_sugerencia_que_cierra_la_sesion_no_impide_que_el_envio_posterior_conserve_lo_escrito(bool porRenovacionRechazada)
+    {
+        var e = new EntornoDeSesiones(bd);
+        var cookie = await e.Abrir();
+
+        // La sugerencia (consulta automática) es la primera en enterarse: por inactividad al cargar, o porque Identidad rechaza la renovación.
+        if (porRenovacionRechazada)
+        {
+            EnLaCredencialPorVencer(e);
+            e.Identidad.PerderLaRespuesta = true;
+            await e.Web.AsegurarCredencial(cookie, HostWeb.Tienda);
+            e.Identidad.PerderLaRespuesta = false;
+            Assert.Equal(EstadoDeCredencial.SesionCerrada, (await e.Web.AsegurarCredencial(cookie, HostWeb.Tienda)).Estado);
+        }
+        else
+        {
+            e.Reloj.Ahora = EntornoDeSesiones.Inicio.AddMinutes(31);
+            Assert.Equal(EstadoDeCarga.VencidaPorInactividad, (await e.Web.Cargar(cookie, HostWeb.Tienda, OrigenDeLaAccion.ConsultaAutomatica)).Estado);
+        }
+
+        var envio = await e.Web.Cargar(cookie, HostWeb.Tienda, OrigenDeLaAccion.AccionDelUsuario);
+
+        Assert.Equal(EstadoDeCarga.CerradaConBorrador, envio.Estado);
+        var campos = new Dictionary<string, string> { ["detalle"] = "Mi reclamo" };
+        Assert.True(await e.BorradoresDePantalla.Conservar(new ConservarBorrador(cookie, "/reclamaciones/nueva", campos, (_, _) => Task.FromResult(true))));
+    }
+
     [Fact]
     [Trait("Criterio", "AC-WEB-26")]
     public async Task La_caida_entre_la_llamada_y_la_confirmacion_no_deja_la_fila_a_medias()

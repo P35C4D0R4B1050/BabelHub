@@ -84,7 +84,7 @@ public sealed class SesionWebHandler(RequestDelegate siguiente, OpcionesDelHostW
                 {
                     EstadoDeCarga.Cerrada => EstadoDeLaSesionEnLaSolicitud.Cerrada,
                     EstadoDeCarga.OtroHost => EstadoDeLaSesionEnLaSolicitud.OtroHost,
-                    EstadoDeCarga.VencidaPorInactividad or EstadoDeCarga.VencidaPorTopeAbsoluto => EstadoDeLaSesionEnLaSolicitud.Vencida,
+                    EstadoDeCarga.VencidaPorInactividad or EstadoDeCarga.VencidaPorTopeAbsoluto or EstadoDeCarga.CerradaConBorrador => EstadoDeLaSesionEnLaSolicitud.Vencida,
                     _ => EstadoDeLaSesionEnLaSolicitud.Inexistente,
                 });
         }

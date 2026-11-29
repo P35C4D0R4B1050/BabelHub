@@ -85,6 +85,9 @@ public enum EstadoDeCarga
     VencidaPorTopeAbsoluto,
     OtroHost,
     ServicioNoDisponible,
+
+    /// <summary>Cerrada por vencimiento o por una renovación rechazada hace menos de 30 minutos: el identificador se rechaza igual, pero un envío todavía conserva lo escrito (WEB-25).</summary>
+    CerradaConBorrador,
 }
 
 /// <summary>El resultado de cargar la sesión de una cookie: su estado y, si es válida, de quién es.</summary>

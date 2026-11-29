@@ -32,9 +32,17 @@ internal sealed class CargarSesionWeb(ServiciosDeSesion comun, IUnidadDeTrabajo 
 
         if (sesion.Estado != EstadoDeSesion.Abierta)
         {
-            // Un identificador cerrado o vencido nunca vuelve a usarse (WEB-28): se rechaza y queda un evento.
-            await comun.Seguridad.AccesoDenegado(MotivoDeDenegacionWeb.IdentificadorDeSesionCerrado, sesion.UsuarioId, cancelacion).ConfigureAwait(false);
-            return new ResultadoDeCarga(EstadoDeCarga.Cerrada, null);
+            // Un vencimiento o un rechazo reciente sigue informándose como recuperable: quien lo detectó pudo ser una consulta automática (una sugerencia) y el envío que viene después todavía conserva lo escrito (WEB-25).
+            var conBorrador = sesion.MotivoDeCierre is { } motivo && motivo.ConservaElBorrador()
+                && sesion.CerradaEn is { } cerradaEn && comun.Reloj.Ahora - cerradaEn < PoliticaDeBorradores.Vigencia;
+
+            // Un identificador cerrado o vencido nunca vuelve a usarse (WEB-28): se rechaza y queda un evento, salvo la consulta automática de una sesión recién cerrada, que la página repite sola.
+            if (!conBorrador || origen != OrigenDeLaAccion.ConsultaAutomatica)
+            {
+                await comun.Seguridad.AccesoDenegado(MotivoDeDenegacionWeb.IdentificadorDeSesionCerrado, sesion.UsuarioId, cancelacion).ConfigureAwait(false);
+            }
+
+            return new ResultadoDeCarga(conBorrador ? EstadoDeCarga.CerradaConBorrador : EstadoDeCarga.Cerrada, null);
         }
 
         var ahora = comun.Reloj.Ahora;
