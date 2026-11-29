@@ -27,6 +27,8 @@ internal sealed record CriteriosDelInventario(
     public bool NadaQuePedir => Ediciones.Count == 0 && Numero is null && Sucursales is not { Count: > 0 };
 
     public IReadOnlyList<Guid>? EdicionIds => Ediciones.Count > 0 ? [.. Ediciones.Select(e => e.EdicionId)] : null;
+
+    public override string ToString() => nameof(CriteriosDelInventario);
 }
 
 /// <summary>

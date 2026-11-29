@@ -187,13 +187,18 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
             cancelacion);
     }
 
-    public Task<IReadOnlyList<Guid>> LineasPorTitulo(string parte, CancellationToken cancelacion = default) =>
-        Identificadores("SELECT id FROM pedidos.lineas_de_pedido WHERE strpos(pedidos.normalizar(titulo), pedidos.normalizar(@texto)) > 0", parte, cancelacion);
+    public Task<IReadOnlyList<Guid>> LineasPorTitulo(string parte, IReadOnlyCollection<Guid>? entreEstasLineas, CancellationToken cancelacion = default)
+    {
+        // Con alcance, la condición va primero por la clave: solo se normalizan los títulos de esas líneas.
+        var alcance = entreEstasLineas is null ? string.Empty : "id = ANY (@lineas) AND ";
+        return Identificadores(
+            $"SELECT id FROM pedidos.lineas_de_pedido WHERE {alcance}strpos(pedidos.normalizar(titulo), pedidos.normalizar(@texto)) > 0", parte, cancelacion, entreEstasLineas);
+    }
 
     public Task<IReadOnlyList<Guid>> PedidosPorNumero(string comienzo, CancellationToken cancelacion = default) =>
         Identificadores("SELECT id FROM pedidos.pedidos WHERE starts_with(upper(numero), upper(@texto))", comienzo, cancelacion);
 
-    private Task<IReadOnlyList<Guid>> Identificadores(string sentencia, string texto, CancellationToken cancelacion)
+    private Task<IReadOnlyList<Guid>> Identificadores(string sentencia, string texto, CancellationToken cancelacion, IReadOnlyCollection<Guid>? lineas = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(texto);
         return acceso.Ejecutar<IReadOnlyList<Guid>>(
@@ -201,6 +206,11 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
             {
                 await using var comando = new NpgsqlCommand(sentencia, conexion, transaccion);
                 comando.Parameters.AddWithValue("texto", texto);
+                if (lineas is not null)
+                {
+                    comando.Parameters.AddWithValue("lineas", lineas.ToArray());
+                }
+
                 var encontrados = new List<Guid>();
                 await using var filas = await comando.ExecuteReaderAsync(token).ConfigureAwait(false);
                 while (await filas.ReadAsync(token).ConfigureAwait(false))

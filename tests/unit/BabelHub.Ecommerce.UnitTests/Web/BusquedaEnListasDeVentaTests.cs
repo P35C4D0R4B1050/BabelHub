@@ -77,6 +77,25 @@ public sealed class BusquedaEnListasDeVentaTests
         Assert.Equal(["lineas Catedral", "lineas catedral"], entorno.Busqueda.Llamadas);
     }
 
+    [Fact]
+    [Trait("Criterio", "AC-BUS-14")]
+    public async Task ElTituloSoloSeComparaConLasLineasDelAlcance_YSinNingunaNoSePreguntaAPedidos()
+    {
+        var cliente = new EntornoDeDevoluciones(ActorDePrueba.DeCliente(Guid.NewGuid()));
+        var encargado = new EntornoDeDevoluciones(ActorDePrueba.DeEncargadoDe(Guid.NewGuid()));
+        var administracion = new EntornoDeDevoluciones(ActorDePrueba.DeAdministradorCentral());
+
+        var sinPedidos = await cliente.Consultas.ListarMias(new ListarDevolucionesEntrada(Texto: "catedral"));
+        await administracion.Consultas.ListarDeLaAdministracion(new ListarDevolucionesDeLaAdministracionEntrada(Texto: "catedral"));
+        var ajena = await encargado.Consultas.ListarDeLaSucursal("lima-central", new ListarDevolucionesEntrada(Texto: "catedral"));
+
+        Assert.True(sinPedidos.EsExito);
+        Assert.Empty(cliente.Busqueda.Llamadas);
+        Assert.Null(Assert.Single(administracion.Busqueda.Alcances));
+        Assert.False(ajena.EsExito);
+        Assert.Empty(encargado.Busqueda.Llamadas);
+    }
+
     private sealed class ReembolsosEspia : IReembolsos
     {
         public List<FiltroDeReembolsos> Filtros { get; } = [];

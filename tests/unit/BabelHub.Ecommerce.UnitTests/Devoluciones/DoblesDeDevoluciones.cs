@@ -240,6 +240,16 @@ internal sealed class RepositorioDeDevolucionesEnMemoria : IRepositorioDeDevoluc
 
     public List<BusquedaDeDevoluciones?> Busquedas { get; } = [];
 
+    public Task<IReadOnlyList<Guid>> LineasDevueltas(IReadOnlyCollection<Guid>? pedidoIds, string? codigoDeSucursal, CancellationToken cancelacion = default)
+    {
+        Comprobar();
+        return Task.FromResult<IReadOnlyList<Guid>>([.. _devoluciones.Values
+            .Where(d => pedidoIds is null
+                ? d.Tipo == TipoDeDevolucion.Impreso && d.Origen == OrigenDeDevolucion.Solicitud && d.CodigoDeSucursalReceptora == codigoDeSucursal
+                : pedidoIds.Contains(d.PedidoId))
+            .SelectMany(d => d.Lineas.Select(l => l.LineaDePedidoId)).Distinct()]);
+    }
+
     public Task<PaginaDeDevolucionesDelDominio> ListarDePedidos(IReadOnlyCollection<Guid> pedidoIds, int pagina, int tamano, BusquedaDeDevoluciones? busqueda = null, CancellationToken cancelacion = default)
     {
         Comprobar();
@@ -574,7 +584,13 @@ internal sealed class BusquedaEnPedidosFalsa : BabelHub.Ecommerce.Application.Pe
 
     public List<string> Llamadas { get; } = [];
 
-    public Task<Resultado<IReadOnlyList<Guid>>> LineasPorTitulo(string parte, CancellationToken cancelacion = default) => Responder<Guid>("lineas " + parte, [.. Lineas]);
+    public List<IReadOnlyCollection<Guid>?> Alcances { get; } = [];
+
+    public Task<Resultado<IReadOnlyList<Guid>>> LineasPorTitulo(string parte, IReadOnlyCollection<Guid>? entreEstasLineas, CancellationToken cancelacion = default)
+    {
+        Alcances.Add(entreEstasLineas);
+        return Responder<Guid>("lineas " + parte, [.. Lineas]);
+    }
 
     public Task<Resultado<IReadOnlyList<Guid>>> PedidosPorNumero(string comienzo, CancellationToken cancelacion = default) => Responder<Guid>("pedidos " + comienzo, [.. Pedidos]);
 

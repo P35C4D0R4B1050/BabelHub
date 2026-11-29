@@ -121,8 +121,11 @@ public sealed class BusquedaDePedidosPostgresTests(PostgresDePedidosFixture bd) 
             "INSERT INTO pedidos.entregas (id, pedido_id, estado, iniciada_por, rol_del_iniciador, intentos, creada_en) "
             + $"VALUES ('{Guid.NewGuid()}', '{pedido.Id}', 'fallida', '{Guid.NewGuid()}', 'encargado-de-sucursal', 3, now())");
 
-        Assert.Equal([pedido.Lineas.Single(l => l.Titulo.StartsWith("Conv", StringComparison.Ordinal)).Id], await bd.Pedidos.LineasPorTitulo("catedral"));
-        Assert.Empty(await bd.Pedidos.LineasPorTitulo("%"));
+        var catedral = pedido.Lineas.Single(l => l.Titulo.StartsWith("Conv", StringComparison.Ordinal)).Id;
+        Assert.Equal([catedral], await bd.Pedidos.LineasPorTitulo("catedral", null));
+        Assert.Equal([catedral], await bd.Pedidos.LineasPorTitulo("catedral", [catedral, Guid.NewGuid()]));
+        Assert.Empty(await bd.Pedidos.LineasPorTitulo("catedral", [pedido.Lineas.Single(l => l.Id != catedral).Id]));
+        Assert.Empty(await bd.Pedidos.LineasPorTitulo("%", null));
         Assert.Equal([pedido.Id], await bd.Pedidos.PedidosPorNumero("cccc"));
         Assert.Empty(await bd.Pedidos.PedidosPorNumero("C_C"));
         foreach (var escrito in new[] { "cccc4", pedido.Id.ToString("N")[..6].ToUpperInvariant() })

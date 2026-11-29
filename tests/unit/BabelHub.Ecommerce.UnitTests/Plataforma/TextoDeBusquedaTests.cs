@@ -80,6 +80,18 @@ public sealed class TextoDeBusquedaTests
 
     [Fact]
     [Trait("Criterio", "AC-BUS-20")]
+    public void UnNoCaracterSeReemplazaSinRomperLaBusqueda()
+    {
+        var reemplazo = ((char)0xFFFD).ToString();
+
+        foreach (var punto in new[] { 0xFFFE, 0xFFFF, 0xFDD0, 0x1FFFE, 0x10FFFF })
+        {
+            Assert.Equal("a" + reemplazo + "b", Leido("a" + char.ConvertFromUtf32(punto) + "b").Valor);
+        }
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-20")]
     public void UnSustitutoSueltoSeReemplaza_YUnoCompletoSeConserva()
     {
         var suelto = (char)0xD800;

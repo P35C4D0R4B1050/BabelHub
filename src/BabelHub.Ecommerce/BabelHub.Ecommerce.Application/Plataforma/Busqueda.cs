@@ -104,7 +104,11 @@ public enum TipoDeSugerencia
 }
 
 /// <summary>Una sugerencia: elegirla equivale a escribir su texto y enviar la búsqueda.</summary>
-public sealed record Sugerencia(TipoDeSugerencia Tipo, string Texto);
+public sealed record Sugerencia(TipoDeSugerencia Tipo, string Texto)
+{
+    /// <summary>Nunca imprime su texto: puede repetir lo escrito (BUS-23).</summary>
+    public override string ToString() => $"{nameof(Sugerencia)} {{ Tipo = {Tipo} }}";
+}
 
 /// <summary>
 /// Lo que se pide a quien es dueño de una lista: la clave de la lista, lo escrito (ya recortado, de 3 a 100 caracteres) y, en las pantallas que son de una sucursal o de una cuenta ajena, cuál muestra la pantalla; el dueño compara esa

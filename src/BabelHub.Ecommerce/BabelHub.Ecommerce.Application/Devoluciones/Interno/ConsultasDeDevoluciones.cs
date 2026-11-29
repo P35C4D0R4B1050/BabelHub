@@ -33,14 +33,16 @@ internal sealed class ConsultasDeDevoluciones(
 
         try
         {
-            var busqueda = await LeerLaBusqueda(entrada.Texto, entrada.Tipo, cancelacion).ConfigureAwait(false);
+            var (pagina, tamano) = Paginar(entrada.Pagina, entrada.Tamano);
+            var pedidoIds = await localizador.PedidosDeLaCuenta(autorizador.Actor!.UsuarioId!.Value, cancelacion).ConfigureAwait(false);
+            var busqueda = await LeerLaBusqueda(
+                entrada.Texto, entrada.Tipo,
+                async () => pedidoIds.Count == 0 ? [] : await repositorio.LineasDevueltas(pedidoIds, null, cancelacion).ConfigureAwait(false),
+                cancelacion).ConfigureAwait(false);
             if (!busqueda.EsExito)
             {
                 return Resultado<PaginaDeDevoluciones>.Fallo(busqueda.Error!);
             }
-
-            var (pagina, tamano) = Paginar(entrada.Pagina, entrada.Tamano);
-            var pedidoIds = await localizador.PedidosDeLaCuenta(autorizador.Actor!.UsuarioId!.Value, cancelacion).ConfigureAwait(false);
 
             var devoluciones = pedidoIds.Count == 0
                 ? new PaginaDeDevolucionesDelDominio([], 0)
@@ -155,7 +157,8 @@ internal sealed class ConsultasDeDevoluciones(
 
         try
         {
-            var busqueda = await LeerLaBusqueda(entrada.Texto, entrada.Tipo, cancelacion).ConfigureAwait(false);
+            var busqueda = await LeerLaBusqueda(
+                entrada.Texto, entrada.Tipo, async () => await repositorio.LineasDevueltas(null, codigoDeSucursal, cancelacion).ConfigureAwait(false), cancelacion).ConfigureAwait(false);
             if (!busqueda.EsExito)
             {
                 return Resultado<PaginaDeDevoluciones>.Fallo(busqueda.Error!);
@@ -192,7 +195,8 @@ internal sealed class ConsultasDeDevoluciones(
 
         try
         {
-            var busqueda = await LeerLaBusqueda(entrada.Texto, null, cancelacion).ConfigureAwait(false);
+            // La administración central ve todas las devoluciones: su título se compara con todas las líneas.
+            var busqueda = await LeerLaBusqueda(entrada.Texto, null, alcance: null, cancelacion).ConfigureAwait(false);
             if (!busqueda.EsExito)
             {
                 return Resultado<PaginaDeDevoluciones>.Fallo(busqueda.Error!);
@@ -213,7 +217,9 @@ internal sealed class ConsultasDeDevoluciones(
     /// El texto y el tipo leídos (BUS-15), después de comprobar el acceso a la lista. El título se resuelve por las líneas de Pedidos, todas las coincidencias; si Pedidos no responde, la búsqueda no se hace (BUS-17). Nulo si no hay nada que
     /// buscar ni filtrar.
     /// </summary>
-    private async Task<Resultado<BusquedaDeDevoluciones?>> LeerLaBusqueda(string? escrito, TipoDeLaDevolucion? tipo, CancellationToken cancelacion)
+    /// <param name="alcance">Las líneas de las devoluciones que la lista ve, contra las que se compara el título (BUS-14); nulo, todas (la administración central).</param>
+    private async Task<Resultado<BusquedaDeDevoluciones?>> LeerLaBusqueda(
+        string? escrito, TipoDeLaDevolucion? tipo, Func<Task<IReadOnlyList<Guid>>>? alcance, CancellationToken cancelacion)
     {
         if (tipo is { } elegido && !Enum.IsDefined(elegido))
         {
@@ -233,9 +239,10 @@ internal sealed class ConsultasDeDevoluciones(
         }
 
         IReadOnlyList<Guid> lineas = [];
-        if (texto.Comparable.Length > 0)
+        var visibles = alcance is null || texto.Comparable.Length == 0 ? null : await alcance().ConfigureAwait(false);
+        if (texto.Comparable.Length > 0 && visibles is not { Count: 0 })
         {
-            var encontradas = await busquedaEnPedidos.LineasPorTitulo(texto.Valor, cancelacion).ConfigureAwait(false);
+            var encontradas = await busquedaEnPedidos.LineasPorTitulo(texto.Valor, visibles, cancelacion).ConfigureAwait(false);
             if (!encontradas.EsExito)
             {
                 return Resultado<BusquedaDeDevoluciones?>.Fallo(RechazosDeBusqueda.ServicioNoDisponible());
