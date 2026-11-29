@@ -12,7 +12,27 @@ public interface IRepositorioDeDocumentos
 
     /// <summary>Guarda un documento nuevo. Hay a lo sumo un comprobante por pedido y una nota por reembolso.</summary>
     Task Agregar(DocumentoEmitido documento, CancellationToken cancelacion = default);
+
+    /// <summary>El comprobante del pedido y sus notas, o ninguno. Con <paramref name="conBloqueo"/>, la fila del comprobante queda bloqueada: anonimizar y emitir una nota se ordenan sobre ella.</summary>
+    Task<IReadOnlyList<DocumentoEmitido>> DeUnPedido(Guid pedidoId, bool conBloqueo, CancellationToken cancelacion = default);
+
+    /// <summary>De esos reembolsos, los que ya tienen su nota.</summary>
+    Task<IReadOnlySet<Guid>> ReembolsosConNota(IReadOnlyCollection<Guid> reembolsoIds, CancellationToken cancelacion = default);
+
+    /// <summary>De esos pedidos, los que tienen comprobante.</summary>
+    Task<IReadOnlySet<Guid>> PedidosConComprobante(IReadOnlyCollection<Guid> pedidoIds, CancellationToken cancelacion = default);
+
+    /// <summary>Anota que falta la nota de un reembolso; anotarlo otra vez no cambia nada.</summary>
+    Task AnotarNotaPendiente(NotaPorEmitir pendiente, CancellationToken cancelacion = default);
+
+    Task QuitarNotaPendiente(Guid reembolsoId, CancellationToken cancelacion = default);
+
+    /// <summary>Las notas por emitir, de la del reembolso completado hace más tiempo a la más reciente.</summary>
+    Task<IReadOnlyList<NotaPorEmitir>> NotasPorEmitir(int maximo, CancellationToken cancelacion = default);
 }
+
+/// <summary>Un reembolso completado cuya nota aún no se emitió.</summary>
+public sealed record NotaPorEmitir(Guid ReembolsoId, Guid PedidoId, DateTimeOffset ReembolsoCompletadoEn);
 
 /// <summary>Genera códigos de verificación con un generador aleatorio criptográfico (CPB-13).</summary>
 public interface IGeneradorDeCodigosDeVerificacion

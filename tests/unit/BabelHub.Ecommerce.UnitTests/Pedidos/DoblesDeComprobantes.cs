@@ -30,6 +30,37 @@ internal sealed class RepositorioDeDocumentosEnMemoria : IRepositorioDeDocumento
         Documentos.Add(documento);
         return Task.CompletedTask;
     }
+
+    public Dictionary<Guid, NotaPorEmitir> Pendientes { get; } = [];
+
+    public List<bool> Bloqueos { get; } = [];
+
+    public Task<IReadOnlyList<DocumentoEmitido>> DeUnPedido(Guid pedidoId, bool conBloqueo, CancellationToken cancelacion = default)
+    {
+        Bloqueos.Add(conBloqueo);
+        return Task.FromResult<IReadOnlyList<DocumentoEmitido>>([.. Documentos.Where(d => d.PedidoId == pedidoId)]);
+    }
+
+    public Task<IReadOnlySet<Guid>> ReembolsosConNota(IReadOnlyCollection<Guid> reembolsoIds, CancellationToken cancelacion = default) =>
+        Task.FromResult<IReadOnlySet<Guid>>(Documentos.OfType<NotaDeAnulacion>().Select(n => n.ReembolsoId).Where(reembolsoIds.Contains).ToHashSet());
+
+    public Task<IReadOnlySet<Guid>> PedidosConComprobante(IReadOnlyCollection<Guid> pedidoIds, CancellationToken cancelacion = default) =>
+        Task.FromResult<IReadOnlySet<Guid>>(Documentos.OfType<Comprobante>().Select(c => c.PedidoId).Where(pedidoIds.Contains).ToHashSet());
+
+    public Task AnotarNotaPendiente(NotaPorEmitir pendiente, CancellationToken cancelacion = default)
+    {
+        Pendientes.TryAdd(pendiente.ReembolsoId, pendiente);
+        return Task.CompletedTask;
+    }
+
+    public Task QuitarNotaPendiente(Guid reembolsoId, CancellationToken cancelacion = default)
+    {
+        Pendientes.Remove(reembolsoId);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<NotaPorEmitir>> NotasPorEmitir(int maximo, CancellationToken cancelacion = default) =>
+        Task.FromResult<IReadOnlyList<NotaPorEmitir>>([.. Pendientes.Values.OrderBy(p => p.ReembolsoCompletadoEn).Take(maximo)]);
 }
 
 internal sealed class GeneradorDeCodigosFalso : IGeneradorDeCodigosDeVerificacion
@@ -42,4 +73,34 @@ internal sealed class GeneradorDeCodigosFalso : IGeneradorDeCodigosDeVerificacio
 internal sealed class EmisorFalso : IEmisorDeLosComprobantes
 {
     public EmisorEnElDocumento Actual { get; set; } = new("Librería de prueba", "20123456786", "contacto@ejemplo.test");
+}
+
+/// <summary>Los reembolsos completados que expone Pagos, paginados por identificador.</summary>
+internal sealed class ReembolsosCompletadosFalsos : BabelHub.Ecommerce.Application.Pagos.IReembolsosCompletados
+{
+    private readonly List<BabelHub.Ecommerce.Application.Pagos.ReembolsoDeLoComprado> _reembolsos = [];
+
+    public int TamanoDePagina { get; set; } = 100;
+
+    public bool Caido { get; set; }
+
+    public BabelHub.Ecommerce.Application.Pagos.ReembolsoDeLoComprado Agregar(BabelHub.Ecommerce.Application.Pagos.ReembolsoDeLoComprado reembolso)
+    {
+        _reembolsos.Add(reembolso);
+        return reembolso;
+    }
+
+    public Task<BabelHub.Ecommerce.Application.Plataforma.Resultado<BabelHub.Ecommerce.Application.Pagos.PaginaDeReembolsosCompletados>> Listar(Guid? despuesDe, int tamano = 100, CancellationToken cancelacion = default)
+    {
+        if (Caido)
+        {
+            return Task.FromResult(BabelHub.Ecommerce.Application.Plataforma.Resultado<BabelHub.Ecommerce.Application.Pagos.PaginaDeReembolsosCompletados>.Fallo(
+                new(BabelHub.Ecommerce.Application.Plataforma.CategoriaDeError.NoDisponible, "servicio-no-disponible")));
+        }
+
+        var restantes = _reembolsos.OrderBy(r => r.ReembolsoId).Where(r => despuesDe is not { } desde || r.ReembolsoId.CompareTo(desde) > 0).ToList();
+        var pagina = restantes.Take(Math.Min(tamano, TamanoDePagina)).ToList();
+        Guid? siguiente = restantes.Count > pagina.Count ? pagina[^1].ReembolsoId : null;
+        return Task.FromResult(BabelHub.Ecommerce.Application.Plataforma.Resultado<BabelHub.Ecommerce.Application.Pagos.PaginaDeReembolsosCompletados>.Exito(new(pagina, siguiente)));
+    }
 }
