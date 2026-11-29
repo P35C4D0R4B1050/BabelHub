@@ -7,18 +7,7 @@
     <a class="btn btn-primary" href="/administracion/obras/nueva"><bh-icono nombre="libro" />Nueva obra</a>
 </div>
 
-<form method="get" action="/administracion/obras" class="mt-6 flex flex-wrap items-end gap-3" role="search" aria-label="Buscar en el catálogo">
-    <div>
-        <label class="block text-sm font-semibold" for="b-q">Título, autor, editorial o ISBN</label>
-        <input id="b-q" name="q" type="search" class="input w-full sm:w-80" maxlength="100" value="@Model.Texto" />
-    </div>
-    <label class="flex cursor-pointer items-center gap-2 pb-2 text-sm">
-        <input type="checkbox" name="bajas" value="1" class="checkbox checkbox-sm" checked="@Model.IncluirDadasDeBaja" />
-        <span>Incluir las dadas de baja</span>
-    </label>
-    <button type="submit" class="btn btn-sm btn-primary">Buscar</button>
-    <a class="btn btn-sm btn-ghost" href="/administracion/obras">Limpiar</a>
-</form>
+<partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
 
 @if (Model.Aviso is not null)
 {
@@ -32,7 +21,7 @@
     }
     else
     {
-        <p class="mb-2 text-sm bh-suave">@Model.Total @(Model.Total == 1 ? "obra" : "obras")</p>
+        <p class="mb-2 text-sm bh-suave" role="status">@Model.Total @(Model.Total == 1 ? "obra" : "obras")</p>
         <div class="bh-tabla" tabindex="0" role="region" aria-label="Obras del catálogo (se desplaza en horizontal)">
             <table class="table">
                 <caption class="sr-only">Obras del catálogo con su edición impresa, su edición digital y su licencia</caption>
@@ -112,7 +101,7 @@
             <nav class="mt-4 flex items-center justify-between gap-3" aria-label="Paginación">
                 @if (Model.Pagina > 1)
                 {
-                    <a class="btn btn-sm" rel="prev" href="@Model.RutaDeLaPagina(Model.Pagina - 1)">Anterior</a>
+                    <a class="btn btn-sm" rel="prev" href="@Model.Buscador.RutaDePagina(Model.Pagina - 1)">Anterior</a>
                 }
                 else
                 {
@@ -121,7 +110,7 @@
                 <span class="text-sm">Página @Model.Pagina de @Model.TotalDePaginas</span>
                 @if (Model.Pagina < Model.TotalDePaginas)
                 {
-                    <a class="btn btn-sm" rel="next" href="@Model.RutaDeLaPagina(Model.Pagina + 1)">Siguiente</a>
+                    <a class="btn btn-sm" rel="next" href="@Model.Buscador.RutaDePagina(Model.Pagina + 1)">Siguiente</a>
                 }
                 else
                 {

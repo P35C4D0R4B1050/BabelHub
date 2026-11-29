@@ -168,10 +168,15 @@ public sealed class PantallasDePedidosTests
 
         public Resultado<PaginaDeOperacionesFallidas> Fallidas { get; set; } = Resultado<PaginaDeOperacionesFallidas>.Exito(new PaginaDeOperacionesFallidas([], 1, 20, 0));
 
+        public Resultado<PaginaDePedidos> Lista { get; set; } = Resultado<PaginaDePedidos>.Exito(new PaginaDePedidos([Resumen()], 1, 20, 1));
+
+        public FiltroDePedidos? UltimoFiltro { get; private set; }
+
         public Task<Resultado<PaginaDePedidos>> Listar(FiltroDePedidos filtro, CancellationToken cancelacion = default)
         {
             Llamadas.Add("listar");
-            return Task.FromResult(Resultado<PaginaDePedidos>.Exito(new PaginaDePedidos([Resumen()], 1, 20, 1)));
+            UltimoFiltro = filtro;
+            return Task.FromResult(Lista);
         }
 
         public Task<Resultado<DetalleDelPedidoDePersonal>> Obtener(Guid pedidoId, CancellationToken cancelacion = default)
@@ -197,6 +202,14 @@ public sealed class PantallasDePedidosTests
             Llamadas.Add($"fallidas:{pagina}");
             return Task.FromResult(Fallidas);
         }
+
+        public Task<Resultado<PaginaDeOperacionesFallidas>> BuscarOperacionesFallidas(FiltroDeOperacionesFallidas filtro, CancellationToken cancelacion = default)
+        {
+            Busquedas.Add(filtro);
+            return ListarOperacionesFallidas(filtro.Pagina, filtro.Tamano, cancelacion);
+        }
+
+        public List<FiltroDeOperacionesFallidas> Busquedas { get; } = [];
     }
 
     private sealed class ListaVacia : IListaDeSucursales
@@ -863,6 +876,122 @@ public sealed class PantallasDePedidosTests
         Assert.Equal("cusco", falso.UltimoFiltro!.CodigoDeSucursal);
         Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
         Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+    }
+
+    // ---------- Los buscadores de la administración (web-busqueda-en-listas T20) ----------
+
+    private static Task<AnfitrionWeb> ComoAdministracionConSucursales(AdministracionFalsa falso) => Iniciar(RolWeb.AdministradorCentral, HostWeb.Gestion, s =>
+    {
+        s.AddSingleton<IAdministracionDePedidos>(falso);
+        s.AddSingleton<IListaDeSucursales>(new ListaConSucursales());
+    });
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    [Trait("Criterio", "AC-BUS-26")]
+    public async Task Los_pedidos_de_la_administracion_buscan_por_texto_estado_y_sucursal_a_la_vez_y_la_paginacion_los_conserva()
+    {
+        var falso = new AdministracionFalsa { Lista = Resultado<PaginaDePedidos>.Exito(Paginada()) };
+        await using var anfitrion = await ComoAdministracionConSucursales(falso);
+        using var solicitud = new HttpRequestMessage(HttpMethod.Get, "/administracion/pedidos?q=soledad&estado=en-transito&sucursal=cusco&pagina=2");
+        solicitud.Headers.TryAddWithoutValidation("Accept", "text/html");
+        solicitud.Headers.TryAddWithoutValidation("Cookie", AnfitrionConSesion.Cookie(HostWeb.Gestion));
+
+        using var respuesta = await anfitrion.Cliente.SendAsync(solicitud);
+        var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        Assert.Equal(new FiltroDePedidos(EstadoVisibleDelPedido.EnTransito, 2, 20, "soledad", "cusco"), falso.UltimoFiltro);
+        Assert.Contains("<form method=\"get\" action=\"/administracion/pedidos\" role=\"search\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-bh-sugerencias=\"/sugerencias?lista=pedidos\"", html, StringComparison.Ordinal);
+        Assert.Contains("Buscar por número, título, ISBN o sucursal", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"cusco\" selected>Sucursal Cusco</option>", html, StringComparison.Ordinal);
+        Assert.Contains("2 aplicados", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">45 pedidos</p>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/administracion/pedidos?q=soledad&estado=en-transito&sucursal=cusco&pagina=3\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    public async Task Las_operaciones_fallidas_buscan_por_numero_de_pedido_y_operacion_y_muestran_el_numero()
+    {
+        var falso = new AdministracionFalsa
+        {
+            Fallidas = Resultado<PaginaDeOperacionesFallidas>.Exito(new PaginaDeOperacionesFallidas(
+                [new OperacionFallidaVisible(Guid.NewGuid(), Pedido, "entrega", null, [], Creado, "A1B2C3D4E5")], 2, 20, 45)),
+        };
+        await using var anfitrion = await ComoAdministracion(falso);
+
+        var (estado, html) = await Pedir(anfitrion, "/administracion/pedidos/operaciones-fallidas?q=+a1b2+&operacion=entrega&pagina=2", HostWeb.Gestion);
+
+        Assert.Equal(HttpStatusCode.OK, estado);
+        Assert.Equal(new FiltroDeOperacionesFallidas("a1b2", TipoDeOperacionFallida.Entrega, 2, 20), Assert.Single(falso.Busquedas));
+        Assert.Contains(">A1B2C3D4E5</a>", html, StringComparison.Ordinal);
+        Assert.Contains("data-bh-sugerencias=\"/sugerencias?lista=operaciones-fallidas\"", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"entrega\" selected>", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">45 operaciones fallidas</p>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/administracion/pedidos/operaciones-fallidas?q=a1b2&operacion=entrega&pagina=3\"", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-06")]
+    [InlineData("/administracion/pedidos", "Aún no hay pedidos")]
+    [InlineData("/administracion/pedidos/operaciones-fallidas", "No hay operaciones fallidas")]
+    public async Task Sin_coincidencias_en_la_administracion_no_es_lo_mismo_que_una_lista_vacia(string ruta, string vacia)
+    {
+        var falso = new AdministracionFalsa { Lista = Resultado<PaginaDePedidos>.Exito(new PaginaDePedidos([], 1, 20, 0)) };
+        await using var anfitrion = await ComoAdministracion(falso);
+
+        var (_, sinCriterio) = await Pedir(anfitrion, ruta, HostWeb.Gestion);
+        var (_, buscada) = await Pedir(anfitrion, ruta + "?q=zzz", HostWeb.Gestion);
+
+        Assert.Contains(vacia, sinCriterio, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", sinCriterio, StringComparison.Ordinal);
+        Assert.Contains("Sin coincidencias", buscada, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{ruta}\"", buscada, StringComparison.Ordinal);
+        Assert.Contains("Quitar la búsqueda y los filtros", buscada, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("/administracion/pedidos?estado=valor-rechazado", "estado", "no existe en esta lista")]
+    [InlineData("/administracion/pedidos?q=valor-rechazado", "texto", "demasiado largo")]
+    [InlineData("/administracion/pedidos/operaciones-fallidas?operacion=valor-rechazado", "operacion", "no existe en esta lista")]
+    [InlineData("/administracion/pedidos/operaciones-fallidas?q=valor-rechazado", "texto", "demasiado largo")]
+    public async Task Una_busqueda_de_la_administracion_que_no_se_hace_se_explica_sin_repetir_el_valor(string ruta, string campo, string explicacion)
+    {
+        var rechazo = RechazosDeBusqueda.Campo(campo, campo == "texto" ? ConstructorDeValidacion.DemasiadoLargo : ConstructorDeValidacion.FormatoInvalido);
+        var falso = new AdministracionFalsa { Lista = Resultado<PaginaDePedidos>.Fallo(rechazo), Fallidas = Resultado<PaginaDeOperacionesFallidas>.Fallo(rechazo) };
+        await using var anfitrion = await ComoAdministracion(falso);
+
+        var (estado, html) = await Pedir(anfitrion, ruta, HostWeb.Gestion);
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Contains(explicacion, html, StringComparison.Ordinal);
+        Assert.Contains("role=\"search\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-17")]
+    [InlineData("/administracion/pedidos?q=soledad")]
+    [InlineData("/administracion/pedidos/operaciones-fallidas?q=a1b2")]
+    public async Task Si_la_busqueda_de_la_administracion_no_se_puede_hacer_es_servicio_no_disponible(string ruta)
+    {
+        var caido = RechazosDeBusqueda.ServicioNoDisponible();
+        var falso = new AdministracionFalsa { Lista = Resultado<PaginaDePedidos>.Fallo(caido), Fallidas = Resultado<PaginaDeOperacionesFallidas>.Fallo(caido) };
+        await using var anfitrion = await ComoAdministracion(falso);
+
+        var (estado, html) = await Pedir(anfitrion, ruta, HostWeb.Gestion);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, estado);
+        Assert.Contains("ECO-SERVICIO-NO-DISPONIBLE", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
     }
 
     // ---------- Administración ----------

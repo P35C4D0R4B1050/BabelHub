@@ -3,6 +3,7 @@ using BabelHub.Ecommerce.Api.Areas.Tienda.Controllers;
 using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Reclamaciones;
@@ -13,9 +14,10 @@ namespace BabelHub.Ecommerce.Api.Areas.Admin.Controllers;
 /// <summary>El listado de hojas de la administración: sin ningún dato personal (REC-10).</summary>
 public sealed class HojasAdministradasVista : ModeloBaseDePagina
 {
-    public PaginaDeHojas Pagina { get; set; } = null!;
+    public required PaginaDeHojas Pagina { get; set; }
 
-    public EstadoDeLaHoja? Estado { get; set; }
+    /// <summary>El buscador común (BUS-01): por número de hoja, con los filtros por tipo y estado.</summary>
+    public required BuscadorVista Buscador { get; set; }
 
     public bool HayAnterior => Pagina.Pagina > 1;
 
@@ -48,32 +50,32 @@ public sealed class AdministracionDeReclamacionesController(IAdministracionDeRec
 
     private const int TamanoPorOmision = 20;
 
-    [HttpGet(Ruta)]
-    public async Task<IActionResult> Index([FromQuery] string? estado, [FromQuery] string? pagina, [FromQuery] string? tamano, CancellationToken cancelacion)
+    private const string Titulo = "Hojas de reclamación";
+
+    /// <summary>El buscador de la lista: sin estado elegido se ven las pendientes y respondidas (las descartadas solo al filtrar por ellas, REC-12). No sugiere nada.</summary>
+    private static BuscadorVista Buscador(string? texto, string? tipo, string? estado, string? tamano) => new(
+        Ruta,
+        "Buscar en las hojas de reclamación",
+        new CampoDeBusquedaEnPantalla("Buscar por número de hoja", texto),
+        [
+            new FiltroDeLista("tipo", "Tipo", tipo, [.. TextosDeReclamaciones.TiposDelFiltro.Select(t => new OpcionDeFiltro(t.Clave, t.Texto))]),
+            new FiltroDeLista("estado", "Estado", estado, [.. TextosDeReclamaciones.EstadosDelFiltro.Select(e => new OpcionDeFiltro(e.Clave, e.Texto))], "Pendientes y respondidas"),
+        ])
     {
-        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, ["estado", "pagina", "tamano"]) is { } consulta)
+        Conservar = tamano is null ? [] : [new KeyValuePair<string, string?>("tamano", tamano)],
+    };
+
+    [HttpGet(Ruta)]
+    public async Task<IActionResult> Index([FromQuery] string? q, [FromQuery] string? tipo, [FromQuery] string? estado, [FromQuery] string? pagina, [FromQuery] string? tamano, CancellationToken cancelacion)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, ["q", "tipo", "estado", "pagina", "tamano"]) is { } consulta)
         {
             return await Falla(consulta, cancelacion);
         }
 
-        EstadoDeLaHoja? filtro;
-        switch (estado)
-        {
-            case null:
-                filtro = null;
-                break;
-            case "pendiente":
-                filtro = EstadoDeLaHoja.Pendiente;
-                break;
-            case "respondido":
-                filtro = EstadoDeLaHoja.Respondido;
-                break;
-            case "descartado":
-                filtro = EstadoDeLaHoja.Descartado;
-                break;
-            default:
-                return await Falla(EntradasHttpDelCarrito.Invalido("estado"), cancelacion);
-        }
+        var filtro = TextosDeReclamaciones.EstadosDelFiltro.Where(e => e.Clave == estado).Select(e => (EstadoDeLaHoja?)e.Estado).FirstOrDefault();
+        var estadoDesconocido = !string.IsNullOrEmpty(estado) && filtro is null;
 
         if (!TryEntero(pagina, 1, out var numeroDePagina))
         {
@@ -85,16 +87,28 @@ public sealed class AdministracionDeReclamacionesController(IAdministracionDeRec
             return await Falla(EntradasHttpDelCarrito.Invalido("tamano"), cancelacion);
         }
 
-        var resultado = await administracion.Listar(new ListarHojasEntrada(filtro, numeroDePagina, tamanoDePagina), cancelacion);
-        if (!resultado.EsExito)
+        if (estadoDesconocido)
         {
-            return await Falla(resultado.Error!, cancelacion);
+            // El área de la administración ya comprobó el rol: solo queda explicar el filtro, sin buscar (BUS-15).
+            return await BusquedaRechazada(EntradasHttpDelCarrito.Invalido("estado"), tamano, cancelacion);
         }
 
-        var vista = await pantalla.Completar(new HojasAdministradasVista { Pagina = resultado.Valor, Estado = filtro }, "Hojas de reclamación", AreaDeLaPagina.Admin, cancelacion);
-        Response.Headers.CacheControl = "no-store";
+        var texto = q?.Trim() is { Length: > 0 } escrito ? escrito : null;
+        var resultado = await administracion.Listar(new ListarHojasEntrada(filtro, numeroDePagina, tamanoDePagina, texto, tipo), cancelacion);
+        if (!resultado.EsExito)
+        {
+            return await BusquedaRechazada(resultado.Error!, tamano, cancelacion);
+        }
+
+        var vista = await pantalla.Completar(new HojasAdministradasVista { Pagina = resultado.Valor, Buscador = Buscador(texto, tipo, estado, tamano) }, Titulo, AreaDeLaPagina.Admin, cancelacion);
         return View("Index", vista);
     }
+
+    /// <summary>Un texto demasiado largo o un filtro desconocido se explican en pantalla sin repetirlos (BUS-15); cualquier otro fallo sigue su camino.</summary>
+    private async Task<IActionResult> BusquedaRechazada(ErrorDeAplicacion error, string? tamano, CancellationToken cancelacion) =>
+        PantallasDelCarrito.PrefiereHtml(Request) && RechazoDeBusquedaEnPantalla.Mensaje(error, "q", "tipo", "estado") is { } mensaje
+            ? await this.PintarBusquedaRechazada(pantalla, Buscador(null, null, null, tamano), mensaje, Titulo, cancelacion, AreaDeLaPagina.Admin)
+            : await Falla(error, cancelacion);
 
     [HttpGet(Ruta + "/{id:guid}")]
     public async Task<IActionResult> Detalle(Guid id, CancellationToken cancelacion)

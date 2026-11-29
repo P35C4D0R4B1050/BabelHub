@@ -5,6 +5,8 @@
     <p class="mt-2 max-w-2xl bh-suave">Anulaciones y entregas que quedaron a medias, con los pasos que alcanzaron a hacer. Para reintentar, repite la operación desde el pedido: no se repiten los pasos ya hechos.</p>
 </div>
 
+<partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
+
 <div class="mt-4" aria-live="polite">
     @if (Model.Estado is not null)
     {
@@ -12,7 +14,7 @@
     }
     else
     {
-        <p class="mb-2 text-sm bh-suave">@Model.Total @(Model.Total == 1 ? "operación fallida" : "operaciones fallidas")</p>
+        <p class="mb-2 text-sm bh-suave" role="status">@Model.Total @(Model.Total == 1 ? "operación fallida" : "operaciones fallidas")</p>
         <div class="bh-tabla" tabindex="0" role="region" aria-label="Operaciones fallidas (se desplaza horizontalmente)">
             <table class="table">
                 <caption class="sr-only">Operaciones fallidas con su tipo, su pedido, su motivo, los pasos hechos y cuándo ocurrieron</caption>
@@ -58,7 +60,7 @@
             <nav class="mt-4 flex items-center justify-between gap-3" aria-label="Paginación">
                 @if (Model.Pagina > 1)
                 {
-                    <a class="btn btn-sm" rel="prev" href="@Model.RutaDeLaPagina(Model.Pagina - 1)">Anterior</a>
+                    <a class="btn btn-sm" rel="prev" href="@Model.Buscador.RutaDePagina(Model.Pagina - 1)">Anterior</a>
                 }
                 else
                 {
@@ -67,7 +69,7 @@
                 <span class="text-sm">Página @Model.Pagina de @Model.TotalDePaginas</span>
                 @if (Model.Pagina < Model.TotalDePaginas)
                 {
-                    <a class="btn btn-sm" rel="next" href="@Model.RutaDeLaPagina(Model.Pagina + 1)">Siguiente</a>
+                    <a class="btn btn-sm" rel="next" href="@Model.Buscador.RutaDePagina(Model.Pagina + 1)">Siguiente</a>
                 }
                 else
                 {

@@ -1,3 +1,5 @@
+@using BabelHub.Ecommerce.Api.Web.Busqueda
+@using BabelHub.Ecommerce.Api.Web.Estados
 @using BabelHub.Ecommerce.Api.Web.Formato
 @model BabelHub.Ecommerce.Api.Areas.Admin.Controllers.CostosDeEnvioVista
 <h1 class="bh-titulo">Costo de envío por sucursal</h1>
@@ -11,7 +13,18 @@
     </div>
 }
 
-<div class="my-6 bh-tabla" tabindex="0" role="region" aria-label="Costos de envío por sucursal (se desplaza en horizontal)">
+<partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
+
+@if (Model.Costos.Sucursales.Count == 0 && Model.Buscador.HayCriterio)
+{
+    <div class="my-6">
+        <vc:bh-estado modelo="@EstadoVista.Vacio("Sin coincidencias", "Ninguna sucursal coincide con tu búsqueda.", "Quitar la búsqueda", Model.Buscador.RutaSinNada)" />
+    </div>
+}
+else
+{
+<p class="mt-4 text-sm bh-suave" role="status">@BuscadorVista.Conteo(Model.Costos.Sucursales.Count, "sucursal", "sucursales")</p>
+<div class="mt-2 mb-6 bh-tabla" tabindex="0" role="region" aria-label="Costos de envío por sucursal (se desplaza en horizontal)">
     <table class="table">
         <caption class="sr-only">Costo de envío vigente de cada sucursal</caption>
         <thead>
@@ -41,3 +54,4 @@
         </tbody>
     </table>
 </div>
+}

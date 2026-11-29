@@ -197,8 +197,11 @@ public sealed class AdministracionDeReclamacionesFalso : IAdministracionDeReclam
     public Task<Resultado<PaginaDeHojas>> Listar(ListarHojasEntrada entrada, CancellationToken cancelacion = default)
     {
         Llamadas.Add($"listar:{entrada.Estado}:{entrada.Pagina}:{entrada.Tamano}");
+        Listados.Add(entrada);
         return Task.FromResult(Pagina);
     }
+
+    public List<ListarHojasEntrada> Listados { get; } = [];
 
     public Task<Resultado<DetalleDeHoja>> Obtener(Guid hojaId, CancellationToken cancelacion = default)
     {

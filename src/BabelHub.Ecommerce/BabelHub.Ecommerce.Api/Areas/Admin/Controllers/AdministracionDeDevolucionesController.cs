@@ -1,8 +1,10 @@
 using BabelHub.Ecommerce.Api.Devoluciones;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Application.Devoluciones;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BabelHub.Ecommerce.Api.Areas.Admin.Controllers;
@@ -20,39 +22,52 @@ public sealed class AdministracionDeDevolucionesController(IGestionDeDevolucione
 
     private const string RutaDeLosReportes = RutaDeLaLista + "/reportes";
 
+    private const string Titulo = "Devoluciones";
+
+    private const string TituloDeLosReportes = "Reportes de archivos defectuosos";
+
+    private static BuscadorVista BuscadorDeTodas(string? texto, string? tipo) =>
+        BuscadorDeDevoluciones(RutaDeLaLista, ClavesDeListas.DevolucionesYReportes, texto, tipo);
+
+    /// <summary>Los reportes son siempre de libros digitales: se buscan por número o título, sin filtro por tipo.</summary>
+    private static BuscadorVista BuscadorDeReportes(string? texto) =>
+        BuscadorDeDevoluciones(RutaDeLosReportes, ClavesDeListas.DevolucionesYReportes, texto, null) with { Nombre = "Buscar en los reportes", Filtros = [] };
+
     [HttpGet(RutaDeLaLista)]
     public async Task<IActionResult> Lista(CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        if (LeerLaConsulta(Request, ["tipo", "pagina", "hecho"], out var numero, out var hecho) is { } invalida)
+        if (LeerLaConsulta(Request, ["q", "tipo", "pagina", "hecho"], out var numero, out var hecho) is { } invalida)
         {
             return await Falla(invalida, RutaDeLaLista, cancelacion);
         }
 
-        TipoDeLaDevolucion? tipo = null;
-        if (Request.Query["tipo"].ToString() is { Length: > 0 } pedido)
+        var clave = Request.Query["tipo"].ToString() is { Length: > 0 } pedido ? pedido : null;
+        var tipo = clave is null ? null : TipoDelFiltro(clave);
+        if (clave is not null && tipo is null)
         {
-            tipo = pedido switch { "impreso" => TipoDeLaDevolucion.Impreso, "digital" => TipoDeLaDevolucion.Digital, _ => null };
-            if (tipo is null)
-            {
-                return await Falla(Invalido("tipo"), RutaDeLaLista, cancelacion);
-            }
+            // El área de la administración ya comprobó el rol: solo queda explicar el filtro, sin buscar (BUS-15).
+            return await BusquedaRechazada(Invalido("tipo"), BuscadorDeTodas(null, null), Titulo, cancelacion);
         }
 
-        return await Listar(new ListarDevolucionesDeLaAdministracionEntrada(tipo, false, numero, TamanoDePagina), "Devoluciones", RutaDeLaLista, hecho, cancelacion);
+        var texto = TextoEscrito();
+        return await Listar(new ListarDevolucionesDeLaAdministracionEntrada(tipo, false, numero, TamanoDePagina, texto), Titulo, BuscadorDeTodas(texto, clave), BuscadorDeTodas(null, null), hecho, cancelacion);
     }
 
     [HttpGet(RutaDeLosReportes)]
     public async Task<IActionResult> Reportes(CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        if (LeerLaConsulta(Request, ["pagina", "hecho"], out var numero, out var hecho) is { } invalida)
+        if (LeerLaConsulta(Request, ["q", "pagina", "hecho"], out var numero, out var hecho) is { } invalida)
         {
             return await Falla(invalida, RutaDeLosReportes, cancelacion);
         }
 
-        return await Listar(new ListarDevolucionesDeLaAdministracionEntrada(TipoDeLaDevolucion.Digital, true, numero, TamanoDePagina), "Reportes de archivos defectuosos", RutaDeLosReportes, hecho, cancelacion);
+        var texto = TextoEscrito();
+        return await Listar(new ListarDevolucionesDeLaAdministracionEntrada(TipoDeLaDevolucion.Digital, true, numero, TamanoDePagina, texto), TituloDeLosReportes, BuscadorDeReportes(texto), BuscadorDeReportes(null), hecho, cancelacion);
     }
+
+    private string? TextoEscrito() => Request.Query["q"].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
 
     [HttpGet(RutaDeLaLista + "/{devolucionId:guid}")]
     public async Task<IActionResult> Detalle(Guid devolucionId, CancellationToken cancelacion)
@@ -93,12 +108,13 @@ public sealed class AdministracionDeDevolucionesController(IGestionDeDevolucione
     [HttpPost(RutaDeLaLista + "/{devolucionId:guid}/rechazar-reporte")]
     public Task<IActionResult> RechazarReporte(Guid devolucionId, CancellationToken cancelacion) => Operar(devolucionId, "reporte-rechazado", c => gestion.RechazarReporte(devolucionId, c), cancelacion);
 
-    private async Task<IActionResult> Listar(ListarDevolucionesDeLaAdministracionEntrada entrada, string titulo, string ruta, string? hecho, CancellationToken cancelacion)
+    private async Task<IActionResult> Listar(ListarDevolucionesDeLaAdministracionEntrada entrada, string titulo, BuscadorVista buscador, BuscadorVista sinValores, string? hecho, CancellationToken cancelacion)
     {
+        var ruta = buscador.Ruta;
         var resultado = await gestion.ListarDeLaAdministracion(entrada, cancelacion);
         if (!resultado.EsExito)
         {
-            return await Falla(resultado.Error!, ruta, cancelacion);
+            return await BusquedaRechazada(resultado.Error!, sinValores, titulo, cancelacion);
         }
 
         var vista = await ComoLista(
@@ -109,7 +125,8 @@ public sealed class AdministracionDeDevolucionesController(IGestionDeDevolucione
             RutaDeLaLista,
             hecho,
             "Las devoluciones y los reportes aparecerán aquí.",
-            cancelacion);
+            cancelacion,
+            buscador);
         // Los reportes de archivos defectuosos son una lista aparte que se decide desde aquí (DEV-06, DEV-13): se enlazan entre sí.
         vista.OtraLista = ruta == RutaDeLosReportes
             ? new EnlaceDeDevoluciones("Ver todas las devoluciones", RutaDeLaLista)

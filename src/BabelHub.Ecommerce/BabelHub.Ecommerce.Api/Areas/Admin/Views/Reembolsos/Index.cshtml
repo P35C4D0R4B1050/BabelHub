@@ -3,25 +3,39 @@
 @model BabelHub.Ecommerce.Api.Areas.Admin.Controllers.ReembolsosVista
 <h1 class="bh-titulo">Reembolsos pendientes</h1>
 
+<partial name="~/Views/Shared/Busqueda/_Buscador.cshtml" model="Model.Buscador" />
+
 @if (Model.Pagina.Reembolsos.Count == 0)
 {
-    <p class="my-6">No hay reembolsos pendientes.</p>
+    if (Model.Buscador.HayCriterio)
+    {
+        <div class="my-6">
+            <vc:bh-estado modelo="@BabelHub.Ecommerce.Api.Web.Estados.EstadoVista.Vacio("Sin coincidencias", "Ningún reembolso pendiente coincide con tu búsqueda y tus filtros.", "Quitar la búsqueda y los filtros", Model.Buscador.RutaSinNada)" />
+        </div>
+    }
+    else
+    {
+        <p class="my-6">No hay reembolsos pendientes.</p>
+    }
 }
 else
 {
-    <div class="my-6 bh-tabla" tabindex="0" role="region" aria-label="Reembolsos pendientes (se desplaza en horizontal)">
+    <p class="mt-4 text-sm bh-suave" role="status">@BabelHub.Ecommerce.Api.Web.Busqueda.BuscadorVista.Conteo(Model.Pagina.Total, "reembolso pendiente", "reembolsos pendientes")</p>
+    <div class="mt-2 mb-6 bh-tabla" tabindex="0" role="region" aria-label="Reembolsos pendientes (se desplaza en horizontal)">
         <table class="table">
             <caption class="sr-only">Reembolsos pendientes de la plataforma</caption>
             <thead>
-                <tr><th scope="col">Origen</th><th scope="col">Monto</th><th scope="col">Estado</th><th scope="col">Motivo</th><th scope="col">Intentos</th><th scope="col">Creado</th><th scope="col"><span class="sr-only">Acciones</span></th></tr>
+                <tr><th scope="col">Pedido</th><th scope="col">Origen</th><th scope="col">Monto</th><th scope="col">Estado</th><th scope="col">Motivo</th><th scope="col">Intentos</th><th scope="col">Creado</th><th scope="col"><span class="sr-only">Acciones</span></th></tr>
             </thead>
             <tbody>
-                @foreach (var r in Model.Pagina.Reembolsos)
+                @foreach (var fila in Model.Pagina.Reembolsos)
                 {
+                    var r = fila.Reembolso;
                     <tr>
+                        <td class="font-mono text-sm">@(fila.NumeroDePedido ?? "—")</td>
                         <td>@BabelHub.Ecommerce.Api.Areas.Admin.Controllers.ReembolsosVista.Origen(r.Origen)</td>
                         <td>@FormatoPeruano.Soles(r.Monto)</td>
-                        <td>@(r.Estado == EstadoDelReembolso.Solicitado ? "Pedido a la pasarela" : "Pendiente")</td>
+                        <td>@BabelHub.Ecommerce.Api.Areas.Admin.Controllers.ReembolsosVista.Estado(r.Estado)</td>
                         <td>@BabelHub.Ecommerce.Api.Areas.Admin.Controllers.ReembolsosVista.Motivo(r.Motivo)</td>
                         <td>@r.Intentos</td>
                         <td>@FormatoPeruano.FechaYHora(r.CreadoEn)</td>
@@ -40,11 +54,11 @@ else
     <nav class="join" aria-label="Páginas de reembolsos">
         @if (Model.HayAnterior)
         {
-            <a class="btn join-item" href="/administracion/reembolsos?pagina=@(Model.Pagina.Pagina - 1)&tamano=@Model.Pagina.Tamano">Anterior</a>
+            <a class="btn join-item" href="@Model.Buscador.RutaDePagina(Model.Pagina.Pagina - 1)">Anterior</a>
         }
         @if (Model.HaySiguiente)
         {
-            <a class="btn join-item" href="/administracion/reembolsos?pagina=@(Model.Pagina.Pagina + 1)&tamano=@Model.Pagina.Tamano">Siguiente</a>
+            <a class="btn join-item" href="@Model.Buscador.RutaDePagina(Model.Pagina.Pagina + 1)">Siguiente</a>
         }
     </nav>
 }

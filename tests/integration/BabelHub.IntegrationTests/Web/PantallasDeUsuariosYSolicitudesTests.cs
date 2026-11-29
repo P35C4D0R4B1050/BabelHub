@@ -20,6 +20,7 @@ public sealed class PantallasDeUsuariosYSolicitudesTests : IAsyncLifetime
     private readonly List<string> _llamadas = [];
     private readonly Dictionary<string, object?> _argumentos = [];
     private ErrorDeAplicacion? _falla;
+    private bool _sinSolicitudes;
     private AnfitrionWeb _anfitrion = null!;
 
     private static UsuarioAdministrado Administrado(RolDeCuenta rol = RolDeCuenta.Logistica) => new(Usuario, "Luis <i>Soto</i>", "luis@babelhub.example", rol, null, true, true);
@@ -38,7 +39,19 @@ public sealed class PantallasDeUsuariosYSolicitudesTests : IAsyncLifetime
         dU.Con(nameof(IAdministracionDeUsuarios.RestablecerElSegundoFactor), _ => { _llamadas.Add("segundo-factor"); return Task.FromResult(De(new RespuestaUniforme())); });
         var solicitudes = DobleDeMetodos.Crear<ISolicitudesDeDatos>(out var dS);
         var s = new SolicitudSobreDatos(Solicitud, TipoDeSolicitudDeDatos.Rectificacion, "en-atencion", new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 16), true);
-        dS.Con(nameof(ISolicitudesDeDatos.Listar), _ => Task.FromResult(_falla is null ? Resultado<IReadOnlyList<SolicitudSobreDatos>>.Exito([s]) : Resultado<IReadOnlyList<SolicitudSobreDatos>>.Fallo(_falla)));
+        dS.Con(nameof(ISolicitudesDeDatos.Listar), _ => Task.FromResult(_falla is null ? Resultado<IReadOnlyList<SolicitudSobreDatos>>.Exito(_sinSolicitudes ? [] : [s]) : Resultado<IReadOnlyList<SolicitudSobreDatos>>.Fallo(_falla)));
+        dS.Con(nameof(ISolicitudesDeDatos.Filtrar), a =>
+        {
+            var filtro = (FiltroDeSolicitudes)a[1]!;
+            _argumentos["filtro"] = filtro;
+            // Como Identidad: un estado que no es de la lista es una validación.
+            if (filtro.Estado is "valor-rechazado")
+            {
+                return Task.FromResult(Resultado<IReadOnlyList<SolicitudSobreDatos>>.Fallo(new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo("estado", "invalido")])));
+            }
+
+            return Task.FromResult(Resultado<IReadOnlyList<SolicitudSobreDatos>>.Exito(_sinSolicitudes ? [] : [s]));
+        });
         dS.Con(nameof(ISolicitudesDeDatos.Consultar), _ => Task.FromResult(De(new DetalleDeSolicitud(s, Usuario, "<script>alert('x')</script> Te enviamos tus datos.", null))));
         dS.Con(nameof(ISolicitudesDeDatos.Responder), a => { _llamadas.Add("responder"); _argumentos["resolucion"] = a[2]; _argumentos["motivo"] = a[4]; return Task.FromResult(De(s)); });
         _anfitrion = await AnfitrionConSesion.Iniciar(_sesiones, HostWeb.Gestion, servicios: sv => { sv.AddSingleton(usuarios); sv.AddSingleton(solicitudes); });
@@ -187,8 +200,56 @@ public sealed class PantallasDeUsuariosYSolicitudesTests : IAsyncLifetime
         Assert.Contains("VENCIDA sin atender", html, StringComparison.Ordinal);
         Assert.Contains("<td>Rectificación</td>", html, StringComparison.Ordinal);
         Assert.Contains("En atención", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("en-atencion", html, StringComparison.Ordinal);
+        // La clave del estado solo vive en el valor del filtro: nunca como texto a la vista.
+        Assert.DoesNotContain(">en-atencion", html, StringComparison.Ordinal);
         Assert.Contains($"/administracion/solicitudes/{Solicitud:D}", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    [Trait("Criterio", "AC-BUS-26")]
+    public async Task Las_solicitudes_se_filtran_por_tipo_y_estado_a_la_vez_sin_campo_de_texto()
+    {
+        using var respuesta = await Pedir("/administracion/solicitudes?tipo=rectificacion&estado=en-atencion");
+
+        var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        Assert.Equal(new FiltroDeSolicitudes(TipoDeSolicitudDeDatos.Rectificacion, "en-atencion"), _argumentos["filtro"]);
+        Assert.Contains("2 aplicados", html, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"rectificacion\" selected>", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">1 solicitud</p>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"q\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task Sin_solicitudes_con_esos_filtros_se_dice_sin_coincidencias()
+    {
+        _sinSolicitudes = true;
+        using var vacia = await Pedir("/administracion/solicitudes");
+        using var filtrada = await Pedir("/administracion/solicitudes?tipo=acceso");
+
+        Assert.DoesNotContain("Sin coincidencias", WebUtility.HtmlDecode(await vacia.Content.ReadAsStringAsync()), StringComparison.Ordinal);
+        var html = WebUtility.HtmlDecode(await filtrada.Content.ReadAsStringAsync());
+        Assert.Contains("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/administracion/solicitudes\"", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("tipo=valor-rechazado")]
+    [InlineData("estado=valor-rechazado")]
+    public async Task Un_filtro_desconocido_de_solicitudes_se_explica_sin_repetirlo(string consulta)
+    {
+        using var respuesta = await Pedir("/administracion/solicitudes?" + consulta);
+
+        var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains("no existe en esta lista", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
     }
 
     [Fact]

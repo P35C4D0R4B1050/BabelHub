@@ -56,6 +56,14 @@ public static class TextosDeBiblioteca
         ("pdf", "PDF", FormatoDeArchivoDigital.Pdf),
     ];
 
+    /// <summary>El filtro por estado de la biblioteca de un cliente (solo la administración): la clave de la dirección, su texto (el mismo que muestra la lista) y el estado.</summary>
+    public static readonly IReadOnlyList<(string Clave, string Texto, EstadoDelAccesoDigital Estado)> EstadosDelFiltro =
+    [
+        ("vigente", "Disponible", EstadoDelAccesoDigital.Vigente),
+        ("suspendido", "En revisión", EstadoDelAccesoDigital.Suspendido),
+        ("revocado", "Revocado", EstadoDelAccesoDigital.Revocado),
+    ];
+
     public static string Formato(FormatoDeArchivoDigital? formato) => formato switch
     {
         FormatoDeArchivoDigital.Epub => "EPUB",

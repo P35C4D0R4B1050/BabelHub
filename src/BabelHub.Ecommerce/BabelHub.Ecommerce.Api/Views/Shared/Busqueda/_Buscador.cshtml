@@ -4,8 +4,12 @@
     var campo = Model.Campo;
     var parte = new ParteDelBuscador(Model);
 }
-@* El buscador común (web-busqueda-en-listas BUS-04, BUS-09): un formulario que funciona sin guiones; las sugerencias las agrega js/buscador.js. *@
-<form method="get" action="@Model.Ruta" role="search" aria-label="@Model.Nombre" class="bh-buscador mt-6" hx-get="@(Model.DestinoHtmx is null ? null : Model.Ruta)" hx-target="@Model.DestinoHtmx" hx-push-url="@(Model.DestinoHtmx is null ? null : "true")" hx-indicator="@Model.IndicadorHtmx">
+@* El buscador común (web-busqueda-en-listas BUS-04, BUS-09): un formulario que funciona sin guiones; las sugerencias las agrega js/buscador.js. Por envío (BUS-13) nada de lo escrito va en la dirección. *@
+<form method="@(Model.PorEnvio ? "post" : "get")" action="@Model.Ruta" role="search" aria-label="@Model.Nombre" class="bh-buscador mt-6" autocomplete="@(Model.PorEnvio ? "off" : null)" hx-get="@(Model.DestinoHtmx is null ? null : Model.Ruta)" hx-target="@Model.DestinoHtmx" hx-push-url="@(Model.DestinoHtmx is null ? null : "true")" hx-indicator="@Model.IndicadorHtmx">
+    @if (Model.PorEnvio)
+    {
+        <partial name="_TokenAntifalsificacion" />
+    }
     @foreach (var oculto in Model.Conservar.Where(p => !string.IsNullOrEmpty(p.Value)))
     {
         <input type="hidden" name="@oculto.Key" value="@oculto.Value" />
@@ -16,7 +20,7 @@
             <div class="bh-combo">
                 <label for="@campo.Nombre" class="sr-only">@campo.Etiqueta</label>
                 <bh-icono nombre="buscar" clase="size-5 bh-combo-icono" />
-                <input id="@campo.Nombre" name="@campo.Nombre" type="search" class="input w-full" maxlength="@campo.Maximo" placeholder="@campo.Etiqueta" value="@campo.Valor" data-bh-sugerencias="@campo.Sugerencias" />
+                <input id="@campo.Nombre" name="@campo.Nombre" type="search" class="input w-full" maxlength="@campo.Maximo" placeholder="@campo.Etiqueta" value="@campo.Valor" data-bh-sugerencias="@campo.Sugerencias" autocomplete="@(Model.PorEnvio ? "off" : null)" spellcheck="@(Model.PorEnvio ? "false" : null)" />
             </div>
             <button type="submit" class="btn btn-primary">Buscar</button>
         }
@@ -50,7 +54,7 @@
                         {
                             <div class="flex flex-col gap-1">
                                 <label for="@identificador" class="text-sm font-semibold">@filtro.Titulo</label>
-                                <input id="@identificador" name="@filtro.Nombre" type="text" class="input input-sm w-full" maxlength="@filtro.Maximo" inputmode="@filtro.ModoDeEntrada" value="@filtro.Valor" />
+                                <input id="@identificador" name="@filtro.Nombre" type="@filtro.TipoDeEntrada" class="input input-sm w-full" maxlength="@filtro.Maximo" inputmode="@filtro.ModoDeEntrada" value="@filtro.Valor" />
                             </div>
                         }
                         else

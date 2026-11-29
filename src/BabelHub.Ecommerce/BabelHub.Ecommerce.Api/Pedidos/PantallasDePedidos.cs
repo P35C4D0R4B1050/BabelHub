@@ -167,7 +167,8 @@ public sealed class OperacionesFallidasVista : ModeloBaseDePagina
 
     public EstadoVista? Estado { get; set; }
 
-    public string RutaDeLaPagina(int pagina) => "/administracion/pedidos/operaciones-fallidas" + (pagina > 1 ? $"?pagina={pagina}" : string.Empty);
+    /// <summary>El buscador común (BUS-01): por número de pedido, con el filtro por operación.</summary>
+    public required BuscadorVista Buscador { get; set; }
 }
 
 /// <summary>Los textos de los estados, los tipos de entrega, los filtros y los motivos de Pedidos, en un solo lugar (estado con texto e icono; ningún texto sale de un dato del pedido).</summary>
@@ -539,13 +540,13 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
     protected static string Corto(Guid id) => id.ToString("N")[..8].ToUpperInvariant();
 
     /// <summary>
-    /// El buscador de una lista de pedidos que busca por número, título o ISBN y filtra por estado (<c>web-busqueda-en-listas</c> spec §5). La de recojo pide las sugerencias de su sucursal; la de domicilio busca además por sucursal y filtra por ella.
+    /// El buscador de una lista de pedidos que busca por número, título o ISBN y filtra por estado (<c>web-busqueda-en-listas</c> spec §5). La de recojo pide las sugerencias de su sucursal; la de domicilio y la de la administración buscan además por sucursal y filtran por ella.
     /// </summary>
     protected static BuscadorVista BuscadorDePedidos(string ruta, string lista, string? texto, string? estado, string? sucursalDeLaPantalla = null, FiltroDeLista? filtroDeSucursal = null) => new(
         ruta,
         "Buscar en los pedidos",
         new CampoDeBusquedaEnPantalla(
-            lista == ClavesDeListas.PedidosADomicilio ? "Buscar por número, título, ISBN o sucursal" : "Buscar por número, título o ISBN",
+            lista is ClavesDeListas.PedidosADomicilio or ClavesDeListas.Pedidos ? "Buscar por número, título, ISBN o sucursal" : "Buscar por número, título o ISBN",
             texto,
             BuscadorVista.SugerenciasDe(lista, sucursalDeLaPantalla)),
         [

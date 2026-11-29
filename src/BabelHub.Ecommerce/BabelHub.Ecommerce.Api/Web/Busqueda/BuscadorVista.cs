@@ -20,6 +20,9 @@ public sealed record FiltroDeLista(string Nombre, string Titulo, string? Valor, 
     /// <summary>El teclado que conviene a un filtro escrito (<c>decimal</c> en un precio).</summary>
     public string? ModoDeEntrada { get; init; }
 
+    /// <summary>El tipo del dato que se escribe (<c>date</c> en una fecha).</summary>
+    public string TipoDeEntrada { get; init; } = "text";
+
     /// <summary>La casilla aparte (por ejemplo «Solo demorados»).</summary>
     public static FiltroDeLista Casilla(string nombre, string titulo, bool marcada, string valor = Marcada) =>
         new(nombre, titulo, marcada ? valor : null, [new OpcionDeFiltro(valor, titulo)], EsCasilla: true);
@@ -48,6 +51,16 @@ public sealed record BuscadorVista(string Ruta, string Nombre, CampoDeBusquedaEn
 {
     /// <summary>Parámetros de la pantalla que no son búsqueda ni filtro (el orden, la pestaña) y viajan con el formulario.</summary>
     public IReadOnlyList<KeyValuePair<string, string?>> Conservar { get; init; } = [];
+
+    /// <summary>
+    /// El formulario se envía por <c>POST</c> con antifalsificación (Usuarios, BUS-13): nada de lo escrito va en la dirección, el campo no se autocompleta y quitar un filtro es otro botón de envío (campo <see cref="CampoDeQuitar"/>), nunca un enlace con lo buscado.
+    /// </summary>
+    public bool PorEnvio { get; init; }
+
+    /// <summary>El botón que, enviado por <c>POST</c>, quita un filtro (su nombre) o todos (<see cref="TodosLosFiltros"/>).</summary>
+    public const string CampoDeQuitar = "quitar";
+
+    public const string TodosLosFiltros = "filtros";
 
     /// <summary>Por qué no se buscó (BUS-15); nunca repite el valor rechazado.</summary>
     public string? Error { get; init; }

@@ -49,6 +49,22 @@ internal sealed partial class PantallasFalsas : ISucursalesEnPantalla, IRutasEnP
 
     Task<Resultado<ListadoDeSucursales>> ISucursalesEnPantalla.Consultar(CancellationToken cancelacion) => Responder("sucursales", Sucursales());
 
+    public string? TextoDeSucursales { get; private set; }
+
+    Task<Resultado<ListadoDeSucursales>> ISucursalesEnPantalla.Buscar(string? texto, CancellationToken cancelacion)
+    {
+        TextoDeSucursales = texto;
+        return Responder("buscar-sucursales", Sucursales());
+    }
+
+    public ConsultaDeRutas? UltimaBusquedaDeRutas { get; private set; }
+
+    Task<Resultado<ListadoDeRutas>> IRutasEnPantalla.Buscar(ConsultaDeRutas consulta, CancellationToken cancelacion)
+    {
+        UltimaBusquedaDeRutas = consulta;
+        return Responder("buscar-rutas", Rutas());
+    }
+
     Task<Resultado<BloqueDePantalla<SucursalParaEditar>>> ISucursalesEnPantalla.ConsultarParaEditar(string codigoDeSucursal, CancellationToken cancelacion) =>
         Responder($"para-editar:{codigoDeSucursal}", ParaEditar(codigoDeSucursal));
 

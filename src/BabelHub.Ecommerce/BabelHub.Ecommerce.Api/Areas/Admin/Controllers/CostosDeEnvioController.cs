@@ -2,9 +2,11 @@ using System.Globalization;
 using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Application.Carrito;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BabelHub.Ecommerce.Api.Areas.Admin.Controllers;
@@ -12,7 +14,10 @@ namespace BabelHub.Ecommerce.Api.Areas.Admin.Controllers;
 /// <summary>La pantalla del costo de envío por sucursal: los costos vigentes y, tras guardar, la sucursal que se cambió.</summary>
 public sealed class CostosDeEnvioVista : ModeloBaseDePagina
 {
-    public CostosDeEnvio Costos { get; set; } = null!;
+    public required CostosDeEnvio Costos { get; set; }
+
+    /// <summary>El buscador común (BUS-01): por nombre de sucursal.</summary>
+    public required BuscadorVista Buscador { get; set; }
 
     /// <summary>La sucursal recién guardada, solo si está en la lista.</summary>
     public CostoDeEnvioDeSucursal? Guardada { get; set; }
@@ -32,26 +37,42 @@ public sealed class CostosDeEnvioController(IAdministracionDeEnvios envios, Cont
 
     private const string Guardada = "guardada";
 
+    private const string Titulo = "Costo de envío por sucursal";
+
+    private static BuscadorVista Buscador(string? texto) => new(
+        Ruta,
+        "Buscar en los costos de envío",
+        new CampoDeBusquedaEnPantalla("Buscar por sucursal", texto, BuscadorVista.SugerenciasDe(ClavesDeListas.CostosDeEnvio)),
+        []);
+
     [HttpGet(Ruta)]
-    public async Task<IActionResult> Index([FromQuery(Name = Guardada)] string? guardada, CancellationToken cancelacion = default)
+    public async Task<IActionResult> Index([FromQuery(Name = Guardada)] string? guardada, [FromQuery] string? q, CancellationToken cancelacion = default)
     {
-        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, [Guardada]) is { } consulta)
+        Response.Headers.CacheControl = "no-store";
+        if (await EntradasHttpDelCarrito.RechazarConsulta(HttpContext, [Guardada, "q"]) is { } consulta)
         {
             return await Falla(consulta, cancelacion);
         }
 
-        var resultado = await envios.Listar(cancelacion);
+        var texto = q?.Trim() is { Length: > 0 } escrito ? escrito : null;
+        var resultado = texto is null ? await envios.Listar(cancelacion) : await envios.Buscar(texto, cancelacion);
         if (!resultado.EsExito)
         {
-            return await Falla(resultado.Error!, cancelacion);
+            return PantallasDelCarrito.PrefiereHtml(Request) && RechazoDeBusquedaEnPantalla.Mensaje(resultado.Error!, "q") is { } mensaje
+                ? await this.PintarBusquedaRechazada(pantalla, Buscador(null), mensaje, Titulo, cancelacion, AreaDeLaPagina.Admin)
+                : await Falla(resultado.Error!, cancelacion);
         }
 
         var vista = await pantalla.Completar(
-            new CostosDeEnvioVista { Costos = resultado.Valor, Guardada = resultado.Valor.Sucursales.FirstOrDefault(s => string.Equals(s.CodigoDeSucursal, guardada, StringComparison.Ordinal)) },
-            "Costo de envío por sucursal",
+            new CostosDeEnvioVista
+            {
+                Costos = resultado.Valor,
+                Buscador = Buscador(texto),
+                Guardada = resultado.Valor.Sucursales.FirstOrDefault(s => string.Equals(s.CodigoDeSucursal, guardada, StringComparison.Ordinal)),
+            },
+            Titulo,
             AreaDeLaPagina.Admin,
             cancelacion);
-        Response.Headers.CacheControl = "no-store";
         return View("Index", vista);
     }
 

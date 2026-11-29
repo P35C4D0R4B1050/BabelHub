@@ -8,7 +8,14 @@
             <ul class="contents">
                 @foreach (var filtro in Model.Buscador.Filtros.Where(f => f.Valor is not null))
                 {
-                    <li><a class="bh-filtro-activo" href="@Model.Buscador.RutaSin(filtro)">@filtro.TextoElegido<span aria-hidden="true">×</span><span class="sr-only">(quitar)</span></a></li>
+                    if (Model.Buscador.PorEnvio)
+                    {
+                        <li><button type="submit" class="bh-filtro-activo cursor-pointer" name="@BuscadorVista.CampoDeQuitar" value="@filtro.Nombre">@filtro.TextoElegido<span aria-hidden="true">×</span><span class="sr-only">(quitar)</span></button></li>
+                    }
+                    else
+                    {
+                        <li><a class="bh-filtro-activo" href="@Model.Buscador.RutaSin(filtro)">@filtro.TextoElegido<span aria-hidden="true">×</span><span class="sr-only">(quitar)</span></a></li>
+                    }
                 }
             </ul>
         </div>

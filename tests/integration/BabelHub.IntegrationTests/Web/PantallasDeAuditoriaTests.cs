@@ -18,6 +18,7 @@ public sealed class PantallasDeAuditoriaTests : IAsyncLifetime
     private readonly SesionesWebDePrueba _sesiones = new SesionesWebDePrueba().ConSesionValida(RolWeb.AdministradorCentral);
     private readonly List<ConsultaDeAuditoria> _consultas = [];
     private readonly List<(string Id, int Contador)> _revisadas = [];
+    private readonly List<FiltroDeAlertas> _filtrosDeAlertas = [];
     private AnfitrionWeb _anfitrion = null!;
     private Resultado<PaginaDeRegistros> _pagina = Resultado<PaginaDeRegistros>.Exito(new PaginaDeRegistros([Registro("{\"nota\":\"<script>alert(1)</script>\"}")], "cursor-siguiente"));
     private Resultado<PaginaDeAlertas> _alertas = Resultado<PaginaDeAlertas>.Exito(new PaginaDeAlertas([Alerta()], null));
@@ -47,6 +48,11 @@ public sealed class PantallasDeAuditoriaTests : IAsyncLifetime
             {
                 s.AddSingleton(auditoria);
                 s.AddSingleton(alertas);
+                s.AddSingleton<IListaDeAlertasFiltrada>(new AlertasFiltradas(filtro =>
+                {
+                    _filtrosDeAlertas.Add(filtro);
+                    return _alertas;
+                }));
             });
     }
 
@@ -140,6 +146,87 @@ public sealed class PantallasDeAuditoriaTests : IAsyncLifetime
         using var respuesta = await Pedir("/administracion/auditoria");
 
         Assert.Contains("Sin registros", await respuesta.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    // ---------- El embudo y los filtros (web-busqueda-en-listas T20) ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-04")]
+    public async Task La_auditoria_conserva_sus_filtros_en_el_embudo_sin_campo_de_busqueda_ni_sugerencias()
+    {
+        using var respuesta = await Pedir("/administracion/auditoria?accion=AjusteRegistrado&desde=2026-11-14&texto=ajuste");
+
+        var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Contains("<details class=\"bh-embudo\">", html, StringComparison.Ordinal);
+        Assert.Contains("3 aplicados", html, StringComparison.Ordinal);
+        foreach (var nombre in new[] { "accion", "usuario", "origen", "texto" })
+        {
+            Assert.Contains($"name=\"{nombre}\" type=\"text\"", html, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("name=\"desde\" type=\"date\"", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"hasta\" type=\"date\"", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/administracion/auditoria\">Quitar todos los filtros</a>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("bh-combo", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-bh-sugerencias", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"q\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    public async Task Las_alertas_se_filtran_por_estado_y_servicio_y_la_pagina_que_sigue_los_conserva()
+    {
+        _alertas = Resultado<PaginaDeAlertas>.Exito(new PaginaDeAlertas([Alerta()], "cursor-2"));
+
+        using var respuesta = await Pedir("/administracion/alertas?estado=pendiente&servicio=inventario");
+
+        var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal([new FiltroDeAlertas(EstadoDeAlertaConsultada.Pendiente, ServicioAuditado.Inventario)], _filtrosDeAlertas);
+        Assert.Contains("2 aplicados", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/administracion/alertas?estado=pendiente&servicio=inventario&cursor=cursor-2\"", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">1 alerta en esta página</p>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"q\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-06")]
+    [Trait("Criterio", "AC-BUS-17")]
+    public async Task Sin_alertas_que_coincidan_no_se_afirma_si_faltan_las_del_Inventario()
+    {
+        _alertas = Resultado<PaginaDeAlertas>.Exito(new PaginaDeAlertas([], null));
+        using var completa = await Pedir("/administracion/alertas?estado=revisada");
+        _alertas = Resultado<PaginaDeAlertas>.Exito(new PaginaDeAlertas([], null, faltanDelInventario: true));
+        using var parcial = await Pedir("/administracion/alertas?estado=revisada");
+
+        Assert.Contains("Sin coincidencias", WebUtility.HtmlDecode(await completa.Content.ReadAsStringAsync()), StringComparison.Ordinal);
+        var html = WebUtility.HtmlDecode(await parcial.Content.ReadAsStringAsync());
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.Contains("No pudimos leer las alertas del Inventario", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("estado=valor-rechazado")]
+    [InlineData("servicio=valor-rechazado")]
+    public async Task Un_filtro_de_alertas_desconocido_se_explica_sin_consultar(string consulta)
+    {
+        using var respuesta = await Pedir("/administracion/alertas?" + consulta);
+
+        var html = WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains("no existe en esta lista", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+        Assert.Empty(_filtrosDeAlertas);
+    }
+
+    private sealed class AlertasFiltradas(Func<FiltroDeAlertas, Resultado<PaginaDeAlertas>> responder) : IListaDeAlertasFiltrada
+    {
+        public Task<Resultado<PaginaDeAlertas>> Listar(string? cursor, FiltroDeAlertas filtro, CancellationToken cancelacion = default) => Task.FromResult(responder(filtro));
     }
 
     [Fact]

@@ -2,12 +2,14 @@ using System.Globalization;
 using BabelHub.Ecommerce.Api.Controllers;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
+using BabelHub.Ecommerce.Api.Web.Busqueda;
 using BabelHub.Ecommerce.Api.Web.Errores;
 using BabelHub.Ecommerce.Api.Web.Estados;
 using BabelHub.Ecommerce.Api.Web.Formato;
 using BabelHub.Ecommerce.Application.Catalogo;
 using BabelHub.Ecommerce.Application.Identidad;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Application.Web;
 using Microsoft.AspNetCore.Mvc;
 using EstadoDelCatalogo = BabelHub.Ecommerce.Application.Catalogo.EstadoDeDisponibilidad;
 
@@ -43,9 +45,8 @@ public sealed record ObraDeAdministracionVista(Guid ObraId, string Titulo, strin
 /// <summary>La lista de obras de la administración: búsqueda, páginas y el estado que reemplaza a la tabla si hace falta.</summary>
 public sealed class ListaDeObrasVista : ModeloBaseDePagina
 {
-    public string? Texto { get; set; }
-
-    public bool IncluirDadasDeBaja { get; set; }
+    /// <summary>El buscador común (BUS-01): por título, autor o ISBN, con los filtros por categoría, formato y dadas de baja.</summary>
+    public required BuscadorVista Buscador { get; set; }
 
     public IReadOnlyList<ObraDeAdministracionVista> Obras { get; set; } = [];
 
@@ -58,8 +59,6 @@ public sealed class ListaDeObrasVista : ModeloBaseDePagina
     public EstadoVista? Estado { get; set; }
 
     public string? Aviso { get; set; }
-
-    public string RutaDeLaPagina(int pagina) => "/administracion/obras?" + string.Join('&', new[] { Texto is { Length: > 0 } t ? "q=" + Uri.EscapeDataString(t) : null, IncluirDadasDeBaja ? "bajas=1" : null, pagina > 1 ? $"pagina={pagina}" : null }.Where(p => p is not null));
 }
 
 /// <summary>El formulario de una obra nueva.</summary>
@@ -97,6 +96,12 @@ public sealed class IngresosDeLaEdicionVista : ModeloBaseDePagina
     public bool HayPendiente { get; set; }
 
     public IReadOnlyList<FilaDeIngresoVista> Ingresos { get; set; } = [];
+
+    /// <summary>El buscador común (BUS-01) del historial: solo el filtro por estado.</summary>
+    public required BuscadorVista Buscador { get; set; }
+
+    /// <summary>El filtro necesita lo que registró el Inventario y no respondió: no se muestra una lista parcial como completa (BUS-17).</summary>
+    public bool FiltroNoDisponible { get; set; }
 }
 
 /// <summary>
@@ -120,20 +125,34 @@ public sealed class PantallasDelCatalogoDeAdministracionController(
 
     // ---------- Lista ----------
 
-    [HttpGet("/administracion/obras")]
+    private const string RutaDeLaLista = "/administracion/obras";
+
+    private const string TituloDeLaLista = "Catálogo nacional";
+
+    private static BuscadorVista BuscadorDelCatalogo(string? texto, string? categoria, string? formato, bool conBajas) => new(
+        RutaDeLaLista,
+        "Buscar en el catálogo",
+        new CampoDeBusquedaEnPantalla("Buscar por título, autor o ISBN", texto, BuscadorVista.SugerenciasDe(ClavesDeListas.CatalogoNacional)),
+        [
+            FiltroDeLista.Escrito("categoria", "Categoría", categoria, maximo: 60),
+            new FiltroDeLista("formato", "Formato", formato, [new OpcionDeFiltro("impreso", "Libro impreso"), new OpcionDeFiltro("digital", "Libro digital")]),
+            FiltroDeLista.Casilla("bajas", "Incluir las dadas de baja", conBajas, "1"),
+        ]);
+
+    [HttpGet(RutaDeLaLista)]
     public async Task<IActionResult> Lista(CancellationToken cancelacion)
     {
         Response.Headers.CacheControl = "no-store";
-        var vista = await pagina.Completar(new ListaDeObrasVista(), "Catálogo nacional", AreaDeLaPagina.Admin, cancelacion);
-        if (Request.Query["q"].Count > 1 || Request.Query["bajas"].Count > 1 || Request.Query["pagina"].Count > 1)
+        var vacio = BuscadorDelCatalogo(null, null, null, false);
+        var vista = await pagina.Completar(new ListaDeObrasVista { Buscador = vacio }, TituloDeLaLista, AreaDeLaPagina.Admin, cancelacion);
+        if (Request.Query.Any(q => q.Value.Count > 1))
         {
             vista.Aviso = "Algún filtro está repetido.";
             Response.StatusCode = StatusCodes.Status400BadRequest;
             return View(Vistas + "Lista.cshtml", vista);
         }
 
-        vista.Texto = Request.Query["q"].ToString() is { Length: > 0 } texto && !string.IsNullOrWhiteSpace(texto) ? texto.Trim() : null;
-        vista.IncluirDadasDeBaja = Request.Query["bajas"].ToString() == "1";
+        string? Valor(string clave) => Request.Query[clave].ToString().Trim() is { Length: > 0 } escrito ? escrito : null;
         var paginaPedida = 1;
         if (Request.Query["pagina"].ToString() is { Length: > 0 } p && (!int.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out paginaPedida) || paginaPedida < 1))
         {
@@ -142,13 +161,29 @@ public sealed class PantallasDelCatalogoDeAdministracionController(
             return View(Vistas + "Lista.cshtml", vista);
         }
 
-        var resultado = await administracion.ListarObras(new ListarObrasDeAdministracionEntrada(vista.Texto, vista.IncluirDadasDeBaja, paginaPedida, TamanoDePagina), cancelacion);
+        var (texto, categoria, formato, bajas) = (Valor("q"), Valor("categoria"), Valor("formato"), Valor("bajas"));
+        FormatoDeEdicion? formatoPedido = formato switch { "impreso" => FormatoDeEdicion.Impresa, "digital" => FormatoDeEdicion.Digital, _ => null };
+        if ((formato is not null && formatoPedido is null) || bajas is not (null or "1"))
+        {
+            // El área de la administración ya comprobó el rol: solo queda explicar el filtro, sin buscar (BUS-15).
+            return await this.PintarBusquedaRechazada(pagina, vacio, RechazoDeBusquedaEnPantalla.FiltroDesconocido, TituloDeLaLista, cancelacion, AreaDeLaPagina.Admin);
+        }
+
+        var resultado = await administracion.ListarObras(new ListarObrasDeAdministracionEntrada(texto, bajas is not null, paginaPedida, TamanoDePagina, categoria, formatoPedido), cancelacion);
         if (!resultado.EsExito)
         {
+            if (ExplicacionDelRechazo(resultado.Error!) is { } explicacion)
+            {
+                return await this.PintarBusquedaRechazada(pagina, vacio, explicacion, TituloDeLaLista, cancelacion, AreaDeLaPagina.Admin);
+            }
+
             vista.Estado = EstadoDeLaFalla(resultado.Error!, "No podemos mostrar el catálogo ahora.", Request.Path + Request.QueryString, out var codigo);
             Response.StatusCode = codigo;
             return View(Vistas + "Lista.cshtml", vista);
         }
+
+        var buscador = BuscadorDelCatalogo(texto, categoria, formato, bajas is not null);
+        vista.Buscador = buscador;
 
         var obras = resultado.Valor.Obras;
         var agotadas = await EdicionesAgotadas(obras.SelectMany(o => o.Ediciones).Where(e => e.Formato == FormatoDeEdicion.Impresa && e.Estado == EstadoDeEdicionConsultado.Activa).Select(e => e.EdicionId).ToList(), cancelacion);
@@ -158,13 +193,19 @@ public sealed class PantallasDelCatalogoDeAdministracionController(
         vista.TotalDePaginas = Math.Max(1, (int)Math.Ceiling(resultado.Valor.Total / (double)Math.Max(1, resultado.Valor.Tamano)));
         if (resultado.Valor.Total == 0)
         {
-            vista.Estado = vista.Texto is null && !vista.IncluirDadasDeBaja
-                ? EstadoVista.Vacio("Aún no hay obras", "Publica la primera obra del catálogo nacional.", "Nueva obra", "/administracion/obras/nueva")
-                : EstadoVista.Vacio("Sin resultados", "Ninguna obra coincide con el filtro.", "Limpiar filtros", "/administracion/obras");
+            vista.Estado = buscador.HayCriterio
+                ? EstadoVista.Vacio("Sin coincidencias", "Ninguna obra coincide con tu búsqueda y tus filtros.", "Quitar la búsqueda y los filtros", buscador.RutaSinNada)
+                : EstadoVista.Vacio("Aún no hay obras", "Publica la primera obra del catálogo nacional.", "Nueva obra", "/administracion/obras/nueva");
         }
 
         return View(Vistas + "Lista.cshtml", vista);
     }
+
+    /// <summary>Cómo se explica una búsqueda que el catálogo no hace (BUS-15), sin repetir lo escrito; nulo si el fallo no es de la búsqueda.</summary>
+    private static string? ExplicacionDelRechazo(ErrorDeAplicacion error) =>
+        error.Errores is [{ Campo: "categoria", Clave: ConstructorDeValidacion.DemasiadoLargo }]
+            ? "La categoría es demasiado larga: admite hasta 60 caracteres."
+            : RechazoDeBusquedaEnPantalla.Mensaje(error, "q", "categoria", "formato");
 
     // ---------- Obra nueva ----------
 
@@ -218,7 +259,22 @@ public sealed class PantallasDelCatalogoDeAdministracionController(
             return View("~/Views/Estados/Pantalla.cshtml", pantalla);
         }
 
-        // El rol lo comprueba la Aplicación: sin permiso, estas dos llamadas responden «prohibido» y se registra el acceso denegado.
+        var titulo = $"Ingresos de {datos.Titulo}";
+        var claveDeEstado = Request.Query["estado"].ToString() is { Length: > 0 } pedido ? pedido : null;
+        EstadoDeIngresoSolicitado? estadoPedido = claveDeEstado switch
+        {
+            "pendiente" => EstadoDeIngresoSolicitado.Pendiente,
+            "registrado" => EstadoDeIngresoSolicitado.Registrado,
+            "fallido" => EstadoDeIngresoSolicitado.Fallido,
+            _ => null,
+        };
+        if (Request.Query["estado"].Count > 1 || (claveDeEstado is not null && estadoPedido is null))
+        {
+            // El área de la administración ya comprobó el rol: solo queda explicar el filtro, sin buscar (BUS-15).
+            return await this.PintarBusquedaRechazada(pagina, BuscadorDeIngresos(edicionId, null), RechazoDeBusquedaEnPantalla.FiltroDesconocido, titulo, cancelacion, AreaDeLaPagina.Admin);
+        }
+
+        // El rol lo comprueba la Aplicación: sin permiso, estas llamadas responden «prohibido» y se registra el acceso denegado.
         var clave = await ingresos.EmitirClave(new EmitirClaveDeIngresoEntrada(edicionId), cancelacion);
         if (!clave.EsExito)
         {
@@ -231,10 +287,24 @@ public sealed class PantallasDelCatalogoDeAdministracionController(
             return await Falla(historial.Error!, "Ingresos", "No podemos mostrar los ingresos ahora.", ruta, cancelacion);
         }
 
+        // El aviso de «hay un pendiente» sale del historial completo: un filtro nunca vuelve a ofrecer el registro (CAT-20).
+        var filtrado = historial;
+        if (estadoPedido is not null)
+        {
+            filtrado = await ingresos.Listar(new ListarIngresosEntrada(edicionId, estadoPedido), cancelacion);
+            if (!filtrado.EsExito)
+            {
+                return await Falla(filtrado.Error!, "Ingresos", "No podemos mostrar los ingresos ahora.", ruta, cancelacion);
+            }
+        }
+
+        // Lo registrado lo dice el Inventario: sin él, ese filtro no se responde con lo poco que hay aquí (BUS-17).
+        var filtroNoDisponible = estadoPedido == EstadoDeIngresoSolicitado.Registrado && filtrado.Valor.InventarioNoRespondio;
         var disp = await disponibilidad.Consultar([edicionId], cancelacion);
         var estado = disp.EsExito ? disp.Valor.FirstOrDefault() : null;
         var ahora = DateTimeOffset.UtcNow;
-        var nombres = await NombresDeLosAutores(historial.Valor.Ingresos.Select(i => i.UsuarioId), cancelacion);
+        IReadOnlyList<IngresoDeLaLista> mostrados = filtroNoDisponible ? [] : filtrado.Valor.Ingresos;
+        var nombres = await NombresDeLosAutores(mostrados.Select(i => i.UsuarioId), cancelacion);
         var vista = await pagina.Completar(
             new IngresosDeLaEdicionVista
             {
@@ -246,15 +316,23 @@ public sealed class PantallasDelCatalogoDeAdministracionController(
                 TokenVenceEn = FormatoPeruano.Hora(clave.Valor.VenceEn),
                 AgotadaEnLaRed = estado is { Estado: EstadoDelCatalogo.Agotada },
                 VendibleEnLaRed = estado?.VendibleEnLaRed,
-                InventarioNoRespondio = historial.Valor.InventarioNoRespondio,
+                InventarioNoRespondio = filtrado.Valor.InventarioNoRespondio,
                 HayPendiente = historial.Valor.Ingresos.Any(i => i.Estado == EstadoDeIngresoSolicitado.Pendiente),
-                Ingresos = [.. historial.Valor.Ingresos.Select(i => AFila(i, ahora, nombres))],
+                Ingresos = [.. mostrados.Select(i => AFila(i, ahora, nombres))],
+                Buscador = BuscadorDeIngresos(edicionId, claveDeEstado),
+                FiltroNoDisponible = filtroNoDisponible,
             },
-            $"Ingresos de {datos.Titulo}",
+            titulo,
             AreaDeLaPagina.Admin,
             cancelacion);
         return View(Vistas + "Ingresos.cshtml", vista);
     }
+
+    private static BuscadorVista BuscadorDeIngresos(Guid edicionId, string? estado) => new(
+        $"/administracion/ediciones/{edicionId:D}/ingreso",
+        "Filtrar los ingresos",
+        Campo: null,
+        [new FiltroDeLista("estado", "Estado", estado, [new OpcionDeFiltro("pendiente", "Pendiente"), new OpcionDeFiltro("registrado", "Registrado"), new OpcionDeFiltro("fallido", "Fallido")])]);
 
     // ---------- Del contrato a la vista ----------
 

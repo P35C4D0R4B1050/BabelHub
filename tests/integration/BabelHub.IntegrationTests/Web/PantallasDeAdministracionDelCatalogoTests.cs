@@ -70,7 +70,16 @@ public sealed partial class PantallasDeAdministracionDelCatalogoTests
             return Task.FromResult(Clave());
         }
 
-        public Task<Resultado<HistorialDeIngresos>> Listar(ListarIngresosEntrada entrada, CancellationToken cancelacion = default) => Task.FromResult(Historial());
+        public List<ListarIngresosEntrada> Listados { get; } = [];
+
+        /// <summary>Lo que responde una consulta filtrada por estado; sin ella, el mismo historial.</summary>
+        public Func<Resultado<HistorialDeIngresos>>? HistorialFiltrado { get; set; }
+
+        public Task<Resultado<HistorialDeIngresos>> Listar(ListarIngresosEntrada entrada, CancellationToken cancelacion = default)
+        {
+            Listados.Add(entrada);
+            return Task.FromResult(entrada.Estado is not null && HistorialFiltrado is { } filtrado ? filtrado() : Historial());
+        }
 
         public Task<Resultado<ResultadoDeIngreso>> Registrar(RegistrarIngresoEntrada entrada, CancellationToken cancelacion = default) => throw new NotSupportedException();
 
@@ -207,8 +216,8 @@ public sealed partial class PantallasDeAdministracionDelCatalogoTests
 
         Assert.Contains("Aún no hay obras", htmlVacia, StringComparison.Ordinal);
         Assert.Contains("href=\"/administracion/obras/nueva\"", htmlVacia, StringComparison.Ordinal);
-        Assert.Contains("Sin resultados", htmlFiltro, StringComparison.Ordinal);
-        Assert.Contains("Limpiar filtros", htmlFiltro, StringComparison.Ordinal);
+        Assert.Contains("Sin coincidencias", htmlFiltro, StringComparison.Ordinal);
+        Assert.Contains("Quitar la búsqueda y los filtros", htmlFiltro, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -319,6 +328,110 @@ public sealed partial class PantallasDeAdministracionDelCatalogoTests
         Assert.Contains("Esta obra está dada de baja", htmlBaja, StringComparison.Ordinal);
         Assert.DoesNotContain("data-bh-formulario", htmlBaja, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.NotFound, inexistente.StatusCode);
+    }
+
+    // ---------- Los buscadores del catálogo y de los ingresos (web-busqueda-en-listas T20) ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    [Trait("Criterio", "AC-BUS-26")]
+    public async Task El_catalogo_nacional_busca_por_texto_categoria_formato_y_bajas_a_la_vez_y_la_paginacion_los_conserva()
+    {
+        var administracion = new AdministracionDePrueba
+        {
+            Lista = e => Resultado<PaginaDeObrasDeAdministracion>.Exito(new PaginaDeObrasDeAdministracion([Obra(false, Impresa())], e.Pagina, e.Tamano, 45)),
+        };
+        await using var anfitrion = await Iniciar(administracion);
+
+        using var respuesta = await anfitrion.Cliente.GetAsync("/administracion/obras?q=+datos+&categoria=T%C3%A9cnico&formato=digital&bajas=1&pagina=2");
+        var html = await Texto(respuesta);
+
+        Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        Assert.Equal(new ListarObrasDeAdministracionEntrada("datos", true, 2, 20, "Técnico", FormatoDeEdicion.Digital), Assert.Single(administracion.Listadas));
+        Assert.Contains("data-bh-sugerencias=\"/sugerencias?lista=catalogo-nacional\"", html, StringComparison.Ordinal);
+        Assert.Contains("3 aplicados", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">45 obras</p>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/administracion/obras?q=datos&categoria=T%C3%A9cnico&formato=digital&bajas=1&pagina=3\"", html, StringComparison.Ordinal);
+        AssertSinScriptsEnLineaNiControlesSinEtiqueta(html);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("formato=valor-rechazado", null, "no existe en esta lista")]
+    [InlineData("bajas=valor-rechazado", null, "no existe en esta lista")]
+    [InlineData("q=valor-rechazado", "q", "demasiado largo")]
+    [InlineData("categoria=valor-rechazado", "categoria", "La categoría es demasiado larga")]
+    public async Task Una_busqueda_del_catalogo_que_no_se_hace_se_explica_sin_repetir_el_valor(string consulta, string? campoRechazado, string explicacion)
+    {
+        var administracion = new AdministracionDePrueba
+        {
+            Lista = _ => Resultado<PaginaDeObrasDeAdministracion>.Fallo(new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campoRechazado!, ConstructorDeValidacion.DemasiadoLargo)])),
+        };
+        await using var anfitrion = await Iniciar(administracion);
+
+        using var respuesta = await anfitrion.Cliente.GetAsync("/administracion/obras?" + consulta);
+        var html = await Texto(respuesta);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains(explicacion, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+        Assert.Equal(campoRechazado is null ? 0 : 1, administracion.Listadas.Count);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task El_historial_de_ingresos_se_filtra_por_estado_sin_volver_a_ofrecer_el_registro_con_uno_pendiente()
+    {
+        var ingresos = new IngresosDePrueba
+        {
+            Historial = () => Resultado<HistorialDeIngresos>.Exito(new HistorialDeIngresos(
+                ImpresaId, [new IngresoDeLaLista(null, Guid.NewGuid(), 12, null, null, DateTimeOffset.UtcNow, EstadoDeIngresoSolicitado.Pendiente)], false)),
+            HistorialFiltrado = () => Resultado<HistorialDeIngresos>.Exito(new HistorialDeIngresos(ImpresaId, [], false)),
+        };
+        await using var anfitrion = await Iniciar(ingresos: ingresos, edicion: EdicionImpresa());
+
+        using var respuesta = await anfitrion.Cliente.GetAsync($"/administracion/ediciones/{ImpresaId}/ingreso?estado=fallido");
+        var html = await Texto(respuesta);
+
+        Assert.Contains(new ListarIngresosEntrada(ImpresaId, EstadoDeIngresoSolicitado.Fallido), ingresos.Listados);
+        Assert.Contains("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.Contains("Hay un ingreso pendiente de esta edición.", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-bh-formulario=\"registrar-ingreso\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"q\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-17")]
+    public async Task Sin_el_Inventario_el_filtro_de_registrados_es_servicio_no_disponible_y_no_sin_coincidencias()
+    {
+        var ingresos = new IngresosDePrueba { Historial = () => Resultado<HistorialDeIngresos>.Exito(new HistorialDeIngresos(ImpresaId, [], true)) };
+        await using var anfitrion = await Iniciar(ingresos: ingresos, edicion: EdicionImpresa());
+
+        using var respuesta = await anfitrion.Cliente.GetAsync($"/administracion/ediciones/{ImpresaId}/ingreso?estado=registrado");
+        var html = await Texto(respuesta);
+
+        Assert.Contains("Servicio no disponible", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Aún no hay ingresos", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-15")]
+    public async Task Un_estado_de_ingreso_desconocido_se_explica_sin_consultar_ni_emitir_clave()
+    {
+        var ingresos = new IngresosDePrueba();
+        await using var anfitrion = await Iniciar(ingresos: ingresos, edicion: EdicionImpresa());
+
+        using var respuesta = await anfitrion.Cliente.GetAsync($"/administracion/ediciones/{ImpresaId}/ingreso?estado=valor-rechazado");
+        var html = await Texto(respuesta);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.Empty(ingresos.Listados);
+        Assert.Equal(0, ingresos.Emisiones);
     }
 
     // ---------- Ingresos ----------

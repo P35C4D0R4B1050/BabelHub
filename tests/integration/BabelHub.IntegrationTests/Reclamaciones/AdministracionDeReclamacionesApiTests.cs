@@ -47,6 +47,58 @@ public sealed class AdministracionDeReclamacionesApiTests : IAsyncLifetime
         Assert.Equal([esperada], _host.Administracion.Llamadas);
     }
 
+    [Fact]
+    [Trait("Criterio", "AC-BUS-01")]
+    [Trait("Criterio", "AC-BUS-05")]
+    public async Task Las_hojas_buscan_por_numero_tipo_y_estado_a_la_vez_y_la_paginacion_los_conserva()
+    {
+        _host.Administracion.Pagina = Resultado<PaginaDeHojas>.Exito(new PaginaDeHojas(_host.Administracion.Pagina.Valor.Hojas, 2, 20, 45));
+
+        using var respuesta = await _host.Cliente.SendAsync(_host.Pedir("/administracion/reclamaciones?q=+2026+&tipo=reclamo&estado=respondido&pagina=2"));
+
+        var html = System.Net.WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal(new ListarHojasEntrada(EstadoDeLaHoja.Respondido, 2, 20, "2026", "reclamo"), Assert.Single(_host.Administracion.Listados));
+        Assert.Contains("<form method=\"get\" action=\"/administracion/reclamaciones\" role=\"search\"", html, StringComparison.Ordinal);
+        Assert.Contains("2 aplicados", html, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\">45 hojas</p>", html, StringComparison.Ordinal);
+        Assert.Contains("href=\"/administracion/reclamaciones?q=2026&tipo=reclamo&estado=respondido&pagina=3\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-bh-sugerencias=\"/", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-BUS-06")]
+    public async Task Sin_coincidencias_en_las_hojas_no_es_lo_mismo_que_no_tener_hojas()
+    {
+        _host.Administracion.Pagina = Resultado<PaginaDeHojas>.Exito(new PaginaDeHojas([], 1, 20, 0));
+
+        using var vacia = await _host.Cliente.SendAsync(_host.Pedir("/administracion/reclamaciones"));
+        using var buscada = await _host.Cliente.SendAsync(_host.Pedir("/administracion/reclamaciones?q=2026"));
+
+        Assert.DoesNotContain("Sin coincidencias", System.Net.WebUtility.HtmlDecode(await vacia.Content.ReadAsStringAsync()), StringComparison.Ordinal);
+        var html = System.Net.WebUtility.HtmlDecode(await buscada.Content.ReadAsStringAsync());
+        Assert.Contains("Sin coincidencias", html, StringComparison.Ordinal);
+        Assert.Contains("Quitar la búsqueda y los filtros", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("?estado=valor-rechazado", "estado", "no existe en esta lista")]
+    [InlineData("?q=valor-rechazado", "q", "demasiado largo")]
+    public async Task Una_busqueda_de_hojas_que_no_se_hace_se_explica_sin_repetir_el_valor(string consulta, string campo, string explicacion)
+    {
+        var clave = campo == "q" ? ConstructorDeValidacion.DemasiadoLargo : ConstructorDeValidacion.FormatoInvalido;
+        _host.Administracion.Pagina = Resultado<PaginaDeHojas>.Fallo(new ErrorDeAplicacion(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campo, clave)]));
+
+        using var respuesta = await _host.Cliente.SendAsync(_host.Pedir("/administracion/reclamaciones" + consulta));
+
+        var html = System.Net.WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains(explicacion, html, StringComparison.Ordinal);
+        Assert.DoesNotContain("valor-rechazado", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<table", html, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("?estado=otro")]
     [InlineData("?pagina=abc")]

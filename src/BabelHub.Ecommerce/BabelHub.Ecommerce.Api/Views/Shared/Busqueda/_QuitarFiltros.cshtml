@@ -3,6 +3,13 @@
 <span id="bh-quitar-filtros" class="contents" hx-swap-oob="@(Model.FueraDeBanda ? "true" : null)">
     @if (Model.Buscador.Aplicados > 0)
     {
-        <a class="btn btn-ghost btn-sm" href="@Model.Buscador.RutaSinFiltros">Quitar todos los filtros</a>
+        if (Model.Buscador.PorEnvio)
+        {
+            <button type="submit" class="btn btn-ghost btn-sm" name="@BuscadorVista.CampoDeQuitar" value="@BuscadorVista.TodosLosFiltros">Quitar todos los filtros</button>
+        }
+        else
+        {
+            <a class="btn btn-ghost btn-sm" href="@Model.Buscador.RutaSinFiltros">Quitar todos los filtros</a>
+        }
     }
 </span>
