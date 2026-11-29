@@ -455,6 +455,12 @@ public interface IProgresoDelCheckout
 
     /// <summary>El pago pendiente se resolvió sin aprobar: <c>vencido</c> o <c>rechazado</c> con la reserva vigente vuelven a <c>en_pago</c>; con la reserva expirada o <c>compensado</c> pasa a <c>cancelado</c>.</summary>
     Task<ResultadoDelAvisoDePago> PagoResuelto(Guid pedidoId, MotivoDePagoResueltoDeCompra motivo, CancellationToken cancelacion = default);
+
+    /// <summary>
+    /// La intención quedó cerrada sin cobro (<c>ecommerce-comprobantes</c> CPB-27): el checkout deja de guardar los datos del comprobante sin cambiar de estado, que lo resuelven los demás avisos y la persona. Un rechazo que admite reintento no
+    /// la cierra y no se avisa por aquí.
+    /// </summary>
+    Task<ResultadoDelAvisoDePago> IntencionResueltaSinPedido(Guid pedidoId, CancellationToken cancelacion = default);
 }
 
 public enum EstadoDelConsentimientoDeCompra

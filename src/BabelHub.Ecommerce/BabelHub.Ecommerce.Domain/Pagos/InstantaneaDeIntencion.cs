@@ -210,6 +210,11 @@ public sealed class InstantaneaDeIntencion
             throw new ArgumentException("El envío por sucursal va en toda compra a domicilio y en ninguna otra, con códigos válidos sin repetir que sumen el envío.", nameof(enviosPorSucursal));
         }
 
+        if (comprobante is not null && !comprobante.EstaCompleto())
+        {
+            throw new ArgumentException("Los datos del comprobante están incompletos o no corresponden a su tipo.", nameof(comprobante));
+        }
+
         return new InstantaneaDeIntencion(
             cuentaId, entrega, codigoDeSucursalDeRecojo, regionDeEntrega, lineas.ToArray(), envio, total, huella.Trim(), terminos, privacidad, reembolsoDigital, contacto, enviosPorSucursal?.ToArray(), comprobante);
     }

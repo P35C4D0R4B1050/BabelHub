@@ -56,5 +56,14 @@ COMMIT;
 
 Ejecutar con `psql -v ON_ERROR_STOP=1` y comprobar que afecta exactamente una fila.
 
-**Comprobantes de demostración (`ecommerce-comprobantes`, CPB-28).** La versión que empieza a pedir los datos de la boleta o factura trae un cuerpo nuevo de la política de privacidad. En ese despliegue se fija en `privacidad` la versión nueva del archivo de referencia, con `vigente_desde` de ese día, **antes** de `desplegar ventas`, para que ningún cliente llegue al paso de datos con la política anterior; `terminos` y `reembolso` se escriben con sus versiones del mismo archivo. Después, comprobar en `/privacidad` que se lee el apartado «Tu boleta o factura de demostración» con esa versión, y que el siguiente ingreso o pago pide aceptarla. Si se vuelve a la imagen anterior, se restituye también la fila anterior de `identidad.versiones_de_textos`.
+**Comprobantes de demostración (`ecommerce-comprobantes`, CPB-28).** La versión que empieza a pedir los datos de la boleta o factura trae un cuerpo nuevo de la política de privacidad. En ese despliegue se fija en `privacidad` la versión nueva del archivo de referencia, con `vigente_desde` de ese día, **antes** de `desplegar ventas`, para que ningún cliente llegue al paso de datos con la política anterior; `terminos` y `reembolso` se escriben con sus versiones del mismo archivo. Después, comprobar en `/privacidad` que se lee el apartado «Tu boleta o factura de demostración» con esa versión, y que el siguiente ingreso o pago pide aceptarla. Si se vuelve a la imagen anterior, se restituye también la fila anterior de `identidad.versiones_de_textos` y, antes de levantarla y con la aplicación detenida, se vacían con la cuenta propietaria los datos del comprobante: la imagen anterior no los escribe y las restricciones de esas columnas rechazarían completar, cerrar o cancelar las compras que los conservaran.
+
+```sql
+BEGIN;
+UPDATE pagos.intenciones SET comprobante_tipo = NULL, comprobante_nombre = NULL, comprobante_documento = NULL, comprobante_numero = NULL,
+  comprobante_ruc = NULL, comprobante_razon_social = NULL, comprobante_direccion = NULL WHERE comprobante_tipo IS NOT NULL;
+UPDATE carrito.checkouts SET comprobante_tipo = NULL, comprobante_nombre = NULL, comprobante_documento = NULL, comprobante_numero = NULL,
+  comprobante_ruc = NULL, comprobante_razon_social = NULL, comprobante_direccion = NULL WHERE comprobante_tipo IS NOT NULL;
+COMMIT;
+```
 

@@ -136,6 +136,36 @@ public sealed class ComprobanteDelCheckoutTests
 
     [Fact]
     [Trait("Criterio", "AC-CPB-27")]
+    public void ConLaIntencionCerradaSinPedido_SeEliminan_SinCambiarElEstado_YSoloLosDeEsaCompra()
+    {
+        var (checkout, _) = EnPago();
+        var pedido = checkout.PedidoId!.Value;
+
+        Assert.Equal(EfectoDeTransicion.NoAplica, checkout.IntencionResueltaSinPedido(Guid.NewGuid(), Ahora).Efecto);
+        Assert.Equal(Boleta(), checkout.Comprobante);
+        Assert.Equal(EfectoDeTransicion.Aplicada, checkout.IntencionResueltaSinPedido(pedido, Ahora).Efecto);
+        Assert.Equal(EfectoDeTransicion.SinCambios, checkout.IntencionResueltaSinPedido(pedido, Ahora).Efecto);
+
+        Assert.Equal(EstadoDelCheckout.EnPago, checkout.Estado);
+        Assert.Null(checkout.Comprobante);
+        Assert.Null(checkout.HuellaDeInstantanea);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CPB-27")]
+    public void MientrasReserva_ElAvisoDeIntencionCerradaEspera()
+    {
+        var (checkout, carrito) = Nuevo();
+        checkout.RegistrarComprobante(Boleta(), Ahora);
+        checkout.PrepararPasoAlPago(Guid.NewGuid(), [], Identidad, Identidad, carrito, Ahora);
+
+        Assert.Equal(EstadoDelCheckout.Reservando, checkout.Estado);
+        Assert.Equal(EfectoDeTransicion.AunNo, checkout.IntencionResueltaSinPedido(checkout.PedidoId!.Value, Ahora).Efecto);
+        Assert.Equal(Boleta(), checkout.Comprobante);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CPB-27")]
     public void ConUnPagoPendiente_CancelarOReiniciarNoLosBorran()
     {
         var (checkout, carrito) = Pendiente();

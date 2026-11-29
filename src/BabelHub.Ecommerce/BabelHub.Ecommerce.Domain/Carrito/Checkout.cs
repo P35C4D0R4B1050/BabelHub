@@ -998,6 +998,31 @@ public sealed class Checkout
         };
     }
 
+    /// <summary>
+    /// Pagos cerró la intención de esta compra sin cobro (<c>ecommerce-comprobantes</c> CPB-27): los datos del comprobante se eliminan y el estado no cambia. Condicional al <c>pedidoId</c>; mientras reserva, <see cref="EfectoDeTransicion.AunNo"/>.
+    /// </summary>
+    public ResultadoDeCheckout IntencionResueltaSinPedido(Guid pedidoId, DateTimeOffset ahora)
+    {
+        if (DeOtroPedido(pedidoId) is { } ajeno)
+        {
+            return ajeno;
+        }
+
+        if (Estado == EstadoDelCheckout.Reservando)
+        {
+            return ResultadoDeCheckout.De(EfectoDeTransicion.AunNo);
+        }
+
+        if (Comprobante is null)
+        {
+            return ResultadoDeCheckout.SinCambios();
+        }
+
+        QuitarComprobante();
+        Cambiar(porLaPersona: false, ahora);
+        return ResultadoDeCheckout.Aplicada();
+    }
+
     // ------------------------------------------------------------------ tiempo
 
     /// <summary>

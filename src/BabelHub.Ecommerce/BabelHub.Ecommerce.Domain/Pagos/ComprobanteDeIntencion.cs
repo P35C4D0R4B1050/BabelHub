@@ -22,6 +22,13 @@ public sealed record ComprobanteDeIntencion(
     string? RazonSocial,
     string? DireccionFiscal)
 {
+    /// <summary>Completo según su tipo, sin datos del otro, sin caracteres de control y dentro de los topes con que Carrito los guarda. Las reglas de cada dato las aplica quien emite.</summary>
+    public bool EstaCompleto() => EsFactura
+        ? Valido(Ruc, 20) && Valido(RazonSocial, 200) && Valido(DireccionFiscal, 200) && Nombre is null && TipoDeDocumento is null && NumeroDeDocumento is null
+        : Valido(Nombre, 200) && TipoDeDocumento is { } tipo && Enum.IsDefined(tipo) && Valido(NumeroDeDocumento, 20) && Ruc is null && RazonSocial is null && DireccionFiscal is null;
+
+    private static bool Valido(string? valor, int largo) => !string.IsNullOrWhiteSpace(valor) && valor.Length <= largo && !valor.Any(char.IsControl);
+
     private bool PrintMembers(StringBuilder constructor)
     {
         constructor.Append("(redactado)");
