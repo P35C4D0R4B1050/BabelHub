@@ -5,7 +5,7 @@ fecha: 2026-11-28
 
 # Verificación — Indicadores
 
-## Resultado: No converge
+## Resultado: Converge
 
 ## 1. Comprobaciones automáticas
 
@@ -52,10 +52,10 @@ Revisiones en contexto aislado de las pantallas (sobre `05197912`): arquitectura
 ## 3. Diferencias encontradas
 
 - La batería completa con las pantallas: ejecutada en `528cf6db` (arriba).
-- Decisión por confirmar por la persona responsable: el «costo de envío» de KPI-20 suma el envío de los pedidos pagados en el periodo con alguna línea sin anular.
-- Dos casos límite sin prueba propia (arriba).
+- El «costo de envío» de KPI-20 (envío de los pedidos pagados en el periodo con alguna línea sin anular), confirmado por la persona responsable el 2026-11-28 (DD-201).
+- Dos casos límite se cumplen por construcción y sin prueba propia: el título sale copiado de la venta (el Catálogo no se consulta) y la sucursal del encargado es la de su sesión (AC-KPI-02).
 - Menores registrados en `progress/hallazgos.md`.
 
 ## 4. Conclusión
 
-El código cubre todos los requisitos con prueba y la batería completa pasa. No converge solo hasta confirmar la lectura del «costo de envío» de KPI-20 (arriba): con esa confirmación, sin otro cambio, converge.
+Converge: los requisitos cumplen con prueba, la batería completa y las E2E cubren las pantallas y no quedan diferencias abiertas; los Menores siguen en `progress/hallazgos.md`.
