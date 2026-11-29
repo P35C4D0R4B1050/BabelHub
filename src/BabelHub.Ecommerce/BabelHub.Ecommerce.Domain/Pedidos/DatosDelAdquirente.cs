@@ -93,7 +93,8 @@ public abstract class DatosDelAdquirente
             invalidos.Add(CampoDelAdquirente.RazonSocial);
         }
 
-        if (!TextoValido(direccion, LongitudMinimaDeLaDireccionFiscal, LongitudMaximaDeLaDireccionFiscal))
+        // El mínimo se cuenta en caracteres, como lo cuenta la base: un par sustituto es uno solo.
+        if (!TextoValido(direccion, LongitudMinimaDeLaDireccionFiscal, LongitudMaximaDeLaDireccionFiscal) || direccion!.EnumerateRunes().Count() < LongitudMinimaDeLaDireccionFiscal)
         {
             invalidos.Add(CampoDelAdquirente.DireccionFiscal);
         }

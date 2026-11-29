@@ -216,6 +216,21 @@ public static class DefinicionDePedidos
         );
         INSERT INTO pedidos.series_de_comprobantes (serie, ultimo) VALUES ('B001', 0), ('F001', 0), ('BC01', 0), ('FC01', 0) ON CONFLICT (serie) DO NOTHING;
 
+        -- El contador solo avanza de uno en uno.
+        CREATE OR REPLACE FUNCTION pedidos.proteger_el_contador() RETURNS trigger
+            LANGUAGE plpgsql SET search_path = pg_catalog, pedidos
+            AS $$
+        BEGIN
+            IF NEW.serie <> OLD.serie OR NEW.ultimo <> OLD.ultimo + 1 THEN
+                RAISE EXCEPTION 'El contador de una serie solo avanza de uno en uno.' USING ERRCODE = '23514';
+            END IF;
+            RETURN NEW;
+        END
+        $$;
+        DROP TRIGGER IF EXISTS series_proteger ON pedidos.series_de_comprobantes;
+        CREATE TRIGGER series_proteger BEFORE UPDATE ON pedidos.series_de_comprobantes
+            FOR EACH ROW EXECUTE FUNCTION pedidos.proteger_el_contador();
+
         -- Copia fija de cada comprobante y nota. Los datos personales (adquirente, dirección y código de cliente) solo viven aquí y solo pueden pasar a nulo.
         CREATE TABLE IF NOT EXISTS pedidos.documentos (
             id uuid PRIMARY KEY,
@@ -267,7 +282,7 @@ public static class DefinicionDePedidos
         BEGIN
             FOREACH columna IN ARRAY ARRAY['adquirente_nombre', 'adquirente_tipo_de_documento', 'adquirente_numero_de_documento', 'direccion_de_entrega', 'adquirente_ruc', 'adquirente_razon_social', 'adquirente_direccion_fiscal', 'codigo_de_cliente']
             LOOP
-                IF (to_jsonb(NEW) ->> columna) IS DISTINCT FROM (to_jsonb(OLD) ->> columna) AND (to_jsonb(NEW) ->> columna) IS NOT NULL THEN
+                IF (to_jsonb(NEW) ->> columna) IS DISTINCT FROM (to_jsonb(OLD) ->> columna) AND ((to_jsonb(NEW) ->> columna) IS NOT NULL OR NEW.anonimizado_en IS NULL) THEN
                     RAISE EXCEPTION 'Un documento solo se anonimiza.' USING ERRCODE = '23514';
                 END IF;
             END LOOP;
@@ -340,6 +355,7 @@ public static class DefinicionDePedidos
         GRANT SELECT, INSERT, UPDATE (intentos, ultimo_intento_en), DELETE ON pedidos.liberaciones_de_contacto TO rol_pedidos;
         GRANT SELECT, INSERT, UPDATE (ultima_exitosa_en) ON pedidos.depuraciones_de_pedidos TO rol_pedidos;
         GRANT SELECT, UPDATE (ultimo) ON pedidos.series_de_comprobantes TO rol_pedidos;
+        GRANT EXECUTE ON FUNCTION pedidos.proteger_el_contador() TO rol_pedidos;
         GRANT SELECT, INSERT ON pedidos.documentos TO rol_pedidos;
         GRANT EXECUTE ON FUNCTION pedidos.proteger_el_documento() TO rol_pedidos;
         GRANT UPDATE (

@@ -282,6 +282,9 @@ public static class TrabajosDeComprobantes
 /// <summary>El servicio en segundo plano que corre los trabajos de Pedidos en paralelo hasta el apagado (lo hospeda la Api, T32, solo en modo <c>Normal</c>).</summary>
 public sealed class ServicioDeTrabajosDePedidos(IEnumerable<TrabajoDeFondoDePedidos> trabajos) : BackgroundService
 {
+    /// <summary>Los nombres estables de los trabajos que corre.</summary>
+    public IReadOnlyList<string> Nombres => [.. trabajos.Select(t => t.Nombre)];
+
     protected override Task ExecuteAsync(CancellationToken cancelacion) =>
         Task.WhenAll(trabajos.Select(trabajo => trabajo.Correr(cancelacion)));
 }

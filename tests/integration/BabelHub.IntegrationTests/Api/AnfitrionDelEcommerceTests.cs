@@ -151,6 +151,9 @@ public sealed class AnfitrionDelEcommerceTests
         Assert.NotNull(servicios.GetRequiredService<BabelHub.Ecommerce.Application.Pedidos.Interno.EmitirNotasDeAnulacion>());
         Assert.NotNull(servicios.GetRequiredService<BabelHub.Ecommerce.Application.Pedidos.Interno.CerrarAnonimizacionesPendientes>());
         Assert.NotNull(app.Services.GetRequiredService<Microsoft.Extensions.Options.IStartupValidator>());
+        var trabajos = app.Services.GetServices<IHostedService>().OfType<BabelHub.Ecommerce.Infrastructure.Pedidos.ServicioDeTrabajosDePedidos>().Single().Nombres;
+        Assert.Superset(
+            new HashSet<string> { "pedidos-notas-de-anulacion", "pedidos-cierre-de-anonimizaciones", "pedidos-depuracion-de-comprobantes" }, trabajos.ToHashSet());
 
         // Un RUC mal formado impide arrancar un anfitrión con esa comprobación, sin repetir el valor.
         var invalida = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Comercio:Ruc"] = "123" }).Build();

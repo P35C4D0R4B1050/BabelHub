@@ -25,7 +25,7 @@ public sealed class NotasDeAnulacionTests
     private AutorizadorDePedidos Autorizador(ActorDePrueba actor) => new(actor, _denegaciones, new ResolucionDeSucursalFalsa());
 
     private EmitirNotasDeAnulacion Trabajo(ActorDePrueba? actor = null) =>
-        new(Autorizador(actor ?? ActorDePrueba.DelSistema()), _documentos, _reembolsos, new UnidadDeTrabajoEspia(), new GeneradorDeCodigosFalso(), new EmisorFalso(), _auditoria, _alertas, _reloj);
+        new(Autorizador(actor ?? ActorDePrueba.DelSistema()), new RepositorioDePedidosFalso(), _documentos, _reembolsos, new UnidadDeTrabajoEspia(), new GeneradorDeCodigosFalso(), new EmisorFalso(), _auditoria, _alertas, _reloj);
 
     private ControlesDeGestionDePedidos Controles() => new(new LimitesPermisivosDePedidos(), new EstadoDeCuentaFalso(), new RepositorioDePedidosFalso());
 

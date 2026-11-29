@@ -168,7 +168,7 @@ public sealed class ComprobantesPostgresTests(PostgresDePedidosFixture bd) : IAs
         var comprobante = await ComprobanteDe(compra);
         var reembolso = new ReembolsoDeLoComprado(Guid.NewGuid(), compra.PedidoId, [new LineaReembolsada(compra.Lineas[0].LineaId, 50m)], 11.80m, 61.80m, Ahora);
         var trabajo = new EmitirNotasDeAnulacion(
-            new AutorizadorDePedidos(new Actor(), new DenegacionesDePedidosEspia(), new ResolucionDeSucursalFalsa()), Documentos, new Reembolsos(reembolso), bd.Unidad,
+            new AutorizadorDePedidos(new Actor(), new DenegacionesDePedidosEspia(), new ResolucionDeSucursalFalsa()), bd.Pedidos, Documentos, new Reembolsos(reembolso), bd.Unidad,
             new AleatorioGeneradorDeCodigosDeVerificacion(), Comercio([]), _auditoria, new SinAlertas(), _reloj);
 
         var una = (await trabajo.Emitir()).Valor;
@@ -211,6 +211,12 @@ public sealed class ComprobantesPostgresTests(PostgresDePedidosFixture bd) : IAs
         }
 
         Assert.Equal("23514", (await Assert.ThrowsAsync<PostgresException>(() => ComoLaAplicacion("UPDATE pedidos.documentos SET adquirente_razon_social = 'Otra'"))).SqlState);
+        // Un dato no se vacía sin anonimizar el documento, y el contador solo avanza de uno en uno.
+        foreach (var sentencia in new[] { "UPDATE pedidos.documentos SET codigo_de_cliente = NULL", "UPDATE pedidos.series_de_comprobantes SET ultimo = ultimo + 2", "UPDATE pedidos.series_de_comprobantes SET ultimo = 0" })
+        {
+            Assert.Equal("23514", (await Assert.ThrowsAsync<PostgresException>(() => ComoLaAplicacion(sentencia))).SqlState);
+        }
+
 
         var comprobante = await ComprobanteDe(compra);
         comprobante.AnonimizarAPedido(Ahora.AddDays(1));

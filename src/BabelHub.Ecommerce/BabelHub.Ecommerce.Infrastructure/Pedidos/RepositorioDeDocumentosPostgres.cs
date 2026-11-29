@@ -123,9 +123,13 @@ internal sealed class RepositorioDeDocumentosPostgres(AccesoAlEsquemaDePedidos a
                 if (conBloqueo)
                 {
                     // El bloqueo va en su propia sentencia: la lectura siguiente ve las notas que confirmó quien lo tenía.
-                    await using var bloqueo = new NpgsqlCommand("SELECT id FROM pedidos.documentos WHERE pedido_id = @pedido AND comprobante_id IS NULL FOR UPDATE", conexion, transaccion);
-                    bloqueo.Parameters.AddWithValue("pedido", pedidoId);
-                    await bloqueo.ExecuteScalarAsync(token).ConfigureAwait(false);
+                    // Con el mismo tope de espera que los pedidos; se restablece para no alargarlo al resto de la transacción.
+                    await using (var bloqueo = new NpgsqlCommand(
+                        "SET LOCAL lock_timeout = '5s'; SELECT id FROM pedidos.documentos WHERE pedido_id = @pedido AND comprobante_id IS NULL FOR UPDATE; SET LOCAL lock_timeout = DEFAULT", conexion, transaccion))
+                    {
+                        bloqueo.Parameters.AddWithValue("pedido", pedidoId);
+                        await bloqueo.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+                    }
                 }
 
                 return await Leer(conexion, transaccion, " WHERE d.pedido_id = @valor ORDER BY (d.comprobante_id IS NOT NULL), d.correlativo", pedidoId, token).ConfigureAwait(false);

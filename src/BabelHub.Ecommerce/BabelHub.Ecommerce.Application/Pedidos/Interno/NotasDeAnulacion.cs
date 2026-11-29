@@ -15,6 +15,7 @@ public sealed record ResultadoDeLasNotas(int Emitidas, int Pendientes);
 /// </summary>
 internal sealed class EmitirNotasDeAnulacion(
     AutorizadorDePedidos autorizador,
+    IRepositorioDePedidos pedidos,
     IRepositorioDeDocumentos documentos,
     IReembolsosCompletados reembolsos,
     IUnidadDeTrabajo unidad,
@@ -120,6 +121,8 @@ internal sealed class EmitirNotasDeAnulacion(
     /// <summary>Verdadero si emitió la nota; nulo si otra pasada ya lo había hecho. Todo lo demás lanza y revierte, así que ningún número se consume.</summary>
     private async Task<bool?> EmitirEnLaTransaccion(ReembolsoDeLoComprado reembolso, CancellationToken cancelacion)
     {
+        // El pedido se bloquea antes que el comprobante, en el mismo orden que la cancelación de una cuenta: insertar la nota toca el pedido y al revés se interbloquearían.
+        await pedidos.Obtener(reembolso.PedidoId, conBloqueo: true, cancelacion).ConfigureAwait(false);
         var guardados = await documentos.DeUnPedido(reembolso.PedidoId, conBloqueo: true, cancelacion).ConfigureAwait(false);
         var comprobante = guardados.OfType<Comprobante>().Single();
         var notas = guardados.OfType<NotaDeAnulacion>().ToList();

@@ -217,6 +217,16 @@ public sealed class ComprobanteYNotaTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CPB-02")]
+    public void LaDireccionFiscalMideAlMenosDiezCaracteres_NoDiezUnidades()
+    {
+        var cincoEmojis = string.Concat(Enumerable.Repeat(char.ConvertFromUtf32(0x1F4DA), 5));
+
+        Assert.Equal([CampoDelAdquirente.DireccionFiscal], DatosDelAdquirente.DeFactura("20123456786", "Empresa SAC", cincoEmojis).CamposInvalidos);
+        Assert.NotNull(DatosDelAdquirente.DeFactura("20123456786", "Empresa SAC", cincoEmojis + cincoEmojis).Datos);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-CPB-12")]
     public void SoloUnPedidoQueSeRecogeEnteroEnUnaSucursalEsVisibleParaSuEncargado()
     {
