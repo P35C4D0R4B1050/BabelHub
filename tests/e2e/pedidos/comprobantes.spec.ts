@@ -23,6 +23,14 @@ async function abrirElDocumento(page: Page, titulo: RegExp) {
   await expect(page).toHaveURL(/\/comprobantes\/[0-9a-f-]{36}$/);
 }
 
+// axe en los dos temas del dispositivo (AC-CPB-24).
+async function accesibleEnAmbosTemas(page: Page) {
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await sinViolacionesDeAccesibilidad(page);
+  }
+}
+
 async function sinDesplazamientoHorizontal(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'la página no se desplaza en horizontal').toBeLessThanOrEqual(0);
 }
@@ -43,13 +51,8 @@ test.describe('Comprobantes de demostración', () => {
     // Sin referente no hay formularios: la sesión se cierra desde «Mi cuenta» (CPB-17).
     await expect(page.locator('form[method="post"]')).toHaveCount(0);
     await sinDesplazamientoHorizontal(page);
-    await sinViolacionesDeAccesibilidad(page);
     await page.screenshot({ path: info.outputPath('boleta.png'), fullPage: true });
-    // El tema oscuro del dispositivo conserva el contraste AA.
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await sinViolacionesDeAccesibilidad(page);
-    await page.screenshot({ path: info.outputPath('boleta-oscura.png'), fullPage: true });
-    await page.emulateMedia({ colorScheme: 'light' });
+    await accesibleEnAmbosTemas(page);
 
     const cabeceras = (await page.reload())!.headers();
     expect(cabeceras['cache-control']).toContain('no-store');
@@ -81,7 +84,7 @@ test.describe('Comprobantes de demostración', () => {
     await expect(page.getByText(BOLETA.dni)).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Ver el comprobante completo' })).toHaveCount(0);
     await sinDesplazamientoHorizontal(page);
-    await sinViolacionesDeAccesibilidad(page);
+    await accesibleEnAmbosTemas(page);
     await page.screenshot({ path: info.outputPath('verificacion.png'), fullPage: true });
 
     const desconocido = await page.goto(`/comprobante/${'0'.repeat(32)}`);
@@ -107,7 +110,7 @@ test.describe('Comprobantes de demostración', () => {
     };
     await elegirFactura('20123456780');
     await sinDesplazamientoHorizontal(page);
-    await sinViolacionesDeAccesibilidad(page);
+    await accesibleEnAmbosTemas(page);
     for (const casilla of await page.getByRole('group', { name: 'Para continuar, acepta:' }).getByRole('checkbox').all()) {
       await casilla.check();
     }
@@ -126,7 +129,7 @@ test.describe('Comprobantes de demostración', () => {
       await expect(documento).toContainText(dato);
     }
     await sinDesplazamientoHorizontal(page);
-    await sinViolacionesDeAccesibilidad(page);
+    await accesibleEnAmbosTemas(page);
     await page.screenshot({ path: info.outputPath('factura.png'), fullPage: true });
     codigosVistos.push((await page.locator('[data-bh-direccion-de-verificacion]').innerText()).trim().split('/').pop()!);
   });

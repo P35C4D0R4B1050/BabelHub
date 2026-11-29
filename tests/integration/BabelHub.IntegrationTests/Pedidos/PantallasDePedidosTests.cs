@@ -894,6 +894,7 @@ public sealed class PantallasDePedidosTests
     [Trait("Criterio", "AC-CPB-10")]
     [Trait("Criterio", "AC-CPB-11")]
     [Trait("Criterio", "AC-CPB-13")]
+    [Trait("Criterio", "AC-CPB-24")]
     public async Task El_documento_completo_se_pinta_con_su_leyenda_y_un_qr_que_otro_lector_lee_sin_cache_ni_referencia()
     {
         var comprobantes = new ComprobantesFalsos();
@@ -922,6 +923,9 @@ public sealed class PantallasDePedidosTests
         Assert.DoesNotContain("method=\"post\"", html, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("href=\"/cuenta\"", html, StringComparison.Ordinal);
         Assert.Equal(2, html.Split("Documento de demostración, sin valor tributario").Length - 1);
+        // La parte accesible que se ve en el marcado (el teclado, los 375 px y el contraste los revisa tests/e2e/pedidos/comprobantes.spec.ts): la tabla se desplaza con el teclado y se nombra, y el documento tiene su título.
+        Assert.Contains("class=\"bh-tabla\" tabindex=\"0\" role=\"region\" aria-label=\"Detalle del documento (se desplaza en horizontal)\"", html, StringComparison.Ordinal);
+        Assert.Contains("aria-labelledby=\"titulo-del-documento\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("SUNAT", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("resolución", html, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(DireccionDeVerificacion, CodigoQrDelSegundoFactorTests.LeerElQr(html).Texto);
