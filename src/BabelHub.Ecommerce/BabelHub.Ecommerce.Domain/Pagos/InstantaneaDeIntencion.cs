@@ -59,7 +59,8 @@ public sealed class InstantaneaDeIntencion
         TextoAceptado privacidad,
         TextoAceptado? reembolsoDigital,
         ContactoDeEntrega? contacto,
-        IReadOnlyList<EnvioDeSucursalDeIntencion>? enviosPorSucursal)
+        IReadOnlyList<EnvioDeSucursalDeIntencion>? enviosPorSucursal,
+        ComprobanteDeIntencion? comprobante)
     {
         CuentaId = cuentaId;
         Entrega = entrega;
@@ -74,6 +75,7 @@ public sealed class InstantaneaDeIntencion
         ReembolsoDigital = reembolsoDigital;
         Contacto = contacto;
         EnviosPorSucursal = enviosPorSucursal;
+        Comprobante = comprobante;
     }
 
     public Guid CuentaId { get; }
@@ -104,6 +106,9 @@ public sealed class InstantaneaDeIntencion
     /// <summary>El envío de cada sucursal en una compra a domicilio (PAG-53); <see langword="null"/> fuera de él.</summary>
     public IReadOnlyList<EnvioDeSucursalDeIntencion>? EnviosPorSucursal { get; }
 
+    /// <summary>Los datos del comprobante que se congelan con la compra (<c>ecommerce-comprobantes</c> CPB-03); nulo en una compra anterior a pedirlos.</summary>
+    public ComprobanteDeIntencion? Comprobante { get; }
+
     public bool TieneImpresos => Lineas.Any(l => !l.EsDigital);
 
     public static InstantaneaDeIntencion Crear(
@@ -119,7 +124,8 @@ public sealed class InstantaneaDeIntencion
         TextoAceptado privacidad,
         TextoAceptado? reembolsoDigital,
         ContactoDeEntrega? contacto,
-        IReadOnlyList<EnvioDeSucursalDeIntencion>? enviosPorSucursal = null)
+        IReadOnlyList<EnvioDeSucursalDeIntencion>? enviosPorSucursal = null,
+        ComprobanteDeIntencion? comprobante = null)
     {
         ArgumentNullException.ThrowIfNull(lineas);
         ArgumentNullException.ThrowIfNull(terminos);
@@ -205,7 +211,7 @@ public sealed class InstantaneaDeIntencion
         }
 
         return new InstantaneaDeIntencion(
-            cuentaId, entrega, codigoDeSucursalDeRecojo, regionDeEntrega, lineas.ToArray(), envio, total, huella.Trim(), terminos, privacidad, reembolsoDigital, contacto, enviosPorSucursal?.ToArray());
+            cuentaId, entrega, codigoDeSucursalDeRecojo, regionDeEntrega, lineas.ToArray(), envio, total, huella.Trim(), terminos, privacidad, reembolsoDigital, contacto, enviosPorSucursal?.ToArray(), comprobante);
     }
 
     private static bool CuadraConElEnvio(IReadOnlyList<EnvioDeSucursalDeIntencion>? envios, Importe envio) =>

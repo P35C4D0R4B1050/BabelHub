@@ -469,9 +469,12 @@ internal sealed class PagosFalso(BitacoraDeBloqueos bitacora) : ICreadorDeIntenc
 
     public int Creaciones { get; private set; }
 
+    public List<InstantaneaDeCompra> Instantaneas { get; } = [];
+
     public Task<ResultadoDeCrearIntencion> Crear(Guid cuentaId, InstantaneaDeCompra instantanea, string huellaDeInstantanea, DateTimeOffset reservaExpiraEn, CancellationToken cancelacion = default)
     {
         Creaciones++;
+        Instantaneas.Add(instantanea);
         if (AlCrearAccion is { } accion)
         {
             AlCrearAccion = null;

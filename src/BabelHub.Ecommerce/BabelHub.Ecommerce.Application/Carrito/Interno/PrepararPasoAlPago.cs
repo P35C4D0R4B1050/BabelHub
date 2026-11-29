@@ -488,7 +488,8 @@ internal sealed class PrepararPasoAlPago(ServiciosDelCheckout servicios) : ICaso
             checkout.HuellaDeInstantanea!,
             checkout.EnviosCongelados is { } congelados
                 ? [.. congelados.Select(e => new EnvioDeSucursalDeCompra(e.CodigoDeSucursal, nombres.GetValueOrDefault(e.CodigoDeSucursal), e.Costo.Valor))]
-                : null);
+                : null,
+            checkout.Comprobante is { } comprobante ? ComprobantesDelCarrito.AContrato(comprobante) : null);
     }
 }
 

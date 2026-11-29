@@ -125,6 +125,12 @@ public sealed class IntencionDePago
 
     public ContactoDeEntrega? Contacto { get; private set; }
 
+    /// <summary>Los datos congelados del comprobante (CPB-03); se eliminan al completarse, al resolverse sin pedido, a los 30 días y con la cuenta (CPB-27).</summary>
+    public ComprobanteDeIntencion? Comprobante { get; private set; }
+
+    /// <summary>La compra empezó antes de pedir los datos del comprobante (CPB-23); la marca la pone la migración, una sola vez.</summary>
+    public bool CompraAnterior { get; private set; }
+
     /// <summary>El envío de cada sucursal de una compra a domicilio (PAG-53), tal como llegó; nulo fuera de él, en una intención anterior y tras desvincular la cuenta.</summary>
     public IReadOnlyList<EnvioDeSucursalDeIntencion>? EnviosPorSucursal { get; private set; }
 
@@ -214,7 +220,9 @@ public sealed class IntencionDePago
         IReadOnlyList<ReservaConfirmadaDeLinea> lineasConfirmadas,
         DateTimeOffset? reclamadaHasta,
         DateTimeOffset? cerradaEn,
-        IReadOnlyList<EnvioDeSucursalDeIntencion>? enviosPorSucursal = null) =>
+        IReadOnlyList<EnvioDeSucursalDeIntencion>? enviosPorSucursal = null,
+        ComprobanteDeIntencion? comprobante = null,
+        bool compraAnterior = false) =>
         new(id, creadaEn)
         {
             CuentaId = cuentaId,
@@ -247,6 +255,8 @@ public sealed class IntencionDePago
             ReclamadaHasta = reclamadaHasta,
             CerradaEn = cerradaEn,
             EnviosPorSucursal = enviosPorSucursal?.ToArray(),
+            Comprobante = comprobante,
+            CompraAnterior = compraAnterior,
         };
 
     private IntencionDePago(Guid id, DateTimeOffset creadaEn)
@@ -319,6 +329,7 @@ public sealed class IntencionDePago
         }
 
         Contacto = null;
+        Comprobante = null;
         HuellaDeInstantanea = null;
         InstantaneaObsoleta = true;
         return ResultadoDeReapertura.Reabierta;
@@ -530,6 +541,9 @@ public sealed class IntencionDePago
         }
 
         Estado = EstadoDeIntencion.Completada;
+
+        // Con el comprobante ya emitido en esta misma transacción, sus datos no se conservan (CPB-27).
+        Comprobante = null;
         CerradaEn ??= ahora;
         ReclamadaHasta = null;
         return ResultadoDeCompletar.Completada;
@@ -548,6 +562,7 @@ public sealed class IntencionDePago
         CerradaEn = ahora;
         ReclamadaHasta = null;
         LiberarContacto(ahora);
+        LiberarComprobante();
         HuellaDeInstantanea = null;
     }
 
@@ -567,6 +582,22 @@ public sealed class IntencionDePago
 
     /// <summary>El contacto vence a los 30 días de creada la intención, haya o no pedido (PAG-27).</summary>
     public bool ContactoVencido(DateTimeOffset ahora) => Contacto is not null && ahora >= CreadaEn + PlazosDelPago.RetencionDelContacto;
+
+    /// <summary>Quita los datos del comprobante y la huella que se calculó con ellos (CPB-27). Es independiente de la liberación del contacto: existe también en recojo y en una compra solo digital.</summary>
+    public bool LiberarComprobante()
+    {
+        if (Comprobante is null)
+        {
+            return false;
+        }
+
+        Comprobante = null;
+        HuellaDeInstantanea = null;
+        return true;
+    }
+
+    /// <summary>Pasaron 30 días desde la creación de la intención (CPB-27): rige en cualquier estado.</summary>
+    public bool ComprobanteVencido(DateTimeOffset ahora) => Comprobante is not null && ahora >= CreadaEn + PlazosDelPago.RetencionDelContacto;
 
     /// <summary>
     /// Desvincula la intención de la cuenta (PAG-26): se anulan la cuenta, los textos aceptados, la entrega (con el envío por sucursal), la edición, el título y el ISBN de las líneas, el contacto y la huella;
@@ -591,6 +622,7 @@ public sealed class IntencionDePago
         Lineas = Lineas.Select(l => l with { EdicionId = null, Titulo = null, Isbn = null }).ToArray();
         LineasConfirmadas = Array.Empty<ReservaConfirmadaDeLinea>();
         HuellaDeInstantanea = null;
+        Comprobante = null;
         if (Contacto is not null)
         {
             ContactoLiberadoEn = ahora;
@@ -622,6 +654,7 @@ public sealed class IntencionDePago
         Privacidad = instantanea.Privacidad;
         ReembolsoDigital = instantanea.ReembolsoDigital;
         Contacto = instantanea.Contacto;
+        Comprobante = instantanea.Comprobante;
         EnviosPorSucursal = instantanea.EnviosPorSucursal;
         ContactoLiberadoEn = null;
         IniciadaEn = ahora;
@@ -637,6 +670,7 @@ public sealed class IntencionDePago
         MotivoDeCierre = motivo;
         CerradaEn = ahora;
         LiberarContacto(ahora);
+        LiberarComprobante();
         HuellaDeInstantanea = null;
     }
 

@@ -44,6 +44,10 @@ public interface ICheckoutDelCliente
 
     Task<Resultado<VistaDelCheckout>> ElegirEntrega(ElegirEntregaEntrada entrada, CancellationToken cancelacion = default);
 
+    /// <summary>Guarda los datos de boleta o factura, validados por quien emite (<c>ecommerce-comprobantes</c> CPB-01, CPB-02); la vista los devuelve solo a su dueño.</summary>
+    Task<Resultado<VistaDelCheckout>> RegistrarComprobante(RegistrarComprobanteEntrada entrada, CancellationToken cancelacion = default) =>
+        Task.FromResult(Resultado<VistaDelCheckout>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "contrato-pendiente")));
+
     Task<Resultado<VistaDelCheckout>> RegistrarAceptaciones(RegistrarAceptacionesEntrada entrada, CancellationToken cancelacion = default);
 
     /// <summary>Congela la compra, reserva y deja la intención de pago; devuelve el <c>pedidoId</c> y el estado (<c>en_pago</c> o <c>pago_pendiente</c>). Pagos solo habilita un cobro nuevo con <c>en_pago</c>.</summary>

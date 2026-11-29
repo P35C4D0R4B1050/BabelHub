@@ -86,6 +86,16 @@ public sealed class Checkout
             checkout.EnviosCongelados = datos.EnviosCongelados is { } guardados ? [.. guardados.OrderBy(e => e.CodigoDeSucursal, StringComparer.Ordinal)] : null;
         }
 
+        if (datos.Comprobante is not null)
+        {
+            if (!checkout.EsVivo)
+            {
+                throw new ArgumentException("Los datos del comprobante solo existen con el checkout vivo.", nameof(datos));
+            }
+
+            checkout.Comprobante = datos.Comprobante;
+        }
+
         if (datos.ContactoNombre is not null || datos.ContactoTelefono is not null || datos.ContactoDireccion is not null)
         {
             if (!checkout.EsVivo || datos.TipoDeEntrega != Tipo.Domicilio || datos.ContactoNombre is null || datos.ContactoTelefono is null || datos.ContactoDireccion is null)
@@ -135,6 +145,9 @@ public sealed class Checkout
 
     /// <summary>El contacto de una entrega a domicilio; solo existe con el checkout vivo y a domicilio (CAR-34).</summary>
     public ContactoDeEntrega? Contacto { get; private set; }
+
+    /// <summary>Los datos del comprobante; solo existen con el checkout vivo (<c>ecommerce-comprobantes</c> CPB-27). No dependen de la entrega ni de su contacto.</summary>
+    public ComprobanteDelCheckout? Comprobante { get; private set; }
 
     public decimal? EnvioCongelado { get; private set; }
 
@@ -689,6 +702,70 @@ public sealed class Checkout
     public bool ReservandoVencido(DateTimeOffset ahora) => Estado == EstadoDelCheckout.Reservando && ReservandoDesde is { } desde && ahora - desde >= DuracionMaximaDeReservando;
 
     /// <summary>
+    /// Los datos del comprobante que la persona deja en el paso de datos (CPB-01), ya validados por quien emite. Solo en <c>en_edicion</c> y en cualquier tipo de entrega; guardar los mismos no cambia nada. Como entran en la huella de lo que se
+    /// congela, cambiarlos la anula.
+    /// </summary>
+    public ResultadoDeCheckout RegistrarComprobante(ComprobanteDelCheckout datos, DateTimeOffset ahora)
+    {
+        ArgumentNullException.ThrowIfNull(datos);
+        if (RechazoPorNoEstarEnEdicion() is { } rechazo)
+        {
+            return ResultadoDeCheckout.Rechazar(rechazo);
+        }
+
+        if (datos.Equals(Comprobante))
+        {
+            return ResultadoDeCheckout.SinCambios();
+        }
+
+        Comprobante = datos;
+        HuellaDeInstantanea = null;
+        Cambiar(porLaPersona: true, ahora);
+        return ResultadoDeCheckout.Aplicada();
+    }
+
+    /// <summary>Pasaron 30 días desde la última modificación hecha por la persona (CPB-27): rige en cualquier estado, también con un pago pendiente.</summary>
+    public bool ComprobanteVencido(DateTimeOffset ahora) => Comprobante is not null && ahora - ModificadoPorLaPersonaEn >= RetencionDelContacto;
+
+    /// <summary>
+    /// Elimina los datos del comprobante (CPB-27) por vencimiento (si ya venció) o por cancelar o reemplazar la cuenta. Es una regla propia: no depende de que haya contacto de entrega. Los demás casos los aplican por sí solas las
+    /// transiciones (aprobar el pago y toda salida a un estado terminal); un intento que admite reintento los conserva.
+    /// </summary>
+    public ResultadoDeCheckout EliminarComprobante(MotivoDeEliminacionDeContacto motivo, DateTimeOffset ahora)
+    {
+        if (motivo is not (MotivoDeEliminacionDeContacto.Vencido or MotivoDeEliminacionDeContacto.CuentaCancelada or MotivoDeEliminacionDeContacto.CuentaReemplazada))
+        {
+            throw new ArgumentException("Ese motivo lo aplica la propia transición del checkout; aquí solo valen el vencimiento y la cuenta cancelada o reemplazada.", nameof(motivo));
+        }
+
+        if (Comprobante is null)
+        {
+            return ResultadoDeCheckout.SinCambios();
+        }
+
+        if (motivo == MotivoDeEliminacionDeContacto.Vencido && !ComprobanteVencido(ahora))
+        {
+            return ResultadoDeCheckout.De(EfectoDeTransicion.NoAplica);
+        }
+
+        QuitarComprobante();
+        Cambiar(porLaPersona: false, ahora);
+        return ResultadoDeCheckout.Aplicada();
+    }
+
+    /// <summary>La huella se calculó con estos datos y no debe sobrevivirles.</summary>
+    private void QuitarComprobante()
+    {
+        if (Comprobante is null)
+        {
+            return;
+        }
+
+        Comprobante = null;
+        HuellaDeInstantanea = null;
+    }
+
+    /// <summary>
     /// El contacto solo existe con el checkout vivo y a domicilio (el <c>CHECK</c> de la tabla, CAR-34): un checkout terminado, a recojo o solo digital nunca lo conserva. Toda transición mantiene esta regla.
     /// </summary>
     public bool CumpleLaRetencionDelContacto => Contacto is null || (EsVivo && TipoDeEntrega == Tipo.Domicilio);
@@ -808,6 +885,7 @@ public sealed class Checkout
             case EstadoDelCheckout.PagoPendiente or EstadoDelCheckout.EnPago:
                 Estado = EstadoDelCheckout.Pagado;
                 QuitarContacto();
+                QuitarComprobante();
                 LimitePendienteEn = null;
                 PagoPendienteDesde = null;
                 var retiradas = carrito.AplicarRetirosPendientes(ahora);
@@ -974,6 +1052,7 @@ public sealed class Checkout
 
         Estado = destino;
         QuitarContacto();
+        QuitarComprobante();
         LimitePendienteEn = null;
         PagoPendienteDesde = null;
         if (PedidoId is { } aLiberar)
@@ -1112,6 +1191,18 @@ public sealed class Checkout
         Campo(texto, Contacto?.Nombre.Valor);
         Campo(texto, Contacto?.Telefono.Valor);
         Campo(texto, Contacto?.Direccion.Texto);
+        if (Comprobante is { } datos)
+        {
+            texto.Append("|C");
+            Campo(texto, datos.EsFactura.ToString());
+            Campo(texto, datos.Nombre);
+            Campo(texto, datos.TipoDeDocumento?.ToString());
+            Campo(texto, datos.NumeroDeDocumento);
+            Campo(texto, datos.Ruc);
+            Campo(texto, datos.RazonSocial);
+            Campo(texto, datos.DireccionFiscal);
+        }
+
         foreach (var requerida in AceptacionesDelCheckout.Requeridas(_lineas.Exists(l => l.EsDigital)))
         {
             // Solo la versión de cada texto: la fecha de aceptación conserva la primera y no entra, para que un doble clic no cambie la huella.
@@ -1197,6 +1288,8 @@ public sealed record DatosGuardadosDelCheckout
     public string? ContactoTelefono { get; init; }
 
     public string? ContactoDireccion { get; init; }
+
+    public ComprobanteDelCheckout? Comprobante { get; init; }
 
     public decimal? EnvioCongelado { get; init; }
 

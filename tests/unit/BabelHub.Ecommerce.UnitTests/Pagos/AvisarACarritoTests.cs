@@ -317,7 +317,7 @@ public sealed class AvisarACarritoTests
 
         public Task<IReadOnlyList<Guid>> ListarIntencionesAbiertasVencidas(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default) => interno.ListarIntencionesAbiertasVencidas(ahora, limite, cancelacion);
 
-        public Task<IReadOnlyList<Guid>> ListarIntencionesConContactoVencido(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default) => interno.ListarIntencionesConContactoVencido(ahora, limite, cancelacion);
+        public Task<IReadOnlyList<Guid>> ListarIntencionesConDatosVencidos(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default) => interno.ListarIntencionesConDatosVencidos(ahora, limite, cancelacion);
 
         public Task<IReadOnlyList<IntencionDePago>> ListarIntencionesCerradasParaDepurar(DateTimeOffset corte, int limite, CancellationToken cancelacion = default) => interno.ListarIntencionesCerradasParaDepurar(corte, limite, cancelacion);
 

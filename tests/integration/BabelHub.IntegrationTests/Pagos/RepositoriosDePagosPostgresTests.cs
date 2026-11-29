@@ -177,13 +177,13 @@ public sealed class RepositoriosDePagosPostgresTests(PostgresDePagosFixture bd) 
         var intencion = Abierta();
         await Sembrar(intencion);
 
-        Assert.DoesNotContain(intencion.Id, await bd.Unidad.Ejecutar(token => bd.Pagos.ListarIntencionesConContactoVencido(Inicio.AddDays(30).AddTicks(-1), 10, token)));
-        Assert.Contains(intencion.Id, await bd.Unidad.Ejecutar(token => bd.Pagos.ListarIntencionesConContactoVencido(Inicio.AddDays(30), 10, token)));
+        Assert.DoesNotContain(intencion.Id, await bd.Unidad.Ejecutar(token => bd.Pagos.ListarIntencionesConDatosVencidos(Inicio.AddDays(30).AddTicks(-1), 10, token)));
+        Assert.Contains(intencion.Id, await bd.Unidad.Ejecutar(token => bd.Pagos.ListarIntencionesConDatosVencidos(Inicio.AddDays(30), 10, token)));
 
         Assert.True(intencion.LiberarContacto(Inicio.AddDays(30)));
         await Guardar(intencion);
 
-        Assert.DoesNotContain(intencion.Id, await bd.Unidad.Ejecutar(token => bd.Pagos.ListarIntencionesConContactoVencido(Inicio.AddDays(31), 10, token)));
+        Assert.DoesNotContain(intencion.Id, await bd.Unidad.Ejecutar(token => bd.Pagos.ListarIntencionesConDatosVencidos(Inicio.AddDays(31), 10, token)));
         Assert.Equal(0L, await bd.Consultar<long>($"SELECT count(*) FROM pagos.intenciones WHERE id = '{intencion.Id}' AND contacto_nombre IS NOT NULL"));
         Assert.NotNull(await bd.Consultar<DateTime?>($"SELECT contacto_liberado_en FROM pagos.intenciones WHERE id = '{intencion.Id}'"));
     }
