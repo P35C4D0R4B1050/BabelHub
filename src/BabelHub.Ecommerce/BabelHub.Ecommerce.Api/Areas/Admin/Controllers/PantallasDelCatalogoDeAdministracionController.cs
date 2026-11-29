@@ -281,29 +281,16 @@ public sealed class PantallasDelCatalogoDeAdministracionController(
             return await Falla(clave.Error!, "Ingresos", "No podemos preparar el ingreso ahora.", ruta, cancelacion);
         }
 
-        var historial = await ingresos.Listar(new ListarIngresosEntrada(edicionId), cancelacion);
+        var historial = await ingresos.Listar(new ListarIngresosEntrada(edicionId, estadoPedido), cancelacion);
         if (!historial.EsExito)
         {
             return await Falla(historial.Error!, "Ingresos", "No podemos mostrar los ingresos ahora.", ruta, cancelacion);
         }
 
-        // El aviso de «hay un pendiente» sale del historial completo: un filtro nunca vuelve a ofrecer el registro (CAT-20).
-        var filtrado = historial;
-        if (estadoPedido is not null)
-        {
-            filtrado = await ingresos.Listar(new ListarIngresosEntrada(edicionId, estadoPedido), cancelacion);
-            if (!filtrado.EsExito)
-            {
-                return await Falla(filtrado.Error!, "Ingresos", "No podemos mostrar los ingresos ahora.", ruta, cancelacion);
-            }
-        }
-
-        // Lo registrado lo dice el Inventario: sin él, ese filtro no se responde con lo poco que hay aquí (BUS-17).
-        var filtroNoDisponible = estadoPedido == EstadoDeIngresoSolicitado.Registrado && filtrado.Valor.InventarioNoRespondio;
         var disp = await disponibilidad.Consultar([edicionId], cancelacion);
         var estado = disp.EsExito ? disp.Valor.FirstOrDefault() : null;
         var ahora = DateTimeOffset.UtcNow;
-        IReadOnlyList<IngresoDeLaLista> mostrados = filtroNoDisponible ? [] : filtrado.Valor.Ingresos;
+        var mostrados = historial.Valor.Ingresos;
         var nombres = await NombresDeLosAutores(mostrados.Select(i => i.UsuarioId), cancelacion);
         var vista = await pagina.Completar(
             new IngresosDeLaEdicionVista
@@ -316,11 +303,11 @@ public sealed class PantallasDelCatalogoDeAdministracionController(
                 TokenVenceEn = FormatoPeruano.Hora(clave.Valor.VenceEn),
                 AgotadaEnLaRed = estado is { Estado: EstadoDelCatalogo.Agotada },
                 VendibleEnLaRed = estado?.VendibleEnLaRed,
-                InventarioNoRespondio = filtrado.Valor.InventarioNoRespondio,
-                HayPendiente = historial.Valor.Ingresos.Any(i => i.Estado == EstadoDeIngresoSolicitado.Pendiente),
+                InventarioNoRespondio = historial.Valor.InventarioNoRespondio,
+                HayPendiente = historial.Valor.HayPendiente,
                 Ingresos = [.. mostrados.Select(i => AFila(i, ahora, nombres))],
                 Buscador = BuscadorDeIngresos(edicionId, claveDeEstado),
-                FiltroNoDisponible = filtroNoDisponible,
+                FiltroNoDisponible = historial.Valor.FiltroNoDisponible,
             },
             titulo,
             AreaDeLaPagina.Admin,

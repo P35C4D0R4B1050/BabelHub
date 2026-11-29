@@ -199,7 +199,7 @@ public sealed class PantallasDeAuditoriaTests : IAsyncLifetime
     {
         _alertas = Resultado<PaginaDeAlertas>.Exito(new PaginaDeAlertas([], null));
         using var completa = await Pedir("/administracion/alertas?estado=revisada");
-        _alertas = Resultado<PaginaDeAlertas>.Exito(new PaginaDeAlertas([], null, faltanDelInventario: true));
+        _alertas = Resultado<PaginaDeAlertas>.Exito(new PaginaDeAlertas([], null, faltanDelInventario: true, busquedaIncompleta: true));
         using var parcial = await Pedir("/administracion/alertas?estado=revisada");
 
         Assert.Contains("Sin coincidencias", WebUtility.HtmlDecode(await completa.Content.ReadAsStringAsync()), StringComparison.Ordinal);

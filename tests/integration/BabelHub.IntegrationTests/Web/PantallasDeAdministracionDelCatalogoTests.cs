@@ -389,7 +389,7 @@ public sealed partial class PantallasDeAdministracionDelCatalogoTests
         {
             Historial = () => Resultado<HistorialDeIngresos>.Exito(new HistorialDeIngresos(
                 ImpresaId, [new IngresoDeLaLista(null, Guid.NewGuid(), 12, null, null, DateTimeOffset.UtcNow, EstadoDeIngresoSolicitado.Pendiente)], false)),
-            HistorialFiltrado = () => Resultado<HistorialDeIngresos>.Exito(new HistorialDeIngresos(ImpresaId, [], false)),
+            HistorialFiltrado = () => Resultado<HistorialDeIngresos>.Exito(new HistorialDeIngresos(ImpresaId, [], false, HayPendiente: true)),
         };
         await using var anfitrion = await Iniciar(ingresos: ingresos, edicion: EdicionImpresa());
 
@@ -407,7 +407,7 @@ public sealed partial class PantallasDeAdministracionDelCatalogoTests
     [Trait("Criterio", "AC-BUS-17")]
     public async Task Sin_el_Inventario_el_filtro_de_registrados_es_servicio_no_disponible_y_no_sin_coincidencias()
     {
-        var ingresos = new IngresosDePrueba { Historial = () => Resultado<HistorialDeIngresos>.Exito(new HistorialDeIngresos(ImpresaId, [], true)) };
+        var ingresos = new IngresosDePrueba { HistorialFiltrado = () => Resultado<HistorialDeIngresos>.Exito(new HistorialDeIngresos(ImpresaId, [], true, FiltroNoDisponible: true)) };
         await using var anfitrion = await Iniciar(ingresos: ingresos, edicion: EdicionImpresa());
 
         using var respuesta = await anfitrion.Cliente.GetAsync($"/administracion/ediciones/{ImpresaId}/ingreso?estado=registrado");
@@ -477,7 +477,8 @@ public sealed partial class PantallasDeAdministracionDelCatalogoTests
                     new IngresoDeLaLista(Guid.NewGuid(), null, 30, "GR-001", usuario, DateTimeOffset.UtcNow.AddDays(-5), null),
                     new IngresoDeLaLista(null, Guid.Parse("33333333-0000-0000-0000-000000000001"), 12, null, usuario, viejo, EstadoDeIngresoSolicitado.Pendiente),
                 ],
-                false)),
+                false,
+                HayPendiente: true)),
         };
         await using var anfitrion = await Iniciar(ingresos: ingresos, edicion: EdicionImpresa());
 

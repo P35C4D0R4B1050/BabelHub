@@ -278,8 +278,8 @@ public sealed class AlertasController(IConsultaDeAlertas alertas, ContextoDePagi
         var vista = new AlertasVista { Buscador = buscador, Pagina = presentada, Estado = presentada.Estado };
         if (buscador.HayCriterio && presentada.Alertas.Count == 0)
         {
-            // Sin las del Inventario, «nada» no es «sin coincidencias» (BUS-17), salvo que solo se pidieran las del E-commerce.
-            vista.Estado = resultado.Valor.FaltanDelInventario && servicioPedido != ServicioAuditado.Ecommerce
+            // La Aplicación dice si «nada» es de verdad «sin coincidencias» (BUS-17).
+            vista.Estado = resultado.Valor.BusquedaIncompleta
                 ? PresentadorDeAuditoria.EstadoDelFallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, "servicio-no-disponible"), buscador.RutaDePagina(1), "las alertas de seguridad")
                 : EstadoVista.Vacio("Sin coincidencias", "Ninguna alerta coincide con tus filtros.", "Quitar los filtros", buscador.RutaSinNada);
         }

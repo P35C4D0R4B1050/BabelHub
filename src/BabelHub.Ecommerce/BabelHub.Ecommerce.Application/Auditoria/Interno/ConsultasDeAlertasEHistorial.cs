@@ -127,7 +127,8 @@ public sealed class ConsultaDeAlertasUnificada(
         var pagina = candidatas.Take(PaginaDeRegistros.TamanoDePagina).ToList();
         var hayMas = candidatas.Count > PaginaDeRegistros.TamanoDePagina;
         var siguiente = hayMas ? firmador.Firmar(usuario, huella, new PosicionDeAlerta(pagina[^1].UltimaOcurrencia, pagina[^1].Id)) : null;
-        return Resultado<PaginaDeAlertas>.Exito(new PaginaDeAlertas(pagina, siguiente, faltan));
+        var incompleta = faltan && pagina.Count == 0 && filtro != new FiltroDeAlertas();
+        return Resultado<PaginaDeAlertas>.Exito(new PaginaDeAlertas(pagina, siguiente, faltan, incompleta));
     }
 
     /// <summary>Hasta una página y una más de las alertas propias que cumplen el estado, recorriendo la lista completa por tramos (BUS-02): las alertas agrupadas son pocas.</summary>

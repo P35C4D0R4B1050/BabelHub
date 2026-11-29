@@ -328,8 +328,11 @@ public sealed record IngresoDeLaLista(
     public override string ToString() => $"IngresoDeLaLista {{ Cantidad = {Cantidad}, Instante = {Instante:O}, Estado = {Estado} }}";
 }
 
-/// <summary>Los últimos ingresos de una edición con su fecha y su usuario. <see cref="InventarioNoRespondio"/> indica que la parte del Inventario falta.</summary>
-public sealed record HistorialDeIngresos(Guid EdicionId, IReadOnlyList<IngresoDeLaLista> Ingresos, bool InventarioNoRespondio);
+/// <summary>
+/// Los últimos ingresos de una edición con su fecha y su usuario. <see cref="InventarioNoRespondio"/> indica que la parte del Inventario falta; <see cref="HayPendiente"/>, que la edición tiene un ingreso pendiente aunque el filtro no lo
+/// muestre (CAT-20), y <see cref="FiltroNoDisponible"/>, que el filtro pedido no se puede responder sin el Inventario y la lista viene vacía (<c>web-busqueda-en-listas</c> BUS-17).
+/// </summary>
+public sealed record HistorialDeIngresos(Guid EdicionId, IReadOnlyList<IngresoDeLaLista> Ingresos, bool InventarioNoRespondio, bool HayPendiente = false, bool FiltroNoDisponible = false);
 
 // ---------- Mantenimiento (trabajos de fondo) ----------
 

@@ -153,6 +153,9 @@ internal sealed class ListarIngresos(
             _ => EstadoDeIngreso.Pendiente,
         };
         var locales = await unidad.Ejecutar(token => ingresos.DeLaEdicion(entrada.EdicionId, Maximo, soloEnEstado, token), cancelacion).ConfigureAwait(false);
+        // Los pendientes se miran aparte del filtro: ocultarlos no puede volver a ofrecer el registro (CAT-20).
+        var pendientes = await unidad.Ejecutar(token => ingresos.DeLaEdicion(entrada.EdicionId, Maximo, EstadoDeIngreso.Pendiente, token), cancelacion).ConfigureAwait(false);
+        var hayPendiente = pendientes.Any(p => !ConstaEnElInventario(p));
         var lista = new List<IngresoDeLaLista>();
         if (remotos is not null)
         {
@@ -162,7 +165,7 @@ internal sealed class ListarIngresos(
         foreach (var local in locales)
         {
             // Lo que ya consta en el Inventario no se repite; si el Inventario no respondió, lo registrado aquí sirve de respaldo.
-            var yaConsta = remotos is not null && local.IngresoId is { } id && remotos.Any(r => r.IngresoId == id);
+            var yaConsta = ConstaEnElInventario(local);
             if (!yaConsta && (local.Estado != EstadoDeIngreso.Registrado || remotos is null))
             {
                 lista.Add(new IngresoDeLaLista(local.IngresoId, local.Id, local.Cantidad, local.Referencia, local.UsuarioId == Guid.Empty ? null : local.UsuarioId, local.SolicitadoEn, MarcarResultadoDeIngreso.ADelDominio(local.Estado)));
@@ -171,7 +174,13 @@ internal sealed class ListarIngresos(
 
         // Lo que llega del Inventario no trae estado: es lo registrado.
         var visibles = lista.Where(i => entrada.Estado is null || (i.Estado ?? EstadoDeIngresoSolicitado.Registrado) == entrada.Estado);
-        return Resultado<HistorialDeIngresos>.Exito(new HistorialDeIngresos(entrada.EdicionId, visibles.OrderByDescending(i => i.Instante).Take(Maximo).ToList(), remotos is null));
+        // Lo registrado lo dice el Inventario: sin él, ese filtro no se responde con lo poco que hay aquí (BUS-17).
+        var filtroNoDisponible = entrada.Estado == EstadoDeIngresoSolicitado.Registrado && remotos is null;
+        var mostrados = filtroNoDisponible ? [] : visibles.OrderByDescending(i => i.Instante).Take(Maximo).ToList();
+        return Resultado<HistorialDeIngresos>.Exito(new HistorialDeIngresos(entrada.EdicionId, mostrados, remotos is null, hayPendiente, filtroNoDisponible));
+
+        // Lo que ya consta en el Inventario no cuenta dos veces.
+        bool ConstaEnElInventario(IngresoSolicitado fila) => remotos is not null && fila.IngresoId is { } id && remotos.Any(r => r.IngresoId == id);
     }
 }
 
