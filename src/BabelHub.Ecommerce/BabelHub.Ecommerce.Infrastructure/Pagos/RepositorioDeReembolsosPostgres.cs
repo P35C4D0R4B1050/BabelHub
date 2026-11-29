@@ -10,7 +10,7 @@ namespace BabelHub.Ecommerce.Infrastructure.Pagos;
 /// sin datos de la fila) y <see cref="Obtener"/> bloquea la fila con <c>FOR UPDATE</c> y <c>lock_timeout</c>. Los reintentos automáticos se preseleccionan en SQL con la misma espera creciente del dominio y el dominio decide al final
 /// (<see cref="Reembolso.PuedeReintentarseAutomaticamente"/>).
 /// </summary>
-internal sealed class RepositorioDeReembolsosPostgres(AccesoAlEsquemaDePagos acceso) : IRepositorioDeReembolsos
+internal sealed class RepositorioDeReembolsosPostgres(AccesoAlEsquemaDePagos acceso) : IRepositorioDeReembolsos, ILecturasDeReembolsosCompletados
 {
     private const string Columnas = "id, origen, clave_natural, intencion_id, intento_id, monto, envio, estado, referencia_pasarela, intentos, ultimo_intento_en, motivo_pendiente, creado_en, resuelto_en";
 
@@ -34,6 +34,18 @@ internal sealed class RepositorioDeReembolsosPostgres(AccesoAlEsquemaDePagos acc
     public Task<IReadOnlyList<Reembolso>> ListarDeLaIntencion(Guid intencionId, CancellationToken cancelacion = default) =>
         acceso.Ejecutar(
             async (conexion, transaccion, token) => await Leer(conexion, transaccion, "intencion_id = @valor", [new NpgsqlParameter("valor", intencionId)], " ORDER BY creado_en, id", false, token).ConfigureAwait(false),
+            cancelacion);
+
+    public Task<IReadOnlyList<Reembolso>> CompletadosDeLoComprado(Guid? despuesDe, int maximo, CancellationToken cancelacion = default) =>
+        acceso.Ejecutar(
+            async (conexion, transaccion, token) => await Leer(
+                conexion,
+                transaccion,
+                "estado = 'reembolsado' AND origen <> 'compensacion' AND (@despues::uuid IS NULL OR id > @despues)",
+                [new NpgsqlParameter("despues", NpgsqlDbType.Uuid) { Value = (object?)despuesDe ?? DBNull.Value }, new NpgsqlParameter("maximo", maximo)],
+                " ORDER BY id LIMIT @maximo",
+                false,
+                token).ConfigureAwait(false),
             cancelacion);
 
     public Task Agregar(Reembolso reembolso, CancellationToken cancelacion = default)

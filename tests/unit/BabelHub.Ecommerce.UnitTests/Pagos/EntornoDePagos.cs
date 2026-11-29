@@ -212,8 +212,8 @@ internal sealed class RepositorioDePagosEnMemoria : IRepositorioDePagos, IInstan
             .Where(i => i.Estado == EstadoDeIntencion.Abierta && (ahora >= i.VenceEn || (i.TieneImpresos && PlazosDelPago.ReservaExpirada(i.ReservaExpiraEn, ahora))))
             .OrderBy(i => i.VenceEn).Select(i => i.Id).Take(limite).ToArray());
 
-    public Task<IReadOnlyList<Guid>> ListarIntencionesConContactoVencido(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default) =>
-        Task.FromResult<IReadOnlyList<Guid>>(_intenciones.Values.Where(i => i.ContactoVencido(ahora)).OrderBy(i => i.CreadaEn).Select(i => i.Id).Take(limite).ToArray());
+    public Task<IReadOnlyList<Guid>> ListarIntencionesConDatosVencidos(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>(_intenciones.Values.Where(i => i.ContactoVencido(ahora) || i.ComprobanteVencido(ahora)).OrderBy(i => i.CreadaEn).Select(i => i.Id).Take(limite).ToArray());
 
     public Task<IReadOnlyList<IntencionDePago>> ListarIntencionesCerradasParaDepurar(DateTimeOffset corte, int limite, CancellationToken cancelacion = default)
     {

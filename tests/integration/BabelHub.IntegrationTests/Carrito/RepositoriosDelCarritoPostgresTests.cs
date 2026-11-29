@@ -77,6 +77,33 @@ public sealed class RepositoriosDelCarritoPostgresTests(PostgresDelCarritoFixtur
         return (carrito, checkout);
     }
 
+    // ---------- Datos del comprobante (ecommerce-comprobantes T14) ----------
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Criterio", "AC-CPB-27")]
+    public async Task El_checkout_guarda_los_datos_del_comprobante_y_al_terminar_los_borra_de_la_tabla(bool factura)
+    {
+        var cuenta = Guid.NewGuid();
+        var carrito = CarritoDeCuenta(cuenta, (Guid.NewGuid(), false, 1));
+        var checkout = ElCheckout(carrito);
+        var datos = factura
+            ? ComprobanteDelCheckout.DeFactura("20123456786", "Librería S. A.", "Jr. Lima 123, Ayacucho")
+            : ComprobanteDelCheckout.DeBoleta("Ana Pérez", DocumentoDelCheckout.CarneDeExtranjeria, "AB1234567");
+        await bd.Unidad.Ejecutar(async token => { await bd.Carritos.Agregar(carrito, token); await bd.Checkouts.Agregar(checkout, token); return 0; });
+        Assert.Equal(EfectoDeTransicion.Aplicada, checkout.RegistrarComprobante(datos, Inicio).Efecto);
+        await bd.Unidad.Ejecutar(async token => { await bd.Checkouts.Guardar(checkout, token); return 0; });
+
+        var leido = await bd.Unidad.Ejecutar(token => bd.Checkouts.ObtenerVivoDeCuenta(cuenta, conBloqueo: false, token));
+
+        Assert.Equal(datos, leido!.Comprobante);
+        Assert.Equal(EfectoDeTransicion.Aplicada, leido.Reiniciar(carrito, Inicio.AddMinutes(1)).Efecto);
+        await bd.Unidad.Ejecutar(async token => { await bd.Checkouts.Guardar(leido, token); return 0; });
+        Assert.Equal(0L, await bd.Consultar<long>("SELECT count(*) FROM carrito.checkouts WHERE num_nonnulls(comprobante_tipo, comprobante_nombre, comprobante_documento, comprobante_numero, comprobante_ruc, comprobante_razon_social, comprobante_direccion) > 0"));
+        await Assert.ThrowsAnyAsync<Exception>(() => bd.Ejecutar($"UPDATE carrito.checkouts SET comprobante_tipo = 'boleta', comprobante_nombre = 'Ana', comprobante_documento = 'dni', comprobante_numero = '12345678' WHERE cuenta_id = '{cuenta}'"));
+    }
+
     // ---------- Carritos ----------
 
     [Fact]

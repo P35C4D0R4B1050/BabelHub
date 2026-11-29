@@ -91,8 +91,8 @@ internal sealed class ReintentarReembolsosPendientes(IRepositorioDeReembolsos re
 }
 
 /// <summary>
-/// Purga el contacto de entrega a los 30 días de creada la intención, haya o no pedido (T23, PAG-27). Una compra <b>aprobada sin pedido</b> que llega a los 30 días también lo pierde y <b>publica una alerta técnica</b> (algo
-/// quedó trabado), y toda falla al purgar alerta y no detiene a las demás. Devuelve cuántos contactos eliminó.
+/// Purga el contacto de entrega y los datos del comprobante a los 30 días de creada la intención, haya o no pedido (T23, PAG-27; <c>ecommerce-comprobantes</c> CPB-27), cada uno con su regla. Una compra <b>aprobada sin pedido</b> que llega a los 30 días también los pierde y <b>publica una alerta técnica</b> (algo
+/// quedó trabado), y toda falla al purgar alerta y no detiene a las demás. Solo la liberación del contacto se audita. Devuelve cuántas intenciones perdieron algún dato.
 /// </summary>
 internal sealed class PurgarContactoDeIntenciones(IRepositorioDePagos repositorio, IUnidadDeTrabajo unidad, BloqueoDeIntenciones bloqueo, IAuditoria auditoria, IPublicadorDeAlertasTecnicas alertas, IReloj reloj)
 {
@@ -101,7 +101,7 @@ internal sealed class PurgarContactoDeIntenciones(IRepositorioDePagos repositori
 
     public async Task<int> Ejecutar(int limite, CancellationToken cancelacion = default)
     {
-        var ids = await unidad.Ejecutar(token => repositorio.ListarIntencionesConContactoVencido(reloj.Ahora, limite, token), cancelacion).ConfigureAwait(false);
+        var ids = await unidad.Ejecutar(token => repositorio.ListarIntencionesConDatosVencidos(reloj.Ahora, limite, token), cancelacion).ConfigureAwait(false);
         var purgados = 0;
         foreach (var id in ids)
         {
@@ -130,15 +130,29 @@ internal sealed class PurgarContactoDeIntenciones(IRepositorioDePagos repositori
     private async Task<(bool Purgado, bool EstabaAprobada)> Purgar(Guid pedidoId, CancellationToken token)
     {
         var (intencion, _) = await bloqueo.Bloquear(pedidoId, token).ConfigureAwait(false);
-        if (intencion is null || !intencion.ContactoVencido(reloj.Ahora))
+        var conContacto = intencion?.ContactoVencido(reloj.Ahora) == true;
+        if (intencion is null || (!conContacto && !intencion.ComprobanteVencido(reloj.Ahora)))
         {
             return (false, false);
         }
 
         var estabaAprobada = intencion.Estado == EstadoDeIntencion.Aprobada;
-        intencion.LiberarContacto(reloj.Ahora);
+        if (conContacto)
+        {
+            intencion.LiberarContacto(reloj.Ahora);
+        }
+
+        if (intencion.ComprobanteVencido(reloj.Ahora))
+        {
+            intencion.LiberarComprobante();
+        }
+
         await repositorio.GuardarIntencion(intencion, token).ConfigureAwait(false);
-        await AuditoriasDeContacto.Liberado(auditoria, "retencion", token).ConfigureAwait(false);
+        if (conContacto)
+        {
+            await AuditoriasDeContacto.Liberado(auditoria, "retencion", token).ConfigureAwait(false);
+        }
+
         return (true, estabaAprobada);
     }
 }

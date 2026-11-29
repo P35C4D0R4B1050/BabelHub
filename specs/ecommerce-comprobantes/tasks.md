@@ -28,10 +28,10 @@ spec: ecommerce-comprobantes
 
 ## Compra (carril E2)
 
-- [ ] T11 [Dominio] Datos del comprobante en el checkout y la intención, congelado y reglas de eliminación propias, que conservan los datos ante un rechazo con reintento (cubre: AC-CPB-27)
-- [ ] T12 [Aplicación] Pedir y validar por el puerto, congelar sin ir a la pasarela, entregar en la confirmación y `IReembolsosCompletados` (cubre: AC-CPB-03, CPB-03)
-- [ ] T13 [Aplicación] Eliminación en todos los casos de CPB-27, con y sin contacto y con el tope de 30 días, sin ejecutar la cancelación si falla; el reintento aprobado tras un rechazo conserva los datos (cubre: AC-CPB-27, CPB-27)
-- [ ] T14 [Infraestructura] Columnas, migración con la marca de compra anterior puesta una sola vez (probada con dos migraciones seguidas), consultas de depuración y reembolsos completados, con integración (cubre: AC-CPB-03, AC-CPB-23, AC-CPB-27)
+- [x] T11 [Dominio] Datos del comprobante en el checkout y la intención, congelado y reglas de eliminación propias, que conservan los datos ante un rechazo con reintento (cubre: AC-CPB-27)
+- [x] T12 [Aplicación] Pedir y validar por el puerto, congelar sin ir a la pasarela, entregar en la confirmación y `IReembolsosCompletados` (cubre: AC-CPB-03, CPB-03)
+- [x] T13 [Aplicación] Eliminación en todos los casos de CPB-27, con y sin contacto y con el tope de 30 días, sin ejecutar la cancelación si falla; el reintento aprobado tras un rechazo conserva los datos (cubre: AC-CPB-27, CPB-27)
+- [x] T14 [Infraestructura] Columnas, migración con la marca de compra anterior puesta una sola vez (probada con dos migraciones seguidas), consultas de depuración y reembolsos completados, con integración (cubre: AC-CPB-03, AC-CPB-23, AC-CPB-27)
 - [ ] T15 [Infraestructura] Versión nueva de la política de privacidad, su publicación y el inventario, ARCO y borrador (cubre: AC-CPB-28, CPB-28)
 
 ## Interfaz (carril P)

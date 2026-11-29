@@ -80,6 +80,32 @@ public sealed class TrabajosDeFondoTests
     private static Task<Resultado<ResumenDeTrabajoDelCarrito>> PurgarContacto(EntornoDelCarrito e) =>
         new PurgarContactoYCheckoutsVencidos(e.ServiciosDelCheckout()).Ejecutar(new TrabajoDelCarritoEntrada());
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Criterio", "AC-CPB-27")]
+    public async Task Los_datos_del_comprobante_se_eliminan_a_los_30_dias_con_o_sin_contacto(bool conContacto)
+    {
+        var (e, checkout) = await ConCheckout();
+        if (!conContacto)
+        {
+            await new ElegirEntrega(e.ServiciosDelCheckout()).Ejecutar(new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Recojo));
+        }
+
+        Assert.Equal(EfectoDeTransicion.Aplicada, checkout.RegistrarComprobante(ComprobanteDelCheckout.DeBoleta("Ana Pérez", DocumentoDelCheckout.Dni, "47474747"), Inicio).Efecto);
+        ComoSistema(e);
+        e.Reloj.Ahora = Inicio.AddDays(29).AddHours(23);
+        await PurgarContacto(e);
+        Assert.NotNull(checkout.Comprobante);
+        e.Reloj.Ahora = Inicio.AddDays(30);
+
+        var resultado = await PurgarContacto(e);
+
+        Assert.Equal(1, resultado.Valor.Tocados);
+        Assert.Null(checkout.Comprobante);
+        Assert.Null(checkout.Contacto);
+    }
+
     [Fact]
     [Trait("Criterio", "AC-CAR-30")]
     public async Task El_contacto_de_un_checkout_en_edicion_se_elimina_a_los_30_dias_de_la_ultima_modificacion_de_la_persona_y_a_los_29_dias_y_23_horas_no()
