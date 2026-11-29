@@ -29,6 +29,22 @@ public sealed class BusquedaDeLasListasDeGestionTests
     private AjustesDeLaGestion Ajustes() =>
         new(Autorizador(ActorDePrueba.DeAdministradorCentral()), _inventario, _catalogo, new PedidosDeLosPanelesFalsos(), _sucursales);
 
+    [Theory]
+    [Trait("Criterio", "AC-BUS-15")]
+    [InlineData("valor-inventado", null)]
+    [InlineData(null, "valor-inventado")]
+    public async Task UnOrigenOUnDestinoQueNoEstaEnLaRed_SeInformaSinBuscar(string? origen, string? destino)
+    {
+        _catalogo.Sembrar("Cusco y sus calles");
+
+        var red = (await Traslados().ConsultarDeLaRed(new ConsultaDeTrasladosDeLaRed(Origen: origen, Destino: destino, Texto: "cusco"))).Valor;
+
+        Assert.True(red.FiltroDesconocido);
+        Assert.Empty(red.Traslados.Valor.Elementos);
+        Assert.Empty(_inventario.FiltrosDeTraslados);
+        Assert.Empty(_catalogo.Campos);
+    }
+
     [Fact]
     [Trait("Criterio", "AC-BUS-16")]
     public async Task LosTrasladosBuscanPorLasEdicionesDelTitulo_ElNumeroYLaSucursal()

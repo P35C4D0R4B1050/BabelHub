@@ -99,9 +99,18 @@ internal sealed class TrasladosDeLaGestion(
             return Resultado<TrasladosDeLaRedEnPantalla>.Fallo(RechazosDeBusqueda.Campo("texto", ConstructorDeValidacion.DemasiadoLargo));
         }
 
-        var criterios = lectura.Texto is { } texto ? await Resolver(texto, cancelacion).ConfigureAwait(false) : null;
         var origen = string.IsNullOrWhiteSpace(consulta.Origen) ? null : consulta.Origen;
         var destino = string.IsNullOrWhiteSpace(consulta.Destino) ? null : consulta.Destino;
+        var red = await sucursales.ListarSucursales(cancelacion).ConfigureAwait(false);
+        var opciones = SucursalesDeLaRed.Opciones(red);
+        // Una sucursal que no figura en la lista es un filtro desconocido y no se busca (BUS-15); sin la lista no se puede saber y la consulta sigue.
+        if (opciones.Disponible && new[] { origen, destino }.Any(codigo => codigo is not null && opciones.Valor.All(s => s.Codigo != codigo)))
+        {
+            var ninguna = await Filas([], acceso.Valor, SucursalesDeLaRed.Nombres(red), cancelacion).ConfigureAwait(false);
+            return Resultado<TrasladosDeLaRedEnPantalla>.Exito(new TrasladosDeLaRedEnPantalla(opciones, Pagina(Vacia(), ninguna), FiltroDesconocido: true));
+        }
+
+        var criterios = lectura.Texto is { } texto ? await Resolver(texto, cancelacion).ConfigureAwait(false) : null;
         var pagina = Math.Max(consulta.Pagina, 1);
 
         // Un filtro que ningún traslado puede cumplir (un código que no lo es, o «demorados» con otro estado) no se pregunta.
@@ -125,9 +134,8 @@ internal sealed class TrasladosDeLaGestion(
             return Resultado<TrasladosDeLaRedEnPantalla>.Fallo(impedimento);
         }
 
-        var red = await sucursales.ListarSucursales(cancelacion).ConfigureAwait(false);
         var fila = await Filas(lista.Exitosa ? lista.Valor.Elementos : [], acceso.Valor, SucursalesDeLaRed.Nombres(red), cancelacion).ConfigureAwait(false);
-        return Resultado<TrasladosDeLaRedEnPantalla>.Exito(new TrasladosDeLaRedEnPantalla(SucursalesDeLaRed.Opciones(red), Pagina(lista, fila), criterios?.Busqueda ?? EstadoDeLaBusqueda.SinTexto));
+        return Resultado<TrasladosDeLaRedEnPantalla>.Exito(new TrasladosDeLaRedEnPantalla(opciones, Pagina(lista, fila), criterios?.Busqueda ?? EstadoDeLaBusqueda.SinTexto));
     }
 
     public async Task<Resultado<SolicitudDeTrasladoEnPantalla>> PrepararSolicitud(PreparacionDeSolicitud preparacion, CancellationToken cancelacion = default)

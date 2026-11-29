@@ -1,4 +1,8 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
+using BabelHub.IntegrationTests.Web;
+using BabelHub.Ecommerce.Application.Auditoria;
+using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Application.Web;
 
@@ -209,11 +213,37 @@ public sealed class BusquedaDeTrasladosYAjustesPantallaTests
         Assert.Empty(pantallas.Llamadas);
     }
 
+    [Theory]
+    [Trait("Criterio", "AC-BUS-24")]
+    [InlineData(RolWeb.Encargado, "/sucursal/ayacucho/inventario")]
+    [InlineData(RolWeb.Encargado, Ajustes)]
+    [InlineData(RolWeb.Encargado, DeSucursal)]
+    [InlineData(RolWeb.Logistica, "/logistica/traslados")]
+    [InlineData(RolWeb.AdministradorCentral, "/administracion/rutas")]
+    [InlineData(RolWeb.AdministradorCentral, "/administracion/sucursales")]
+    public async Task ForzarUnaCuentaEnUnaListaDeGestion_SeRechazaYQuedaUnSoloAccesoDenegado(RolWeb rol, string ruta)
+    {
+        var denegaciones = new DenegacionesDePrueba();
+        await using var anfitrion = await AnfitrionDeGestion.Iniciar(Pantallas(), rol, s =>
+        {
+            s.AddSingleton<IDenegacionDeAcceso>(denegaciones);
+            s.AgregarRegistroDeDenegaciones();
+        });
+
+        var (estado, _, _) = await AnfitrionDeGestion.Pedir(anfitrion, ruta + "?cuenta=0a1b2c3d-0000-0000-0000-000000000001");
+
+        Assert.Equal(HttpStatusCode.BadRequest, estado);
+        Assert.Equal("recurso-ajeno", Assert.Single(denegaciones.Registradas).Motivo);
+    }
+
     [Fact]
     [Trait("Criterio", "AC-BUS-15")]
     public async Task UnaSucursalQueNoEstaEnLaRed_SeExplicaSinMostrarResultadosNiRepetirla()
     {
-        var pantallas = Pantallas();
+        var pantallas = new PantallasFalsas
+        {
+            DeLaRed = c => Resultado<TrasladosDeLaRedEnPantalla>.Exito(new TrasladosDeLaRedEnPantalla(Muestras.Con(Red), Traslados(c.Pagina, 0), FiltroDesconocido: true)),
+        };
         await using var anfitrion = await AnfitrionDeGestion.Iniciar(pantallas, RolWeb.Logistica);
 
         var (estado, html, _) = await AnfitrionDeGestion.Pedir(anfitrion, "/logistica/traslados?origen=valor-rechazado");

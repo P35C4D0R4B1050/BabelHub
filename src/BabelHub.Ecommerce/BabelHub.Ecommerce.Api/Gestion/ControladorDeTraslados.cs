@@ -160,9 +160,8 @@ public abstract class ControladorDeTraslados(ITrasladosEnPantalla traslados, Con
                 : await Falla(resultado.Error!, ruta, cancelacion);
         }
 
-        // Una sucursal que no figura en la lista es un filtro desconocido (BUS-15); sin la lista no se puede saber y la consulta sigue.
         var red = resultado.Valor.Sucursales is { Disponible: true } disponible ? disponible.Valor : null;
-        if (red is not null && new[] { consulta.Origen, consulta.Destino }.Any(codigo => codigo is not null && red.All(s => s.Codigo != codigo)))
+        if (resultado.Valor.FiltroDesconocido)
         {
             return await Rechazada(RechazoDeBusquedaEnPantalla.FiltroDesconocido, red);
         }

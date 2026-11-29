@@ -4,8 +4,8 @@ using BabelHub.Ecommerce.Application.Web;
 namespace BabelHub.Ecommerce.Api.Plataforma;
 
 /// <summary>
-/// El límite de las sugerencias (<c>web-busqueda-en-listas</c> BUS-22, plan §6), en el mismo punto del pipeline que los límites generales y no en la acción: una petición que se corta después (textos pendientes, paso pendiente del ingreso o
-/// Identidad no disponible) también cuenta. La ruta exacta, solo en lectura, queda fuera de los límites generales y cuenta únicamente para el propio; la misma acción con la barra final cuenta para los dos. El tope previo por origen y el de
+/// El límite de las sugerencias (<c>web-busqueda-en-listas</c> BUS-22, plan §6), en el mismo punto del pipeline que los límites generales y no en la acción: una petición que se corta después (textos pendientes o paso pendiente del ingreso, también con
+/// Identidad no disponible al consultar los textos) también cuenta; si Identidad no responde al cargar la sesión, la solicitud termina antes, como para los límites generales. La ruta exacta, solo en lectura, queda fuera de los límites generales y cuenta únicamente para el propio; la misma acción con la barra final cuenta para los dos. El tope previo por origen y el de
 /// Nginx siguen rigiendo.
 /// </summary>
 public static class LimitesDeSugerenciasHttp

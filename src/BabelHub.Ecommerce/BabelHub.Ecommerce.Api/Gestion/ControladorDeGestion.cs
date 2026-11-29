@@ -1,4 +1,5 @@
 using System.Globalization;
+using BabelHub.Ecommerce.Api.Carrito;
 using BabelHub.Ecommerce.Api.Controllers;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
@@ -143,9 +144,20 @@ public abstract class ControladorDeGestion(ContextoDePagina pagina, OpcionesDeEr
         return await Pantalla("~/Views/Shared/Busqueda/Rechazada.cshtml", vista, titulo, cancelacion, StatusCodes.Status400BadRequest);
     }
 
-    /// <summary>Antes de decir que algo está mal escrito o no existe se comprueba el alcance (PNL-03): pedir lo ajeno con un dato de más sigue siendo un acceso denegado.</summary>
-    protected async Task<IActionResult> SolicitudMalHecha(ErrorDeAplicacion error, string rutaDeReintento, CancellationToken cancelacion) =>
-        await Falla(await AlcanceDeLaPantalla(cancelacion) ?? error, rutaDeReintento, cancelacion);
+    /// <summary>
+    /// Antes de decir que algo está mal escrito o no existe se comprueba el alcance (PNL-03): pedir lo ajeno con un dato de más sigue siendo un acceso denegado, y forzar una cuenta también lo es (<c>web-busqueda-en-listas</c> BUS-24). La sucursal
+    /// ajena la comprueba el alcance de cada pantalla, así que aquí no se anota dos veces.
+    /// </summary>
+    protected async Task<IActionResult> SolicitudMalHecha(ErrorDeAplicacion error, string rutaDeReintento, CancellationToken cancelacion)
+    {
+        if (await AlcanceDeLaPantalla(cancelacion) is { } negado)
+        {
+            return await Falla(negado, rutaDeReintento, cancelacion);
+        }
+
+        await EntradasHttpDelCarrito.RegistrarAlcanceForzado(HttpContext, ["sucursal", "sucursalId"]);
+        return await Falla(error, rutaDeReintento, cancelacion);
+    }
 
     /// <summary>El alcance de esta pantalla; nulo donde el filtro de área ya lo decide por completo (la administración).</summary>
     protected virtual Task<ErrorDeAplicacion?> AlcanceDeLaPantalla(CancellationToken cancelacion) => Task.FromResult<ErrorDeAplicacion?>(null);

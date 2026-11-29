@@ -70,10 +70,12 @@ public sealed record ConsultaDeTrasladosDeLaRed(
     public override string ToString() => $"{nameof(ConsultaDeTrasladosDeLaRed)} {{ Estado = {Estado}, Pagina = {Pagina} }}";
 }
 
+/// <summary>La lista de toda la red. Con <paramref name="FiltroDesconocido"/>, el origen o el destino pedidos no están en la red: no se buscó nada (<c>web-busqueda-en-listas</c> BUS-15).</summary>
 public sealed record TrasladosDeLaRedEnPantalla(
     BloqueDePantalla<IReadOnlyList<OpcionDeSucursal>> Sucursales,
     BloqueDePantalla<PaginaEnPantalla<FilaDeTraslado>> Traslados,
-    EstadoDeLaBusqueda Busqueda = EstadoDeLaBusqueda.SinTexto);
+    EstadoDeLaBusqueda Busqueda = EstadoDeLaBusqueda.SinTexto,
+    bool FiltroDesconocido = false);
 
 /// <summary>Lo elegido hasta ahora al preparar una solicitud en dos pasos: el texto de búsqueda, el libro y, para la administración central, el destino.</summary>
 public sealed record PreparacionDeSolicitud(string? SucursalDeLaPantalla, string? Texto = null, Guid? EdicionId = null, string? Destino = null);
