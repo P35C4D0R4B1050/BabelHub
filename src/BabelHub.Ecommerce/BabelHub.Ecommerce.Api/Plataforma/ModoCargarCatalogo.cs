@@ -166,7 +166,7 @@ public static class ModoCargarCatalogo
             await salida.WriteLineAsync($"fila {fila.Fila.ToString(c)}{clave}: rechazada: {fila.Campo}: {fila.Motivo}").ConfigureAwait(false);
         }
 
-        await salida.WriteLineAsync($"cargadas: {r.Cargadas.ToString(c)}; ya cargadas: {r.YaCargadas.ToString(c)}; rechazadas: {r.Rechazadas.ToString(c)}").ConfigureAwait(false);
+        await salida.WriteLineAsync($"cargadas: {r.Cargadas.ToString(c)}; ya cargadas: {r.YaCargadas.ToString(c)}; rechazadas: {r.Rechazadas.ToString(c)}; completadas: {r.Completadas.ToString(c)}").ConfigureAwait(false);
 
         // El plan se escribe en un archivo temporal y se renombra al final: nunca queda un plan a medias.
         if (!await EscribirElPlan(rutaDelPlan, r.Plan.ComoJson(), cancelacion).ConfigureAwait(false))

@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using BabelHub.Ecommerce.Application.Auditoria;
 using BabelHub.Ecommerce.Application.Plataforma;
+using BabelHub.Ecommerce.Domain.Catalogo;
 
 namespace BabelHub.Ecommerce.Application.Catalogo.Interno;
 
@@ -104,7 +105,8 @@ internal sealed class CargarCatalogoInicial(
         filas = [.. filas.OrderBy(f => f.Fila)];
         var corridaId = Guid.NewGuid();
         var cargadas = filas.Count(f => f.Resultado == ResultadoDeFilaDeCarga.Cargada);
-        var yaCargadas = filas.Count(f => f.Resultado == ResultadoDeFilaDeCarga.YaCargada);
+        // En el registro de la corrida las completadas cuentan con las ya cargadas; cada completado queda además auditado como edición (CIN-22).
+        var yaCargadas = filas.Count(f => f.Resultado is ResultadoDeFilaDeCarga.YaCargada or ResultadoDeFilaDeCarga.Completada);
         var rechazadas = filas.Count(f => f.Resultado == ResultadoDeFilaDeCarga.Rechazada);
         var registroFallo = false;
         try
@@ -134,7 +136,7 @@ internal sealed class CargarCatalogoInicial(
         if (busqueda.Obra is { } existente)
         {
             return MismaObra(existente, fila)
-                ? new FilaProcesada(new FilaDeLaCarga(fila.Numero, fila.Clave, ResultadoDeFilaDeCarga.YaCargada), IdDeLaImpresa(existente, fila))
+                ? await Completar(existente, fila, cancelacion).ConfigureAwait(false)
                 : Rechazada("isbn_impreso", "isbn-repetido");
         }
 
@@ -152,7 +154,7 @@ internal sealed class CargarCatalogoInicial(
             return Rechazada(campo, motivoDeSubida);
         }
 
-        var ediciones = new List<NuevaEdicionEntrada> { new(FormatoDeEdicion.Impresa, fila.IsbnImpreso.TextoIngresado, fila.PrecioImpreso, null, null, null) };
+        var ediciones = new List<NuevaEdicionEntrada> { new(FormatoDeEdicion.Impresa, fila.IsbnImpreso.TextoIngresado, fila.PrecioImpreso, null, null, null, fila.Datos?.AContrato()) };
         if (fila.Digital is { } digital)
         {
             await using var libro = new MemoryStream(muestra.GenerarEpub(fila.Titulo), writable: false);
@@ -169,7 +171,8 @@ internal sealed class CargarCatalogoInicial(
                 digital.Precio,
                 new LicenciaDeEdicionEntrada(digital.Licencia, digital.Titular, ["PE"], digital.VigenteHasta, digital.Formato),
                 libroSubido.Valor.ReferenciaId,
-                null));
+                null,
+                fila.Datos?.SinDatosFisicos().AContrato()));
         }
 
         // (3) El alta de la administración, sin stock inicial (CIN-12: el stock lo carga el Inventario).
@@ -185,6 +188,70 @@ internal sealed class CargarCatalogoInicial(
         }
 
         return await TraducirElRechazoDelAlta(fila, alta.Error!, cancelacion).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Una fila ya cargada: completa los datos adicionales vacíos de las ediciones activas cuyo ISBN declara la fila, por la edición de la administración (CIN-22, CIN-23). Cada edición se relee antes de editarla;
+    /// si una falla, las ya completadas quedan y la fila se rechaza para repetir la carga (CIN-24). La impresa va al plan de inventario en cualquier caso.
+    /// </summary>
+    private async Task<FilaProcesada> Completar(ObraDeAdministracion existente, FilaDelArchivo fila, CancellationToken cancelacion)
+    {
+        var impresaId = IdDeLaImpresa(existente, fila);
+        FilaProcesada Terminar(ResultadoDeFilaDeCarga resultado, string? campo = null, string? motivo = null) =>
+            new(new FilaDeLaCarga(fila.Numero, fila.Clave, resultado, campo, motivo), impresaId);
+
+        if (fila.Datos is not { } declarados || existente.DadaDeBaja)
+        {
+            return Terminar(ResultadoDeFilaDeCarga.YaCargada);
+        }
+
+        var completadas = 0;
+        var declaradas = existente.Ediciones
+            .Where(e => e.Estado == EstadoDeEdicionConsultado.Activa && e.Isbn == (e.Formato == FormatoDeEdicion.Digital ? fila.Digital?.Isbn.Isbn13 : fila.IsbnImpreso.Isbn13))
+            .Select(e => e.EdicionId)
+            .ToList();
+        foreach (var edicionId in declaradas)
+        {
+            var leida = await administracion.ObtenerObra(existente.ObraId, cancelacion).ConfigureAwait(false);
+            if (!leida.EsExito)
+            {
+                return Terminar(ResultadoDeFilaDeCarga.Rechazada, "obra", leida.Error!.Clave);
+            }
+
+            var edicion = leida.Valor.Ediciones.FirstOrDefault(e => e.EdicionId == edicionId);
+            if (edicion is null || edicion.Estado != EstadoDeEdicionConsultado.Activa || leida.Valor.DadaDeBaja)
+            {
+                continue;
+            }
+
+            var registrados = edicion.Datos?.ADominio() ?? DatosDeEdicion.Vacios;
+            var union = registrados.CompletarCon(edicion.Formato == FormatoDeEdicion.Digital ? declarados.SinDatosFisicos() : declarados);
+            if (union == registrados)
+            {
+                continue;
+            }
+
+            try
+            {
+                var editada = await administracion.EditarEdicion(
+                    new EditarEdicionEntrada(existente.ObraId, edicionId, leida.Valor.Version, null, null, null, union.AContrato()), cancelacion).ConfigureAwait(false);
+                if (!editada.EsExito)
+                {
+                    var error = editada.Error!;
+                    return error.Errores.Count > 0
+                        ? Terminar(ResultadoDeFilaDeCarga.Rechazada, error.Errores[0].Campo, error.Errores[0].Clave)
+                        : Terminar(ResultadoDeFilaDeCarga.Rechazada, "obra", error.Clave);
+                }
+            }
+            catch (AuditoriaNoDisponibleException)
+            {
+                return Terminar(ResultadoDeFilaDeCarga.Rechazada, "auditoria", "auditoria-no-disponible");
+            }
+
+            completadas++;
+        }
+
+        return Terminar(completadas > 0 ? ResultadoDeFilaDeCarga.Completada : ResultadoDeFilaDeCarga.YaCargada);
     }
 
     private async Task<FilaProcesada> TraducirElRechazoDelAlta(FilaDelArchivo fila, ErrorDeAplicacion error, CancellationToken cancelacion)

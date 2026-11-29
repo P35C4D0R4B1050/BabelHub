@@ -42,6 +42,9 @@ public enum ResultadoDeFilaDeCarga
     YaCargada,
 
     Rechazada,
+
+    /// <summary>Ya estaba cargada y se completaron datos adicionales vacíos (CIN-22).</summary>
+    Completada,
 }
 
 /// <summary>El resultado de una fila: su número en el archivo (la cabecera es la fila 1), su clave, el campo y el motivo simbólico si fue rechazada (nunca el valor recibido).</summary>
@@ -98,6 +101,8 @@ public sealed record ResumenDeLaCargaDelCatalogo(
     public int Cargadas => Filas.Count(f => f.Resultado == ResultadoDeFilaDeCarga.Cargada);
 
     public int YaCargadas => Filas.Count(f => f.Resultado == ResultadoDeFilaDeCarga.YaCargada);
+
+    public int Completadas => Filas.Count(f => f.Resultado == ResultadoDeFilaDeCarga.Completada);
 
     public int Rechazadas => Filas.Count(f => f.Resultado == ResultadoDeFilaDeCarga.Rechazada);
 

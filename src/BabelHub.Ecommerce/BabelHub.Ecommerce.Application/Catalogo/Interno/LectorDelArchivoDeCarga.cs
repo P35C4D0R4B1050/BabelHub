@@ -21,7 +21,8 @@ internal sealed record FilaDelArchivo(
     Isbn IsbnImpreso,
     decimal PrecioImpreso,
     DigitalDeLaFila? Digital,
-    IReadOnlyList<KeyValuePair<string, int>> Stock);
+    IReadOnlyList<KeyValuePair<string, int>> Stock,
+    DatosDeEdicion? Datos = null);
 
 /// <summary>El motivo por el que una fila no se carga: su número, su clave (si se leyó), el campo y una clave simbólica; <b>nunca el valor recibido</b> (SEG-01, CIN-20).</summary>
 internal sealed record ErrorDeFilaDeCarga(int Fila, string Clave, string Campo, string Motivo);
@@ -62,6 +63,9 @@ internal static partial class LectorDelArchivoDeCarga
         "clave", "titulo", "autor", "editorial", "categoria", "descripcion", "portada", "isbn_impreso", "precio_impreso",
         "isbn_digital", "precio_digital", "formato_digital", "titular_digital", "licencia_digital", "vigente_hasta",
     ];
+
+    /// <summary>Los datos adicionales de la edición (CIN-21): cualquiera puede faltar en la cabecera y una celda vacía no declara el dato.</summary>
+    private static readonly string[] ColumnasOpcionales = ["paginas", "encuadernacion", "alto_cm", "ancho_cm", "peso_g", "idioma", "anio", "coleccion"];
 
     public static ArchivoDeCargaLeido Leer(string? texto)
     {
@@ -157,6 +161,7 @@ internal static partial class LectorDelArchivoDeCarga
         {
             var nombre = celda.Trim();
             var conocida = ColumnasFijas.Contains(nombre, StringComparer.Ordinal)
+                || ColumnasOpcionales.Contains(nombre, StringComparer.Ordinal)
                 || (nombre.StartsWith("stock_", StringComparison.Ordinal) && CodigoDeSucursal().IsMatch(nombre["stock_".Length..]));
             if (!conocida)
             {
@@ -230,6 +235,7 @@ internal static partial class LectorDelArchivoDeCarga
         var precioImpreso = LeerPrecio(valores, "precio_impreso", PrecioImpresoMinimo, PrecioImpresoMaximo, Error);
         var digital = LeerDigital(valores, isbnVistos, Error);
         var stock = LeerStock(columnas, valores, Error);
+        var datos = LeerDatos(valores, Error);
 
         if (acumulados.Count > 0 || isbnImpreso is null || precioImpreso is null)
         {
@@ -238,7 +244,53 @@ internal static partial class LectorDelArchivoDeCarga
 
         return new FilaDelArchivo(
             numero, clave, valores["titulo"], valores["autor"], valores["editorial"], valores["categoria"], descripcion, portada, isbnImpreso, precioImpreso.Value,
-            digital?.Digital, stock);
+            digital?.Digital, stock, datos);
+    }
+
+    /// <summary>Los datos adicionales declarados, con los límites del Dominio (<c>web-ficha-ampliada</c>); el año máximo lo comprueba el alta o la edición, que conocen la fecha.</summary>
+    private static DatosDeEdicion? LeerDatos(Dictionary<string, string> valores, Action<string, string> error)
+    {
+        string? Celda(string columna) => valores.TryGetValue(columna, out var texto) && texto.Length > 0 ? texto : null;
+        int? Entero(string columna)
+        {
+            if (Celda(columna) is not { } texto)
+            {
+                return null;
+            }
+
+            if (int.TryParse(texto, NumberStyles.None, CultureInfo.InvariantCulture, out var numero))
+            {
+                return numero;
+            }
+
+            error(columna, "formato-invalido");
+            return null;
+        }
+
+        decimal? Medida(string columna)
+        {
+            if (Celda(columna) is not { } texto)
+            {
+                return null;
+            }
+
+            if (decimal.TryParse(texto, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var numero))
+            {
+                return numero;
+            }
+
+            error(columna, "formato-invalido");
+            return null;
+        }
+
+        var datos = new DatosDeEdicion(
+            Entero("paginas"), Celda("encuadernacion"), Medida("alto_cm"), Medida("ancho_cm"), Entero("peso_g"), Celda("idioma"), Entero("anio"), Celda("coleccion")).Normalizar();
+        foreach (var campo in datos.Validar(esDigital: false, anioMaximo: int.MaxValue))
+        {
+            error(campo switch { "altoCm" => "alto_cm", "anchoCm" => "ancho_cm", "pesoG" => "peso_g", _ => campo }, "fuera-de-limites");
+        }
+
+        return datos.EstaVacio ? null : datos;
     }
 
     private static DigitalDeLaFilaLeida? LeerDigital(Dictionary<string, string> valores, HashSet<string> isbnVistos, Action<string, string> error)

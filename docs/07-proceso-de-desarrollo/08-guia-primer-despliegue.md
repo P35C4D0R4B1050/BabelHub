@@ -874,11 +874,11 @@ sudo env BABELHUB_SECRETOS=/etc/babelhub/secretos IP_PRIVADA=10.0.0.20 IP_VENTAS
     inventario cargar-stock --plan /salida/plan-de-inventario.json --sucursales /carga/sucursales.csv --rutas /carga/rutas.csv --esperar
 ```
 
-**Qué debes ver:** las 6 sucursales (la primera, Lima Centro, es la fuente de **recepción**), las 10 rutas, la edición de cada impresa registrada y el stock (Lima y dos sucursales más por edición: unas 120 operaciones). El Inventario limita los ajustes del personal a **60 por hora** (SEG-30) y la orden **no lo rodea**: con `--esperar` espera la siguiente ventana (hasta 2 horas) y continúa, así que **la orden puede tardar más de una hora**; sin `--esperar` se detiene al llegar a 60, escribe a partir de cuándo puede continuar y sale con código `2`: repítela pasado ese plazo. Repetir la orden nunca duplica ni toca una sucursal que ya tiene movimientos de esa edición (código `0` y «ya cargada»). Si se corta una conexión, **vuelve a ejecutarla**.
+**Qué debes ver:** las 6 sucursales (la primera, Lima Centro, es la fuente de **recepción**), las 10 rutas, la edición de cada impresa registrada y el stock (en las 35 primeras obras, Lima y dos sucursales más; en las añadidas en `v0.1.5`, Lima y una: unas 400 operaciones en una carga desde cero). El Inventario limita los ajustes del personal a **60 por hora** (SEG-30) y la orden **no lo rodea**: con `--esperar` espera la siguiente ventana (hasta 2 horas) y continúa, así que **la orden puede tardar más de una hora**; sin `--esperar` se detiene al llegar a 60, escribe a partir de cuándo puede continuar y sale con código `2`: repítela pasado ese plazo. Repetir la orden nunca duplica ni toca una sucursal que ya tiene movimientos de esa edición (código `0` y «ya cargada»). Si se corta una conexión, **vuelve a ejecutarla**.
 
 **Aviso sobre las ráfagas.** Los límites de uso por origen del servicio responden **429** (demasiadas solicitudes) o **503** (el almacén o la base no dan abasto) si lanzas muchas solicitudes seguidas, por ejemplo al comprobar la tienda con un script o al recargar el catálogo sin parar justo después de la carga. No es un fallo de la carga: espera uno o dos minutos y repite. Las órdenes de carga trabajan en serie para no provocarlo.
 
-**5. Comprobar.** En la tienda, `/catalogo` debe mostrar las 40 obras con portada y precio, y la ficha de cualquiera, su descripción y su disponibilidad por sucursal (Lima, Arequipa, Trujillo, Cusco, Piura y Ayacucho según el stock cargado).
+**5. Comprobar.** En la tienda, `/catalogo` debe mostrar las 184 obras con portada y precio, y la ficha de cualquiera, su descripción y su disponibilidad por sucursal (Lima, Arequipa, Trujillo, Cusco, Piura y Ayacucho según el stock cargado).
 
 **Cómo deshacerlo.** La carga solo agrega. Para quitar una obra usa la baja de la administración del catálogo (la obra deja de mostrarse y conserva sus datos); el ISBN dado de baja sigue reservado. Una carga que no te convence se corrige editando `catalogo.csv` **antes** de repetirla: una fila ya cargada no se modifica.
 
@@ -1184,6 +1184,35 @@ sudo docker exec babelhub-inventario-postgres-1 psql -U postgres -d postgres -At
 **Limitación conocida de la restauración.** Tras restaurar un respaldo, las anonimizaciones pedidas (incluidas las de comprobantes) no se vuelven a aplicar solas (`progress/hallazgos.md`); además, una vez anonimizado un comprobante a pedido, la imagen anterior no puede abrir esa base restaurada (`infra/README.md`).
 
 **Para volver atrás** solo antes de la primera compra con `v0.1.4`: restaura el respaldo del paso 2 y devuelve la versión anterior de la política (`infra/README.md`, «Comprobantes de demostración»).
+
+### 15.7 Actualizar a `v0.1.5` (desde `v0.1.4`)
+
+Qué trae: el texto nuevo de la portada; «Nuevos y destacados» y «Disponibles al instante» como filas que se desplazan; **«Detalles del libro»** en la ficha y en la administración (**cambia la base de datos**: columnas nuevas que el despliegue migra solo); el catálogo sin los cinco libros de ejemplo y con **149 obras nuevas** (184 en total), sin ediciones digitales por ahora. **No cambia** secretos, Nginx ni la política de privacidad.
+
+Antes necesitas la etiqueta `v0.1.5` publicada y sus tres digests (§5).
+
+**1 a 4. Como en §15.5, pasos 1 a 4**, cambiando la etiqueta por `v0.1.5`: traer el código en **cada VM** (`sudo git fetch --tags && sudo git checkout v0.1.5`) y respaldar antes de tocar nada.
+
+**5. [VM-INVENTARIO] Desplegar con los digests de `v0.1.5`** (comando de §11): migra las dos bases. **6. [VM-VENTAS]** Desplegar la tienda (§13.1).
+
+**7. [Administración] Dar de baja las cinco obras de ejemplo** (llevan «BabelHub · portada de ejemplo»): en `https://gestion.babel-hub.shop`, **Catálogo** → busca cada una → **Dar de baja la obra**. Son «Aprende C# con .NET», «Cuentos andinos para niños», «Aves sin nido», «Paco Yunque» y «Tradiciones peruanas». La baja las quita de la tienda y de los carritos; sus pedidos de prueba y su stock se conservan, y sus ISBN quedan reservados.
+
+**8. [Tu equipo, en WSL] Copiar las portadas** (todas las de `D:\Trabajo\BHPortadas`, ninguna va al repositorio) y darles lectura como en §14b, paso 1:
+
+```bash
+scp -r /mnt/d/Trabajo/BHPortadas babelhub-ventas:/tmp/portadas
+```
+
+**9. [VM-VENTAS] `cargar-catalogo`** con la orden de §14b, paso 2 y los digests de `v0.1.5`. Tarda unos minutos. **Qué debes ver:** `cargadas: 149; ya cargadas: 0; rechazadas: 0; completadas: 35` (las 35 que ya estaban reciben sus detalles, sin duplicarse). Repetirla da `ya cargadas: 184`. Si una fila sale rechazada, repite la orden.
+
+**10. [Tu equipo y VM-INVENTARIO] Llevar el plan y `cargar-stock`** (§14b, pasos 3 y 4). Son **unos 298 ajustes nuevos** y el límite es de 60 por hora (SEG-30): **cuenta con 4 a 5 horas**. Con `--esperar`, cada ejecución avanza unas tres tandas (hasta 2 horas de espera) y termina «parcial por límite» (código 2): vuelve a lanzar la misma orden, normalmente una vez más, hasta que no quede nada. No duplica nada. Déjala en una sesión que no se corte (`tmux`).
+
+**11. [Cada VM]** Borra las portadas temporales (§14b) y **[Cloudflare] purga la caché**: dominio → **Almacenamiento en caché** → **Configuración** → **Purgar todo**.
+
+**12. Comprobar:** la portada muestra el texto nuevo y las dos filas con sus flechas (en el teléfono se deslizan); la ficha de un libro muestra «Detalles del libro»; `/catalogo` no muestra los libros de ejemplo.
+
+**Para volver atrás:** la versión anterior funciona con las columnas nuevas (las ignora); las obras cargadas y las bajas se quedan.
+
 
 ## 16. Si algo sale mal: tabla de rescate
 

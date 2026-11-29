@@ -107,3 +107,5 @@ Cerrar sesión invalida la renovación. Desactivar a un usuario impide su ingres
 ## Excepción acotada: la identidad de operación de la carga inicial (DD-72)
 
 `transversal-carga-inicial` agrega dos órdenes de operación del servicio (`cargar-catalogo` y `cargar-stock`, como `migrar`) que ejecutan los casos de uso de administración con la **identidad de operación «carga inicial»** (rol de administración central), **sin sesión ni segundo factor** (excepción a IDE-20 y CTL-26). No es una cuenta ni tiene credencial: solo la construyen esas dos órdenes, que ya exigen el acceso a las cuentas de base del servicio; ninguna Api la acepta (una credencial con ese identificador se trata como anónima) y una prueba de arquitectura exige que ningún otro tipo la use. Amenaza residual: quien tiene las cuentas de base ya podría escribir en ellas; la carga no amplía ese poder y deja cada alta en la auditoría con ese identificador y un registro por corrida.
+
+Desde el 2026-11-29 (CIN-22), `cargar-catalogo` además **edita** ediciones ya cargadas, solo para completar datos adicionales vacíos, por el mismo caso de uso de la administración y con su auditoría.

@@ -4,7 +4,7 @@ Qué obras carga `transversal-carga-inicial`, por qué esas y no otras, y de dó
 
 ## 1. Para qué
 
-La revisión de la pasarela de pagos exige que la tienda muestre como mínimo cinco productos, cada uno con foto, descripción clara y precio visible. Se cargan **40 obras visibles** (rango pedido: 20 a 40): 35 libros reales con portada y 5 genéricos del prototipo. Es un proyecto académico: se usan portadas y datos de libros reales (indicación de la persona); las sinopsis son de redacción propia y no copian reseñas.
+La revisión de la pasarela de pagos exige que la tienda muestre como mínimo cinco productos, cada uno con foto, descripción clara y precio visible. Se cargan **184 obras**: las 35 de la primera selección y 149 añadidas el 2026-11-29 (DD-210). Es un proyecto académico: se usan portadas y datos de libros reales (indicación de la persona); las sinopsis son de redacción propia y no copian reseñas.
 
 ## 2. Cómo se eligió
 
@@ -28,6 +28,8 @@ Origen: 68 capturas de portada en `D:\Trabajo\BHRecursos` y un borrador de títu
 
 **Incluidas en la primera selección (35 reales):** las primeras 35 filas de `tools/carga-inicial/catalogo.csv`. Las portadas se copiaron fuera del repositorio a `D:\Trabajo\BHPortadas\` con el nombre de la columna `portada`. Las cinco obras de ejemplo con portada genérica y edición digital que la acompañaban se retiraron el 2026-11-29 (DD-208).
 
+**Añadidas el 2026-11-29 (149 obras, DD-210):** de las 158 portadas entregadas se omitieron 9 por duplicadas: «Crimen y castigo» y «La metamorfosis» (ya cargadas); segundas imágenes o ediciones de «Desgarradura», «Cómo se filosofa a martillazos» (es «El ocaso de los ídolos»), «El existencialismo es un humanismo», «El jugador», «Algo supuestamente divertido que nunca volveré a hacer», «La gran ilusión» y «El cerebro de Broca». Título, autor y editorial salen de la portada («Editorial no indicada» si no se ve); categoría, descripción propia, precio, año, colección y medidas son **aproximados o inventados** (autorizado por la persona). Una edición es en inglés («Endymion»).
+
 ## 3. Datos dudosos
 
 - **Editorial.** La que consta en la portada. Donde el modelo puso «?» se escribió «Editorial no indicada» (solo 1984). Ninguna se inventó.
@@ -39,5 +41,5 @@ Origen: 68 capturas de portada en `D:\Trabajo\BHRecursos` y un borrador de títu
 `completar-datos.ps1` llena solo las celdas vacías con `u(clave, etiqueta)` = FNV-1a de 32 bits de `babelhub-carga-inicial-2026-11|<clave>|<etiqueta>` entre 2^32 (la semilla fija):
 
 - **Precio impreso:** `piso(25 + u(clave,"precio") × 95) + 0,90`, de S/ 25,90 a S/ 119,90. **Digital:** `piso(impreso × 0,45) + 0,90`.
-- **Stock:** Lima (la recepción) siempre más las dos sucursales de menor `u(clave,"orden-<código>")` entre Arequipa, Trujillo, Cusco, Piura y Ayacucho; en cada una, `3 + piso(u(clave,"stock-<código>") × 23)`, de 3 a 25 unidades. Una carga completa son como máximo 120 operaciones, dos ventanas del presupuesto de 60 ajustes por hora (SEG-30).
+- **Stock:** Lima (la recepción) siempre más las dos sucursales de menor `u(clave,"orden-<código>")` entre Arequipa, Trujillo, Cusco, Piura y Ayacucho; en cada una, `3 + piso(u(clave,"stock-<código>") × 23)`, de 3 a 25 unidades. Desde la fila 36 es Lima y **una** sucursal más, los precios y los datos adicionales vienen escritos en el CSV y el ISBN provisional usa la serie 100 más la fila. Una carga desde cero son unas 400 operaciones, siete ventanas del presupuesto de 60 ajustes por hora (SEG-30).
 - La regla depende de la `clave` y no del orden de las filas: agregar una obra no cambia las demás.

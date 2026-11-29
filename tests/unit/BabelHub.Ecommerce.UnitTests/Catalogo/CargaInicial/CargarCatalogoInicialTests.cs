@@ -63,6 +63,44 @@ public sealed class CargarCatalogoInicialTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CIN-14")]
+    public async Task Completa_solo_los_datos_vacios_de_lo_ya_cargado_sin_duplicar_y_con_la_auditoria_caida_rechaza_la_fila()
+    {
+        ConLasTresPortadas();
+        string[] filas =
+        [
+            Fila(clave: "una", titulo: "Una obra", autor: "Ana", isbn: Isbn(1), portada: "una.png"),
+            Fila(clave: "dos", titulo: "Otra obra", autor: "Luis", isbn: Isbn(2), portada: "dos.png"),
+            Fila(clave: "tres", titulo: "Obra de baja", autor: "Rosa", isbn: Isbn(3), portada: "tres.png"),
+        ];
+        string ConDatos(params string[] datos) => Cabecera + ";paginas;anio\n" + string.Join("\n", filas.Select((f, i) => f + ";" + datos[i])) + "\n";
+        await Crear().Cargar(Solicitud(ConDatos(";", "100;", ";")));
+        _administracion.DarDeBaja("Obra de baja");
+
+        _administracion.AuditoriaCaida = true;
+        var caida = (await Crear().Cargar(Solicitud(ConDatos("320;2001", "999;2002", "50;2003")))).Valor;
+        Assert.Equal(2, caida.Rechazadas);
+        Assert.Null(_administracion.Obras[0].Ediciones[0].Datos);
+        _administracion.AuditoriaCaida = false;
+
+        var resumen = (await Crear().Cargar(Solicitud(ConDatos("320;2001", "999;2002", "50;2003")))).Valor;
+
+        Assert.Equal(2, resumen.Completadas);
+        Assert.Equal(1, resumen.YaCargadas);
+        Assert.Equal(3, _administracion.Obras.Count);
+        Assert.Equal(new DatosAdicionalesDeEdicion(Paginas: 320, Anio: 2001), _administracion.Obras[0].Ediciones[0].Datos);
+        Assert.Equal(new DatosAdicionalesDeEdicion(Paginas: 100, Anio: 2002), _administracion.Obras[1].Ediciones[0].Datos);
+        Assert.Null(_administracion.Obras[2].Ediciones[0].Datos);
+
+        var repetida = (await Crear().Cargar(Solicitud(ConDatos("320;2001", "999;2002", "50;2003")))).Valor;
+        Assert.Equal(3, repetida.YaCargadas);
+
+        var invalida = (await Crear().Cargar(Solicitud(ConDatos("320;abc", ";", ";")))).Valor;
+        var fila = Assert.Single(invalida.Filas, f => f.Resultado == ResultadoDeFilaDeCarga.Rechazada);
+        Assert.Equal((2, "anio"), (fila.Fila, fila.Campo));
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-CIN-08")]
     public async Task El_plan_lleva_el_identificador_el_isbn_y_el_stock_de_cada_impresa_con_stock_y_es_el_mismo_al_repetir()
     {
@@ -316,7 +354,7 @@ public sealed class CargarCatalogoInicialTests
 
             Entradas.Add(entrada);
             var ediciones = entrada.Ediciones!
-                .Select(n => new EdicionDeAdministracion(Guid.NewGuid(), n.Formato, Isbn13(n.Isbn!), n.Isbn!, n.Precio, EstadoDeEdicionConsultado.Activa, null, null, null, null))
+                .Select(n => new EdicionDeAdministracion(Guid.NewGuid(), n.Formato, Isbn13(n.Isbn!), n.Isbn!, n.Precio, EstadoDeEdicionConsultado.Activa, null, null, null, null, Datos: n.Datos))
                 .ToList();
             var obra = new ObraDeAdministracion(Guid.NewGuid(), entrada.Titulo!, entrada.Autor!, entrada.Editorial!, entrada.Categoria!, new string('b', 64), 1, false, ediciones, entrada.Descripcion);
             _obras.Add(obra);
@@ -339,7 +377,24 @@ public sealed class CargarCatalogoInicialTests
 
         public Task<Resultado<ResultadoDeAlta>> RegistrarEdicion(RegistrarEdicionEntrada entrada, CancellationToken cancelacion = default) => throw new NotSupportedException();
 
-        public Task<Resultado<ResultadoDeEscritura>> EditarEdicion(EditarEdicionEntrada entrada, CancellationToken cancelacion = default) => throw new NotSupportedException();
+        public Task<Resultado<ResultadoDeEscritura>> EditarEdicion(EditarEdicionEntrada entrada, CancellationToken cancelacion = default)
+        {
+            if (AuditoriaCaida)
+            {
+                throw new AuditoriaNoDisponibleException();
+            }
+
+            var i = _obras.FindIndex(o => o.ObraId == entrada.ObraId);
+            var ediciones = _obras[i].Ediciones.Select(e => e.EdicionId == entrada.EdicionId ? e with { Datos = entrada.Datos } : e).ToList();
+            _obras[i] = _obras[i] with { Version = entrada.Version + 1, Ediciones = ediciones };
+            return Task.FromResult(Resultado<ResultadoDeEscritura>.Exito(new ResultadoDeEscritura(entrada.ObraId, entrada.Version + 1)));
+        }
+
+        public void DarDeBaja(string titulo)
+        {
+            var i = _obras.FindIndex(o => o.Titulo == titulo);
+            _obras[i] = _obras[i] with { DadaDeBaja = true };
+        }
 
         public Task<Resultado<ResultadoDeEscritura>> DarDeBajaEdicion(DarDeBajaEdicionEntrada entrada, CancellationToken cancelacion = default) => throw new NotSupportedException();
 

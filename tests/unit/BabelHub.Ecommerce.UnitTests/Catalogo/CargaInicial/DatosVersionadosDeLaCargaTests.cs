@@ -55,13 +55,16 @@ public sealed class DatosVersionadosDeLaCargaTests
 
     [Fact]
     [Trait("Criterio", "AC-CIN-12")]
-    public void El_archivo_versionado_tiene_de_20_a_40_obras_validas_con_isbn_unicos_precios_y_stock_en_rango_y_descripciones_de_hasta_600()
+    public void El_archivo_versionado_tiene_de_20_a_500_obras_validas_con_isbn_unicos_precios_y_stock_en_rango_y_descripciones_de_hasta_600()
     {
         var leido = Leer();
 
         Assert.Null(leido.MotivoDelArchivo);
         Assert.Empty(leido.Errores);
-        Assert.InRange(leido.Filas.Count, 20, 40);
+        Assert.InRange(leido.Filas.Count, 20, 500);
+        Assert.Equal(leido.Filas.Count, leido.Filas.Select(f => f.Portada).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(leido.Filas, f => Assert.Equal(f.Numero - 1 <= 35 ? 3 : 2, f.Stock.Count));
+        Assert.All(leido.Filas, f => Assert.Empty(f.Datos!.Validar(false, 2027)));
         var isbns = leido.Filas.SelectMany(f => new[] { f.IsbnImpreso.Isbn13 }.Concat(f.Digital is null ? [] : [f.Digital.Isbn.Isbn13])).ToList();
         Assert.Equal(isbns.Count, isbns.Distinct(StringComparer.Ordinal).Count());
         Assert.All(leido.Filas, f =>
@@ -84,7 +87,7 @@ public sealed class DatosVersionadosDeLaCargaTests
     {
         var leido = Leer();
 
-        foreach (var fila in leido.Filas)
+        foreach (var fila in leido.Filas.Where(f => f.Numero - 1 <= 35))
         {
             // Los ISBN y el stock se completaron con el número de la fila de datos (la primera es 1); la fila del archivo es ese número más 1.
             var n = fila.Numero - 1;
