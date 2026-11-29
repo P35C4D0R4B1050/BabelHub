@@ -1,0 +1,6 @@
+@model BabelHub.Ecommerce.Api.Areas.Admin.Controllers.CriteriosDeUsuarios
+@* La búsqueda de la lista viaja dentro de cada formulario de acción para volver a mostrarla igual; solo ahí, nunca en la dirección (web-busqueda-en-listas BUS-13, BUS-27). *@
+@foreach (var (campo, valor) in Model.Ocultos(BabelHub.Ecommerce.Api.Areas.Admin.Controllers.CriteriosDeUsuarios.PrefijoEnLasAcciones))
+{
+    <input type="hidden" name="@campo" value="@valor" />
+}
