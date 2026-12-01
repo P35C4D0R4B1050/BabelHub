@@ -8,7 +8,7 @@ Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progres
 - La región del despacho a domicilio se elige de una lista con las de las sucursales del Inventario; sin lista, el domicilio se muestra no disponible.
 
 ### Pendiente
-- E2E y el resto de la integración (Docker apagado).
+- Batería completa: con Docker solo se corrieron la integración y los E2E del flujo afectado (en verde, con un fallo ajeno en la primera corrida de un entorno nuevo; ver `log/`).
 
 ## 2026-11-29 — Versión 0.1.5 en la rama `claude/v015-51495b` (sin publicar)
 

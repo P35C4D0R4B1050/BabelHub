@@ -12,7 +12,9 @@
 ## Qué se probó de verdad y qué no
 - **Probado:** `dotnet build BabelHub.sln -warnaserror` sin avisos; unitarias del E-commerce (6317), arquitectura (307), integración de las pantallas del carrito y del checkout (44) y del borrador de la entrega (2); `SpecCheck` sin errores ni avisos.
 - **Navegador:** la pantalla generada por las pruebas, con la hoja de estilos real, en claro, oscuro y teléfono (lista, error y sin lista). No fue la aplicación en marcha.
-- **No probado:** E2E de Playwright (los tres recorridos que cambian a `selectOption`) y el resto de la integración: Docker estaba apagado.
+- **Con Docker (después del commit `292e8a99`):** integración con filtro de carrito y checkout, 317 de 317. Playwright de `carrito/carrito-sembrado` y los cinco de `pedidos/`, en escritorio, teléfono y WebKit, con un entorno aislado (`bhregion`, ya apagado y borrado): 78 de 78 pasan, `carrito-sembrado` en escritorio y teléfono al repetirlo.
+- **Fallo ajeno al cambio:** en un entorno recién creado, la primera compra (CAR-15, recojo) se rechaza con «Cambió la disponibilidad o el plazo»: la reserva recibe 401 del Inventario. Se repitió al recrear el entorno. Causa probable: el Inventario arranca antes de que el sembrador cree la primera clave de firma (lo advierte `tests/e2e/README.md`). No se cambió ninguna prueba.
+- **No probado:** la batería completa de integración y de Playwright, y Firefox (no inicia en este equipo). Ningún flujo de `.github/workflows` ejecuta Playwright.
 
 ## Pendiente / siguiente
-- Correr la batería con Docker o en la integración continua del PR.
+- Decidir si se anota como hallazgo el fallo de la primera corrida en un entorno nuevo.
