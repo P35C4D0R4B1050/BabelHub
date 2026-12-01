@@ -12,8 +12,8 @@ namespace BabelHub.Ecommerce.Application.Carrito.Interno;
 /// <summary>Lo que se informó de una línea impresa en esta solicitud: dónde está y, si viene por traslado, en cuántos días (<see langword="null"/> es «a confirmar», FUE-13).</summary>
 internal sealed record InformacionDeLinea(DisponibilidadDeLineaDeCheckout Disponibilidad, int? PlazoDias, bool PlazoAConfirmar, string? CodigoDeFuente, bool? RequiereTraslado);
 
-/// <summary>Los nombres de las sucursales por código y, a domicilio, el envío de cada sucursal con las tarifas vigentes.</summary>
-internal sealed record DatosDeEnvio(IReadOnlyDictionary<string, string> Nombres, IReadOnlyList<EnvioDeSucursal>? Desglose);
+/// <summary>Los nombres de las sucursales por código, a domicilio el envío de cada sucursal con las tarifas vigentes y, en edición con impresos, las regiones de despacho.</summary>
+internal sealed record DatosDeEnvio(IReadOnlyDictionary<string, string> Nombres, IReadOnlyList<EnvioDeSucursal>? Desglose, IReadOnlyList<string>? Regiones = null);
 
 /// <summary>
 /// Lo que comparten los casos de uso del checkout: los del carrito, el Inventario (disponibilidad real, consulta previa, reservar y liberar) y las tarifas de envío por sucursal, más las funciones que arman las
@@ -209,13 +209,21 @@ internal sealed partial class ServiciosDelCheckout(
         return EnvioPorSucursales.Desglose(sucursales, propias, costoDeEnvio.Valor);
     }
 
-    /// <summary>Lo que la vista necesita además del checkout: los nombres de sus sucursales y, a domicilio y en edición, el desglose con las tarifas vigentes. <b>Fuera de una transacción</b>: los nombres pueden consultar la lista del Inventario.</summary>
+    /// <summary>Las regiones a las que se puede despachar: las de las sucursales del Inventario, contra las que <c>ElegirEntrega</c> valida (R05), sin repetir y ordenadas; <see langword="null"/> sin lista.</summary>
+    private async Task<IReadOnlyList<string>?> RegionesDeDespacho(CancellationToken cancelacion)
+    {
+        var lista = await inventario.ListarSucursales(cancelacion).ConfigureAwait(false);
+        return lista is null || lista.Sucursales.Count == 0 ? null : [.. lista.Sucursales.Select(s => s.Region).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+    }
+
+    /// <summary>Lo que la vista necesita además del checkout: los nombres de sus sucursales, a domicilio y en edición el desglose con las tarifas vigentes y, en edición con impresos, las regiones de despacho. <b>Fuera de una transacción</b>: los nombres y las regiones pueden consultar la lista del Inventario.</summary>
     public async Task<DatosDeEnvio> LeerDatosDeEnvio(Checkout checkout, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(checkout);
         var nombres = checkout.SucursalesQueAtienden.Count > 0 ? await carrito.NombresDeSucursales(cancelacion).ConfigureAwait(false) : new Dictionary<string, string>();
         var desglose = checkout.TipoDeEntrega == Tipo.Domicilio && checkout.Estado == EstadoDelCheckout.EnEdicion ? await DesgloseDelEnvio(checkout, cancelacion).ConfigureAwait(false) : null;
-        return new DatosDeEnvio(nombres, desglose);
+        var regiones = checkout.Estado == EstadoDelCheckout.EnEdicion && !checkout.EsSoloDigital ? await RegionesDeDespacho(cancelacion).ConfigureAwait(false) : null;
+        return new DatosDeEnvio(nombres, desglose, regiones);
     }
 
     /// <summary>La vista del checkout con sus nombres y su desglose leídos ahora (fuera de una transacción).</summary>
@@ -354,7 +362,8 @@ internal sealed partial class ServiciosDelCheckout(
             conRetiro,
             DesgloseDelEnvio: desglose,
             TieneLineasSinSucursal: anterior,
-            Comprobante: checkout.Comprobante is { } comprobante ? ComprobantesDelCarrito.AContrato(comprobante) : null);
+            Comprobante: checkout.Comprobante is { } comprobante ? ComprobantesDelCarrito.AContrato(comprobante) : null,
+            RegionesDeDespacho: datos.Regiones);
     }
 
     private static DisponibilidadDeLineaDeCheckout DisponibilidadDe(LineaDelCheckout l, IReadOnlyDictionary<Guid, InformacionDeLinea>? informacion)

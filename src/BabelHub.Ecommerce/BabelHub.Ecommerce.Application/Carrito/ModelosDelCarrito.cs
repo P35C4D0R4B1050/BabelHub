@@ -259,7 +259,7 @@ public sealed record LineaDeRevision(
     string? CodigoDeSucursal = null,
     string? NombreDeSucursal = null);
 
-/// <summary>El checkout en curso tal como lo ve la persona. <see cref="PedidoId"/> solo viaja en <c>en_pago</c> y <c>pago_pendiente</c>, y en <c>en_pago</c> no cuando una línea tiene retiro pendiente (CAR-10, CAR-26).</summary>
+/// <summary>El checkout en curso tal como lo ve la persona. <see cref="PedidoId"/> solo viaja en <c>en_pago</c> y <c>pago_pendiente</c>, y en <c>en_pago</c> no cuando una línea tiene retiro pendiente (CAR-10, CAR-26). <see cref="RegionesDeDespacho"/> son las regiones que se pueden elegir a domicilio (las de las sucursales del Inventario): solo en edición y con impresos, y nulo sin lista (R05).</summary>
 public sealed record VistaDelCheckout(
     EstadoVisibleDelCheckout Estado,
     int Paso,
@@ -280,7 +280,8 @@ public sealed record VistaDelCheckout(
     ConsentimientoDeWhatsAppDeCompra? ConsentimientoDeWhatsApp = null,
     IReadOnlyList<EnvioDeSucursalDeCompra>? DesgloseDelEnvio = null,
     bool TieneLineasSinSucursal = false,
-    DatosDeComprobante? Comprobante = null);
+    DatosDeComprobante? Comprobante = null,
+    IReadOnlyList<string>? RegionesDeDespacho = null);
 
 /// <summary>La entrega elegida: recojo (cada línea en su sucursal), domicilio con el contacto (dirección y región incluidas) o solo digital (CAR-07 a CAR-09, CAR-30).</summary>
 public sealed record ElegirEntregaEntrada(TipoDeEntregaDeCompra Tipo, ContactoDeCompra? Contacto = null, Guid? PedidoId = null);

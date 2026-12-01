@@ -92,7 +92,7 @@ public static class PantallasDelCarrito
         ("direccionFiscal", _) => "Escribe la dirección fiscal (de 10 a 200 caracteres).",
         ("nombre", "obligatorio") => "Escribe tu nombre completo.",
         ("direccion", "obligatorio") => "Escribe tu dirección de entrega.",
-        ("region", "obligatorio") => "Escribe la región de entrega.",
+        ("region", "obligatorio") => "Elige la región de entrega.",
         ("region", _) => "Esa región no está en nuestra lista de despacho.",
         ("sucursal", _) => "Elige una sucursal de la lista para agregar el libro impreso.",
         (_, "obligatorio") => "Completa este dato.",

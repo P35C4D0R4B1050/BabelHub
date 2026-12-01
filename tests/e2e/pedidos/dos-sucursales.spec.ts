@@ -43,7 +43,7 @@ test.describe('Compra de dos sucursales', () => {
     await page.getByLabel('Nombre completo').fill('Rosa Quispe Ficticia');
     await page.getByLabel('Celular de contacto').fill('987654321');
     await page.getByLabel('Dirección de entrega').fill('Jr. Ficticio 123, Ayacucho');
-    await page.getByLabel('Región').fill('ayacucho');
+    await page.getByLabel('Región').selectOption('ayacucho');
     await page.getByRole('button', { name: 'Elegir domicilio' }).click();
     await expect(page.getByRole('heading', { name: 'Tus datos y aceptaciones' })).toBeVisible();
     await aceptarLosTextosYPagar(page);

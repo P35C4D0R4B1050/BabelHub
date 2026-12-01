@@ -98,6 +98,30 @@ public sealed class ElegirEntregaTests
         Assert.Null(resultado.Valor.Contacto);
     }
 
+    // ---------- Regiones para el despacho ----------
+
+    [Fact]
+    public async Task En_edicion_con_impresos_la_vista_ofrece_las_regiones_de_las_sucursales_sin_repetir_y_ordenadas()
+    {
+        var (e, _, _) = await ConCheckout();
+        e.Inventario.Sucursales = new([new("lima", "Lima", "lima"), new("sede-central", "Sede central", "ayacucho"), new("lima-sur", "Lima Sur", "lima")], Inicio, false);
+
+        var vista = (await Elegir(e, Recojo())).Valor;
+
+        Assert.Equal(["ayacucho", "lima"], vista.RegionesDeDespacho);
+    }
+
+    [Fact]
+    public async Task Sin_lista_de_sucursales_la_vista_no_ofrece_regiones()
+    {
+        var (e, _, _) = await ConCheckout();
+        e.Inventario.Sucursales = null;
+
+        var vista = (await Elegir(e, Recojo())).Valor;
+
+        Assert.Null(vista.RegionesDeDespacho);
+    }
+
     // ---------- Domicilio ----------
 
     [Fact]

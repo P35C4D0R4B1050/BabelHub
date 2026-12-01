@@ -43,10 +43,13 @@ public sealed class PantallasDelCheckoutTests
         EstadoVisibleDelCheckout estado = EstadoVisibleDelCheckout.EnEdicion,
         Guid? pedido = null,
         ContactoDeCompra? contacto = null,
-        bool carritoCambio = false)
+        bool carritoCambio = false,
+        string? regionDeEntrega = null,
+        bool sinRegiones = false)
     {
         var subtotal = lineas.Sum(l => l.Importe);
-        return new VistaDelCheckout(estado, paso, total, lineas, tipo, tipo == TipoDeEntregaDeCompra.Recojo ? "LIM" : null, tipo == TipoDeEntregaDeCompra.Domicilio ? "ayacucho" : null, subtotal, envio, subtotal + (envio ?? 0m), contacto, [], [], null, pedido, carritoCambio);
+        return new VistaDelCheckout(estado, paso, total, lineas, tipo, tipo == TipoDeEntregaDeCompra.Recojo ? "LIM" : null, regionDeEntrega ?? (tipo == TipoDeEntregaDeCompra.Domicilio ? "ayacucho" : null), subtotal, envio, subtotal + (envio ?? 0m), contacto, [], [], null, pedido, carritoCambio,
+            RegionesDeDespacho: sinRegiones ? null : ["ancash", "ayacucho", "la-libertad", "region-nueva", "san-martin"]);
     }
 
     private static readonly LineaDeRevision[] Mixto =
@@ -254,6 +257,52 @@ public sealed class PantallasDelCheckoutTests
         Assert.Contains("value=\"Ana Pérez Quispe\"", html, StringComparison.Ordinal);
         Assert.Contains("value=\"987654321\"", html, StringComparison.Ordinal);
         Assert.Contains("value=\"Jr. Lima 123\"", html, StringComparison.Ordinal);
+        Assert.Matches("<option value=\"ayacucho\" selected", html);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CAR-07")]
+    public async Task La_region_se_elige_de_una_lista_con_el_nombre_en_espanol_y_el_identificador_como_valor()
+    {
+        await using var anfitrion = await Iniciar(Con(Vista(Mixto)));
+
+        var (html, _) = await Pedir(anfitrion);
+
+        var lista = Regex.Match(html, "<select id=\"entrega-region\"[^>]*name=\"region\"[^>]*>(?<o>.*?)</select>", RegexOptions.Singleline);
+        Assert.True(lista.Success);
+        Assert.Contains("autocomplete=\"address-level1\"", lista.Value, StringComparison.Ordinal);
+        Assert.Contains("aria-invalid=\"false\"", lista.Value, StringComparison.Ordinal);
+        var opciones = Regex.Matches(lista.Groups["o"].Value, "<option value=\"(?<v>[^\"]*)\"[^>]*>(?<t>[^<]*)</option>").Select(o => (o.Groups["v"].Value, o.Groups["t"].Value)).ToArray();
+        Assert.Equal([("", "Elige tu región"), ("ancash", "Áncash"), ("ayacucho", "Ayacucho"), ("la-libertad", "La Libertad"), ("region-nueva", "Region Nueva"), ("san-martin", "San Martín")], opciones);
+        Assert.DoesNotContain("selected", lista.Value, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("la-libertad", true)]
+    [InlineData("tacna", false)]
+    public async Task La_region_de_la_entrega_sale_elegida_solo_si_esta_en_la_lista(string region, bool elegida)
+    {
+        await using var anfitrion = await Iniciar(Con(Vista(Mixto, regionDeEntrega: region)));
+
+        var (html, _) = await Pedir(anfitrion);
+
+        Assert.Equal(elegida, Regex.IsMatch(html, $"<option value=\"{region}\" selected"));
+        Assert.Equal(elegida, Regex.IsMatch(html, "<option value=\"[a-z-]+\" selected"));
+    }
+
+    [Fact]
+    public async Task Sin_lista_de_regiones_se_dice_que_el_domicilio_no_esta_disponible_y_no_se_ofrece_elegirlo()
+    {
+        await using var anfitrion = await Iniciar(Con(Vista(Mixto, sinRegiones: true)));
+
+        var (html, _) = await Pedir(anfitrion);
+
+        Assert.Contains("No podemos mostrar las regiones de despacho ahora", html, StringComparison.Ordinal);
+        Assert.Contains("Reintentar", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"tipoDeEntrega\" value=\"domicilio\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Elegir domicilio", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"region\"", html, StringComparison.Ordinal);
+        Assert.Contains("Elegir recojo", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -280,7 +329,8 @@ public sealed class PantallasDelCheckoutTests
         Assert.Contains("Revisa los datos", html, StringComparison.Ordinal);
         Assert.Contains("id=\"error-telefono\"", html, StringComparison.Ordinal);
         Assert.Contains("Escribe un celular de 9 dígitos que empiece con 9.", html, StringComparison.Ordinal);
-        Assert.Contains("Escribe la región de entrega.", html, StringComparison.Ordinal);
+        Assert.Contains("Elige la región de entrega.", html, StringComparison.Ordinal);
+        Assert.Contains("aria-describedby=\"error-region\"", html, StringComparison.Ordinal);
         Assert.Contains("aria-invalid=\"true\"", html, StringComparison.Ordinal);
         Assert.Contains("aria-describedby=\"error-telefono\"", html, StringComparison.Ordinal);
         Assert.Contains("value=\"Jr. Lima 123\"", html, StringComparison.Ordinal);
