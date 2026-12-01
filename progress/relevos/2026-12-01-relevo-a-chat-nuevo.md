@@ -8,7 +8,7 @@ Léelo junto con `AGENTS.md` y la memoria del proyecto. Sustituye, como estado v
 | :--- | :--- |
 | `main` (local y GitHub) | `ae6f9fe7`, etiqueta `v0.1.5`; lanzamiento 46271381617 terminado con éxito |
 | Tienda | La persona la desplegó con `v0.1.5` (`https://babel-hub.shop`, gestión en `https://gestion.babel-hub.shop`) |
-| Carga de stock | Se lanzó el 29-11 en `vm-inventario` dentro de `tmux` (sesión `stock5`, registro `/tmp/stock.log`). Falta que alguien lea el resultado (`codigo=0`) |
+| Carga de stock | **Completa.** Comprobado el 2026-12-01 en el catálogo público: 184 obras, todas «En N sucursales», ninguna agotada |
 | Versiones previas | `v0.1.4` publicada y reemplazada. El lanzamiento de `v0.1.3` (46109092197) sigue en espera: cancelarlo, no aprobarlo |
 
 **Al desplegar:** purgar la caché de Cloudflare ya no es imprescindible desde `v0.1.5` (los archivos fijos llevan versión), pero la guía §15.7 manda dar de baja las obras de ejemplo, copiar portadas y cargar catálogo y stock.
@@ -19,7 +19,7 @@ Ninguna sesión está trabajando; no hay nada que forzar. Las de `v0.1.4` y `v0.
 
 | Sesión o rama | Qué queda |
 | :--- | :--- |
-| «Guía en vivo» `local_49bd6f45-4a3c-4f69-b5c1-a11239098077` | Lleva todo el despliegue. Espera la salida de `tail -n 20 /tmp/stock.log`. Su rama `claude/affectionate-leavitt-151490` tiene 3 commits sin integrar (ensayo de R2, política del almacén y un arreglo de `scripts/almacen.sh`, del 26 y 27-11): revisar y llevar a `main` |
+| «Guía en vivo» `local_49bd6f45-4a3c-4f69-b5c1-a11239098077` | Lleva todo el despliegue. Su última pregunta (el registro del stock) ya no hace falta: la tienda muestra el stock completo. Su rama `claude/affectionate-leavitt-151490` tiene 3 commits sin integrar (ensayo de R2, política del almacén y un arreglo de `scripts/almacen.sh`, del 26 y 27-11): revisar y llevar a `main` |
 | `claude/mercado-pago` | Investigación de la pasarela, DD-212 y DD-213, y este relevo. Sin subir |
 | `claude/cierre-boletas-7a0129` (`888995eb`) | Número de comprobante (DD-203) preparado, sin aprobar ni programar; deja `identidad-seguridad` en `Draft`: no fundirlo sin retomarlo |
 | Worktrees `pantallas-paneles-8432b2` y `sleepy-haslett-3c1587` | Cambios sin confirmar ya rehechos en las sesiones de cierre; descartables solo con permiso de la persona |
