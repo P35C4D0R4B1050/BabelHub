@@ -25,6 +25,10 @@ public sealed record DisponibilidadVista(EstadoDeDisponibilidad Estado, string T
     public static DisponibilidadVista EnSucursales(int cantidad) =>
         new(EstadoDeDisponibilidad.EnOtrasSucursales, cantidad == 1 ? "En 1 sucursal" : $"En {cantidad} sucursales", "sucursal", "badge-info");
 
+    /// <summary>Junto al precio de la ficha de un impreso con stock (FIC-16): en cuántas sucursales hay unidades.</summary>
+    public static DisponibilidadVista DisponibleEnSucursales(int cantidad) =>
+        new(EstadoDeDisponibilidad.EnOtrasSucursales, cantidad == 1 ? "Disponible en 1 sucursal" : $"Disponible en {cantidad} sucursales", "sucursal", "badge-info");
+
     /// <summary>Lo vendible en la sucursal que atiende una línea.</summary>
     public static DisponibilidadVista EnLaSucursal(int unidades) =>
         new(EstadoDeDisponibilidad.EnLaSucursal, unidades == 1 ? "1 disponible en su sucursal" : $"{unidades} disponibles en su sucursal", "exito", "badge-success");

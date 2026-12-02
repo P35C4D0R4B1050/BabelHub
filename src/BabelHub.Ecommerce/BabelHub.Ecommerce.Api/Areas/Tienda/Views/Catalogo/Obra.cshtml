@@ -9,59 +9,64 @@
     <a class="link" href="/catalogo">Catálogo</a> <span aria-hidden="true">/</span> <span aria-current="page">@Model.ObraTitulo</span>
 </nav>
 
-@* v3 (tienda-ficha): el libro grande con el canto de las hojas, y la caja de compra. *@
-<div class="grid gap-8 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:gap-14">
-    <div class="mx-auto w-full max-w-[17rem] md:max-w-none">
+@* web-ficha-ampliada (FIC-10 a FIC-15): pestañas de formato superpuestas. El estado va en un punto de color sin texto a la vista (excepción de AGENTS.md §6); el nombre accesible (aria-label, que empieza por el rótulo visible: WCAG 2.5.3) lo dice («Libro físico, con stock») y la leyenda sale con el cursor, el foco y el toque. *@
+<nav aria-label="Formato" class="bh-pestanas">
+    @foreach (var pestana in Model.Pestanas)
+    {
+        <div class="bh-pestana-caja">
+            @if (pestana.Desactivada)
+            {
+                <span role="link" aria-disabled="true" tabindex="0" aria-label="@pestana.NombreAccesible" class="bh-pestana" data-bh-pestana="@pestana.Formato"><span>@pestana.Rotulo</span><span class="bh-punto bh-punto-@pestana.Tono" aria-hidden="true"></span></span>
+            }
+            else if (pestana.Activa)
+            {
+                <span role="link" aria-current="page" tabindex="0" aria-label="@pestana.NombreAccesible" class="bh-pestana bh-pestana-actual" data-bh-pestana="@pestana.Formato"><span>@pestana.Rotulo</span><span class="bh-punto bh-punto-@pestana.Tono" aria-hidden="true"></span></span>
+            }
+            else
+            {
+                <a class="bh-pestana" href="?edicion=@pestana.Formato" aria-label="@pestana.NombreAccesible" data-bh-pestana="@pestana.Formato"><span>@pestana.Rotulo</span><span class="bh-punto bh-punto-@pestana.Tono" aria-hidden="true"></span></a>
+            }
+            <span class="bh-leyenda" aria-hidden="true">@pestana.Leyenda</span>
+        </div>
+    }
+</nav>
+
+@* La compra sobre el pliegue (FIC-18, FIC-19): portada, título, autor, precio, caja de compra y sinopsis a la vista; los detalles, plegados. *@
+<div class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-4 gap-y-5 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:gap-x-10 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:gap-x-14">
+    <div class="md:row-span-4">
         <div class="bh-libro bh-libro-grande">
             <div class="bh-portada">
                 <img src="/portadas/@Model.PortadaHuella" alt="Portada de @Model.ObraTitulo" width="300" height="450" fetchpriority="high" />
             </div>
         </div>
     </div>
-    <div class="min-w-0 space-y-6">
-        <div>
-            <p class="bh-texto-coral text-sm font-semibold uppercase tracking-wider">@Model.Categoria</p>
-            <h1 class="bh-titulo mt-1">@Model.ObraTitulo</h1>
-            <p class="bh-suave mt-1 text-lg">@Model.Autor · @Model.Editorial</p>
-        </div>
 
-        @if (!string.IsNullOrWhiteSpace(Model.Descripcion))
+    <div class="min-w-0 space-y-2 md:col-start-2">
+        <p class="bh-texto-coral text-sm font-semibold uppercase tracking-wider">@Model.Categoria</p>
+        <h1 class="bh-titulo">@Model.ObraTitulo</h1>
+        <p class="bh-suave text-lg">@Model.Autor · @Model.Editorial</p>
+        @if (activa is { EsDigital: false } impresaCabecera)
         {
-            @* Texto plano: el escape de Razor lo muestra tal como se escribió (CAT-25), nunca con marcado sin codificar; sin descripción no hay bloque. *@
-            <section aria-labelledby="h-descripcion">
-                <h2 id="h-descripcion" class="sr-only">Descripción</h2>
-                <p class="bh-descripcion text-base leading-relaxed">@Model.Descripcion</p>
-            </section>
-        }
-
-        @if (Model.DisponibilidadDudosa)
-        {
-            <div class="alert alert-warning alert-soft items-start" role="status">
-                <bh-icono nombre="aviso" clase="size-5 mt-0.5" />
-                <span>La disponibilidad puede estar desactualizada porque no pudimos consultar el inventario en este momento.</span>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+                <span class="font-display text-4xl">@impresaCabecera.PrecioTexto</span>
+                <vc:bh-disponibilidad modelo="@impresaCabecera.Disponibilidad" />
             </div>
         }
+        else if (activa is { EsDigital: true, Aviso: null } digitalCabecera)
+        {
+            @* CAT-24: solo una edición que se ofrece a la venta muestra su precio; si no se ofrece (CAT-07), solo se explica el motivo. *@
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+                <span class="font-display text-4xl">@digitalCabecera.PrecioTexto</span>
+                <vc:bh-disponibilidad modelo="@digitalCabecera.Disponibilidad" />
+            </div>
+        }
+    </div>
 
-        <nav aria-label="Edición" class="join w-full max-w-sm">
-            @if (Model.Impresa is not null)
-            {
-                <a class="join-item btn flex-1 @(Model.EdicionActiva == "impresa" ? "btn-primary" : "btn-outline")" href="?edicion=impresa" aria-current="@(Model.EdicionActiva == "impresa" ? "page" : null)">Impreso</a>
-            }
-            @if (Model.Digital is not null)
-            {
-                <a class="join-item btn flex-1 @(Model.EdicionActiva == "digital" ? "btn-primary" : "btn-outline")" href="?edicion=digital" aria-current="@(Model.EdicionActiva == "digital" ? "page" : null)">Digital</a>
-            }
-        </nav>
-
+    <div class="col-span-2 min-w-0 space-y-4 md:col-span-1 md:col-start-2">
         @if (activa is { EsDigital: false } impresa)
         {
-            <section aria-labelledby="h-impresa" class="space-y-5">
+            <section aria-labelledby="h-impresa" class="space-y-4">
                 <h2 id="h-impresa" class="sr-only">Edición impresa</h2>
-                <div class="flex flex-wrap items-center gap-3">
-                    <span class="font-display text-4xl">@impresa.PrecioTexto</span>
-                    <vc:bh-disponibilidad modelo="@impresa.Disponibilidad" />
-                </div>
-                <partial name="_DetallesDelLibro" model="impresa" view-data='new ViewDataDictionary(ViewData) { { "Editorial", Model.Editorial } }' />
                 @if (impresa.Aviso is not null)
                 {
                     <div class="alert alert-warning alert-soft items-start" role="status"><bh-icono nombre="aviso" clase="size-5 mt-0.5" /><span>@impresa.Aviso</span></div>
@@ -114,31 +119,6 @@
                 {
                     <p class="flex gap-2 text-sm" role="status"><bh-icono nombre="aviso" clase="size-5 shrink-0" />No pudimos cargar las sucursales ahora, así que todavía no se puede agregar el impreso. <a class="link" href="">Reintentar</a></p>
                 }
-                @if (Model.Opciones.Any(o => o.Vendible is not null))
-                {
-                    <details class="bh-caja" open>
-                        <summary class="inline-flex cursor-pointer items-center gap-2 font-semibold"><bh-icono nombre="sucursal" clase="size-5" />Disponibilidad por sucursal</summary>
-                        <div class="mt-3">
-                          <div class="bh-tabla" tabindex="0" role="region" aria-label="Stock por sucursal (se desplaza en horizontal)">
-                            <table class="table table-sm sm:table-md">
-                                <caption class="sr-only">Stock vendible por sucursal</caption>
-                                <thead><tr><th scope="col">Sucursal</th><th scope="col" class="text-right">Vendible</th><th scope="col">Estado</th></tr></thead>
-                                <tbody>
-                                    @foreach (var fila in Model.Opciones)
-                                    {
-                                        <tr>
-                                            <th scope="row" class="font-normal">@fila.Nombre</th>
-                                            <td class="text-right tabular-nums">@fila.Vendible</td>
-                                            <td><span class="bh-chip bh-chip-@(fila.Icono switch { "exito" => "exito", "agotado" => "error", "aviso" => "aviso", _ => "info" })"><bh-icono nombre="@fila.Icono" />@fila.Estado</span></td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                          </div>
-                            <p class="bh-suave mt-2 text-sm">Vendible = stock físico − unidades reservadas por pedidos en curso.</p>
-                        </div>
-                    </details>
-                }
             </section>
         }
         else if (activa is { EsDigital: true } digital)
@@ -147,24 +127,15 @@
                 <h2 id="h-digital" class="sr-only">Edición digital</h2>
                 @if (digital.Aviso is null)
                 {
-                    @* CAT-24: solo una edición que se ofrece a la venta muestra su precio; si no se ofrece (CAT-07), solo se explica el motivo. *@
-                    <div class="flex flex-wrap items-center gap-3">
-                        <span class="font-display text-4xl">@digital.PrecioTexto</span>
-                        <vc:bh-disponibilidad modelo="@digital.Disponibilidad" />
-                    </div>
                     <p class="text-sm">Sin IGV: los libros digitales descargables están exonerados (precio referencial).</p>
-                }
-                <partial name="_DetallesDelLibro" model="digital" view-data='new ViewDataDictionary(ViewData) { { "Editorial", Model.Editorial } }' />
-                @if (digital.Aviso is not null)
-                {
-                    <div class="alert alert-info alert-soft items-start" role="status"><bh-icono nombre="candado" clase="size-5 mt-0.5" /><span>@digital.Aviso@(Model.Impresa is not null ? " Puedes verlo en impreso." : string.Empty)</span></div>
-                }
-                else
-                {
                     <ul class="space-y-1 text-sm">
                         <li class="flex gap-2"><bh-icono nombre="rayo" clase="mt-0.5 size-4" />Disponible al instante en tu biblioteca</li>
                         <li class="flex gap-2"><bh-icono nombre="candado" clase="mt-0.5 size-4" />Para uso personal: no se puede copiar ni redistribuir</li>
                     </ul>
+                }
+                else
+                {
+                    <div class="alert alert-info alert-soft items-start" role="status"><bh-icono nombre="candado" clase="size-5 mt-0.5" /><span>@digital.Aviso@(Model.Impresa is not null ? " Puedes verlo en impreso." : string.Empty)</span></div>
                 }
                 @if (digital.SePuedeAgregar)
                 {
@@ -183,4 +154,23 @@
             </section>
         }
     </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Descripcion))
+    {
+        @* Texto plano: el escape de Razor lo muestra tal como se escribió (CAT-25), nunca con marcado sin codificar; sin descripción no hay bloque. *@
+        <section aria-labelledby="h-descripcion" class="col-span-2 min-w-0 md:col-span-1 md:col-start-2">
+            <h2 id="h-descripcion" class="mb-2 font-display text-2xl">Sinopsis</h2>
+            <p class="bh-descripcion text-base leading-relaxed">@Model.Descripcion</p>
+        </section>
+    }
+
+    @if (activa is not null)
+    {
+        <details class="bh-caja col-span-2 min-w-0 md:col-span-1 md:col-start-2">
+            <summary class="cursor-pointer font-semibold">Detalles de la edición @(activa.EsDigital ? "digital" : "física")</summary>
+            <div class="mt-3">
+                <partial name="_DetallesDelLibro" model="activa" view-data='new ViewDataDictionary(ViewData) { { "Editorial", Model.Editorial } }' />
+            </div>
+        </details>
+    }
 </div>

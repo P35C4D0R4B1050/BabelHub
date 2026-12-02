@@ -6,8 +6,8 @@
     string Medida(decimal valor) => valor.ToString("0.#", es);
     var id = "detalles-" + Model.EdicionId.ToString("N");
 }
-<section class="border-t border-base-300 pt-4" aria-labelledby="@id">
-    <h3 id="@id" class="mb-2 font-display text-xl">Detalles del libro</h3>
+<section aria-labelledby="@id">
+    <h3 id="@id" class="sr-only">Detalles del libro</h3>
     <dl class="bh-datos text-sm">
         <dt>Formato</dt><dd>@(Model.EsDigital ? "Libro digital" : "Libro impreso")</dd>
         <dt>ISBN</dt><dd>@Model.Isbn</dd>
