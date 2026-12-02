@@ -413,12 +413,13 @@ public sealed class PantallasDelCatalogoTests
         Assert.Contains(FormatoPeruano.Soles(129.90m), html, StringComparison.Ordinal);
         Assert.Contains("href=\"?edicion=digital\"", html, StringComparison.Ordinal);
         Assert.Contains("aria-current=\"page\"", html, StringComparison.Ordinal);
-        Assert.Contains("Disponibilidad por sucursal", html, StringComparison.Ordinal);
-        Assert.Contains("Ayacucho", html, StringComparison.Ordinal);
-        Assert.Contains("Pocas unidades", html, StringComparison.Ordinal);
+        // La disponibilidad por sucursal sigue en el selector (FIC-17) y la consolidada, junto al precio (FIC-16); la tabla ya no existe.
+        Assert.Contains("Ayacucho — 2 disponibles", html, StringComparison.Ordinal);
+        Assert.Contains("Lima — 5 disponibles", html, StringComparison.Ordinal);
+        Assert.Contains("Disponible en 2 sucursales", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Disponibilidad por sucursal", html, StringComparison.Ordinal);
         Assert.Contains("Sucursal que atenderá tu pedido", html, StringComparison.Ordinal);
         Assert.DoesNotContain("En tu sucursal", html, StringComparison.Ordinal);
-        Assert.Contains("scope=\"col\"", html, StringComparison.Ordinal);
         Assert.Contains($"alt=\"Portada de Estructuras de datos\"", html, StringComparison.Ordinal);
     }
 
