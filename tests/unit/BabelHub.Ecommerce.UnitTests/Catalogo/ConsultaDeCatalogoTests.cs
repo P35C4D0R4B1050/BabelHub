@@ -339,6 +339,19 @@ public sealed class ConsultaDeCatalogoTests
 
     [Fact]
     [Trait("Criterio", "AC-CAT-10")]
+    public async Task Las_ediciones_consultadas_por_identificador_traen_la_huella_de_la_portada_de_su_obra()
+    {
+        var e = new EntornoDelCatalogo();
+        var obra = Sembrar(e, "Con portada", "Técnico", Impresa(), Digital(e));
+
+        var ediciones = await e.Consulta.ObtenerEdiciones(obra.Ediciones.Select(x => x.Id).ToList());
+
+        Assert.Equal(2, ediciones.Valor.Count);
+        Assert.All(ediciones.Valor, x => Assert.Equal(obra.Portada.Huella.Hex, x.PortadaHuella));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CAT-10")]
     public async Task La_ficha_de_una_obra_dada_de_baja_o_inexistente_no_se_encuentra_pero_sus_ediciones_siguen_legibles_con_su_titulo()
     {
         var e = new EntornoDelCatalogo();

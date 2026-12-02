@@ -22,9 +22,9 @@ internal sealed class CatalogoDeCarritoFalso : IConsultaDeCatalogo
 
     public int Consultas { get; private set; }
 
-    public EdicionConsultada Poner(Guid edicionId, FormatoDeEdicion formato, decimal precio, string titulo = "Libro", EstadoDeEdicionConsultado estado = EstadoDeEdicionConsultado.Activa, MotivoDeNoDisponibleDeEdicion? motivo = null)
+    public EdicionConsultada Poner(Guid edicionId, FormatoDeEdicion formato, decimal precio, string titulo = "Libro", EstadoDeEdicionConsultado estado = EstadoDeEdicionConsultado.Activa, MotivoDeNoDisponibleDeEdicion? motivo = null, string? portadaHuella = null)
     {
-        var edicion = new EdicionConsultada(edicionId, Guid.NewGuid(), titulo, formato, "9780000000019", precio, estado, motivo);
+        var edicion = new EdicionConsultada(edicionId, Guid.NewGuid(), titulo, formato, "9780000000019", precio, estado, motivo, portadaHuella);
         _ediciones[edicionId] = edicion;
         return edicion;
     }

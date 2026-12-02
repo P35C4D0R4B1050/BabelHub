@@ -39,8 +39,8 @@ public sealed class PantallasDelCarritoTests
     private static DisponibilidadDeEdicion Disp(Guid edicion, EstadoDeDisponibilidad estado, int? vendible, FrescuraDeLaDisponibilidad frescura = FrescuraDeLaDisponibilidad.Reciente) =>
         new(edicion, estado, vendible, [], frescura, DateTimeOffset.UtcNow, null);
 
-    private static LineaDelCarritoVista Linea(Guid edicion, string titulo, FormatoDeEdicion formato, int cantidad, decimal precio, DisponibilidadDeEdicion? disponibilidad, bool retirada = false) =>
-        new(edicion, edicion, titulo, "9780307474728", formato, cantidad, precio, precio * cantidad, disponibilidad, retirada, formato == FormatoDeEdicion.Digital ? null : "AYA", formato == FormatoDeEdicion.Digital ? null : "Ayacucho", disponibilidad?.VendibleEnLaRed, formato == FormatoDeEdicion.Digital || disponibilidad?.VendibleEnLaRed is not { } hay ? null : Math.Clamp(hay, 1, 20));
+    private static LineaDelCarritoVista Linea(Guid edicion, string titulo, FormatoDeEdicion formato, int cantidad, decimal precio, DisponibilidadDeEdicion? disponibilidad, bool retirada = false, string? portada = null) =>
+        new(edicion, edicion, titulo, "9780307474728", formato, cantidad, precio, precio * cantidad, disponibilidad, retirada, formato == FormatoDeEdicion.Digital ? null : "AYA", formato == FormatoDeEdicion.Digital ? null : "Ayacucho", disponibilidad?.VendibleEnLaRed, formato == FormatoDeEdicion.Digital || disponibilidad?.VendibleEnLaRed is not { } hay ? null : Math.Clamp(hay, 1, 20), false, portada);
 
     private static ResultadoDeCarrito Carrito(IEnumerable<LineaDelCarritoVista> lineas, IEnumerable<AvisoDelCarrito>? avisos = null, bool compraEnCurso = false, bool sinPrecios = false)
     {
@@ -105,6 +105,25 @@ public sealed class PantallasDelCarritoTests
         Assert.Contains("Se elige en el siguiente paso", html, StringComparison.Ordinal);
         Assert.Contains("15 minutos", html, StringComparison.Ordinal);
         Assert.Contains("biblioteca", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CAR-03")]
+    public async Task Una_linea_con_portada_la_pinta_con_texto_alternativo_tamano_fijo_y_carga_diferida_y_sin_ella_queda_el_marcador()
+    {
+        var huella = new string('b', 64);
+        var con = Linea(Impreso, "Libro con portada", FormatoDeEdicion.Impresa, 1, 30m, Disp(Impreso, EstadoDeDisponibilidad.Disponible, 5), portada: huella);
+        var sin = Linea(Digital, "Libro sin portada", FormatoDeEdicion.Digital, 1, 20m, Disp(Digital, EstadoDeDisponibilidad.DisponibleAlInstante, null));
+        var falso = new CarritoDelClienteFalso { Respuesta = Resultado<ResultadoDeCarrito>.Exito(Carrito([con, sin])) };
+        await using var anfitrion = await Iniciar(falso);
+
+        var html = await Pedir(anfitrion);
+
+        Assert.Contains("src=\"/portadas/" + huella + "\"", html, StringComparison.Ordinal);
+        Assert.Contains("alt=\"Portada de Libro con portada\"", html, StringComparison.Ordinal);
+        Assert.Contains("loading=\"lazy\"", html, StringComparison.Ordinal);
+        Assert.Contains("width=\"64\" height=\"96\"", html, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "data-bh-portada-linea"));
     }
 
     [Fact]

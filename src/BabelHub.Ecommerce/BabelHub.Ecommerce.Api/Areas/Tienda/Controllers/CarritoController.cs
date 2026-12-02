@@ -26,7 +26,8 @@ public sealed record LineaDeCarritoPintada(
     string? NotaDeFrescura,
     bool Retirada,
     string? Sucursal,
-    bool SinSucursal);
+    bool SinSucursal,
+    string? PortadaHuella = null);
 
 /// <summary>Un aviso persistente del carrito (edición retirada o línea ajustada por la fusión) con su texto ya redactado.</summary>
 public sealed record AvisoPintado(Guid Id, string Texto);
@@ -269,7 +270,8 @@ public sealed class CarritoController(ICarritoDelCliente carrito, IActorActual a
             l.Disponibilidad is { Frescura: not FrescuraDeLaDisponibilidad.Reciente } ? "Este dato puede estar desactualizado." : null,
             l.Retirada,
             l.NombreDeSucursal,
-            l.SinSucursal);
+            l.SinSucursal,
+            l.PortadaHuella);
     }
 
     /// <summary>La disponibilidad de la línea: de una digital, al instante; de un impreso, lo vendible en la sucursal que la atiende (nunca el de la red).</summary>

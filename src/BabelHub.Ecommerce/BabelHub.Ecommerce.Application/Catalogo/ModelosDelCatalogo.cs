@@ -137,7 +137,7 @@ public sealed record PaginaDeObras(IReadOnlyList<ResumenDeObra> Obras, int Pagin
 
 /// <summary>
 /// Una edición por su identificador, para pedidos, carritos y traslados en curso (CAT-13, CAT-18): incluye las de baja y retiradas, con su título, su ISBN y el motivo por el
-/// que no se ofrece. Es lo único que otros módulos leen de una edición.
+/// que no se ofrece. <see cref="PortadaHuella"/> son los 64 hexadecimales de la portada de su obra para la ruta <c>/portadas/{huella}</c> (nunca la clave del almacén). Es lo único que otros módulos leen de una edición.
 /// </summary>
 public sealed record EdicionConsultada(
     Guid EdicionId,
@@ -147,7 +147,8 @@ public sealed record EdicionConsultada(
     string Isbn,
     decimal Precio,
     EstadoDeEdicionConsultado Estado,
-    MotivoDeNoDisponibleDeEdicion? MotivoDeNoDisponible);
+    MotivoDeNoDisponibleDeEdicion? MotivoDeNoDisponible,
+    string? PortadaHuella = null);
 
 // ---------- Referencia del archivo de una digital (solo Biblioteca) ----------
 

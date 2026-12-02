@@ -110,7 +110,8 @@ internal sealed class ConsultaDeCatalogoDeLaAplicacion(
                 c.Edicion.Isbn.Isbn13,
                 c.Edicion.Precio.Valor,
                 Estado(c.Edicion),
-                c.Edicion.MotivoDeNoDisponiblePara(hoy) is { } motivo ? ResolutorDeDisponibilidad.Traducir(motivo) : null))
+                c.Edicion.MotivoDeNoDisponiblePara(hoy) is { } motivo ? ResolutorDeDisponibilidad.Traducir(motivo) : null,
+                c.Obra.Portada.Huella.Hex))
             .ToList();
         return Resultado<IReadOnlyList<EdicionConsultada>>.Exito(resultado);
     }
