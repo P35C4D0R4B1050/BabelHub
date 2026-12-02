@@ -110,7 +110,7 @@ internal sealed class CompletarCompra(IRepositorioDePagos repositorio, IUnidadDe
         if (entrega == TipoDeEntrega.Domicilio)
         {
             var datos = intencion.Contacto ?? throw new InvalidOperationException("La compra a domicilio perdió su contacto.");
-            contacto = new ContactoDeLaCompra(datos.Nombre, datos.Telefono, datos.Direccion, intencion.RegionDeEntrega ?? throw new InvalidOperationException("La compra a domicilio perdió su región."));
+            contacto = new ContactoDeLaCompra(datos.Nombre, datos.Telefono, datos.Direccion, intencion.RegionDeEntrega ?? throw new InvalidOperationException("La compra a domicilio perdió su región."), datos.Provincia, datos.Distrito, datos.CodigoPostal);
         }
 
         return new CompraAprobada(

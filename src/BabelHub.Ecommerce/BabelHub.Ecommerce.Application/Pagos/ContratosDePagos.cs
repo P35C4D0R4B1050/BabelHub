@@ -169,7 +169,7 @@ public sealed class ContactoDeLaCompra
 {
     public const string Redactado = "[redactado]";
 
-    public ContactoDeLaCompra(string nombre, string telefono, string direccion, string region)
+    public ContactoDeLaCompra(string nombre, string telefono, string direccion, string region, string? provincia = null, string? distrito = null, string? codigoPostal = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(nombre);
         ArgumentException.ThrowIfNullOrWhiteSpace(telefono);
@@ -179,6 +179,9 @@ public sealed class ContactoDeLaCompra
         Telefono = telefono;
         Direccion = direccion;
         Region = region;
+        Provincia = provincia;
+        Distrito = distrito;
+        CodigoPostal = codigoPostal;
     }
 
     public string Nombre { get; }
@@ -188,6 +191,13 @@ public sealed class ContactoDeLaCompra
     public string Direccion { get; }
 
     public string Region { get; }
+
+    /// <summary>Provincia, distrito y código postal de la dirección (CAR-54): los tres o ninguno; sin ninguno es una dirección heredada (PED-46).</summary>
+    public string? Provincia { get; }
+
+    public string? Distrito { get; }
+
+    public string? CodigoPostal { get; }
 
     public override string ToString() => Redactado;
 }

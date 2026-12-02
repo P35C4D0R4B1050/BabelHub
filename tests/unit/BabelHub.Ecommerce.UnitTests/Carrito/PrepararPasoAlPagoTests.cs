@@ -36,7 +36,7 @@ public sealed class PrepararPasoAlPagoTests
 
         Assert.True((await new IniciarCheckout(e.ServiciosDelCheckout()).Ejecutar(new IniciarCheckoutEntrada())).EsExito);
         var entrega = domicilio
-            ? new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Domicilio, new ContactoDeCompra("Ana Pérez", "987654321", "Jr. Lima 123", "ayacucho"))
+            ? new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Domicilio, new ContactoDeCompra("Ana Pérez", "987654321", "Jr. Lima 123", "ayacucho", "Huamanga", "Ayacucho", "05001"))
             : new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Recojo);
         Assert.True((await new ElegirEntrega(e.ServiciosDelCheckout()).Ejecutar(entrega)).EsExito);
         var registro = await new RegistrarAceptaciones(e.ServiciosDelCheckout()).Ejecutar(new RegistrarAceptacionesEntrada(conDigital && aceptarReembolso ? Los3 : Los2));

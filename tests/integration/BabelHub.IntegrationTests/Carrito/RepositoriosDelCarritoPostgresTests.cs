@@ -49,7 +49,7 @@ public sealed class RepositoriosDelCarritoPostgresTests(PostgresDelCarritoFixtur
         Assert.Equal(EfectoDeTransicion.Aplicada, checkout.ConfirmarRevision(Inicio).Efecto);
         if (aDomicilio)
         {
-            var contacto = ContactoDeEntrega.Crear(NombreDeContacto.Crear("Ana Pérez Quispe"), TelefonoDeContacto.Crear("987654321"), DireccionDeEntrega.Crear("Jr. Lima 123, Ayacucho", "ayacucho"));
+            var contacto = ContactoDeEntrega.Crear(NombreDeContacto.Crear("Ana Pérez Quispe"), TelefonoDeContacto.Crear("987654321"), DireccionDeEntrega.Crear("Jr. Lima 123, Ayacucho", "ayacucho", "Huamanga", "Ayacucho", "05001"));
             Assert.Equal(EfectoDeTransicion.Aplicada, checkout.ElegirDomicilio(contacto, Inicio).Efecto);
         }
         else
@@ -318,6 +318,7 @@ public sealed class RepositoriosDelCarritoPostgresTests(PostgresDelCarritoFixtur
         Assert.Equal("Ana Pérez Quispe", leido.Contacto!.Nombre.Valor);
         Assert.Equal("987654321", leido.Contacto.Telefono.Valor);
         Assert.Equal("Jr. Lima 123, Ayacucho", leido.Contacto.Direccion.Texto);
+        Assert.Equal(("Huamanga", "Ayacucho", "05001"), (leido.Contacto.Direccion.Provincia, leido.Contacto.Direccion.Distrito, leido.Contacto.Direccion.CodigoPostal));
         Assert.Equal(checkout.Lineas.Select(l => (l.LineaId, l.EdicionId, l.Cantidad.Valor)), leido.Lineas.Select(l => (l.LineaId, l.EdicionId, l.Cantidad.Valor)));
         Assert.Equal(checkout.Aceptaciones.Aceptadas, leido.Aceptaciones.Aceptadas);
         Assert.DoesNotContain("Ana", leido.Contacto.ToString(), StringComparison.Ordinal);
@@ -334,7 +335,7 @@ public sealed class RepositoriosDelCarritoPostgresTests(PostgresDelCarritoFixtur
 
         await Assert.ThrowsAsync<CheckoutYaExisteException>(() => bd.Unidad.Ejecutar(async token => { await bd.Checkouts.Agregar(otro, token); return 0; }));
 
-        await bd.Ejecutar($"UPDATE carrito.checkouts SET estado = 'cancelado', direccion = NULL, contacto_nombre = NULL, contacto_telefono = NULL WHERE cuenta_id = '{cuenta}'");
+        await bd.Ejecutar($"UPDATE carrito.checkouts SET estado = 'cancelado', direccion = NULL, contacto_nombre = NULL, contacto_telefono = NULL, provincia_de_entrega = NULL, distrito_de_entrega = NULL, codigo_postal_de_entrega = NULL WHERE cuenta_id = '{cuenta}'");
         await bd.Unidad.Ejecutar(async token => { await bd.Checkouts.Agregar(otro, token); return 0; });
         Assert.Equal(otro.Id, (await bd.Unidad.Ejecutar(token => bd.Checkouts.ObtenerVivoDeCuenta(cuenta, conBloqueo: false, token)))!.Id);
     }

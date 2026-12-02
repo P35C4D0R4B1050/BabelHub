@@ -253,7 +253,7 @@ public sealed class CarritoConPostgresTests(PostgresDelCarritoFixture bd) : IAsy
         Assert.True(pago.EsExito, pago.Error?.Clave);
 
         var cambio = await _e.Como(cuenta, sp => sp.GetRequiredService<ICheckoutDelCliente>().ElegirEntrega(
-            new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Domicilio, new ContactoDeCompra("Ana Pérez Quispe", "912345678", "Jr. Lima 123", "ayacucho"))));
+            new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Domicilio, new ContactoDeCompra("Ana Pérez Quispe", "912345678", "Jr. Lima 123", "ayacucho", "Huamanga", "Ayacucho", "05001"))));
 
         Assert.True(cambio.EsExito, cambio.Error?.Clave);
         Assert.Equal("en_edicion", await EstadoDelCheckout(cuenta));

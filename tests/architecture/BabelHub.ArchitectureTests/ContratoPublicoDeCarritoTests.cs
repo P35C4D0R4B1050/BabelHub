@@ -30,6 +30,7 @@ public class ContratoPublicoDeCarritoTests
         "IPosesionDeEdiciones",
         "InstantaneaDeCompra",
         "ContactoDeCompra",
+        "IGeografiaDeEntrega",
     ];
 
     private static Assembly Aplicacion => typeof(ICarritoDelCliente).Assembly;

@@ -183,8 +183,9 @@ public sealed class TelefonoDeContacto : IEquatable<TelefonoDeContacto>
 }
 
 /// <summary>
-/// La dirección de una entrega a domicilio con su región (CAR-08, CAR-30): el texto hasta 200 caracteres y la región (hasta 60) sin caracteres de control. Que la región sea una de las que lista el Inventario lo comprueba la Aplicación
-/// (R05). Dato personal: <c>ToString</c> y la serialización la redactan.
+/// La dirección de una entrega a domicilio (CAR-08, CAR-30, CAR-54): el texto hasta 200 caracteres, la región por su código de entrega (hasta 60), y la provincia y el distrito por su nombre (hasta 80) con el código postal de cinco
+/// dígitos ASCII; los tres últimos se dan <b>juntos o ninguno</b>: sin ninguno es una <see cref="EsHeredada">dirección heredada</see> de antes de la cascada (CAR-56, PED-46). Que la combinación exista en el catálogo geográfico lo comprueba la
+/// Aplicación (CAR-52). Dato personal: <c>ToString</c> y la serialización la redactan.
 /// </summary>
 [JsonConverter(typeof(ConversorRedactado<DireccionDeEntrega>))]
 public sealed class DireccionDeEntrega : IEquatable<DireccionDeEntrega>
@@ -193,33 +194,76 @@ public sealed class DireccionDeEntrega : IEquatable<DireccionDeEntrega>
 
     public const int LongitudMaximaDeLaRegion = 60;
 
-    private DireccionDeEntrega(string texto, string region)
+    public const int LongitudMaximaDeLaProvinciaYElDistrito = 80;
+
+    public const int DigitosDelCodigoPostal = 5;
+
+    private DireccionDeEntrega(string texto, string region, string? provincia, string? distrito, string? codigoPostal)
     {
         Texto = texto;
         Region = region;
+        Provincia = provincia;
+        Distrito = distrito;
+        CodigoPostal = codigoPostal;
     }
 
     public string Texto { get; }
 
     public string Region { get; }
 
-    public static bool TryCrear(string? texto, string? region, [NotNullWhen(true)] out DireccionDeEntrega? direccion)
+    public string? Provincia { get; }
+
+    public string? Distrito { get; }
+
+    public string? CodigoPostal { get; }
+
+    /// <summary>Verdadero si no tiene provincia, distrito ni código postal: una dirección guardada antes de la cascada (CAR-56).</summary>
+    public bool EsHeredada => Provincia is null;
+
+    public static bool TryCrear(string? texto, string? region, [NotNullWhen(true)] out DireccionDeEntrega? direccion) =>
+        TryCrear(texto, region, null, null, null, out direccion);
+
+    public static bool TryCrear(string? texto, string? region, string? provincia, string? distrito, string? codigoPostal, [NotNullWhen(true)] out DireccionDeEntrega? direccion)
     {
-        direccion = TextoDeEntrega.TryNormalizar(texto, LongitudMaximaDelTexto, out var t) && TextoDeEntrega.TryNormalizar(region, LongitudMaximaDeLaRegion, out var r)
-            ? new DireccionDeEntrega(t, r)
-            : null;
-        return direccion is not null;
+        direccion = null;
+        if (!TextoDeEntrega.TryNormalizar(texto, LongitudMaximaDelTexto, out var t) || !TextoDeEntrega.TryNormalizar(region, LongitudMaximaDeLaRegion, out var r))
+        {
+            return false;
+        }
+
+        if (provincia is null && distrito is null && codigoPostal is null)
+        {
+            direccion = new DireccionDeEntrega(t, r, null, null, null);
+            return true;
+        }
+
+        if (provincia is null || distrito is null || codigoPostal is null
+            || !TextoDeEntrega.TryNormalizar(provincia, LongitudMaximaDeLaProvinciaYElDistrito, out var p)
+            || !TextoDeEntrega.TryNormalizar(distrito, LongitudMaximaDeLaProvinciaYElDistrito, out var d)
+            || !EsCodigoPostal(codigoPostal))
+        {
+            return false;
+        }
+
+        direccion = new DireccionDeEntrega(t, r, p, d, codigoPostal);
+        return true;
     }
 
-    public static DireccionDeEntrega Crear(string? texto, string? region) =>
-        TryCrear(texto, region, out var direccion) ? direccion : throw new ArgumentException("La dirección de entrega no es válida.", nameof(texto));
+    public static DireccionDeEntrega Crear(string? texto, string? region, string? provincia = null, string? distrito = null, string? codigoPostal = null) =>
+        TryCrear(texto, region, provincia, distrito, codigoPostal, out var direccion) ? direccion : throw new ArgumentException("La dirección de entrega no es válida.", nameof(texto));
+
+    /// <summary>Cinco dígitos ASCII exactos (CAR-53): sin espacios, saltos de línea ni dígitos de otros alfabetos.</summary>
+    public static bool EsCodigoPostal(string? codigo) => codigo is { Length: DigitosDelCodigoPostal } && codigo.All(c => c is >= '0' and <= '9');
 
     public bool Equals(DireccionDeEntrega? other) =>
-        other is not null && string.Equals(Texto, other.Texto, StringComparison.Ordinal) && string.Equals(Region, other.Region, StringComparison.Ordinal);
+        other is not null && string.Equals(Texto, other.Texto, StringComparison.Ordinal) && string.Equals(Region, other.Region, StringComparison.Ordinal)
+        && string.Equals(Provincia, other.Provincia, StringComparison.Ordinal) && string.Equals(Distrito, other.Distrito, StringComparison.Ordinal)
+        && string.Equals(CodigoPostal, other.CodigoPostal, StringComparison.Ordinal);
 
     public override bool Equals(object? obj) => Equals(obj as DireccionDeEntrega);
 
-    public override int GetHashCode() => HashCode.Combine(StringComparer.Ordinal.GetHashCode(Texto), StringComparer.Ordinal.GetHashCode(Region));
+    public override int GetHashCode() =>
+        HashCode.Combine(StringComparer.Ordinal.GetHashCode(Texto), StringComparer.Ordinal.GetHashCode(Region), Provincia, Distrito, CodigoPostal);
 
     public override string ToString() => DatosRedactados.Texto;
 }

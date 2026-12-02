@@ -59,13 +59,23 @@ public static class DefinicionDePedidos
         ALTER TABLE pedidos.pedidos DROP CONSTRAINT IF EXISTS pedidos_recojo_con_sucursal;
         ALTER TABLE pedidos.pedidos ADD CONSTRAINT pedidos_recojo_con_sucursal CHECK (tipo_de_entrega = 'recojo' OR codigo_de_sucursal_de_recojo IS NULL);
 
+        -- Dirección en cascada (CAR-54, PED-32): provincia, distrito y código postal se dan juntos o ninguno (sin ninguno es la dirección heredada) y son parte del contacto: se anonimizan con él. Repetible sobre una base anterior.
+        ALTER TABLE pedidos.pedidos ADD COLUMN IF NOT EXISTS provincia_de_entrega text CHECK (char_length(provincia_de_entrega) BETWEEN 1 AND 80);
+        ALTER TABLE pedidos.pedidos ADD COLUMN IF NOT EXISTS distrito_de_entrega text CHECK (char_length(distrito_de_entrega) BETWEEN 1 AND 80);
+        ALTER TABLE pedidos.pedidos ADD COLUMN IF NOT EXISTS codigo_postal_de_entrega text CHECK (codigo_postal_de_entrega ~ '^[0-9]{5}$');
+        ALTER TABLE pedidos.pedidos DROP CONSTRAINT IF EXISTS pedidos_direccion_cascada;
+        ALTER TABLE pedidos.pedidos ADD CONSTRAINT pedidos_direccion_cascada CHECK (
+            (provincia_de_entrega IS NULL) = (distrito_de_entrega IS NULL) AND (provincia_de_entrega IS NULL) = (codigo_postal_de_entrega IS NULL)
+            AND (provincia_de_entrega IS NULL OR contacto_nombre IS NOT NULL));
+
         -- El contacto se escribe una sola vez, al crear el pedido: después solo puede pasar a nulo (anonimizarse), nunca cambiar a otro valor.
         CREATE OR REPLACE FUNCTION pedidos.proteger_el_contacto() RETURNS trigger
             LANGUAGE plpgsql SET search_path = pg_catalog, pedidos
             AS $$
         BEGIN
-            IF (NEW.contacto_nombre IS DISTINCT FROM OLD.contacto_nombre OR NEW.contacto_telefono IS DISTINCT FROM OLD.contacto_telefono OR NEW.contacto_direccion IS DISTINCT FROM OLD.contacto_direccion)
-               AND (NEW.contacto_nombre IS NOT NULL OR NEW.contacto_telefono IS NOT NULL OR NEW.contacto_direccion IS NOT NULL) THEN
+            IF (NEW.contacto_nombre IS DISTINCT FROM OLD.contacto_nombre OR NEW.contacto_telefono IS DISTINCT FROM OLD.contacto_telefono OR NEW.contacto_direccion IS DISTINCT FROM OLD.contacto_direccion
+                OR NEW.provincia_de_entrega IS DISTINCT FROM OLD.provincia_de_entrega OR NEW.distrito_de_entrega IS DISTINCT FROM OLD.distrito_de_entrega OR NEW.codigo_postal_de_entrega IS DISTINCT FROM OLD.codigo_postal_de_entrega)
+               AND (NEW.contacto_nombre IS NOT NULL OR NEW.contacto_telefono IS NOT NULL OR NEW.contacto_direccion IS NOT NULL OR NEW.provincia_de_entrega IS NOT NULL OR NEW.distrito_de_entrega IS NOT NULL OR NEW.codigo_postal_de_entrega IS NOT NULL) THEN
                 RAISE EXCEPTION 'El contacto de entrega solo se anonimiza.' USING ERRCODE = '23514';
             END IF;
             RETURN NEW;
@@ -338,7 +348,7 @@ public static class DefinicionDePedidos
         GRANT USAGE ON SCHEMA pedidos TO rol_pedidos;
         GRANT SELECT, INSERT ON pedidos.pedidos TO rol_pedidos;
         GRANT EXECUTE ON FUNCTION pedidos.proteger_el_contacto() TO rol_pedidos;
-        GRANT UPDATE (estado, fecha_estado_final, contacto_nombre, contacto_telefono, contacto_direccion, contacto_anonimizado_en, version) ON pedidos.pedidos TO rol_pedidos;
+        GRANT UPDATE (estado, fecha_estado_final, contacto_nombre, contacto_telefono, contacto_direccion, provincia_de_entrega, distrito_de_entrega, codigo_postal_de_entrega, contacto_anonimizado_en, version) ON pedidos.pedidos TO rol_pedidos;
         GRANT SELECT, INSERT ON pedidos.lineas_de_pedido TO rol_pedidos;
         GRANT UPDATE (estado, fecha_estimada_de_llegada, listo_en, entregada_en, no_recogida_en, anulada_en, envio_id, version) ON pedidos.lineas_de_pedido TO rol_pedidos;
         GRANT SELECT, INSERT ON pedidos.anulaciones TO rol_pedidos;

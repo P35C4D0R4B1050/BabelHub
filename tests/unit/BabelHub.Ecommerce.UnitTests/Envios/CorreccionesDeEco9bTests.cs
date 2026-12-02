@@ -42,7 +42,7 @@ public sealed class CorreccionesDeEco9bTests
         var resultado = await entorno.SolicitarGuia.Ejecutar(envio.Id);
 
         Assert.True(resultado.EsExito);
-        Assert.Equal($"{direccion}, {region}", Assert.Single(entorno.Operador.Recibidas).Direccion);
+        Assert.Equal($"{direccion}, R{new string('r', 59)}", Assert.Single(entorno.Operador.Recibidas).Direccion);
     }
 
     [Theory]

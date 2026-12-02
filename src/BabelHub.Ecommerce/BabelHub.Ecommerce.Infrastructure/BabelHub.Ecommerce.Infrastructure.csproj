@@ -21,6 +21,8 @@
     <EmbeddedResource Include="Web\Textos\*.txt" />
     <!-- La lista local de contraseñas comunes (IDE-59): una por línea, en minúsculas, de 10 o más caracteres. -->
     <EmbeddedResource Include="Identidad\Recursos\contrasenas-comunes.txt" LogicalName="BabelHub.Ecommerce.Identidad.contrasenas-comunes.txt" />
+    <!-- El catálogo geográfico del Perú (CAR-51 a CAR-53): generado por tools/GeografiaPeru; ubigeos CC0 y códigos postales CC BY 4.0 (codigopostal.pe, MTC, GeoNames). -->
+    <EmbeddedResource Include="Carrito\geografia-peru.json" LogicalName="BabelHub.Ecommerce.Carrito.geografia-peru.json" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\BabelHub.Ecommerce.Application\BabelHub.Ecommerce.Application.csproj" />

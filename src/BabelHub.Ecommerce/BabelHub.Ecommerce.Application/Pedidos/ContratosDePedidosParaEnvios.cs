@@ -77,6 +77,9 @@ public enum CampoDelContactoDeEntrega
     Telefono,
     Direccion,
     Region,
+    Provincia,
+    Distrito,
+    CodigoPostal,
 }
 
 /// <summary>El contacto de entrega de un pedido a domicilio: dato personal, redactado al imprimirlo o serializarlo (nunca en avisos, auditoría, registros ni errores; PED-32, PED-40).</summary>
@@ -85,7 +88,7 @@ public sealed class ContactoDeEntrega
 {
     public const string Redactado = "[redactado]";
 
-    public ContactoDeEntrega(string nombre, string telefono, string direccion, string region)
+    public ContactoDeEntrega(string nombre, string telefono, string direccion, string region, string? provincia = null, string? distrito = null, string? codigoPostal = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(nombre);
         ArgumentException.ThrowIfNullOrWhiteSpace(telefono);
@@ -95,6 +98,9 @@ public sealed class ContactoDeEntrega
         Telefono = telefono;
         Direccion = direccion;
         Region = region;
+        Provincia = provincia;
+        Distrito = distrito;
+        CodigoPostal = codigoPostal;
     }
 
     public string Nombre { get; }
@@ -104,6 +110,13 @@ public sealed class ContactoDeEntrega
     public string Direccion { get; }
 
     public string Region { get; }
+
+    /// <summary>Provincia, distrito y código postal (CAR-54): los tres o ninguno; sin ninguno es una dirección heredada (PED-46, ENV-20).</summary>
+    public string? Provincia { get; }
+
+    public string? Distrito { get; }
+
+    public string? CodigoPostal { get; }
 
     public override string ToString() => Redactado;
 }

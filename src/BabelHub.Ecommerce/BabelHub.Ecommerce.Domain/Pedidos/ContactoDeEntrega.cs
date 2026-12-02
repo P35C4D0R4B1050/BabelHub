@@ -17,11 +17,16 @@ public sealed class ContactoDeEntrega
     public const int LongitudMaximaDeLaDireccion = 200;
     public const int LongitudMaximaDelTelefono = 20;
 
-    private ContactoDeEntrega(string nombre, string telefono, string direccion)
+    public const int LongitudMaximaDeLaProvinciaYElDistrito = 80;
+
+    private ContactoDeEntrega(string nombre, string telefono, string direccion, string? provincia, string? distrito, string? codigoPostal)
     {
         Nombre = nombre;
         Telefono = telefono;
         Direccion = direccion;
+        Provincia = provincia;
+        Distrito = distrito;
+        CodigoPostal = codigoPostal;
     }
 
     public string Nombre { get; }
@@ -30,8 +35,15 @@ public sealed class ContactoDeEntrega
 
     public string Direccion { get; }
 
+    /// <summary>Provincia, distrito y código postal (CAR-54): los tres o ninguno; sin ninguno es una dirección heredada de antes de la cascada (PED-46). Se anonimizan con el contacto (PED-33, PED-34).</summary>
+    public string? Provincia { get; }
+
+    public string? Distrito { get; }
+
+    public string? CodigoPostal { get; }
+
     /// <summary>Crea el contacto si los tres datos están y son válidos (sin caracteres de control ni exceder el largo); si no, <see langword="null"/>: el pedido a domicilio no se crea (PED-36).</summary>
-    public static ContactoDeEntrega? Crear(string? nombre, string? telefono, string? direccion)
+    public static ContactoDeEntrega? Crear(string? nombre, string? telefono, string? direccion, string? provincia = null, string? distrito = null, string? codigoPostal = null)
     {
         // Un salto de línea o una tabulación es un carácter de control: se rechaza antes de recortar (solo se recortan los espacios de los extremos).
         var n = nombre?.Trim(' ');
@@ -42,7 +54,19 @@ public sealed class ContactoDeEntrega
             return null;
         }
 
-        return new ContactoDeEntrega(n!, t!, d!);
+        // Los tres campos de la cascada se dan juntos o ninguno (PED-36, PED-46); el código postal son cinco dígitos ASCII exactos.
+        if (provincia is null && distrito is null && codigoPostal is null)
+        {
+            return new ContactoDeEntrega(n!, t!, d!, null, null, null);
+        }
+
+        if (provincia is null || distrito is null || codigoPostal is null || !Valido(provincia, LongitudMaximaDeLaProvinciaYElDistrito) || !Valido(distrito, LongitudMaximaDeLaProvinciaYElDistrito)
+            || codigoPostal.Length != 5 || !codigoPostal.All(char.IsAsciiDigit))
+        {
+            return null;
+        }
+
+        return new ContactoDeEntrega(n!, t!, d!, provincia, distrito, codigoPostal);
     }
 
     /// <summary>El teléfono admite solo dígitos, «+», espacios, guiones y paréntesis y al menos un dígito (la regla de Envíos para la guía).</summary>

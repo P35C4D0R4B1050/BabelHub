@@ -106,7 +106,7 @@ internal sealed class ContactoDeEntregaDelPedidoDeLaAplicacion(
 
             return string.IsNullOrWhiteSpace(pedido.RegionDeEntrega)
                 ? LecturaDelContactoDeEntrega.Faltante(CampoDelContactoDeEntrega.Region)
-                : LecturaDelContactoDeEntrega.Disponible(new ContactoDeEntregaPublico(contacto.Nombre, contacto.Telefono, contacto.Direccion, pedido.RegionDeEntrega));
+                : LecturaDelContactoDeEntrega.Disponible(new ContactoDeEntregaPublico(contacto.Nombre, contacto.Telefono, contacto.Direccion, pedido.RegionDeEntrega, contacto.Provincia, contacto.Distrito, contacto.CodigoPostal));
         }
         catch (Exception excepcion) when (excepcion is not OperationCanceledException)
         {

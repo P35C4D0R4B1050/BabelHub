@@ -37,6 +37,7 @@ public static class ComposicionDelCarrito
         servicios.TryAddScoped<IRepositorioDeCheckouts, RepositorioDeCheckoutsPostgres>();
         servicios.TryAddScoped<IRepositorioDeTarifasDeEnvio, RepositorioDeTarifasDeEnvioPostgres>();
         servicios.TryAddScoped<IInventarioDelCarrito, RestInventarioDelCarrito>();
+        servicios.TryAddSingleton<ICatalogoGeografico, CatalogoGeograficoEmbebido>();
 
         // T26c: los adaptadores reales de lo que entregaron Plataforma, Auditoría e Identidad, solo si ya está registrado lo que necesitan; si no, queda el doble provisional (que falla cerrado) y la guarda de producción lo nombra.
         if (Hay<IControlDeLimites>(servicios))
@@ -94,7 +95,8 @@ public static class ComposicionDelCarrito
             sp.GetRequiredService<IMarcaDeCancelacion>(),
             sp.GetRequiredService<ICalculadorDeHuella>(),
             sp.GetRequiredService<IAlertasDelCarrito>(),
-            sp.GetRequiredService<IRepositorioDeTarifasDeEnvio>()));
+            sp.GetRequiredService<IRepositorioDeTarifasDeEnvio>(),
+            sp.GetRequiredService<ICatalogoGeografico>()));
 
         // ---------- Contratos públicos y receptores ----------
         servicios.TryAddEnumerable(ServiceDescriptor.Scoped<IProveedorDeSugerencias, ProveedorDeSugerenciasDeEnvios>(sp => new ProveedorDeSugerenciasDeEnvios(sp.GetRequiredService<AutorizadorDelCarrito>())));
@@ -108,6 +110,7 @@ public static class ComposicionDelCarrito
             sp.GetRequiredService<IAuditoriaDelCarrito>()));
         servicios.TryAddScoped<ICarritoDelCliente, CarritoDelCliente>();
         servicios.TryAddScoped<ICheckoutDelCliente, CheckoutDelCliente>();
+        servicios.TryAddScoped<IGeografiaDeEntrega, GeografiaDeEntrega>();
         servicios.TryAddScoped<IProgresoDelCheckout, ProgresoDelCheckout>();
         servicios.TryAddScoped<EliminarCarritoYContacto>();
         servicios.TryAddScoped<ICarritoDeCuentaReemplazada, CarritoDeCuentaReemplazada>();

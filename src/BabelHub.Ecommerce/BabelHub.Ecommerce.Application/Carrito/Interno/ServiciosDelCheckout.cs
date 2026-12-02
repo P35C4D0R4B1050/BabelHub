@@ -28,9 +28,12 @@ internal sealed partial class ServiciosDelCheckout(
     IMarcaDeCancelacion marcaDeCancelacion,
     ICalculadorDeHuella calculadorDeHuella,
     IAlertasDelCarrito alertas,
-    IRepositorioDeTarifasDeEnvio tarifas)
+    IRepositorioDeTarifasDeEnvio tarifas,
+    ICatalogoGeografico geografia)
 {
     public IAlertasDelCarrito Alertas => alertas;
+
+    public ICatalogoGeografico Geografia => geografia;
 
     public IMarcaDeCancelacion Marca => marcaDeCancelacion;
 
@@ -209,12 +212,9 @@ internal sealed partial class ServiciosDelCheckout(
         return EnvioPorSucursales.Desglose(sucursales, propias, costoDeEnvio.Valor);
     }
 
-    /// <summary>Las regiones a las que se puede despachar: las de las sucursales del Inventario, contra las que <c>ElegirEntrega</c> valida (R05), sin repetir y ordenadas; <see langword="null"/> sin lista.</summary>
-    private async Task<IReadOnlyList<string>?> RegionesDeDespacho(CancellationToken cancelacion)
-    {
-        var lista = await inventario.ListarSucursales(cancelacion).ConfigureAwait(false);
-        return lista is null || lista.Sucursales.Count == 0 ? null : [.. lista.Sucursales.Select(s => s.Region).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
-    }
+    /// <summary>Las regiones a las que se despacha a domicilio (CAR-55): las 25 del catálogo geográfico, con o sin sucursal, por su código de entrega.</summary>
+    private IReadOnlyList<string> RegionesDeDespacho() => [.. geografia.Regiones().Select(r => r.Codigo)];
+
 
     /// <summary>Lo que la vista necesita además del checkout: los nombres de sus sucursales, a domicilio y en edición el desglose con las tarifas vigentes y, en edición con impresos, las regiones de despacho. <b>Fuera de una transacción</b>: los nombres y las regiones pueden consultar la lista del Inventario.</summary>
     public async Task<DatosDeEnvio> LeerDatosDeEnvio(Checkout checkout, CancellationToken cancelacion)
@@ -222,7 +222,7 @@ internal sealed partial class ServiciosDelCheckout(
         ArgumentNullException.ThrowIfNull(checkout);
         var nombres = checkout.SucursalesQueAtienden.Count > 0 ? await carrito.NombresDeSucursales(cancelacion).ConfigureAwait(false) : new Dictionary<string, string>();
         var desglose = checkout.TipoDeEntrega == Tipo.Domicilio && checkout.Estado == EstadoDelCheckout.EnEdicion ? await DesgloseDelEnvio(checkout, cancelacion).ConfigureAwait(false) : null;
-        var regiones = checkout.Estado == EstadoDelCheckout.EnEdicion && !checkout.EsSoloDigital ? await RegionesDeDespacho(cancelacion).ConfigureAwait(false) : null;
+        var regiones = checkout.Estado == EstadoDelCheckout.EnEdicion && !checkout.EsSoloDigital ? RegionesDeDespacho() : null;
         return new DatosDeEnvio(nombres, desglose, regiones);
     }
 
@@ -354,7 +354,7 @@ internal sealed partial class ServiciosDelCheckout(
             subtotal,
             envio,
             totalAPagar,
-            checkout.Contacto is { } c ? new ContactoDeCompra(c.Nombre.Valor, c.Telefono.Valor, c.Direccion.Texto, c.Direccion.Region) : null,
+            checkout.Contacto is { } c ? new ContactoDeCompra(c.Nombre.Valor, c.Telefono.Valor, c.Direccion.Texto, c.Direccion.Region, c.Direccion.Provincia, c.Direccion.Distrito, c.Direccion.CodigoPostal) : null,
             [.. checkout.Aceptaciones.Aceptadas.Select(a => new AceptacionDeCompra(DeTexto(a.Texto), a.Version, a.AceptadoEn))],
             [.. checkout.TextosPorAceptar().Select(DeTexto)],
             checkout.ReservaExpiraEn,
