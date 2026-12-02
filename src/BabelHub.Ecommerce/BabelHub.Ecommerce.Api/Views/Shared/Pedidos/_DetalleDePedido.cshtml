@@ -151,9 +151,13 @@
                 <p class="mt-2">@Model.Contacto.Nombre</p>
                 <p>@Model.Contacto.Telefono</p>
                 <p>@Model.Contacto.Direccion</p>
+                @if (Model.Contacto.Distrito is not null)
+                {
+                    <p>@Model.Contacto.Distrito, @Model.Contacto.Provincia</p>
+                }
                 @if (Model.Region is not null)
                 {
-                    <p class="opacity-70">@Model.Region</p>
+                    <p class="opacity-70">@Model.Region@(Model.Contacto.CodigoPostal is { } cp ? " · CP " + cp : string.Empty)</p>
                 }
             </div>
         }

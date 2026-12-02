@@ -43,7 +43,12 @@ test.describe('Compra de dos sucursales', () => {
     await page.getByLabel('Nombre completo').fill('Rosa Quispe Ficticia');
     await page.getByLabel('Celular de contacto').fill('987654321');
     await page.getByLabel('Dirección de entrega').fill('Jr. Ficticio 123, Ayacucho');
-    await page.getByLabel('Región').selectOption('ayacucho');
+    await page.locator('#entrega-region').selectOption('ayacucho');
+    await page.locator('#entrega-provincia').selectOption('Huamanga');
+    await page.locator('#entrega-distrito').selectOption('Ayacucho');
+    // El código postal llega con un fragmento al elegir el distrito (CAR-53): se espera su aviso antes de escribirlo.
+    await expect(page.locator('#aviso-codigoPostal')).toBeVisible();
+    await page.locator('#entrega-codigoPostal').fill('05001');
     await page.getByRole('button', { name: 'Elegir domicilio' }).click();
     await expect(page.getByRole('heading', { name: 'Tus datos y aceptaciones' })).toBeVisible();
     await aceptarLosTextosYPagar(page);

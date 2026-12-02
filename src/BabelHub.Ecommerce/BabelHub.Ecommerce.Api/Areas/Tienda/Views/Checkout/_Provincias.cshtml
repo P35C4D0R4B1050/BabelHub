@@ -1,0 +1,24 @@
+@model BabelHub.Ecommerce.Api.Areas.Tienda.Controllers.CascadaDeEntregaVista
+@* La provincia depende de la región (CAR-51): al elegirla llegan los distritos. La selección viaja en el cuerpo del POST (CAR-57), nunca en la dirección web. *@
+@{
+    var error = Model.Error("provincia");
+}
+<label class="flex flex-col gap-1 text-sm" for="entrega-provincia">
+    <span>Provincia</span>
+    <select id="entrega-provincia" name="provincia" class="select w-full @(error is null ? string.Empty : "select-error")" autocomplete="address-level2" disabled="@(Model.Provincias.Count == 0)"
+            aria-invalid="@(error is null ? "false" : "true")" aria-describedby="@(error is null ? null : "error-provincia")"
+            hx-post="/checkout/geografia/distritos" hx-trigger="change" hx-params="region,provincia" hx-include="#entrega-region" hx-target="#zona-distrito" hx-swap="innerHTML">
+        <option value="">@(Model.Provincias.Count == 0 ? "Elige primero tu región" : "Elige tu provincia")</option>
+        @foreach (var p in Model.Provincias)
+        {
+            <option value="@p" selected="@(p == Model.Provincia)">@p</option>
+        }
+    </select>
+</label>
+@if (error is not null)
+{
+    <p id="error-provincia" class="-mt-2 text-sm text-error">@error</p>
+}
+<div id="zona-distrito" class="space-y-3">
+    <partial name="~/Areas/Tienda/Views/Checkout/_Distritos.cshtml" model="Model" />
+</div>

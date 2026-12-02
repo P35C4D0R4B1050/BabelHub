@@ -1,6 +1,8 @@
 @using BabelHub.Ecommerce.Application.Carrito
 @using BabelHub.Ecommerce.Api.Web.Formato
 @model BabelHub.Ecommerce.Api.Areas.Tienda.Controllers.CheckoutVista
+@using BabelHub.Ecommerce.Api.Areas.Tienda.Controllers
+@inject IGeografiaDeEntrega geografia
 @{
     var checkout = Model.Checkout;
     var enEdicion = checkout.Estado == EstadoVisibleDelCheckout.EnEdicion;
@@ -146,8 +148,23 @@
                                     ("nombre", "Nombre completo", "text", "name", null, Campo("nombre", contacto?.Nombre)),
                                     ("telefono", "Celular de contacto", "tel", "tel-national", "9 dígitos, por ejemplo 987654321", Campo("telefono", contacto?.Telefono)),
                                     ("direccion", "Dirección de entrega", "text", "street-address", null, Campo("direccion", contacto?.Direccion)),
-                                    ("region", "Región", "lista", "address-level1", null, Campo("region", contacto?.Region ?? checkout.RegionDeEntrega)),
                                 };
+                                var erroresDeLaCascada = new Dictionary<string, string>();
+                                foreach (var nombreDelCampo in new[] { "region", "provincia", "distrito", "codigoPostal" })
+                                {
+                                    if (Model.Error(nombreDelCampo) is { } mensajeDelCampo)
+                                    {
+                                        erroresDeLaCascada[nombreDelCampo] = mensajeDelCampo;
+                                    }
+                                }
+
+                                var cascada = CascadaDeEntregaVista.De(
+                                    geografia,
+                                    Campo("region", contacto?.Region ?? checkout.RegionDeEntrega),
+                                    Campo("provincia", contacto?.Provincia),
+                                    Campo("distrito", contacto?.Distrito),
+                                    Campo("codigoPostal", contacto?.CodigoPostal),
+                                    erroresDeLaCascada);
                             }
                             @foreach (var c in campos)
                             {
@@ -155,18 +172,7 @@
                                 var descritoPor = error is not null ? "error-" + c.Nombre : c.Ayuda is not null ? "ayuda-" + c.Nombre : null;
                                 <label class="flex flex-col gap-1 text-sm" for="entrega-@c.Nombre">
                                     <span>@c.Etiqueta</span>
-                                    @if (c.Tipo == "lista")
-                                    {
-                                        <select id="entrega-@c.Nombre" class="select w-full @(error is null ? string.Empty : "select-error")" name="@c.Nombre" autocomplete="@c.Autocompletar" aria-invalid="@(error is null ? "false" : "true")" aria-describedby="@descritoPor">
-                                            <option value="">Elige tu región</option>
-                                            @foreach (var region in regiones)
-                                            {
-                                                <option value="@region" selected="@(region == c.Valor)">@NombresDeRegiones.De(region)</option>
-                                            }
-                                        </select>
-                                    }
-                                    else
-                                    {
+                                    @{
                                         <input id="entrega-@c.Nombre" class="input w-full @(error is null ? string.Empty : "input-error")" type="@c.Tipo" name="@c.Nombre" value="@c.Valor" autocomplete="@c.Autocompletar" inputmode="@(c.Tipo == "tel" ? "tel" : null)" aria-invalid="@(error is null ? "false" : "true")" aria-describedby="@descritoPor" />
                                     }
                                 </label>
@@ -179,6 +185,30 @@
                                     <p id="ayuda-@c.Nombre" class="-mt-2 text-xs opacity-80">@c.Ayuda</p>
                                 }
                             }
+                            @* La cascada región → provincia → distrito → código postal (CAR-51 a CAR-53). Con JavaScript cada lista se actualiza al elegir la anterior; sin él, se envía el formulario y el servidor muestra las listas de lo ya elegido. *@
+                            @{
+                                var errorDeLaRegion = cascada.Error("region");
+                            }
+                            <label class="flex flex-col gap-1 text-sm" for="entrega-region">
+                                <span>Región</span>
+                                <select id="entrega-region" name="region" class="select w-full @(errorDeLaRegion is null ? string.Empty : "select-error")" autocomplete="address-level1" aria-invalid="@(errorDeLaRegion is null ? "false" : "true")"
+                                        aria-describedby="@(errorDeLaRegion is null ? null : "error-region")" hx-post="/checkout/geografia/provincias" hx-trigger="change" hx-params="region" hx-target="#zona-provincia" hx-swap="innerHTML">
+                                    <option value="">Elige tu región</option>
+                                    @foreach (var region in cascada.Regiones)
+                                    {
+                                        <option value="@region.Codigo" selected="@(region.Codigo == cascada.Region)">@region.Nombre</option>
+                                    }
+                                </select>
+                            </label>
+                            @if (errorDeLaRegion is not null)
+                            {
+                                <p id="error-region" class="-mt-2 text-sm text-error">@errorDeLaRegion</p>
+                            }
+                            <div id="zona-provincia" class="space-y-3" aria-live="polite">
+                                <partial name="_Provincias" model="cascada" />
+                            </div>
+                            <noscript><p class="text-xs opacity-80">Sin JavaScript: elige tu región y pulsa «Elegir domicilio»; te mostraremos las provincias y los distritos para completar.</p></noscript>
+                            <p class="text-xs opacity-80">Códigos postales: codigopostal.pe, MTC y GeoNames (<a class="link" href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener noreferrer">CC BY 4.0</a>), adaptados; pueden estar desactualizados.</p>
                             <bh-accion-de-cambio><button type="submit" class="btn btn-primary btn-sm">Elegir domicilio</button></bh-accion-de-cambio>
                         </form>
                     }

@@ -1,0 +1,28 @@
+@model BabelHub.Ecommerce.Api.Areas.Tienda.Controllers.CascadaDeEntregaVista
+@* El código postal (CAR-53): uno solo se rellena, varios se ofrecen sin preseleccionar, ninguno queda vacío; siempre editable y de cinco dígitos. El valor inválido no se devuelve al campo. *@
+@{
+    var error = Model.Error("codigoPostal");
+    var describedBy = error is not null ? "error-codigoPostal" : Model.AvisoDelCodigoPostal is not null ? "aviso-codigoPostal" : null;
+}
+<label class="flex flex-col gap-1 text-sm" for="entrega-codigoPostal">
+    <span>Código postal</span>
+    <input id="entrega-codigoPostal" class="input w-full @(error is null ? string.Empty : "input-error")" type="text" name="codigoPostal" value="@Model.CodigoPostal" inputmode="numeric" pattern="[0-9]{5}" maxlength="5"
+           autocomplete="postal-code" list="@(Model.Codigos.Count > 1 ? "codigos-del-distrito" : null)" aria-invalid="@(error is null ? "false" : "true")" aria-describedby="@describedBy" />
+    @if (Model.Codigos.Count > 1)
+    {
+        <datalist id="codigos-del-distrito">
+            @foreach (var codigo in Model.Codigos)
+            {
+                <option value="@codigo"></option>
+            }
+        </datalist>
+    }
+</label>
+@if (error is not null)
+{
+    <p id="error-codigoPostal" class="-mt-2 text-sm text-error">@error</p>
+}
+else if (Model.AvisoDelCodigoPostal is { } aviso)
+{
+    <p id="aviso-codigoPostal" class="-mt-2 text-xs opacity-80" aria-live="polite">@aviso</p>
+}

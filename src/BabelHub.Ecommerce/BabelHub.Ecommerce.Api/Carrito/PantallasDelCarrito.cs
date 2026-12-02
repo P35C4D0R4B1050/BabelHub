@@ -82,6 +82,9 @@ public static class PantallasDelCarrito
     private static string TextoDelCampo(string campo, string clave) => (campo, clave) switch
     {
         ("telefono", _) => "Escribe un celular de 9 dígitos que empiece con 9.",
+        ("provincia", _) => "Elige tu provincia.",
+        ("distrito", _) => "Elige tu distrito.",
+        ("codigoPostal", _) => "Escribe un código postal de 5 dígitos.",
         ("nombreDelComprobante", _) => "Escribe el nombre para tu boleta (hasta 200 caracteres).",
         ("tipoDeDocumento", _) => "Elige tu documento de identidad.",
         ("numeroDeDocumento", "obligatorio") => "Escribe el número de tu documento.",
@@ -93,7 +96,7 @@ public static class PantallasDelCarrito
         ("nombre", "obligatorio") => "Escribe tu nombre completo.",
         ("direccion", "obligatorio") => "Escribe tu dirección de entrega.",
         ("region", "obligatorio") => "Elige la región de entrega.",
-        ("region", _) => "Esa región no está en nuestra lista de despacho.",
+        ("region", _) => "Elige tu región.",
         ("sucursal", _) => "Elige una sucursal de la lista para agregar el libro impreso.",
         (_, "obligatorio") => "Completa este dato.",
         (_, "demasiado-largo") => "Es demasiado largo.",
@@ -142,7 +145,7 @@ public static class PantallasDelCarrito
         modelo.Errores = porCampo;
         // Lista blanca de lo que la pantalla repinta: nada más de lo recibido vuelve a salir.
         modelo.Valores = campos
-            .Where(c => c.Key is "nombre" or "telefono" or "direccion" or "region" or "consentimientoDeWhatsApp" or "terminosVersion" or "privacidadVersion" or "reembolsoDigitalVersion"
+            .Where(c => c.Key is "nombre" or "telefono" or "direccion" or "region" or "provincia" or "distrito" or "codigoPostal" or "consentimientoDeWhatsApp" or "terminosVersion" or "privacidadVersion" or "reembolsoDigitalVersion"
                 or "tipoDeComprobante" or "nombreDelComprobante" or "tipoDeDocumento" or "numeroDeDocumento" or "ruc" or "razonSocial" or "direccionFiscal")
             .ToDictionary(c => c.Key, c => c.Value, StringComparer.Ordinal);
     }

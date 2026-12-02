@@ -55,6 +55,7 @@ public sealed partial class AvisoDePagosSimuladosTests
             servicios.AddSingleton<ITextosLegales>(new TextosDelCarrito());
             servicios.AddSingleton<IActorActual>(actor);
             servicios.AddSingleton<IListaDeSucursales>(new ListaDePrueba());
+            servicios.AddSingleton<BabelHub.Ecommerce.Application.Carrito.IGeografiaDeEntrega>(new GeografiaDePrueba());
             servicios.AddSingleton(new OpcionesDeVerificacionWeb("clave-de-sitio-de-prueba"));
             servicios.AddSingleton(new OpcionesDelHostWeb(HostWeb.Tienda, []));
             servicios.AgregarProteccionContraFalsificacion();

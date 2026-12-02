@@ -29,7 +29,7 @@ poner BABELHUB__Ecommerce__Base__Aplicacion "$base;Database=ecommerce;Username=e
 poner BABELHUB__Ecommerce__Base__DepuracionDeAuditoria "$base;Database=ecommerce;Username=ecommerce_depurador_auditoria;Password=$(alea 32)"
 poner BABELHUB__Ecommerce__Base__DepuracionDeRegistros "$base;Database=ecommerce;Username=ecommerce_depurador_registros;Password=$(alea 32)"
 poner BABELHUB__Migrador__Ecommerce__Propietaria "$base;Database=ecommerce;Username=$POSTGRES_ADMIN_USER;Password=$POSTGRES_ADMIN_PASSWORD"
-poner BABELHUB__Ecommerce__Inventario__Direccion "http://localhost:8082/"
+poner BABELHUB__Ecommerce__Inventario__Direccion "http://localhost:${E2E_PUERTO_INVENTARIO:-8082}/"
 poner BABELHUB__Auditoria__ClaveDeCursor "$(alea 40)"
 poner BABELHUB__Catalogo__ClaveDeIngresos "$(alea 40)"
 poner BABELHUB__Correo__ClaveDeLaCola "$(alea 40)"
@@ -49,7 +49,7 @@ poner BABELHUB__Web__ClaveDeSesionesTienda "$(alea 40)"
 poner BABELHUB__Web__ClaveDeSesionesGestion "$(alea 40)"
 poner BABELHUB__Carrito__CostoDeEnvio "30.00"
 # La dirección con la que se forma el QR de cada comprobante (ecommerce-comprobantes CPB-13).
-poner BABELHUB__Comercio__UrlDeLaTienda "https://localhost:8443"
+poner BABELHUB__Comercio__UrlDeLaTienda "https://localhost:${E2E_PUERTO_HTTPS:-8443}"
 poner BABELHUB__Pagos__Pasarela simulador
 # Sin operador logístico real (DD-22): el simulador genera las guías de los envíos.
 poner BABELHUB__Envios__Operador simulador
@@ -70,10 +70,10 @@ poner BABELHUB__Inventario__Base__Aplicacion "$base;Database=inventario;Username
 poner BABELHUB__Inventario__Base__DepuracionDeAjustes "$base;Database=inventario;Username=inventario_depurador_ajustes;Password=$(alea 32)"
 poner BABELHUB__Inventario__Base__DepuracionDeAuditoria "$base;Database=inventario;Username=inventario_depurador_auditoria;Password=$(alea 32)"
 poner BABELHUB__Migrador__Inventario__Propietaria "$base;Database=inventario;Username=$POSTGRES_ADMIN_USER;Password=$POSTGRES_ADMIN_PASSWORD"
-poner BABELHUB__Inventario__Ecommerce__Direccion "http://localhost:8080/"
+poner BABELHUB__Inventario__Ecommerce__Direccion "http://localhost:${E2E_PUERTO_HTTP:-8080}/"
 poner BABELHUB__Inventario__ClaveDeBajas "$(alea 40)"
-poner BABELHUB__Identidad__UrlDeLaClaveDeVerificacion "http://localhost:8080/.well-known/jwks.json"
-poner BABELHUB__Identidad__UrlDeLasRevocaciones "http://localhost:8080/.well-known/revocaciones"
+poner BABELHUB__Identidad__UrlDeLaClaveDeVerificacion "http://localhost:${E2E_PUERTO_HTTP:-8080}/.well-known/jwks.json"
+poner BABELHUB__Identidad__UrlDeLasRevocaciones "http://localhost:${E2E_PUERTO_HTTP:-8080}/.well-known/revocaciones"
 
 docker compose -p "${E2E_PROYECTO:-bhe2e}" -f infra/docker-compose.local.yml --env-file "$archivo" up -d postgres redis redis-contadores
 set -a; source "$archivo"; set +a
