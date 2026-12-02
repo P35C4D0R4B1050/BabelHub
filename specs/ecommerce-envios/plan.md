@@ -140,3 +140,7 @@ Referencia: `prototype/ui-v2/logistica/guias.html` y `prototype/ui-v2/logistica/
 - [x] Una falla del Notificador no interrumpe ningún caso de uso (regla 10).
 - [x] Un libro digital no consulta al Inventario ni genera reservas (regla 12): las líneas digitales se rechazan en `Crear` y no entran en `IReservasDelEnvio`.
 - [x] `Shared` sin cambios y solo contratos.
+
+## Dirección en cascada (v0.1.6, 2026-12-02)
+
+Cambio de ENV-02, ENV-10, ENV-15, ENV-17 y ENV-20 (spec reaprobada el 2026-12-02; CAR-54). `ContactoDeEntregaPublico` de Pedidos trae `Provincia`, `Distrito` y `CodigoPostal`; `SolicitarGuia` valida con `DestinatarioParaGuia` y envía al operador la dirección como `texto, distrito, provincia, región` (la región como texto legible derivado de su código por una función pura de Envíos, sin depender de Carrito) y el código postal en su campo propio, sin correo, documento ni pago. Con los tres ausentes y el pedido no anonimizado (dirección heredada) genera la guía con dirección y región (ENV-20); con solo alguno la rechaza indicando el campo (ENV-10); anonimizado, rechaza por la anonimización. Ninguno de los campos sale en auditoría, registros ni errores (ENV-17). Pruebas: `SolicitarGuiaTests` y `PrivacidadDeEnviosTests` ampliadas y la integración `EnviosConPedidosReales`.

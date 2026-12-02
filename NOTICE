@@ -1,0 +1,10 @@
+BabelHub — avisos de terceros
+
+Catálogo geográfico del Perú (src/BabelHub.Ecommerce/BabelHub.Ecommerce.Infrastructure/Carrito/geografia-peru.json)
+
+Este archivo es una obra derivada y adaptada (unida por distrito y depurada con la herramienta tools/GeografiaPeru). Puede estar desactualizado: para envíos críticos se debe confirmar el código con la empresa de transporte. Sus autores no avalan este proyecto.
+
+- Departamentos, provincias y distritos: "ubigeos-peru-data", dedicado al dominio público (CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/).
+- Códigos postales: codigopostal.pe (https://codigopostal.pe/descargas/), con datos del Código Postal Nacional del Ministerio de Transportes y Comunicaciones (MTC) y de GeoNames, reutilizables citando la fuente; GeoNames se publica bajo la licencia Creative Commons Atribución 4.0 Internacional (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/deed.es). Se hicieron cambios: se unieron por distrito, se normalizó el formato y se descartaron las columnas de centros poblados y coordenadas.
+
+La fuente de los datos y la huella SHA-256 de cada archivo de origen figuran en el encabezado del propio JSON.

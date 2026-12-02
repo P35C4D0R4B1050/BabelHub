@@ -71,3 +71,11 @@ Plan §11. Carril «Pedidos, pagos y devoluciones», en este orden; requiere T50
 - [x] T53 [Dominio · C] La instantánea con el envío por sucursal y sus rechazos, y el tope de envío acumulado con una parte (cubre: AC-PAG-45, AC-PAG-46, PAG-54)
 - [x] T54 [Aplicación · C] Conservación en la intención sin recalcular la huella recibida, reemplazo que sobrescribe la lista, entrega en `CompraAprobada` y eliminación al desvincular (cubre: AC-PAG-44, PAG-53)
 - [x] T55 [Infra · C] Columna `envios_por_sucursal` repetible sobre una base anterior, su permiso y el repositorio, con PostgreSQL (cubre: AC-PAG-44, AC-PAG-46)
+
+## Dirección en cascada (v0.1.6)
+
+> Espera a Carrito T73; Pedidos T70 a T73 siguen a Pagos T70 y T71; Pagos T70 y Carrito T73 no se duplican (T73 es el contrato de Carrito; T70 es la instantánea y el contacto de Pagos).
+
+- [x] T70 [Aplicación/C] `InstantaneaDeIntencion` y `ContactoDeLaCompra` con los tres campos y su entrega a Pedidos (cubre: AC-PAG-22, AC-PAG-23)
+- [x] T71 [Infra/C] Columnas nuevas en `pagos.intenciones` con CHECK y permisos por columna, y su eliminación junto con el contacto (cubre: AC-PAG-22, AC-PAG-23)
+- [x] T72 [Pruebas/C] La pasarela, el registro de intentos y los correos no reciben provincia, distrito ni código postal (cubre: AC-PAG-26)

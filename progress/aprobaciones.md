@@ -116,3 +116,11 @@ Una fila por cada spec o plan que el agente aprobó por delegación de la person
 | 2026-11-29 | plan | web-muestrario-de-portada | Claude (delegado) | 0/0 | Lista para aprobar | Cumple | Cumple con observaciones | 0 | 2 | 04834b8899864c32 |
 | 2026-11-29 | spec | transversal-carga-inicial | Claude (delegado) | 0/0 | Lista para aprobar | Cumple con observaciones | Cumple con observaciones | 0 | 1 | 665d9cbbe25e080a |
 | 2026-11-29 | plan | transversal-carga-inicial | Claude (delegado) | 0/0 | Lista para aprobar | Cumple con observaciones | Cumple con observaciones | 0 | 3 | 24267abf259be271 |
+| 2026-12-02 | spec | ecommerce-carrito-checkout | Claude (delegado) | 0/0 | Lista para aprobar | Cumple con observaciones | Cumple con observaciones | 0 | 12 | ba82993632ec3bc8 |
+| 2026-12-02 | spec | ecommerce-pedidos | Claude (delegado) | 0/0 | Lista para aprobar | Cumple con observaciones | Cumple con observaciones | 0 | 5 | e8b829739281f1aa |
+| 2026-12-02 | spec | ecommerce-envios | Claude (delegado) | 0/0 | Lista para aprobar | Cumple con observaciones | Cumple con observaciones | 0 | 5 | f71f362ac8b09e5a |
+| 2026-12-02 | spec | ecommerce-pagos | Claude (delegado) | 0/0 | Lista para aprobar | Cumple con observaciones | Cumple con observaciones | 0 | 4 | a0c674f84eaaf2df |
+| 2026-12-02 | plan | ecommerce-carrito-checkout | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 14 | 1c9015886614f0d8 |
+| 2026-12-02 | plan | ecommerce-pedidos | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 5 | c9111531b3921948 |
+| 2026-12-02 | plan | ecommerce-envios | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 5 | 43b6648039d805ed |
+| 2026-12-02 | plan | ecommerce-pagos | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 3 | 13e708b1ddcdd937 |
