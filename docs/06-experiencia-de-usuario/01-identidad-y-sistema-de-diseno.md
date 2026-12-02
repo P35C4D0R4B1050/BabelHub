@@ -6,7 +6,7 @@ Este documento define cómo se ve y cómo se comporta la interfaz web del E-comm
 
 | Principio | Qué implica |
 | :--- | :--- |
-| **Stock real, a la vista** | La disponibilidad se muestra siempre con texto e icono, nunca solo con color, y refleja datos reales (OB01). No se finge infinito ni stock. |
+| **Stock real, a la vista** | La disponibilidad se muestra siempre con texto e icono, nunca solo con color (salvo el punto de color de las pestañas de formato de la ficha, que lleva leyenda al pasar el cursor, al enfocar y al tocar (salvo la pestaña inactiva, que al tocarla navega a su edición y allí la pestaña activa muestra la leyenda), y nombre accesible), y refleja datos reales (OB01). No se finge infinito ni stock. |
 | **Conservar la estructura probada** | Cabecera, buscador (el selector de sucursal del prototipo se quitó con la venta por sucursal, 2026-11-27: la sucursal se elige en la ficha), banner, filtros laterales, ordenamiento, cuadrícula de libros, carrito y perfil. Cambia la identidad, no el recorrido. |
 | **Las portadas son las protagonistas** | La interfaz las enmarca; no compite con ellas. Sin fondos de color aleatorios por tarjeta. |
 | **Dos temas, una sola marca** | Claro («Papel y tinta») y oscuro («Archivo nocturno») comparten jerarquía, espaciado y estados; solo cambian los tokens. |

@@ -10,7 +10,7 @@ Concreta RNF25 y AC06: la interfaz conforma **WCAG 2.2 nivel AA** en inicio, cat
 | :--- | :--- |
 | Alternativas de texto (1.1.1) | Las portadas llevan texto alternativo con título y autor; los iconos decorativos se ocultan a la tecnología de apoyo. |
 | Información y relaciones (1.3.1), propósito de los campos (1.3.5) | Estructura semántica, etiquetas asociadas y atributos `autocomplete` en nombre, correo y teléfono. |
-| Uso del color (1.4.1) | Disponibilidad y estados siempre con texto e icono, nunca solo con color (WEB-13). |
+| Uso del color (1.4.1) | Disponibilidad y estados siempre con texto e icono, nunca solo con color (WEB-13). Excepción del 2026-12-01: el punto de las pestañas de formato de la ficha (FIC-12, FIC-14, FIC-15), sostenido por su nombre accesible con el estado, su leyenda al tocar (salvo la pestaña inactiva, que al tocarla navega a su edición y allí la pestaña activa muestra la leyenda) y su leyenda descartable con Escape (1.4.13). |
 | Contraste mínimo (1.4.3) y contraste no textual (1.4.11) | Texto ≥ 4,5:1 y componentes de interfaz ≥ 3:1 en ambos temas (WEB-11). |
 | Reflujo (1.4.10) | Sin desplazamiento horizontal a 320 píxeles de ancho (AC-WEB-01). |
 | Espaciado del texto (1.4.12) | El diseño tolera el aumento de interlineado y de espaciado sin perder contenido. |

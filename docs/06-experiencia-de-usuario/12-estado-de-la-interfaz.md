@@ -24,7 +24,7 @@ Punto de partida para rediseñar la interfaz. Describe la aplicación **desde `v
 | Pantalla (archivos) | Hoy |
 | :--- | :--- |
 | Cabecera (`Views/Shared/_Cabecera.cshtml`) | Sin selector de sucursal. |
-| Ficha (`Areas/Tienda/Views/Catalogo/Obra.cshtml`) | Lista «Sucursal que atenderá tu pedido», «Cantidad» con máximo según la sucursal, «Agregar impreso al carrito» o «Comprar digital», y la tabla «Disponibilidad por sucursal». Estados: sin sucursales (mensaje y «Reintentar»), agotado (botón deshabilitado). |
+| Ficha (`Areas/Tienda/Views/Catalogo/Obra.cshtml`) | Lista «Sucursal que atenderá tu pedido», «Cantidad» con máximo según la sucursal, «Agregar impreso al carrito» o «Comprar digital» y «Disponible en N sucursales» junto al precio; la tabla «Disponibilidad por sucursal» se quitó en la v0.1.6 (FIC-17, `web-ficha-ampliada`). Estados: sin sucursales (mensaje y «Reintentar»), agotado (botón deshabilitado). |
 | Carrito (`Areas/Tienda/Views/Carrito/Index.cshtml`, `wwwroot/js/bh.js`) | Cada tarjeta dice «Lo atiende …». Cambiar la cantidad envía el formulario solo (sin JavaScript queda «Actualizar»); al volver recupera el foco y anuncia el resultado. «Quitar» nombra libro y sucursal. Los libros agregados antes de este cambio solo se pueden quitar. |
 | Checkout (`Areas/Tienda/Views/Checkout/Index.cshtml`) | Recojo gratis por sucursal; a domicilio, «Envío» y debajo el importe de cada sucursal. Si una tarifa cambia antes de pagar, avisa que el total cambió. |
 | Pedidos (`Views/Shared/Pedidos/*`) | Cada línea dice qué sucursal la atiende (nombre en la tienda, código para el personal). El encargado ve solo sus impresos. Al anular solo parte, se avisa. |

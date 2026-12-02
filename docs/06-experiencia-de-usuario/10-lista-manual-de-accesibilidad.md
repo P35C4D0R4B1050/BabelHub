@@ -102,7 +102,7 @@ Para cada pantalla del recorrido:
 | **L1** | Título y encabezados | Cada página tiene un único nivel 1 y encabezados en orden; el título de la pestaña dice la pantalla. |
 | **L2** | Regiones | Hay `banner`, `navigation` con nombre, `main` y `contentinfo`. |
 | **L3** | Formularios | Cada campo se anuncia con su etiqueta, su ayuda y si es obligatorio; los errores se anuncian al aparecer (`aria-live`). |
-| **L4** | Estado | El estado nunca depende solo del color: se anuncia con texto («Pago pendiente», «Hay stock en la red»). |
+| **L4** | Estado | El estado nunca depende solo del color: se anuncia con texto («Pago pendiente», «Hay stock en la red»). En la ficha, el lector anuncia «Libro físico, con stock» (o «sin stock», «sin edición», «sin confirmar») en cada pestaña. |
 | **L5** | Tablas | Tienen título (`caption`), cabeceras con alcance y las regiones desplazables se anuncian con su nombre. |
 | **L6** | Cambios dinámicos | El estado del pago y los avisos se anuncian sin mover el foco. |
 | **L7** | Imágenes | Las portadas tienen texto alternativo útil; las decorativas, vacío (no se leen). |

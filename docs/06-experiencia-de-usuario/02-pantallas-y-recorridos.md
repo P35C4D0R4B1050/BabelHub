@@ -75,7 +75,7 @@ Portada protagonista; título en serif; autor en sans; insignia de **formato** (
 
 | Elemento | Comportamiento |
 | :--- | :--- |
-| Selector de edición | En el detalle, el cliente elige «Impreso» o «Digital» (cada una con su ISBN y precio). |
+| Pestañas de formato | Entre las migas y la portada, «Libro físico» y «Libro digital» (la actual al frente) con un punto de color y su leyenda; cada edición con su ISBN y precio. Detalles de la edición plegados (`web-ficha-ampliada`). |
 | Licencia | Si la edición digital no está disponible en el territorio del comprador o su licencia venció, no se ofrece y se explica el motivo. |
 | Mi biblioteca | Lista de libros digitales comprados, formato, descargas restantes (de 5) y botón de descarga. |
 | Estados de descarga | Disponible, enlace vencido (se genera uno nuevo), límite alcanzado, licencia retirada (el acceso ya concedido se mantiene) y archivo no disponible. |
