@@ -5,7 +5,7 @@ estado: InProgress
 plan_aprobado_por: Claude (delegado por Diego Amiquero)
 plan_aprobado_en: 2026-11-27
 aprobado_por: Claude (delegado por Diego Amiquero)
-aprobado_en: 2026-11-27
+aprobado_en: 2026-12-02
 servicio: E-commerce
 prefijo: WEB
 origen: [RC01, RNF13, RF25, RF29, RF15, NN15, NN16, NN18]
@@ -43,7 +43,7 @@ La base común de la interfaz web del E-commerce: áreas por rol, sesión, estad
 | WEB-10 | Ubicuo | El sistema deberá poder usarse completamente con teclado, con foco visible y un enlace para saltar al contenido. | AC06 |
 | WEB-11 | Ubicuo | El sistema deberá cumplir un contraste de texto de al menos 4,5 a 1 en ambos temas. | AC06 |
 | WEB-12 | Estado | Mientras el usuario prefiere movimiento reducido, el sistema deberá eliminar las animaciones sin perder funcionalidad. | AC06 |
-| WEB-13 | Ubicuo | El sistema deberá indicar la disponibilidad y los estados con texto e icono, y nunca solo con color. | AC06 |
+| WEB-13 | Ubicuo | El sistema deberá indicar la disponibilidad y los estados con texto e icono, y nunca solo con color, salvo el punto de color de las pestañas de formato de la ficha (FIC-12, FIC-14 y FIC-15 de `web-ficha-ampliada`), que lleva leyenda y nombre accesible con el estado. | AC06 |
 | WEB-14 | Ubicuo | El sistema deberá mostrar importes en soles y fechas con formato peruano. | RNF13 |
 | WEB-15 | Evento | Cuando el cliente pulsa descargar un libro digital, el sistema deberá pedir la descarga al E-commerce y redirigir el navegador al enlace firmado recibido, sin transmitir el archivo. | RNF14 |
 | WEB-16 | Ubicuo | El sistema deberá recordar entre sesiones la última sucursal con la que la persona agregó un impreso, usarla solo para preseleccionarla en la ficha y no ofrecer un selector de sucursal en la cabecera. | RNF13, RF15 |
@@ -93,7 +93,7 @@ La base común de la interfaz web del E-commerce: áreas por rol, sesión, estad
 | AC-WEB-06 | WEB-09 | **Dado** un dispositivo con preferencia de tema oscuro y sin elección previa, **cuando** se abre la tienda, **entonces** se muestra el tema oscuro, y la elección posterior se recuerda. |
 | AC-WEB-07 | WEB-10, WEB-11 | **Dado** cualquier pantalla, **cuando** se navega solo con teclado, **entonces** todos los controles reciben foco visible y el texto cumple el contraste en ambos temas. |
 | AC-WEB-08 | WEB-12 | **Dado** una preferencia de movimiento reducido, **cuando** se usa la interfaz, **entonces** no hay animaciones y todo funciona. |
-| AC-WEB-09 | WEB-13 | **Dado** una edición agotada, **cuando** se muestra, **entonces** la etiqueta tiene texto e icono además del color. |
+| AC-WEB-09 | WEB-13 | **Dado** una edición agotada, **cuando** se muestra, **entonces** la etiqueta tiene texto e icono además del color; la única excepción es el punto de las pestañas de la ficha, que tiene leyenda y nombre accesible con el estado (se verifica en AC-FIC-07, AC-FIC-08 y AC-FIC-11 de `web-ficha-ampliada`). |
 | AC-WEB-10 | WEB-14 | **Dado** un importe de 1234,5, **cuando** se muestra, **entonces** aparece en soles con el formato peruano. |
 | AC-WEB-11 | WEB-15 | **Dado** un titular con descargas disponibles, **cuando** pulsa descargar, **entonces** el navegador es redirigido al enlace firmado y la capa web no recibe el archivo. |
 | AC-WEB-12 | WEB-16 | **Dado** una persona que agregó un impreso eligiendo Ayacucho, **cuando** vuelve otro día a la ficha de un impreso, **entonces** Ayacucho aparece preseleccionada si tiene stock, ninguna otra pantalla (la devolución incluida) la usa ni muestra un selector en la cabecera, un alta rechazada no la cambia, una preferencia con un código desconocido no preselecciona nada y sin elección previa no hay ninguna preseleccionada. |
