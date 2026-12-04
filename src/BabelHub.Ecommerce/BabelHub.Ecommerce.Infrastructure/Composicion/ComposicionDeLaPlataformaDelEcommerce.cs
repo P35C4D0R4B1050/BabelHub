@@ -68,10 +68,13 @@ public static class ComposicionDeLaPlataformaDelEcommerce
         servicios.AddScoped<IControlDeLimites>(sp => new EvaluarLimite(
             sp.GetRequiredService<CatalogoDePoliticas>(), sp.GetRequiredService<IMotorDeLimites>(), local, sp.GetRequiredService<IOrigenDeSolicitud>(), sp.GetRequiredService<IPublicadorDeEventosDeSeguridad>(), sp.GetRequiredService<IReloj>()));
 
-        // Las entradas de integración (firma HMAC de proveedor, marca de tiempo, deduplicación): sin ningún proveedor habilitado todo se rechaza como «proveedor desconocido»; «culqi» se agrega con su adaptador (T37).
-        servicios.AddSingleton<IVerificadorDeFirma>(new VerificadorDeFirmaHmac(seguridad.Integraciones));
+        // Las entradas de integración (firma HMAC de proveedor, marca de tiempo, deduplicación): sin ningún proveedor habilitado todo se rechaza como «proveedor desconocido»; «mercadopago» se agrega cuando se configura su secreto de avisos.
+        // El de Mercado Pago firma un manifiesto propio (PAG-19, PAG-60): su verificador atiende solo a «mercadopago» y pasa cualquier otro proveedor al genérico.
+        servicios.AddSingleton<IVerificadorDeFirma>(new VerificadorDeFirmaDeMercadoPago(seguridad.Integraciones, new VerificadorDeFirmaHmac(seguridad.Integraciones)));
         servicios.AddSingleton<IAlmacenDeEntradasProcesadas>(sp => new AlmacenDeEntradasProcesadas(sp.GetRequiredService<UnidadDeTrabajoPostgres>()));
-        servicios.AddSingleton(new OpcionesDeEntradasDeIntegracion([]));
+        var conAvisosDeMercadoPago = seguridad.Integraciones.SecretosDe(VerificadorDeFirmaDeMercadoPago.Proveedor) is not null;
+        servicios.AddSingleton(new AvisosDeMercadoPagoHabilitados(conAvisosDeMercadoPago));
+        servicios.AddSingleton(new OpcionesDeEntradasDeIntegracion(conAvisosDeMercadoPago ? [VerificadorDeFirmaDeMercadoPago.Proveedor] : []));
         servicios.AddScoped<IProcesadorDeEntradasDeIntegracion, ProcesarEntradaDeIntegracion>();
 
         // La verificación de persona (Turnstile, SEG-31): solo en el modo normal llama a Cloudflare; en el ensayo y al restaurar el verificador es el nulo y responde «no disponible» (falla cerrado).

@@ -245,7 +245,7 @@ public sealed class PublicadoresDePlataformaTests
         await e.Eventos.Publicar(new EventoDeSeguridad(TipoDeEventoDeSeguridad.LlamadaEntreServiciosSinCredencial, Ahora));
         await e.Eventos.Publicar(new EventoDeSeguridad(TipoDeEventoDeSeguridad.VerificacionDePersonaFallida, Ahora));
         await e.Eventos.Publicar(new EventoDeSeguridad(TipoDeEventoDeSeguridad.OrigenReenviadoSinCredencial, Ahora, origen: HuellaDeOrigen.Crear(Resumen, "v1")));
-        await e.Eventos.Publicar(new EventoDeSeguridad(TipoDeEventoDeSeguridad.EntradaDeIntegracionRechazada, Ahora, proveedor: "culqi", motivo: "firma-invalida"));
+        await e.Eventos.Publicar(new EventoDeSeguridad(TipoDeEventoDeSeguridad.EntradaDeIntegracionRechazada, Ahora, proveedor: "mercadopago", motivo: "firma-invalida"));
 
         Assert.Equal(
             ["OrigenIndeterminable", "LlamadaEntreServiciosSinCredencial", "VerificacionDePersonaFallida", "OrigenReenviadoSinCredencial", "EntradaDeIntegracionRechazada"],
@@ -258,7 +258,7 @@ public sealed class PublicadoresDePlataformaTests
         Assert.Equal("origen-reenviado-sin-credencial", e.Registros.Registros[3].Motivo);
         Assert.Equal($"v1:{Resumen}", e.Registros.Registros[3].Origen);
         Assert.Equal("firma-invalida", e.Registros.Registros[4].Motivo);
-        Assert.Contains("culqi", e.Registros.Registros[4].Detalle.Texto, StringComparison.Ordinal);
+        Assert.Contains("mercadopago", e.Registros.Registros[4].Detalle.Texto, StringComparison.Ordinal);
         Assert.Empty(e.AlmacenDeAlertas.Alertas);
     }
 

@@ -12,6 +12,28 @@ public enum EstadoDeIntento
     Rechazado,
     Vencido,
     AprobadoSobrante,
+
+    /// <summary>
+    /// Un cobro con importe o moneda divergentes que la pasarela confirma cobrado (PAG-58, D29): no vence, no se reembolsa solo, cuenta como pendiente de la cuenta y solo la
+    /// administración central lo cierra. Fuera del índice del intento activo.
+    /// </summary>
+    PorConciliar,
+
+    /// <summary>Un cobro por conciliar que la administración central cerró (PAG-67), con su motivo de la lista cerrada.</summary>
+    CerradoManualmente,
+}
+
+/// <summary>Por qué la administración central cerró un cobro por conciliar (lista cerrada, PAG-67): nunca texto libre.</summary>
+public enum MotivoDeCierreManual
+{
+    /// <summary>Se reembolsó por lo que cobró la pasarela.</summary>
+    Reembolsado,
+
+    /// <summary>El reembolso ya no es posible (sin saldo o pasados 90 días).</summary>
+    ReembolsoImposible,
+
+    /// <summary>Se resolvió con el panel de la pasarela fuera del sistema.</summary>
+    ConciliadoConElPanel,
 }
 
 /// <summary>Qué pasó al aplicar una aprobación de la pasarela a un intento.</summary>
@@ -77,6 +99,21 @@ public sealed class IntentoDeCobro
 
     public DateTimeOffset? UltimaConsultaEn { get; private set; }
 
+    /// <summary>Solo en <c>PorConciliar</c> y <c>CerradoManualmente</c>: la orden que la pasarela cobró (no es secreta, pero no sale en el texto del intento).</summary>
+    public string? OrdenDeLaPasarela { get; private set; }
+
+    /// <summary>Lo que realmente cobró la pasarela en un cobro por conciliar: el tope de su reembolso (D29), no el importe del intento.</summary>
+    public Importe? ImporteCobrado { get; private set; }
+
+    public string? MonedaCobrada { get; private set; }
+
+    public MotivoDeCierreManual? MotivoDeCierre { get; private set; }
+
+    /// <summary>La cuenta de la administración central que lo cerró.</summary>
+    public Guid? CerradoPor { get; private set; }
+
+    public DateTimeOffset? CerradoEn { get; private set; }
+
     /// <summary><c>Iniciado</c>, <c>PendienteDeConfirmacion</c> o <c>Aprobado</c>: ocupa el índice único del intento activo de la intención.</summary>
     public bool EsActivo => Estado is EstadoDeIntento.Iniciado or EstadoDeIntento.PendienteDeConfirmacion or EstadoDeIntento.Aprobado;
 
@@ -111,7 +148,13 @@ public sealed class IntentoDeCobro
         DateTimeOffset? enviadoEn,
         DateTimeOffset? resueltoEn,
         int consultas,
-        DateTimeOffset? ultimaConsultaEn) =>
+        DateTimeOffset? ultimaConsultaEn,
+        string? ordenDeLaPasarela = null,
+        Importe? importeCobrado = null,
+        string? monedaCobrada = null,
+        MotivoDeCierreManual? motivoDeCierre = null,
+        Guid? cerradoPor = null,
+        DateTimeOffset? cerradoEn = null) =>
         new(id, intencionId, medio, importe, iniciadoEn)
         {
             Estado = estado,
@@ -122,6 +165,12 @@ public sealed class IntentoDeCobro
             ResueltoEn = resueltoEn,
             Consultas = consultas,
             UltimaConsultaEn = ultimaConsultaEn,
+            OrdenDeLaPasarela = ordenDeLaPasarela,
+            ImporteCobrado = importeCobrado,
+            MonedaCobrada = monedaCobrada,
+            MotivoDeCierre = motivoDeCierre,
+            CerradoPor = cerradoPor,
+            CerradoEn = cerradoEn,
         };
 
     internal IntentoDeCobro Copiar() => (IntentoDeCobro)MemberwiseClone();
@@ -205,11 +254,59 @@ public sealed class IntentoDeCobro
         return ResultadoDeAprobacion.Sobrante;
     }
 
+    /// <summary>
+    /// La pasarela confirma un cobro con importe o moneda divergentes (PAG-58): pasa a <c>PorConciliar</c> con lo que cobró. Condicional: no toca un cobro aprobado,
+    /// sobrante, ya por conciliar o cerrado; idempotente.
+    /// </summary>
+    public bool MarcarPorConciliar(string ordenDeLaPasarela, Importe importeCobrado, string monedaCobrada, DateTimeOffset ahora)
+    {
+        if (string.IsNullOrWhiteSpace(ordenDeLaPasarela) || string.IsNullOrWhiteSpace(monedaCobrada))
+        {
+            throw new ArgumentException("Un cobro por conciliar trae la orden y la moneda que cobró la pasarela.");
+        }
+
+        if (Estado is not (EstadoDeIntento.Iniciado or EstadoDeIntento.PendienteDeConfirmacion or EstadoDeIntento.Vencido or EstadoDeIntento.Rechazado))
+        {
+            return false;
+        }
+
+        Estado = EstadoDeIntento.PorConciliar;
+        OrdenDeLaPasarela = ordenDeLaPasarela.Trim();
+        ImporteCobrado = importeCobrado;
+        MonedaCobrada = monedaCobrada.Trim();
+        ConsultaInmediata = false;
+        ResueltoEn = ahora;
+        return true;
+    }
+
+    /// <summary>La administración central cierra un cobro por conciliar (PAG-67) con un motivo de la lista cerrada. Solo vale desde <c>PorConciliar</c>.</summary>
+    public bool CerrarManualmente(MotivoDeCierreManual motivo, Guid actor, DateTimeOffset ahora)
+    {
+        if (actor == Guid.Empty)
+        {
+            throw new ArgumentException("El cierre manual lo hace una cuenta de la administración central.", nameof(actor));
+        }
+
+        if (Estado != EstadoDeIntento.PorConciliar)
+        {
+            return false;
+        }
+
+        Estado = EstadoDeIntento.CerradoManualmente;
+        MotivoDeCierre = motivo;
+        CerradoPor = actor;
+        CerradoEn = ahora;
+        return true;
+    }
+
     /// <summary>Cuánto tiempo después de resolverse un intento rechazado o vencido todavía puede llegar un cobro aprobado que haya que conciliar (D23, R02).</summary>
     public static readonly TimeSpan VentanaDeConciliacion = TimeSpan.FromHours(24);
 
     /// <summary>Tras vencer, el trabajo sigue consultando cada minuto este tiempo: cubre el cobro que se aprueba entre la última consulta y el límite.</summary>
     public static readonly TimeSpan VentanaDeConsultaTrasVencer = TimeSpan.FromMinutes(15);
+
+    /// <summary>Pasada esa ventana, un intento vencido se consulta cada hora hasta las 24 horas desde su vencimiento (PAG-69, D33).</summary>
+    public static readonly TimeSpan IntervaloDeConsultaDeVencidos = TimeSpan.FromHours(1);
 
     /// <summary>Un intento <c>vencido</c> o <c>rechazado</c> resuelto hace menos de 24 horas: si la pasarela lo aprueba tarde, es un cobro sobrante que se reembolsa (nunca completa la intención).</summary>
     public bool EsConciliable(DateTimeOffset ahora) =>
@@ -249,7 +346,14 @@ public sealed class IntentoDeCobro
                 return true;
             }
 
-            return Estado == EstadoDeIntento.Vencido && ahora - ResueltoEn <= VentanaDeConsultaTrasVencer && (UltimaConsultaEn is null || ahora - UltimaConsultaEn >= PlazosDelPago.IntervaloDeConsulta);
+            if (Estado != EstadoDeIntento.Vencido || ResueltoEn is not { } vencioEn)
+            {
+                return false;
+            }
+
+            // PAG-69: tras vencer se consulta cada minuto 15 minutos y después cada hora hasta las 24 horas (sin webhooks, es la segunda vía para un pago que la pasarela acredita tarde).
+            var intervalo = ahora - vencioEn <= VentanaDeConsultaTrasVencer ? PlazosDelPago.IntervaloDeConsulta : IntervaloDeConsultaDeVencidos;
+            return UltimaConsultaEn is null || ahora - UltimaConsultaEn >= intervalo;
         }
 
         if (!EstaSinResolver)

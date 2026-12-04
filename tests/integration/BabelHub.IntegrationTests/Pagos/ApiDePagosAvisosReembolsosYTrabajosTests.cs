@@ -93,6 +93,77 @@ public sealed class ApiDePagosAvisosReembolsosYTrabajosTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-PAG-53")]
+    public async Task Un_aviso_con_la_cabecera_de_Mercado_Pago_llega_con_la_marca_en_segundos_y_la_firma_empaquetada()
+    {
+        var (app, cliente, avisos, _) = await IniciarAvisos(habilitada: true);
+        await using var _ = app;
+        using var solicitud = new HttpRequestMessage(HttpMethod.Post, AvisosDeLaPasarelaEnLaApi.Ruta + "?data.id=ORD01&type=order") { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+        solicitud.Headers.TryAddWithoutValidation(AvisosDeLaPasarelaEnLaApi.CabeceraDeMercadoPago, "ts=1764672000123,v1=abcd1234");
+        solicitud.Headers.TryAddWithoutValidation(AvisosDeLaPasarelaEnLaApi.CabeceraDelRequestId, "req-1");
+
+        using var respuesta = await cliente.SendAsync(solicitud);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal(("1764672000", "1764672000123|req-1|ORD01|abcd1234"), (avisos.Recibidos.Single().Marca, avisos.Recibidos.Single().Firma));
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PAG-53")]
+    [InlineData("v1=abcd")]
+    [InlineData("ts=1764672000123")]
+    [InlineData("basura")]
+    public async Task Una_cabecera_de_Mercado_Pago_incompleta_es_el_mismo_401_uniforme(string xSignature)
+    {
+        var (app, cliente, avisos, _) = await IniciarAvisos(habilitada: true);
+        await using var _ = app;
+        using var solicitud = new HttpRequestMessage(HttpMethod.Post, AvisosDeLaPasarelaEnLaApi.Ruta) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+        solicitud.Headers.TryAddWithoutValidation(AvisosDeLaPasarelaEnLaApi.CabeceraDeMercadoPago, xSignature);
+
+        using var respuesta = await cliente.SendAsync(solicitud);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
+        Assert.Empty(avisos.Recibidos);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-53")]
+    public async Task Con_el_servidor_real_Kestrel_un_cuerpo_de_mas_de_16_KiB_se_rechaza_con_la_cabecera_y_por_trozos_y_uno_dentro_del_tope_pasa()
+    {
+        var actor = new ActorDelFlujo();
+        var avisos = new AvisosFalso(actor);
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = Environments.Development });
+        builder.WebHost.UseKestrel(opciones => opciones.Listen(IPAddress.Loopback, 0));
+        builder.Logging.ClearProviders();
+        builder.Services.AgregarManejoDeErrores(new OpcionesDeErrores("ECO"));
+        builder.Services.AddSingleton(new OpcionesDeErrores("ECO"));
+        builder.Services.AddSingleton<IActorActual>(actor);
+        builder.Services.AddSingleton<IEstablecedorDeActor>(actor);
+        builder.Services.AddSingleton<IAvisosDeLaPasarela>(avisos);
+        builder.Services.AddSingleton<IRegistradorDeDenegacionesHttp>(new Carrito.DenegacionesEspia());
+        await using var app = builder.Build();
+        app.UsarManejoDeErrores();
+        app.UseRouting();
+        app.MapearAvisosDeLaPasarela(habilitada: true);
+        await app.StartAsync();
+        using var cliente = new HttpClient { BaseAddress = new Uri(app.Urls.First()), Timeout = TimeSpan.FromSeconds(20) };
+        var grande = new string('x', AvisosDeLaPasarelaEnLaApi.TopeDelCuerpo + 1);
+
+        using var conLongitud = await cliente.SendAsync(Aviso(grande));
+        using var porTrozos = new HttpRequestMessage(HttpMethod.Post, AvisosDeLaPasarelaEnLaApi.Ruta) { Content = new StreamContent(new MemoryStream(Encoding.UTF8.GetBytes(grande))) };
+        porTrozos.Headers.TransferEncodingChunked = true;
+        porTrozos.Headers.TryAddWithoutValidation(AvisosDeLaPasarelaEnLaApi.CabeceraDeLaMarca, "1763550000");
+        porTrozos.Headers.TryAddWithoutValidation(AvisosDeLaPasarelaEnLaApi.CabeceraDeLaFirma, "firma");
+        using var respuestaPorTrozos = await cliente.SendAsync(porTrozos);
+        using var dentro = await cliente.SendAsync(Aviso(new string('x', AvisosDeLaPasarelaEnLaApi.TopeDelCuerpo)));
+
+        Assert.Equal(HttpStatusCode.BadRequest, conLongitud.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, respuestaPorTrozos.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, dentro.StatusCode);
+        Assert.Equal(AvisosDeLaPasarelaEnLaApi.TopeDelCuerpo, Assert.Single(avisos.Recibidos).Cuerpo.Length);
+    }
+
+    [Fact]
     public async Task Sin_un_esquema_de_firma_verificable_la_entrada_no_existe()
     {
         var (app, cliente, avisos, _) = await IniciarAvisos(habilitada: false);

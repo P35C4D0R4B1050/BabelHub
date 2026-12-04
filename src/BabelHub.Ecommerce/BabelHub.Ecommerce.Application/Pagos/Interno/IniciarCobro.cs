@@ -17,7 +17,7 @@ internal interface IConfirmadorDeCompraAprobada
 /// Los valores del cobro que la configuración ajusta: el tiempo de respuesta de la pasarela (10 segundos, PAG-07), si la pasarela exige el correo del titular (PAG-30) y si el cobro está <see cref="Cerrado"/> porque la tienda no tiene ninguna pasarela
 /// (<c>ninguna</c>, DD-110): entonces no se emite ninguna clave de intento ni se cobra nada.
 /// </summary>
-internal sealed record OpcionesDelCobro(TimeSpan TiempoDeRespuesta, bool EnviarElCorreoDelTitular = false, bool Cerrado = false)
+internal sealed record OpcionesDelCobro(TimeSpan TiempoDeRespuesta, bool EnviarElCorreoDelTitular = false, bool Cerrado = false, bool ExigirLosDatosDelPagador = false)
 {
     public static OpcionesDelCobro PorDefecto { get; } = new(PlazosDelPago.TiempoDeRespuesta);
 }
@@ -66,6 +66,26 @@ internal sealed class IniciarCobro(
         if (entrada.TokenDelMedio is null || !Enum.IsDefined(entrada.Medio) || entrada.PedidoId == Guid.Empty)
         {
             return FallosDePagos.De<ResultadoDelCobroDelCliente>(CategoriaDeError.Validacion, ClavesDePagos.ValidacionFallida, [new ErrorDeCampo(entrada.TokenDelMedio is null ? "tokenDelMedio" : "medio", "invalido")]);
+        }
+
+        // PAG-64: si la pasarela exige los datos del pagador, la tarjeta lleva el documento y Yape el celular; el servidor no cobra sin ellos. Sus formatos ya los validaron los tipos al construirse.
+        if (opciones.ExigirLosDatosDelPagador)
+        {
+            if (entrada.Medio == MedioDePago.Tarjeta && entrada.Documento is null)
+            {
+                return FallosDePagos.De<ResultadoDelCobroDelCliente>(CategoriaDeError.Validacion, ClavesDePagos.ValidacionFallida, [new ErrorDeCampo("documento", "invalido")]);
+            }
+
+            // El identificador de la marca (visa, master...) que entrega el formulario de la pasarela: una lista corta de letras minúsculas, dígitos y guion bajo (PAG-64).
+            if (entrada.Medio == MedioDePago.Tarjeta && !(entrada.IdDelMetodoDePago is { Length: >= 2 and <= 30 } id && id.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_')))
+            {
+                return FallosDePagos.De<ResultadoDelCobroDelCliente>(CategoriaDeError.Validacion, ClavesDePagos.ValidacionFallida, [new ErrorDeCampo("metodoDePago", "invalido")]);
+            }
+
+            if (entrada.Medio == MedioDePago.Yape && entrada.Celular is null)
+            {
+                return FallosDePagos.De<ResultadoDelCobroDelCliente>(CategoriaDeError.Validacion, ClavesDePagos.ValidacionFallida, [new ErrorDeCampo("celular", "invalido")]);
+            }
         }
 
         var cuentaId = autorizador.CuentaId!.Value;
@@ -138,7 +158,7 @@ internal sealed class IniciarCobro(
         // Desde aquí el intento existe y la pasarela puede haber cobrado: nada de lo que sigue depende de que el cliente siga conectado (cerrar la pestaña no deja un cobro sin rastro).
         // Paso 2: la pasarela, fuera de toda transacción y cortada solo por el plazo de respuesta.
         var enviadoEn = reloj.Ahora;
-        var resultadoDeLaPasarela = await Cobrar(new SolicitudDeCobroEnPasarela(intentoRegistrado.ReferenciaOpaca, intentoRegistrado.Importe, medio, entrada.TokenDelMedio, correo)).ConfigureAwait(false);
+        var resultadoDeLaPasarela = await Cobrar(new SolicitudDeCobroEnPasarela(intentoRegistrado.ReferenciaOpaca, intentoRegistrado.Importe, medio, entrada.TokenDelMedio, correo, entrada.Documento, entrada.Celular, medio == Domain.Pagos.MedioDePago.Yape ? "yape" : entrada.IdDelMetodoDePago)).ConfigureAwait(false);
 
         // Paso 3: registrar el resultado en una transacción corta (con el mismo orden de bloqueo).
         var cierre = await RegistrarElResultado(intentoRegistrado.Id, entrada.PedidoId, resultadoDeLaPasarela, enviadoEn).ConfigureAwait(false);
@@ -267,6 +287,12 @@ internal sealed class IniciarCobro(
                             await AnotarLosAvisos(intencion.Id, intento.Id, TransicionDeAviso.Rechazado, EventoDeAvisoDePago.Rechazado, retenido: false, token).ConfigureAwait(false);
                             return new Cierre(TipoDeCierre.Rechazado, Motivo: validado.Motivo ?? MotivoDeRechazo.Otro);
                         default:
+                            // Un cobro divergente que la pasarela confirma cobrado pasa de inmediato a «por conciliar» (PAG-58): la intención sigue con cobro y el cliente ve «estamos confirmando tu pago».
+                            if (validado.RequiereConciliacionManual && await ResolucionesDeCobros.MarcarPorConciliar(repositorio, auditoria, intento, validado, reloj.Ahora, token).ConfigureAwait(false))
+                            {
+                                return new Cierre(TipoDeCierre.Pendiente);
+                            }
+
                             if (intento.MarcarPendiente(reloj.Ahora) && intencion.Estado == EstadoDeIntencion.ConCobro)
                             {
                                 intencion.PasarAPendiente();

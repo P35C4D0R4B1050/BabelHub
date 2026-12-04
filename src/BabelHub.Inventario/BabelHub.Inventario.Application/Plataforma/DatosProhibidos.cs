@@ -61,6 +61,7 @@ public static partial class RedactorDeDatosProhibidos
             var resultado = ParDeClaveYValor().Replace(texto, evaluador => $"{evaluador.Groups["clave"].Value}{evaluador.Groups["sep"].Value}{ValorSecreto.Redactado}");
             resultado = Bearer().Replace(resultado, "Bearer " + ValorSecreto.Redactado);
             resultado = Jwt().Replace(resultado, ValorSecreto.Redactado);
+            resultado = CredencialDeLaPasarela().Replace(resultado, ValorSecreto.Redactado);
             resultado = CuerpoDeBorrador().Replace(resultado, evaluador => $"{evaluador.Groups["clave"].Value}{evaluador.Groups["sep"].Value}{ValorSecreto.Redactado}");
             resultado = HashDeSesion().Replace(resultado, ValorSecreto.Redactado);
             return PosibleTarjeta().Replace(resultado, evaluador => EsTarjeta(evaluador.Value) ? ValorSecreto.Redactado : evaluador.Value);
@@ -120,7 +121,7 @@ public static partial class RedactorDeDatosProhibidos
 
     // «clave: valor», «clave=valor» o «"clave":"valor"» donde la clave nombra un dato prohibido (incluye parámetros de un enlace firmado).
     [GeneratedRegex(
-        """(?<clave>\b[\w-]*(?:password|passwd|contrase[ñn]a|secret|secreto|token|signature|firma|(?:api|signing|private|encryption|hmac|access|master)[_-]?key|credential|credencial|cookie|session|sesion|authorization|verificacion-de-persona|origen-reenviado)[\w-]*|\b(?:pwd|sid|sig|otp|codigo|code|cvv|cvc|clave)\b)(?<sep>"?\s*[:=]\s*"?)(?:(?:Bearer|Basic)\s+)?[^\s,;&"'}\]]+""",
+        """(?<clave>\b[\w-]*(?:password|passwd|contrase[ñn]a|secret|secreto|token|signature|firma|(?:api|signing|private|encryption|hmac|access|master)[_-]?key|credential|credencial|cookie|session|sesion|authorization|verificacion-de-persona|origen-reenviado)[\w-]*|\b(?:pwd|sid|sig|otp|codigo|code|cvv|cvc|clave|documento|celular|dni)\b)(?<sep>"?\s*[:=]\s*"?)(?:(?:Bearer|Basic)\s+)?[^\s,;&"'}\]]+""",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
         250)]
     private static partial Regex ParDeClaveYValor();
@@ -142,11 +143,15 @@ public static partial class RedactorDeDatosProhibidos
     [GeneratedRegex(@"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*", RegexOptions.CultureInvariant, 250)]
     private static partial Regex Jwt();
 
+    // Las credenciales de Mercado Pago (Access Token y Public Key: APP_USR-… o TEST-…) y la firma «v1=…» de un aviso se redactan aunque nadie las nombre.
+    [GeneratedRegex(@"\b(?:(?:APP_USR|TEST)-[0-9A-Za-z-]{16,}|v1=[0-9A-Fa-f]{16,})", RegexOptions.CultureInvariant, 250)]
+    private static partial Regex CredencialDeLaPasarela();
+
     [GeneratedRegex(@"(?<![\d])(?:\d[ -]?){12,18}\d(?![\d])", RegexOptions.CultureInvariant, 250)]
     private static partial Regex PosibleTarjeta();
 
     [GeneratedRegex(
-        @"^(?:[\w-]*(?:password|passwd|contrase[ñn]a|secret|secreto|token|signature|firma|(?:api|signing|private|encryption|hmac|access|master)[_-]?key|credential|credencial|cookie|session|sesion|authorization)[\w-]*|pwd|sid|sig|otp|codigo|code|cvv|cvc|clave)$",
+        @"^(?:[\w-]*(?:password|passwd|contrase[ñn]a|secret|secreto|token|signature|firma|(?:api|signing|private|encryption|hmac|access|master)[_-]?key|credential|credencial|cookie|session|sesion|authorization)[\w-]*|pwd|sid|sig|otp|codigo|code|cvv|cvc|clave|documento|celular|dni)$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
         250)]
     private static partial Regex NombreSensible();

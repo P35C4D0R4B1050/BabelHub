@@ -33,7 +33,7 @@ test.describe('Menú por rol y alcance', () => {
   test('la administración central ve todas sus pantallas de gestión (AC-WEB-02)', async ({ page }) => {
     await ingresarComoPersonal(page, 'administrador');
     await page.goto(`${urlDeLaGestion}/administracion/obras`);
-    for (const nombre of ['Catálogo nacional', 'Pedidos', 'Devoluciones', 'Reembolsos', 'Ayudas de la biblioteca', 'Hojas de reclamación', 'Usuarios y roles', 'Solicitudes de datos', 'Auditoría', 'Alertas de seguridad']) {
+    for (const nombre of ['Catálogo nacional', 'Pedidos', 'Devoluciones', 'Reembolsos', 'Cobros por conciliar', 'Ayudas de la biblioteca', 'Hojas de reclamación', 'Usuarios y roles', 'Solicitudes de datos', 'Auditoría', 'Alertas de seguridad']) {
       await expect(enlace(page, nombre).first()).toBeAttached();
     }
     await sinViolacionesDeAccesibilidad(page);

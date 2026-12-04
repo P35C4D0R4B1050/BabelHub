@@ -31,7 +31,7 @@ public sealed record CuentaDeRevisionCreada(Guid UsuarioId, string Correo, Valor
 }
 
 /// <summary>
-/// La cuenta de cliente que la pasarela de pago (Culqi) usa para revisar la tienda en <c>Staging</c> (PAG-35). Es una <b>operación del despliegue</b> (la corre una persona por consola con <c>cuenta-de-prueba</c>, nunca un endpoint): crea
+/// La cuenta de cliente que la pasarela de pago usa para revisar la tienda en <c>Staging</c> (PAG-35). Es una <b>operación del despliegue</b> (la corre una persona por consola con <c>cuenta-de-prueba</c>, nunca un endpoint): crea
 /// <b>una</b> cuenta de cliente con el correo verificado y los textos vigentes aceptados, con una contraseña aleatoria que se devuelve una sola vez y no se guarda en claro ni en el repositorio, el entorno ni los registros. Si la cuenta ya existe
 /// (y es esta), solo rota su contraseña. <b>Falla cerrado fuera de <c>Staging</c></b> (en <c>Production</c> y en cualquier otro entorno se niega antes de tocar la base) y nunca toca una cuenta que no sea la suya. Si la instalación no tiene aún su
 /// primera clave de firma, la crea, porque sin ella nadie ingresa; los textos legales vigentes los siembra el despliegue (<c>migrar</c>), no esta operación. Cada cambio se audita en su misma transacción (actor «sistema»): si no se puede auditar, no se aplica.

@@ -220,7 +220,7 @@ internal sealed class PasarelaDePagoDoble(UnidadDeTrabajoReversible unidad) : IP
     public bool ConsultaLanza { get; set; }
 
     public List<Guid> Consultas { get; } = [];
-    /// <summary>El inicio del intento con el que se consultó cada vez (Culqi lo usa para acotar la búsqueda del cargo, DD-95).</summary>
+    /// <summary>El inicio del intento con el que se consultó cada vez (Mercado Pago busca por la referencia propia y no lo usa; el simulador tampoco).</summary>
     public List<DateTimeOffset?> InicioDeLasConsultas { get; } = [];
 
 

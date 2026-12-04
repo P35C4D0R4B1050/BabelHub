@@ -62,7 +62,7 @@ public sealed class ResultadoDeCobro
 
     /// <summary>
     /// Compara la respuesta con el intento. Un aprobado se acepta solo si la referencia opaca, la moneda y el importe coinciden; si no, es dudoso: se trata como <c>SinRespuesta</c> y
-    /// la Aplicación registra un evento de seguridad. Los demás resultados pasan tal cual.
+    /// la Aplicación lo audita como `CobroResuelto` con su causa y publica una alerta técnica. Los demás resultados pasan tal cual.
     /// </summary>
     public ResultadoValidado Validar(IntentoDeCobro intento)
     {
@@ -79,12 +79,12 @@ public sealed class ResultadoDeCobro
 
         if (!string.Equals(Moneda, Pagos.Importe.Moneda, StringComparison.Ordinal))
         {
-            return Dudoso(MotivoDeDuda.MonedaDistinta);
+            return Dudoso(MotivoDeDuda.MonedaDistinta, ReferenciaDePasarela, Importe, Moneda);
         }
 
         if (Importe != intento.Importe)
         {
-            return Dudoso(MotivoDeDuda.ImporteDistinto);
+            return Dudoso(MotivoDeDuda.ImporteDistinto, ReferenciaDePasarela, Importe, Moneda);
         }
 
         return new ResultadoValidado(TipoDeResultadoDeCobro.Aprobado, ReferenciaDePasarela, null, null);
@@ -93,11 +93,19 @@ public sealed class ResultadoDeCobro
     /// <summary>Sin la referencia del cargo.</summary>
     public override string ToString() => $"ResultadoDeCobro {{ Tipo = {Tipo} }}";
 
-    private static ResultadoValidado Dudoso(MotivoDeDuda duda) => new(TipoDeResultadoDeCobro.SinRespuesta, null, null, duda);
+    private static ResultadoValidado Dudoso(MotivoDeDuda duda, string? ordenCobrada = null, Importe? importeCobrado = null, string? monedaCobrada = null) =>
+        new(TipoDeResultadoDeCobro.SinRespuesta, null, null, duda, ordenCobrada, importeCobrado, monedaCobrada);
 }
 
 /// <summary>El resultado ya comparado con el intento: <c>Tipo</c> nunca es <c>Aprobado</c> si hay una duda.</summary>
-public sealed record ResultadoValidado(TipoDeResultadoDeCobro Tipo, string? ReferenciaDePasarela, MotivoDeRechazo? Motivo, MotivoDeDuda? Duda)
+public sealed record ResultadoValidado(
+    TipoDeResultadoDeCobro Tipo,
+    string? ReferenciaDePasarela,
+    MotivoDeRechazo? Motivo,
+    MotivoDeDuda? Duda,
+    string? OrdenCobrada = null,
+    Importe? ImporteCobrado = null,
+    string? MonedaCobrada = null)
 {
     /// <summary>Sin la referencia del cargo en la pasarela (PAG-30, SEG-10): solo el tipo, la duda y el motivo de la lista cerrada.</summary>
     public override string ToString() => $"ResultadoValidado {{ Tipo = {Tipo}, Duda = {Duda}, Motivo = {Motivo} }}";

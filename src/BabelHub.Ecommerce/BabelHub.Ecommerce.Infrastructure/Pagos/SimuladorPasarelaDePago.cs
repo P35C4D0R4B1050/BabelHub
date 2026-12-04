@@ -51,7 +51,7 @@ public static class EscenariosDelSimulador
 /// <summary>
 /// La pasarela simulada (D05): una pasarela de mentira con estado, fiel al contrato de <see cref="IPasarelaDePago"/>, <b>solo para <c>Development</c> y <c>Test</c></b> (la guarda de arranque lo exige). El token del medio elige el escenario
 /// (<see cref="EscenariosDelSimulador"/>); recuerda los cargos por su referencia opaca, de modo que <c>ConsultarEstado</c> responde lo que respondió o lo que quedó aplicado, y los reembolsos aplicados, que <c>ConsultarReembolsos</c> lista.
-/// <b>No es idempotente a propósito</b> (no se supone que Culqi lo sea): cobrar dos veces con la misma referencia crea dos cargos. Es seguro entre hilos. No guarda tokens, correos ni contactos: solo importes, referencias y estados.
+/// <b>No es idempotente a propósito</b> (no se supone que la pasarela lo sea): cobrar dos veces con la misma referencia crea dos cargos. Es seguro entre hilos. No guarda tokens, correos ni contactos: solo importes, referencias y estados.
 /// </summary>
 internal sealed class SimuladorPasarelaDePago(IReloj reloj, Func<TimeSpan, CancellationToken, Task>? espera = null) : IPasarelaDePago
 {

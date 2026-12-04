@@ -1,4 +1,5 @@
 using BabelHub.Ecommerce.Api.Carrito;
+using BabelHub.Ecommerce.Api.Pagos;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Api.Web.Errores;
@@ -19,13 +20,16 @@ namespace BabelHub.Ecommerce.Api.Areas.Tienda.Controllers;
 [Area("Tienda")]
 [RequestSizeLimit(EntradasHttpDelCarrito.TopeDelCuerpo)]
 [RequiereSesion]
-public sealed class PagoController(IPagos pagos, ICheckoutDelCliente checkout, ContextoDePagina pagina, OpcionesDeErrores errores, IReloj reloj) : Controller
+public sealed class PagoController(IPagos pagos, ICheckoutDelCliente checkout, ContextoDePagina pagina, OpcionesDeErrores errores, IReloj reloj, ModoDePagosDeLaWeb? modoDePagos = null) : Controller
 {
     public const string RutaDelEstado = "/checkout/pago/estado";
 
     private const int LongitudMaximaDeLaClave = 2000;
 
     private static readonly string[] CamposDelCobro = ["pedidoId", "claveDeIntento", "medio", "tokenDelMedio"];
+
+    // Los que solo trae el formulario de Mercado Pago (PAG-02, PAG-30): el documento del titular, el celular de Yape y la marca de la tarjeta. El código OTP de Yape nunca llega aquí.
+    private static readonly string[] CamposOpcionalesDelCobro = ["documento", "celular", "metodoDePago"];
 
     // ---------- Mostrar el pago ----------
 
@@ -72,7 +76,7 @@ public sealed class PagoController(IPagos pagos, ICheckoutDelCliente checkout, C
             return await Falla(estado.Error!, cancelacion);
         }
 
-        var vista = await pagina.Completar(new PagoVista { PedidoId = pedido, Estado = estado.Valor, Ahora = reloj.Ahora }, "Pagar", cancelacion: cancelacion);
+        var vista = await pagina.Completar(new PagoVista { PedidoId = pedido, Estado = estado.Valor, Ahora = reloj.Ahora, LlavePublica = modoDePagos?.LlavePublica }, "Pagar", cancelacion: cancelacion);
         Response.Headers.CacheControl = "no-store";
         if (estado.Valor.Estado != EstadoDelPagoDeLaCompra.ListoParaPagar || !estado.Valor.PuedeReintentar)
         {
@@ -95,7 +99,7 @@ public sealed class PagoController(IPagos pagos, ICheckoutDelCliente checkout, C
     [HttpPost("/checkout/pago")]
     public async Task<IActionResult> Cobrar(CancellationToken cancelacion)
     {
-        var (campos, error) = await EntradasHttpDelCarrito.Leer(HttpContext, CamposDelCobro, cancelacion);
+        var (campos, error) = await EntradasHttpDelCarrito.Leer(HttpContext, [.. CamposDelCobro, .. CamposOpcionalesDelCobro], cancelacion);
         if (campos is null)
         {
             return await Falla(error!, cancelacion);
@@ -134,7 +138,21 @@ public sealed class PagoController(IPagos pagos, ICheckoutDelCliente checkout, C
             return await Falla(EntradasHttpDelCarrito.Invalido("tokenDelMedio"), cancelacion);
         }
 
-        var resultado = await pagos.Cobrar(new CobrarEntrada(pedido, clave, medio.Value, token), cancelacion);
+        // El documento y el celular se validan por su formato sin repetir el valor en ningún error (PAG-64); un campo vacío es un campo ausente.
+        DocumentoDelPagador? documento = null;
+        if (campos.TryGetValue("documento", out var textoDelDocumento) && textoDelDocumento.Length > 0 && !DocumentoDelPagador.TryCrear(textoDelDocumento, out documento))
+        {
+            return await Falla(EntradasHttpDelCarrito.Invalido("documento"), cancelacion);
+        }
+
+        CelularDeYape? celular = null;
+        if (campos.TryGetValue("celular", out var textoDelCelular) && textoDelCelular.Length > 0 && !CelularDeYape.TryCrear(textoDelCelular, out celular))
+        {
+            return await Falla(EntradasHttpDelCarrito.Invalido("celular"), cancelacion);
+        }
+
+        var metodoDePago = campos.TryGetValue("metodoDePago", out var textoDelMetodo) && textoDelMetodo.Length > 0 ? textoDelMetodo : null;
+        var resultado = await pagos.Cobrar(new CobrarEntrada(pedido, clave, medio.Value, token, documento, celular, metodoDePago), cancelacion);
         if (!resultado.EsExito)
         {
             // Un total o un carrito que cambió: se vuelve a la revisión sin cobrar.

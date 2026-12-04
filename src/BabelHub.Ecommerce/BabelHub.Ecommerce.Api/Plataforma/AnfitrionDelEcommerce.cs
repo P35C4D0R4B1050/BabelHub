@@ -213,7 +213,7 @@ public sealed class OpcionesDelAnfitrionDelEcommerce
             lector.Problema(RutaDeLosProxies, "falta: en producción el origen del cliente solo se acepta de un proxy conocido");
         }
 
-        ConfiguracionDelEcommerce? comun = Capturar(extra, () => ConfiguracionDelEcommerce.Cargar(configuracion, AlcancesRequeridos, OpcionesDeNotificaciones.ProveedoresDeFirma(configuracion, soloEnModoNormal)));
+        ConfiguracionDelEcommerce? comun = Capturar(extra, () => ConfiguracionDelEcommerce.Cargar(configuracion, AlcancesRequeridos, [.. OpcionesDeNotificaciones.ProveedoresDeFirma(configuracion, soloEnModoNormal), .. LectorDeOpcionesDePagos.ProveedoresDeFirma(configuracion, sinLlamadasReales: !soloEnModoNormal)]));
         var notificaciones = Capturar(extra, () => OpcionesDeNotificaciones.Leer(configuracion, esProduccion, soloEnModoNormal));
         var identidad = Capturar(extra, () => OpcionesDeIdentidad.Leer(configuracion, esProduccion));
         var almacenDelCatalogo = Capturar(extra, () => OpcionesDelAlmacenDeObjetos.Cargar(configuracion, permitirHttp: !esProduccion, raiz: "Almacen:Catalogo:"));
@@ -222,7 +222,7 @@ public sealed class OpcionesDelAnfitrionDelEcommerce
         var host = Capturar(extra, () => OpcionesDelHostWeb.Leer(configuracion, esProduccion));
         var sesiones = host is null ? null : Capturar(extra, () => ConfiguracionDeSesionesWeb.Leer(configuracion, host.Host == HostWeb.Tienda ? HostDeSesion.Tienda : HostDeSesion.Gestion));
         var verificacion = Capturar(extra, () => new OpcionesDeVerificacionWeb(configuracion["Seguridad:Turnstile:ClaveDeSitio"] ?? string.Empty));
-        // Pagos: la pasarela se declara siempre («ninguna» y el simulador solo valen en Development, Test y Staging; «culqi» compone el adaptador real de Culqi, T37) y la clave de los intentos es un secreto; el resto lo valida su guarda de arranque nombrando la variable.
+        // Pagos: la pasarela se declara siempre («ninguna» y el simulador solo valen en Development, Test y Staging; «mercadopago» compone el adaptador real de Mercado Pago) y la clave de los intentos es un secreto; el resto lo valida su guarda de arranque nombrando la variable.
         _ = lector.Obligatorio("Pagos:Pasarela");
         if (lector.Obligatorio("Pagos:ClaveDeIntentos") is { } claveDeIntentos)
         {
@@ -473,7 +473,7 @@ public static class AnfitrionDelEcommerce
         servicios.AgregarTrabajosDelCarritoEnLaApi(soloEnModoNormal);
 
         // ---------- Pagos, Envíos, Reclamaciones y Pedidos ----------
-        // Pagos reemplaza al creador de intenciones provisional de Carrito; en el ensayo y al restaurar la pasarela es siempre la nula (nunca una llamada a un proveedor). «culqi» compone el adaptador real (T37): su guarda exige la llave de su entorno y la rechaza nombrando la variable.
+        // Pagos reemplaza al creador de intenciones provisional de Carrito; en el ensayo y al restaurar la pasarela es siempre la nula (nunca una llamada a un proveedor). «mercadopago» compone el adaptador real: su guarda exige las credenciales y el ambiente de su entorno y los rechaza nombrando la variable.
         var guardarProduccion = esProduccion && soloEnModoNormal;
         var opcionesDePagos = LectorDeOpcionesDePagos.Leer(builder.Configuration, builder.Environment.EnvironmentName, sinLlamadasReales: !soloEnModoNormal, pedidosDisponible: true);
         servicios.AgregarPagos(opcionesDePagos, esProduccion: false);
@@ -489,7 +489,7 @@ public static class AnfitrionDelEcommerce
         var sinPasarela = opcionesDePagos.Pasarela == GuardaDeArranqueDePagos.Ninguna;
         servicios.AddSingleton<IAdaptadorSaliente>(new AdaptadorSalienteDeLaInstancia("pasarela-de-pago", esNulo: opcionesDePagos.PasarelaEsNula, esHaciaProveedor: !(sinPasarela && soloEnModoNormal)));
         // El aviso «Pagos simulados» (PAG-33) sale de las mismas opciones con las que se compuso la pasarela: nunca dice una cosa y hace otra.
-        servicios.AddSingleton(new ModoDePagosDeLaWeb(Simulado: opcionesDePagos is { Pasarela: GuardaDeArranqueDePagos.Simulador, PasarelaEsNula: false }));
+        servicios.AddSingleton(new ModoDePagosDeLaWeb(Simulado: opcionesDePagos is { Pasarela: GuardaDeArranqueDePagos.Simulador, PasarelaEsNula: false }, LlavePublica: opcionesDePagos is { Pasarela: GuardaDeArranqueDePagos.MercadoPago, PasarelaEsNula: false } ? opcionesDePagos.LlavePublica : null));
         var operadorElegido = GuardaDeArranqueDeEnvios.Exigir(opcionesDeEnvios);
         servicios.AddSingleton<IAdaptadorSaliente>(new AdaptadorSalienteDeLaInstancia("operador-logistico", esNulo: operadorElegido == GuardaDeArranqueDeEnvios.Nulo));
         // El aviso «Los envíos son simulados» (PAG-42) sale de la misma elección: mientras el operador es el simulador (no hay uno real, DD-22) la tienda lo dice, en cualquier entorno. Sin pasarela no se puede comprar y no se envía nada: no se muestra (DD-111).
@@ -548,8 +548,8 @@ public static class AnfitrionDelEcommerce
         app.UsarLimiteDeCuerpoDelCarrito();
         app.UsarPoliticaDeTextosPendientes();
         app.MapearSalud();
-        // La entrada de avisos de la pasarela solo se mapea con un esquema de firma verificable (hoy ninguno: la especificación pública de Culqi no documenta firma ni autenticación de sus webhooks, DD-95), así que responde 404 y rige solo la consulta de cada minuto.
-        app.MapearAvisosDeLaPasarela(habilitada: false);
+        // La entrada de avisos de la pasarela solo se mapea si el proveedor «mercadopago» está en la lista blanca, es decir, si se configuró su secreto de avisos (PAG-60): sin él responde 404 y rige solo la consulta de cada minuto.
+        app.MapearAvisosDeLaPasarela(habilitada: app.Services.GetRequiredService<AvisosDeMercadoPagoHabilitados>().Valor);
         // Notificaciones: la solicitud del Inventario y la administración (desactivar, reactivar y consultar); los estados de entrega de n8n solo existen si el envío es por n8n (con su firma verificable) y son de la red interna.
         app.MapearNotificaciones();
         // Pedidos: los estados de traslado que informa el Inventario (alcance solicitar-aviso, operación ecommerce.traslados.informar-estado).

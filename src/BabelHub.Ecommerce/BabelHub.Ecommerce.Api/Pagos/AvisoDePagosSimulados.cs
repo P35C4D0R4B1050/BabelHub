@@ -6,7 +6,7 @@ namespace BabelHub.Ecommerce.Api.Pagos;
 /// Si la pasarela que cobra es la simulada (PAG-33). Lo compone el anfitrión con las mismas opciones con las que compuso la pasarela, de modo que el aviso nunca se desincroniza de lo que de verdad ocurre: si la pasarela es el simulador,
 /// la pantalla lo dice; si no, no hay nada que decir. Es solo presentación: no decide nada de Pagos.
 /// </summary>
-public sealed record ModoDePagosDeLaWeb(bool Simulado)
+public sealed record ModoDePagosDeLaWeb(bool Simulado, string? LlavePublica = null)
 {
     /// <summary>El texto del aviso (PAG-33): se repite igual en el pie de toda página y en el pago y el checkout.</summary>
     public const string Texto = "Pagos simulados: no se realiza ningún cobro";

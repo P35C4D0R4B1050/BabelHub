@@ -33,7 +33,7 @@ public sealed class PoliticaDeContenidoAttribute(ContenidoDeTerceros contenido) 
 /// almacén de objetos de los libros (<c>BABELHUB__Web__OrigenDelAlmacen</c>). Cada uno es un origen <c>https</c> exacto (esquema, host y puerto opcional): sin comodines ni rutas.
 /// Sin ellos la ruta correspondiente no abre nada (falla cerrado).
 /// </summary>
-public sealed record OpcionesDeContenidoWeb(IReadOnlyList<string> OrigenesDeLaPasarela, string? OrigenDelAlmacen)
+public sealed record OpcionesDeContenidoWeb(IReadOnlyList<string> OrigenesDeLaPasarela, string? OrigenDelAlmacen, OrigenesDeLaPasarelaPorDirectiva? PorDirectiva = null)
 {
     public static readonly OpcionesDeContenidoWeb Vacias = new([], null);
 
@@ -45,7 +45,9 @@ public sealed record OpcionesDeContenidoWeb(IReadOnlyList<string> OrigenesDeLaPa
             .Select(o => Validar(o, "BABELHUB__Web__OrigenesDeLaPasarela"))
             .ToList();
         var almacen = configuracion["Web:OrigenDelAlmacen"];
-        return new OpcionesDeContenidoWeb(pasarela, string.IsNullOrWhiteSpace(almacen) ? null : Validar(almacen.Trim(), "BABELHUB__Web__OrigenDelAlmacen"));
+        // Con Mercado Pago la política de /checkout/pago es la medida en la spike (D32): cada directiva con sus orígenes exactos, fijos en el código (no por configuración, que podría abrir de más).
+        var porDirectiva = string.Equals(configuracion["Pagos:Pasarela"], "mercadopago", StringComparison.Ordinal) ? OrigenesDeLaPasarelaPorDirectiva.MercadoPago : null;
+        return new OpcionesDeContenidoWeb(pasarela, string.IsNullOrWhiteSpace(almacen) ? null : Validar(almacen.Trim(), "BABELHUB__Web__OrigenDelAlmacen"), porDirectiva);
     }
 
     private static string Validar(string origen, string variable)
@@ -60,6 +62,20 @@ public sealed record OpcionesDeContenidoWeb(IReadOnlyList<string> OrigenesDeLaPa
 
         return origen;
     }
+}
+
+/// <summary>
+/// Los orígenes que el formulario de Mercado Pago necesita en <b>cada directiva</b> de <c>/checkout/pago</c> (spike del 2026-12-02, anexo §9 de la investigación; D32): exactos, sin comodines ni rutas. <see cref="EstilosEnLinea"/> es la decisión de la persona de permitir
+/// estilos en línea solo en esa ruta (el Brick los emite y no admiten nonce); el script en línea del SDK no se admite: <c>unsafe-inline</c> en scripts y <c>unsafe-eval</c> nunca.
+/// </summary>
+public sealed record OrigenesDeLaPasarelaPorDirectiva(IReadOnlyList<string> Scripts, IReadOnlyList<string> Conexiones, IReadOnlyList<string> Marcos, IReadOnlyList<string> Imagenes, bool EstilosEnLinea)
+{
+    public static readonly OrigenesDeLaPasarelaPorDirectiva MercadoPago = new(
+        Scripts: ["https://sdk.mercadopago.com", "https://http2.mlstatic.com"],
+        Conexiones: ["https://api.mercadopago.com", "https://api.mercadolibre.com", "https://http2.mlstatic.com", "https://secure-fields.mercadopago.com"],
+        Marcos: ["https://secure-fields.mercadopago.com"],
+        Imagenes: ["https://www.mercadolibre.com", "https://www.mercadolivre.com", "https://http2.mlstatic.com"],
+        EstilosEnLinea: true);
 }
 
 /// <summary>Las rutas <b>exactas</b> (nunca por prefijo) en las que se permite cada contenido de terceros (plan §4): script de Turnstile solo en cinco y la pasarela solo en <c>/checkout/pago</c>.</summary>
@@ -113,7 +129,7 @@ public static class PlantillasDeRuta
         (endpoint as RouteEndpoint)?.RoutePattern.RawText is { Length: > 0 } texto ? "/" + texto.TrimStart('/') : null;
 }
 
-/// <summary>La política de contenido de una respuesta (WEB-18, WEB-40): la base de la §6 con un nonce por respuesta, y nada más que lo que la ruta declara. Nunca <c>unsafe-inline</c> ni <c>unsafe-eval</c>.</summary>
+/// <summary>La política de contenido de una respuesta (WEB-18, WEB-40): la base de la §6 con un nonce por respuesta, y nada más que lo que la ruta declara. Nunca <c>unsafe-eval</c> ni <c>unsafe-inline</c> en scripts; los estilos en línea solo los admite <c>/checkout/pago</c> con Mercado Pago (D32).</summary>
 public static class PoliticaDeContenidoWeb
 {
     private static readonly object ClaveDelNonce = new();
@@ -141,6 +157,8 @@ public static class PoliticaDeContenidoWeb
         var marcos = new List<string>();
         var conexiones = new List<string> { "'self'" };
         var formularios = new List<string> { "'self'" };
+        var imagenes = new List<string> { "'self'", "data:" };
+        var estilosEnLinea = false;
 
         if (contexto.OrigenParaLaPoliticaDeContenido() is { } turnstile)
         {
@@ -150,6 +168,14 @@ public static class PoliticaDeContenidoWeb
 
         switch (contexto.GetEndpoint()?.Metadata.GetMetadata<PoliticaDeContenidoAttribute>()?.Contenido)
         {
+            case ContenidoDeTerceros.Pasarela when opciones.PorDirectiva is { } porDirectiva:
+                // Mercado Pago: cada directiva con sus orígenes; el formulario oculto se envía a la propia tienda (form.submit), así que form-action sigue en 'self'.
+                scripts.AddRange(porDirectiva.Scripts);
+                marcos.AddRange(porDirectiva.Marcos);
+                conexiones.AddRange(porDirectiva.Conexiones);
+                imagenes.AddRange(porDirectiva.Imagenes);
+                estilosEnLinea = porDirectiva.EstilosEnLinea;
+                break;
             case ContenidoDeTerceros.Pasarela:
                 scripts.AddRange(opciones.OrigenesDeLaPasarela);
                 marcos.AddRange(opciones.OrigenesDeLaPasarela);
@@ -165,8 +191,8 @@ public static class PoliticaDeContenidoWeb
         {
             "default-src 'self'",
             "script-src " + string.Join(' ', scripts.Distinct(StringComparer.Ordinal)),
-            "style-src 'self'",
-            "img-src 'self' data:",
+            "style-src 'self'" + (estilosEnLinea ? " 'unsafe-inline'" : string.Empty),
+            "img-src " + string.Join(' ', imagenes.Distinct(StringComparer.Ordinal)),
             "font-src 'self'",
             "connect-src " + string.Join(' ', conexiones.Distinct(StringComparer.Ordinal)),
         };
@@ -211,7 +237,8 @@ public sealed class CabecerasDeSeguridadMiddleware(RequestDelegate siguiente, Op
         cabeceras["Content-Security-Policy"] = PoliticaDeContenidoWeb.Construir(contexto, opciones);
         cabeceras["Strict-Transport-Security"] = Hsts;
         cabeceras["X-Content-Type-Options"] = "nosniff";
-        cabeceras["Referrer-Policy"] = "strict-origin-when-cross-origin";
+        // La pantalla de pago no manda ni el origen a terceros (el Brick, Mercado Pago): «same-origin» conserva el Origin del formulario propio, que «no-referrer» anularía (Origin: null).
+        cabeceras["Referrer-Policy"] = contexto.Request.Path.Equals("/checkout/pago", StringComparison.OrdinalIgnoreCase) ? "same-origin" : "strict-origin-when-cross-origin";
         cabeceras["Permissions-Policy"] = PoliticaDePermisos;
 
         // Los documentos y su verificación: sin caché, sin indexar y sin enviar la dirección a terceros, también en sus errores y en un límite previo a la ruta (ecommerce-comprobantes CPB-17).

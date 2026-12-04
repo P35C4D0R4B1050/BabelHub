@@ -48,6 +48,67 @@ else if (Model.Clave is { } clave)
             <a class="btn btn-ghost mt-2" href="/checkout">Volver a mi compra</a>
         </div>
     </div>
+    @if (Model.LlavePublica is { } llavePublica)
+    {
+        @* Mercado Pago (PAG-55, PAG-56): el formulario de tarjeta es el de la pasarela (sus campos viven en marcos suyos) y Yape es un formulario propio cuyo código OTP no sale del navegador. Los controles están FUERA del <form> y los campos de Yape no
+           llevan name: lo único que se envía a BabelHub es el token, el documento (tarjeta), el celular (Yape) y la marca de la tarjeta. *@
+        <section id="bh-pago-mp" class="flex max-w-lg flex-col gap-4" data-llave-publica="@llavePublica" data-total="@clave.Total.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)">
+            <div class="alert alert-error alert-soft hidden" role="alert" data-bh-sdk-no-disponible>
+                <bh-icono nombre="error" />
+                <div>
+                    <h2 class="font-semibold">El pago no está disponible por ahora</h2>
+                    <p>No pudimos cargar el formulario de pago. No se te cobró nada. Vuelve a intentarlo en unos minutos o regresa a tu compra.</p>
+                    <a class="btn btn-ghost mt-2" href="/checkout">Volver a mi compra</a>
+                </div>
+            </div>
+            <div data-bh-mp-contenido class="flex flex-col gap-4">
+                <fieldset class="flex flex-col gap-2">
+                    <legend class="mb-1 font-semibold">Medio de pago</legend>
+                    <div class="tabs tabs-box max-w-md" role="radiogroup" aria-label="Medio de pago">
+                        <label class="tab flex-1 gap-2 has-[:checked]:tab-active has-[:checked]:font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"><input type="radio" name="bh-medio-ui" value="tarjeta" class="sr-only" checked /> <span>Tarjeta</span></label>
+                        <label class="tab flex-1 gap-2 has-[:checked]:tab-active has-[:checked]:font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"><input type="radio" name="bh-medio-ui" value="yape" class="sr-only" /> <span>Yape</span></label>
+                    </div>
+                </fieldset>
+                <div id="bh-panel-tarjeta" data-bh-panel="tarjeta">
+                    <p class="flex items-center gap-2" role="status" data-bh-mp-cargando><span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Cargando el formulario de pago…</p>
+                    <div id="bh-brick-tarjeta" aria-label="Formulario de pago con tarjeta"></div>
+                </div>
+                <div id="bh-panel-yape" data-bh-panel="yape" class="hidden flex flex-col gap-3">
+                    <label class="flex flex-col gap-1">
+                        <span class="font-medium">Celular con el que usas Yape</span>
+                        <input type="text" id="bh-yape-celular" class="input" inputmode="numeric" autocomplete="off" maxlength="9" aria-describedby="ayuda-yape-celular" />
+                        <span id="ayuda-yape-celular" class="bh-suave text-sm">Nueve dígitos.</span>
+                    </label>
+                    <label class="flex flex-col gap-1">
+                        <span class="font-medium">Código de aprobación de Yape</span>
+                        <input type="text" id="bh-yape-otp" class="input" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="ayuda-yape-otp" />
+                        <span id="ayuda-yape-otp" class="bh-suave text-sm">Seis dígitos, desde tu app de Yape. BabelHub nunca los recibe.</span>
+                    </label>
+                    <button type="button" id="bh-yape-pagar" class="btn btn-primary" data-bh-deshabilitar-al-vencer>Pagar con Yape @FormatoPeruano.Soles(clave.Total)</button>
+                </div>
+                <div id="bh-mp-error" class="alert alert-error alert-soft hidden" role="alert" tabindex="-1">
+                    <bh-icono nombre="error" />
+                    <span data-bh-mp-error-texto></span>
+                </div>
+                <p class="hidden flex items-center gap-2" role="status" data-bh-mp-procesando><span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Procesando tu pago… No cierres esta página.</p>
+                <p class="bh-suave flex gap-2 text-sm"><bh-icono nombre="escudo" /> Los datos de tu tarjeta los recibe directamente Mercado Pago. BabelHub nunca los ve ni los guarda.</p>
+            </div>
+        </section>
+        <form method="post" action="/checkout/pago" id="formulario-de-pago">
+            <partial name="_TokenAntifalsificacion" />
+            <input type="hidden" name="pedidoId" value="@Model.PedidoId.ToString("D")" />
+            <input type="hidden" name="claveDeIntento" value="@clave.Token" />
+            <input type="hidden" name="medio" value="tarjeta" />
+            <input type="hidden" name="tokenDelMedio" value="" />
+            <input type="hidden" name="documento" value="" />
+            <input type="hidden" name="celular" value="" />
+            <input type="hidden" name="metodoDePago" value="" />
+        </form>
+        <script src="https://sdk.mercadopago.com/js/v2"></script>
+        <script src="~/js/pago-mercadopago.js" asp-append-version="true" defer></script>
+    }
+    else
+    {
     <form method="post" action="/checkout/pago" class="flex max-w-lg flex-col gap-4" id="formulario-de-pago">
         <partial name="_TokenAntifalsificacion" />
         <input type="hidden" name="pedidoId" value="@Model.PedidoId.ToString("D")" />
@@ -55,8 +116,8 @@ else if (Model.Clave is { } clave)
         <fieldset class="flex flex-col gap-2">
             <legend class="mb-1 font-semibold">Medio de pago</legend>
             <div class="tabs tabs-box max-w-md" role="radiogroup" aria-label="Medio de pago">
-                <label class="tab flex-1 gap-2 has-[:checked]:tab-active has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"><input type="radio" name="medio" value="yape" class="sr-only" required checked /> <span>Yape</span></label>
-                <label class="tab flex-1 gap-2 has-[:checked]:tab-active has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"><input type="radio" name="medio" value="tarjeta" class="sr-only" /> <span>Tarjeta</span></label>
+                <label class="tab flex-1 gap-2 has-[:checked]:tab-active has-[:checked]:font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"><input type="radio" name="medio" value="yape" class="sr-only" required checked /> <span>Yape</span></label>
+                <label class="tab flex-1 gap-2 has-[:checked]:tab-active has-[:checked]:font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"><input type="radio" name="medio" value="tarjeta" class="sr-only" /> <span>Tarjeta</span></label>
             </div>
         </fieldset>
         <label class="flex flex-col gap-1">
@@ -66,6 +127,7 @@ else if (Model.Clave is { } clave)
         </label>
         <button type="submit" class="btn btn-primary" data-bh-deshabilitar-al-vencer>Pagar @FormatoPeruano.Soles(clave.Total)</button>
     </form>
+    }
 }
 else
 {

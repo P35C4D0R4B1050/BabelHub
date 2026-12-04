@@ -6,7 +6,7 @@
 # El paso 6c comprueba la entrada: Nginx sirve tienda y gestión y la IP del cliente no se puede falsificar (DD-101).
 #
 #   bash scripts/ensayo-local.sh [--limpiar]        --limpiar: al terminar (o si ya hay un ensayo), borra contenedores, volúmenes y archivos del ensayo
-#   ENSAYO_PASARELA=simulador bash scripts/ensayo-local.sh   ensaya con la pasarela simulada; por defecto «ninguna» (la tienda que revisa Culqi: sin avisos y con el pago cerrado, DD-110)
+#   ENSAYO_PASARELA=simulador bash scripts/ensayo-local.sh   ensaya con la pasarela simulada; por defecto «ninguna» (la tienda en revisión: sin avisos y con el pago cerrado, DD-110)
 #
 # Necesita Docker (con Compose v2.24 o más) y bash en Linux, macOS o WSL (en Windows con Git Bash también funciona). No usa tu dominio, ni Oracle,
 # ni ningún secreto real: todo vive en una carpeta temporal fuera del repositorio y los puertos son locales (127.0.0.1:3xxxx, por debajo del rango dinámico de Windows).
@@ -14,7 +14,7 @@
 # Prueba también el TLS de PostgreSQL (AM24, paso 6b): rechazo sin TLS, con otra CA y con otro nombre; conexiones de red todas cifradas; respaldo por el socket local; y Evolution API (Prisma) si su imagen está en el equipo (ENSAYO_EVOLUTION=1 la descarga).
 #
 # Lo que NO prueba: Cloudflare, el túnel (cloudflared se simula con un contenedor en su dirección), el cortafuegos de Oracle, Evolution API (WhatsApp), el almacén de objetos de Oracle, Cloudflare R2 (los respaldos) ni los cobros reales. Los dos servicios del
-# E-commerce corren en «Staging» (el entorno de revisión de la tienda por Culqi: se endurece como «Production» y solo afloja el cobro, sin
+# E-commerce corren en «Staging» (el entorno de revisión de la tienda: se endurece como «Production» y solo afloja el cobro, sin
 # pasarela o con la simulada) y, al final, el ensayo ejecuta el comando «cuenta-de-prueba» con la imagen real (guía, §15.1).
 set -euo pipefail
 

@@ -151,3 +151,20 @@ export async function comprarSoloDigital(page: Page) {
   await expect(page.getByText('Compra 100 % digital: sin entrega.').first()).toBeVisible();
   await aceptarLosTextosYPagar(page);
 }
+
+// Carrito → checkout con recojo en Ayacucho → aceptaciones y datos de la boleta → pantalla de pago, sin pagar (la usan los recorridos del pago, con el simulador y con Mercado Pago).
+export async function llegarAlPago(page: Page) {
+  await agregarAlCarrito(page, EDICION_IMPRESA_DEL_ZORRO, 1);
+  await page.goto('/carrito');
+  await page.getByRole('button', { name: 'Continuar con la compra' }).click();
+  await expect(page).toHaveURL(/\/checkout$/);
+  await page.getByRole('button', { name: 'Elegir recojo' }).click();
+  await expect(page.getByRole('heading', { name: 'Tus datos y aceptaciones' })).toBeVisible();
+  for (const casilla of await page.getByRole('group', { name: 'Para continuar, acepta:' }).getByRole('checkbox').all()) {
+    await casilla.check();
+  }
+  await darLosDatosDeLaBoleta(page);
+  await page.getByRole('button', { name: /^Ir al pago/ }).click();
+  await expect(page).toHaveURL(/\/checkout\/pago/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Pagar tu compra' })).toBeVisible();
+}

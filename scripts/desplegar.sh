@@ -270,28 +270,41 @@ if [[ -n "$SECRETOS" ]]; then
   else
     anotar "falta la tabla de secretos requeridos $tabla"
   fi
-  # El entorno del E-commerce y su pasarela de pago (PAG-34, DD-110), en cada archivo del E-commerce de esta VM. Nunca se cobra «a ciegas»: Staging solo sin pasarela («ninguna»: la tienda que revisa Culqi, con el pago
-  # cerrado) o con la SIMULADA (pruebas con personas), que tampoco cobra; Production solo con la real (culqi) y su llave de producción (sk_live_…). Cualquier otro entorno o mezcla (p. ej. Production con el simulador) no se despliega.
+  # El entorno del E-commerce y su pasarela de pago (PAG-34, PAG-62, DD-110), en cada archivo del E-commerce de esta VM. Nunca se cobra «a ciegas»: Staging solo sin pasarela («ninguna»: la tienda en revisión, con el pago
+  # cerrado) o con la SIMULADA (pruebas con personas), que tampoco cobra; Production solo con la real (mercadopago), su ambiente «produccion», su Public Key y su Access Token. Cualquier otro entorno o mezcla (p. ej.
+  # Production con el simulador, o Staging con la real) no se despliega. Las credenciales de prueba de Mercado Pago no se distinguen por prefijo: por eso el ambiente se declara y «pruebas» no vale en la VM.
+  # Solo se nombran las variables, nunca sus valores.
   for archivo in ecommerce.env ecommerce-gestion.env; do
     [[ " ${ARCHIVOS[*]} " == *" $archivo "* && -s "$SECRETOS/$archivo" ]] || continue
     entorno="$(leer_valor "$SECRETOS/$archivo" ASPNETCORE_ENVIRONMENT)"
     pasarela="$(leer_valor "$SECRETOS/$archivo" BABELHUB__Pagos__Pasarela)"
     case "$entorno" in
       Staging)
-        [[ "$pasarela" == ninguna || "$pasarela" == simulador ]] || anotar "$archivo: ASPNETCORE_ENVIRONMENT=Staging solo admite BABELHUB__Pagos__Pasarela=ninguna o simulador (la pasarela real se prueba con llaves en Production)"
+        [[ "$pasarela" == ninguna || "$pasarela" == simulador ]] || anotar "$archivo: ASPNETCORE_ENVIRONMENT=Staging solo admite BABELHUB__Pagos__Pasarela=ninguna o simulador (la pasarela real se usa solo en Production)"
         ;;
       Production)
-        [[ "$pasarela" == culqi ]] || anotar "$archivo: ASPNETCORE_ENVIRONMENT=Production exige BABELHUB__Pagos__Pasarela=culqi; ni «ninguna» ni el simulador cobran y no se aceptan en Production"
-        [[ "$(leer_valor "$SECRETOS/$archivo" BABELHUB__Pagos__LlavePrivada)" == sk_live_* ]] || anotar "$archivo: ASPNETCORE_ENVIRONMENT=Production exige BABELHUB__Pagos__LlavePrivada con la llave de producción de Culqi (sk_live_…)"
+        [[ "$pasarela" == mercadopago ]] || anotar "$archivo: ASPNETCORE_ENVIRONMENT=Production exige BABELHUB__Pagos__Pasarela=mercadopago; ni «ninguna» ni el simulador cobran y no se aceptan en Production"
         ;;
       "") ;;   # la falta de la clave ya la anotó la tabla de secretos requeridos
       *) anotar "$archivo: ASPNETCORE_ENVIRONMENT debe ser Staging o Production (no «$entorno»)" ;;
     esac
+    # Con Mercado Pago son obligatorias las dos credenciales y el ambiente declarado (la clave de intentos ya la exige la tabla). Un valor «CAMBIAR» ya lo anota la comprobación de arriba.
+    if [[ "$pasarela" == mercadopago ]]; then
+      for clave in BABELHUB__Pagos__LlavePublica BABELHUB__Pagos__LlavePrivada BABELHUB__Pagos__Ambiente; do
+        [[ -n "$(leer_valor "$SECRETOS/$archivo" "$clave")" ]] || anotar "falta la clave $clave en $archivo (obligatoria con BABELHUB__Pagos__Pasarela=mercadopago)"
+      done
+      ambiente="$(leer_valor "$SECRETOS/$archivo" BABELHUB__Pagos__Ambiente)"
+      if [[ "$entorno" == Production && -n "$ambiente" && "$ambiente" != produccion ]]; then
+        anotar "$archivo: ASPNETCORE_ENVIRONMENT=Production exige BABELHUB__Pagos__Ambiente=produccion (el ambiente «pruebas» solo vale en Development y Test, no en la VM)"
+      fi
+    fi
     # El operador logístico es el simulado (DD-22, PAG-42): no existe uno real y sin operador el E-commerce no arranca en un entorno de tipo producción.
     [[ -z "$entorno" || "$(leer_valor "$SECRETOS/$archivo" BABELHUB__Envios__Operador)" == simulador ]] || anotar "$archivo: BABELHUB__Envios__Operador debe ser simulador (no hay operador logístico real, DD-22)"
-    # Una llave de Culqi solo sirve en Production: en Staging no hay adaptador real, y una llave suelta en un entorno que no cobra es un secreto sin uso.
-    if [[ "$entorno" == Staging && -n "$(leer_valor "$SECRETOS/$archivo" BABELHUB__Pagos__LlavePrivada)" ]]; then
-      anotar "$archivo: ASPNETCORE_ENVIRONMENT=Staging no debe llevar BABELHUB__Pagos__LlavePrivada (la llave de Culqi va solo en Production)"
+    # Las credenciales de Mercado Pago y el ambiente solo van en Production: en Staging no hay adaptador real, y una credencial suelta en un entorno que no cobra es un secreto sin uso.
+    if [[ "$entorno" == Staging ]]; then
+      for clave in BABELHUB__Pagos__LlavePublica BABELHUB__Pagos__LlavePrivada BABELHUB__Pagos__Ambiente; do
+        [[ -z "$(leer_valor "$SECRETOS/$archivo" "$clave")" ]] || anotar "$archivo: ASPNETCORE_ENVIRONMENT=Staging no debe llevar $clave (las credenciales de Mercado Pago y el ambiente van solo en Production)"
+      done
     fi
   done
 fi

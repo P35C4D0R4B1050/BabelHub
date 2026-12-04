@@ -55,7 +55,14 @@ public sealed record ClaveDeIntentoEmitida([property: JsonIgnore] string Token, 
 }
 
 /// <summary>Cobrar: la clave del intento, el medio y el identificador que entrega la pasarela (nunca el número de la tarjeta). Su texto no repite ninguno.</summary>
-public sealed record CobrarEntrada(Guid PedidoId, [property: JsonIgnore] string ClaveDeIntento, MedioDePago Medio, TokenDelMedioDePago TokenDelMedio)
+public sealed record CobrarEntrada(
+    Guid PedidoId,
+    [property: JsonIgnore] string ClaveDeIntento,
+    MedioDePago Medio,
+    TokenDelMedioDePago TokenDelMedio,
+    DocumentoDelPagador? Documento = null,
+    CelularDeYape? Celular = null,
+    string? IdDelMetodoDePago = null)
 {
     public override string ToString() => $"CobrarEntrada {{ PedidoId = {PedidoId}, Medio = {Medio} }}";
 }
@@ -76,6 +83,50 @@ public interface IPagos
     Task<Resultado<ResultadoDelCobroDelCliente>> Cobrar(CobrarEntrada entrada, CancellationToken cancelacion = default);
 
     Task<Resultado<EstadoDelPagoVista>> ObtenerEstado(Guid pedidoId, CancellationToken cancelacion = default);
+}
+
+// ---------- Cobros por conciliar (PAG-58, PAG-67, D29) ----------
+
+/// <summary>Por qué la administración central cierra un cobro por conciliar (lista cerrada, nunca texto libre).</summary>
+public enum MotivoDeCierreDelCobro
+{
+    /// <summary>Se reembolsó por lo que cobró la pasarela.</summary>
+    Reembolsado,
+
+    /// <summary>El reembolso ya no es posible (sin saldo o pasados 90 días).</summary>
+    ReembolsoImposible,
+
+    /// <summary>Se resolvió con el panel de la pasarela, fuera del sistema.</summary>
+    ConciliadoConElPanel,
+}
+
+public sealed record EntradaDeCerrarCobroPorConciliar(Guid IntentoId, MotivoDeCierreDelCobro Motivo);
+
+/// <summary>
+/// Un cobro por conciliar para la administración central (PAG-67, PAG-68): solo identificadores, lo que cobró la pasarela y cuándo se detectó. <b>Sin datos personales ni la orden de la pasarela</b>: el cobro no se vincula a un pedido
+/// y se mantiene así aunque la cuenta se haya desvinculado. <see cref="PedidoId"/> es la compra (la intención de pago) a la que correspondía el intento.
+/// </summary>
+public sealed record CobroPorConciliarVista(Guid IntentoId, Guid PedidoId, decimal ImporteCobrado, string Moneda, DateTimeOffset DetectadoEn);
+
+public sealed record PaginaDeCobrosPorConciliar(IReadOnlyList<CobroPorConciliarVista> Cobros, int Pagina, int Tamano, int Total);
+
+/// <summary>
+/// Los cobros por conciliar de la plataforma (PAG-58, PAG-67, D29), <b>solo para la administración central</b>: cualquier otro rol recibe <c>ECO-PROHIBIDO</c> sin cambios y queda el acceso denegado. <c>Cerrar</c> cierra uno con un motivo de la
+/// lista cerrada, auditado en la misma transacción; repetirlo o cerrar lo que no está por conciliar se rechaza sin cambios.
+/// </summary>
+public interface ICobrosPorConciliar
+{
+    /// <summary>Los cobros por conciliar, del más antiguo al más nuevo (pagina desde 1; tamaño hasta 100).</summary>
+    Task<Resultado<PaginaDeCobrosPorConciliar>> Listar(int pagina, int tamano, CancellationToken cancelacion = default);
+
+    /// <summary>Cierra un cobro por conciliar y devuelve el identificador del intento cerrado.</summary>
+    Task<Resultado<Guid>> Cerrar(EntradaDeCerrarCobroPorConciliar entrada, CancellationToken cancelacion = default);
+
+    /// <summary>
+    /// Reembolsa por la pasarela <b>lo que ella cobró</b> (nunca más) y, solo si lo confirma, cierra el cobro como reembolsado (PAG-67, AC-PAG-59). La clave de idempotencia sale del intento: un doble clic no reembolsa dos veces. Si la pasarela no puede (sin saldo, pasados
+    /// 90 días, sin respuesta), el cobro sigue por conciliar y solo admite el cierre manual. Devuelve el identificador del intento cerrado.
+    /// </summary>
+    Task<Resultado<Guid>> Reembolsar(Guid intentoId, CancellationToken cancelacion = default);
 }
 
 // ---------- Reembolsos ----------

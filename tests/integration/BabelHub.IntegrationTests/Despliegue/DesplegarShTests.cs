@@ -443,7 +443,8 @@ public sealed class DesplegarShTests : IDisposable
 
     // ---------- El entorno del E-commerce y su pasarela (PAG-34; AC-PAG-30): nunca se cobra «a ciegas» ----------
 
-    private static string LlaveDeCulqi(string prefijo) => prefijo + Guid.NewGuid().ToString("N");
+    // Un valor con forma de credencial de Mercado Pago, armado por concatenación (el escáner de secretos no debe verlo como literal). No es una credencial real.
+    private static string CredencialDeMercadoPago() => "APP_USR-" + Guid.NewGuid().ToString("N");
 
     [Theory]
     [Trait("Criterio", "AC-PAG-30")]
@@ -473,7 +474,10 @@ public sealed class DesplegarShTests : IDisposable
         {
             Assert.Equal("Staging", Valor(Path.Combine(destino, carpeta), archivo, "ASPNETCORE_ENVIRONMENT"));
             Assert.Equal("ninguna", Valor(Path.Combine(destino, carpeta), archivo, "BABELHUB__Pagos__Pasarela"));
-            Assert.DoesNotContain("BABELHUB__Pagos__LlavePrivada", File.ReadAllText(Path.Combine(destino, carpeta, archivo)), StringComparison.Ordinal);
+            foreach (var clave in new[] { "BABELHUB__Pagos__LlavePrivada", "BABELHUB__Pagos__LlavePublica", "BABELHUB__Pagos__Ambiente" })
+            {
+                Assert.DoesNotContain(clave, File.ReadAllText(Path.Combine(destino, carpeta, archivo)), StringComparison.Ordinal);
+            }
         }
     }
 
@@ -493,8 +497,10 @@ public sealed class DesplegarShTests : IDisposable
 
     [Theory]
     [Trait("Criterio", "AC-PAG-30")]
+    [InlineData("staging", "mercadopago")]
     [InlineData("staging", "culqi")]
     [InlineData("staging", "stripe")]
+    [InlineData("production", "mercadopago")]
     [InlineData("production", "ninguna")]
     [InlineData("production", "simulador")]
     public void ElGenerador_RechazaUnaPasarelaQueNoEsDelEntorno_SinEscribirNada(string entorno, string pasarela)
@@ -510,14 +516,18 @@ public sealed class DesplegarShTests : IDisposable
 
     [Theory]
     [Trait("Criterio", "AC-PAG-30")]
+    [InlineData("ventas", "ecommerce.env", "BABELHUB__Pagos__Pasarela=mercadopago", "Staging solo admite BABELHUB__Pagos__Pasarela=ninguna o simulador")]
+    [InlineData("inventario", "ecommerce-gestion.env", "BABELHUB__Pagos__Pasarela=mercadopago", "Staging solo admite BABELHUB__Pagos__Pasarela=ninguna o simulador")]
     [InlineData("ventas", "ecommerce.env", "BABELHUB__Pagos__Pasarela=culqi", "Staging solo admite BABELHUB__Pagos__Pasarela=ninguna o simulador")]
-    [InlineData("inventario", "ecommerce-gestion.env", "BABELHUB__Pagos__Pasarela=culqi", "Staging solo admite BABELHUB__Pagos__Pasarela=ninguna o simulador")]
-    [InlineData("ventas", "ecommerce.env", "ASPNETCORE_ENVIRONMENT=Production", "Production exige BABELHUB__Pagos__Pasarela=culqi")]
-    [InlineData("inventario", "ecommerce-gestion.env", "ASPNETCORE_ENVIRONMENT=Production", "Production exige BABELHUB__Pagos__Pasarela=culqi")]
+    [InlineData("ventas", "ecommerce.env", "ASPNETCORE_ENVIRONMENT=Production", "Production exige BABELHUB__Pagos__Pasarela=mercadopago")]
+    [InlineData("inventario", "ecommerce-gestion.env", "ASPNETCORE_ENVIRONMENT=Production", "Production exige BABELHUB__Pagos__Pasarela=mercadopago")]
     [InlineData("ventas", "ecommerce.env", "BABELHUB__Pagos__Pasarela=Ninguna", "Staging solo admite BABELHUB__Pagos__Pasarela=ninguna o simulador")]
     [InlineData("ventas", "ecommerce.env", "BABELHUB__Pagos__Pasarela=ninguno", "Staging solo admite BABELHUB__Pagos__Pasarela=ninguna o simulador")]
-    [InlineData("ventas", "ecommerce.env", "ASPNETCORE_ENVIRONMENT=Production\nBABELHUB__Pagos__Pasarela=ninguna", "Production exige BABELHUB__Pagos__Pasarela=culqi")]
-    [InlineData("inventario", "ecommerce-gestion.env", "ASPNETCORE_ENVIRONMENT=Production\nBABELHUB__Pagos__Pasarela=ninguna", "Production exige BABELHUB__Pagos__Pasarela=culqi")]
+    [InlineData("ventas", "ecommerce.env", "ASPNETCORE_ENVIRONMENT=Production\nBABELHUB__Pagos__Pasarela=ninguna", "Production exige BABELHUB__Pagos__Pasarela=mercadopago")]
+    [InlineData("inventario", "ecommerce-gestion.env", "ASPNETCORE_ENVIRONMENT=Production\nBABELHUB__Pagos__Pasarela=ninguna", "Production exige BABELHUB__Pagos__Pasarela=mercadopago")]
+    [InlineData("ventas", "ecommerce.env", "ASPNETCORE_ENVIRONMENT=Production\nBABELHUB__Pagos__Pasarela=simulador", "Production exige BABELHUB__Pagos__Pasarela=mercadopago")]
+    [InlineData("inventario", "ecommerce-gestion.env", "ASPNETCORE_ENVIRONMENT=Production\nBABELHUB__Pagos__Pasarela=simulador", "Production exige BABELHUB__Pagos__Pasarela=mercadopago")]
+    [InlineData("ventas", "ecommerce.env", "ASPNETCORE_ENVIRONMENT=Production\nBABELHUB__Pagos__Pasarela=culqi", "Production exige BABELHUB__Pagos__Pasarela=mercadopago")]
     [InlineData("ventas", "ecommerce.env", "ASPNETCORE_ENVIRONMENT=Qa", "debe ser Staging o Production")]
     [InlineData("ventas", "ecommerce.env", "ASPNETCORE_ENVIRONMENT=Development", "debe ser Staging o Production")]
     [InlineData("ventas", "ecommerce.env", "ASPNETCORE_ENVIRONMENT=production", "debe ser Staging o Production")]
@@ -549,53 +559,140 @@ public sealed class DesplegarShTests : IDisposable
         Assert.Empty(LlamadasADocker);
     }
 
+    private const string ProductionConMercadoPago = "ASPNETCORE_ENVIRONMENT=Production\nBABELHUB__Pagos__Pasarela=mercadopago\n";
+
+    private string ArchivoConMercadoPago(string archivo, string ambiente, bool publica, bool privada)
+    {
+        var ruta = Path.Combine(_secretos, archivo);
+        var texto = new StringBuilder(ProductionConMercadoPago);
+        if (ambiente.Length > 0)
+        {
+            texto.Append("BABELHUB__Pagos__Ambiente=").Append(ambiente).Append('\n');
+        }
+
+        foreach (var (clave, presente) in new[] { ("BABELHUB__Pagos__LlavePublica", publica), ("BABELHUB__Pagos__LlavePrivada", privada) })
+        {
+            if (!presente)
+            {
+                continue;
+            }
+
+            var valor = CredencialDeMercadoPago();
+            _valoresSecretos.Add(valor);
+            texto.Append(clave).Append('=').Append(valor).Append('\n');
+        }
+
+        File.AppendAllText(ruta, texto.ToString());
+        return ruta;
+    }
+
     [Theory]
     [Trait("Criterio", "AC-PAG-30")]
-    [InlineData(null)]
-    [InlineData("sk_test_")]
-    [InlineData("sk_live_")]
-    public void ProductionConCulqi_ExigeLaLlaveDeProduccion_YNuncaImprimeLaLlave(string? prefijoDeLaLlave)
+    [InlineData("ventas", "ecommerce.env")]
+    [InlineData("inventario", "ecommerce-gestion.env")]
+    public void ProductionConMercadoPago_ConAmbienteYLasDosCredenciales_SeDesplega_SinImprimirNingunaCredencial(string vm, string archivo)
+    {
+        PrepararSecretos(vm);
+        ArchivoConMercadoPago(archivo, "produccion", publica: true, privada: true);
+
+        var (codigo, salida, errores) = Desplegar(vm);
+
+        Assert.True(codigo == 0, salida + errores);
+        SinSecretosEnLaSalida(salida, errores);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PAG-30")]
+    [InlineData("produccion", false, true, "BABELHUB__Pagos__LlavePublica")]
+    [InlineData("produccion", true, false, "BABELHUB__Pagos__LlavePrivada")]
+    [InlineData("", true, true, "BABELHUB__Pagos__Ambiente")]
+    public void ProductionConMercadoPago_SinAmbienteOSinUnaCredencial_NoSeDespliega_NombrandoSoloLaVariable(string ambiente, bool publica, bool privada, string faltante)
     {
         PrepararSecretos("ventas");
-        var archivo = Path.Combine(_secretos, "ecommerce.env");
-        File.AppendAllText(archivo, "ASPNETCORE_ENVIRONMENT=Production\nBABELHUB__Pagos__Pasarela=culqi\n");
-        if (prefijoDeLaLlave is not null)
-        {
-            var llave = LlaveDeCulqi(prefijoDeLaLlave);
-            _valoresSecretos.Add(llave);
-            File.AppendAllText(archivo, "BABELHUB__Pagos__LlavePrivada=" + llave + "\n");
-        }
+        ArchivoConMercadoPago("ecommerce.env", ambiente, publica, privada);
 
         var (codigo, salida, errores) = Desplegar("ventas");
 
-        if (prefijoDeLaLlave == "sk_live_")
-        {
-            Assert.True(codigo == 0, salida + errores);
-        }
-        else
-        {
-            Assert.Equal(1, codigo);
-            Assert.Contains("ecommerce.env: ASPNETCORE_ENVIRONMENT=Production exige BABELHUB__Pagos__LlavePrivada con la llave de producción de Culqi (sk_live_…)", errores, StringComparison.Ordinal);
-            Assert.DoesNotContain(LlamadasADocker, l => l.Contains(" up ", StringComparison.Ordinal));
-        }
+        Assert.Equal(1, codigo);
+        Assert.Contains($"falta la clave {faltante} en ecommerce.env (obligatoria con BABELHUB__Pagos__Pasarela=mercadopago)", errores, StringComparison.Ordinal);
+        Assert.DoesNotContain(LlamadasADocker, l => l.Contains(" up ", StringComparison.Ordinal));
+        SinSecretosEnLaSalida(salida, errores);
+    }
 
+    [Theory]
+    [Trait("Criterio", "AC-PAG-30")]
+    [InlineData("pruebas")]
+    [InlineData("sandbox")]
+    [InlineData("Produccion")]
+    public void ProductionConMercadoPago_ConUnAmbienteQueNoEsProduccion_NoSeDespliega_PorqueNuncaSeCobraACiegas(string ambiente)
+    {
+        PrepararSecretos("ventas");
+        ArchivoConMercadoPago("ecommerce.env", ambiente, publica: true, privada: true);
+
+        var (codigo, salida, errores) = Desplegar("ventas");
+
+        Assert.Equal(1, codigo);
+        Assert.Contains("ecommerce.env: ASPNETCORE_ENVIRONMENT=Production exige BABELHUB__Pagos__Ambiente=produccion", errores, StringComparison.Ordinal);
+        Assert.DoesNotContain(LlamadasADocker, l => l.Contains(" up ", StringComparison.Ordinal));
+        SinSecretosEnLaSalida(salida, errores);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PAG-30")]
+    [InlineData("BABELHUB__Pagos__LlavePublica")]
+    [InlineData("BABELHUB__Pagos__LlavePrivada")]
+    [InlineData("BABELHUB__Pagos__Ambiente")]
+    public void StagingNoLlevaCredencialesNiAmbienteDeMercadoPago_NiAunqueSeanLasDePruebas(string clave)
+    {
+        PrepararSecretos("ventas");
+        var valor = clave.EndsWith("Ambiente", StringComparison.Ordinal) ? "pruebas" : CredencialDeMercadoPago();
+        _valoresSecretos.Add(valor);
+        File.AppendAllText(Path.Combine(_secretos, "ecommerce.env"), clave + "=" + valor + "\n");
+
+        var (codigo, salida, errores) = Desplegar("ventas");
+
+        Assert.Equal(1, codigo);
+        Assert.Contains($"ASPNETCORE_ENVIRONMENT=Staging no debe llevar {clave}", errores, StringComparison.Ordinal);
         SinSecretosEnLaSalida(salida, errores);
     }
 
     [Fact]
     [Trait("Criterio", "AC-PAG-30")]
-    public void StagingNoLlevaLlaveDeCulqi_NiLaDeProduccionNiLaDePruebas()
+    public void ElSecretoDeAvisosDeMercadoPago_EsOpcional_ProductionSeDesplegaSinEl()
     {
         PrepararSecretos("ventas");
-        var llave = LlaveDeCulqi("sk_live_");
-        _valoresSecretos.Add(llave);
-        File.AppendAllText(Path.Combine(_secretos, "ecommerce.env"), "BABELHUB__Pagos__LlavePrivada=" + llave + "\n");
+        var ruta = ArchivoConMercadoPago("ecommerce.env", "produccion", publica: true, privada: true);
+
+        Assert.DoesNotContain("BABELHUB__Integraciones__mercadopago__Secreto", File.ReadAllText(ruta), StringComparison.Ordinal);
 
         var (codigo, salida, errores) = Desplegar("ventas");
 
-        Assert.Equal(1, codigo);
-        Assert.Contains("ASPNETCORE_ENVIRONMENT=Staging no debe llevar BABELHUB__Pagos__LlavePrivada", errores, StringComparison.Ordinal);
-        SinSecretosEnLaSalida(salida, errores);
+        Assert.True(codigo == 0, salida + errores);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-30")]
+    public void ElGenerador_EnProduction_EscribeMercadoPagoConSuAmbiente_YDejaLasCredencialesComoCAMBIAR()
+    {
+        var destino = Path.Combine(_carpeta, "generados-production");
+
+        var (codigo, salida, errores) = Generar(destino, "--entorno", "production");
+
+        Assert.True(codigo == 0, salida + errores);
+        foreach (var (carpeta, archivo) in new[] { ("ventas", "ecommerce.env"), ("inventario", "ecommerce-gestion.env") })
+        {
+            var ruta = Path.Combine(destino, carpeta);
+            Assert.Equal("Production", Valor(ruta, archivo, "ASPNETCORE_ENVIRONMENT"));
+            Assert.Equal("mercadopago", Valor(ruta, archivo, "BABELHUB__Pagos__Pasarela"));
+            Assert.Equal("produccion", Valor(ruta, archivo, "BABELHUB__Pagos__Ambiente"));
+            // Las credenciales las emite la persona en el panel de Mercado Pago: el generador no las inventa.
+            Assert.Equal("CAMBIAR", Valor(ruta, archivo, "BABELHUB__Pagos__LlavePublica"));
+            Assert.Equal("CAMBIAR", Valor(ruta, archivo, "BABELHUB__Pagos__LlavePrivada"));
+        }
+
+        var pendientes = File.ReadAllText(Path.Combine(destino, "PENDIENTES.txt"));
+        Assert.Contains("BABELHUB__Pagos__LlavePublica", pendientes, StringComparison.Ordinal);
+        Assert.Contains("BABELHUB__Pagos__LlavePrivada", pendientes, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -87,7 +87,7 @@ public sealed class AlcanceDeDatosInventarioTests(PostgresDeRolesFixture bd) : I
         "logistica" => ActorActual.DeUsuario(Guid.NewGuid(), RolesDeUsuario.PersonalDeLogistica),
         "cliente" => ActorActual.DeUsuario(Guid.NewGuid(), RolesDeUsuario.Cliente),
         "sistema" => ActorActual.DelSistema(),
-        "integracion" => ActorActual.DeIntegracion("culqi"),
+        "integracion" => ActorActual.DeIntegracion("mercadopago"),
         "sin-actor" => null,
         "encargado-sin-sucursal" => ActorActual.DeUsuario(Guid.NewGuid(), RolesDeUsuario.EncargadoDeSucursal),
         "encargado-con-sucursal-vacia" => ActorActual.DeUsuario(Guid.NewGuid(), RolesDeUsuario.EncargadoDeSucursal, Guid.Empty),

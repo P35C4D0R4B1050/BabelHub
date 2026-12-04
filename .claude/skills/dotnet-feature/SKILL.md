@@ -11,7 +11,7 @@ description: Guía para agregar casos de uso, entidades, puertos, adaptadores, e
 | :--- | :--- | :--- |
 | Entidades, objetos de valor, reglas, estrategias | `BabelHub.<Servicio>.Domain` | `Fuente`, `Reserva`, `EstrategiaDeSeleccion` |
 | Casos de uso y puertos | `BabelHub.<Servicio>.Application` | `ReservarStock`, `IRepositorioDeFuentes` |
-| Adaptadores (EF Core, Redis, HTTP, SDKs) | `BabelHub.<Servicio>.Infrastructure` | `RepositorioDeFuentesPostgres`, `PasarelaCulqi` |
+| Adaptadores (EF Core, Redis, HTTP, SDKs) | `BabelHub.<Servicio>.Infrastructure` | `RepositorioDeFuentesPostgres`, `MercadoPagoPasarelaDePago` |
 | Endpoints, autenticación, composición | `BabelHub.<Servicio>.Api` | controladores, `Program.cs` |
 | Contratos entre servicios | `BabelHub.Shared` | DTOs, constantes de roles |
 

@@ -50,6 +50,12 @@ internal static class ClavesDePagos
 
     public const string ReembolsoNoReintentable = "reembolso-no-reintentable";
 
+    /// <summary>El cobro no está «por conciliar» (PAG-67): ya se cerró o nunca lo estuvo.</summary>
+    public const string CobroNoPorConciliar = "cobro-no-por-conciliar";
+
+    /// <summary>La pasarela no pudo reembolsar el cobro por conciliar (sin saldo, pasados 90 días o no soportado): solo admite el cierre manual (PAG-67).</summary>
+    public const string ReembolsoDelCobroImposible = "reembolso-del-cobro-imposible";
+
     public const string Prohibido = "prohibido";
 
     public const string LimiteExcedido = "limite-excedido";

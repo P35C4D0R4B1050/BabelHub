@@ -143,6 +143,22 @@ public static class DefinicionDePagos
         CREATE INDEX IF NOT EXISTS intentos_resueltos_recientes ON pagos.intentos (resuelto_en) WHERE estado IN ('vencido', 'rechazado');
         CREATE INDEX IF NOT EXISTS intentos_por_intencion ON pagos.intentos (intencion_id);
 
+        -- «Por conciliar» (PAG-58, PAG-67, D29): un cobro con importe o moneda divergentes que la pasarela confirma. Lo que cobró la pasarela es el tope de su reembolso; el cierre manual lo hace la administración central.
+        -- Repetible: el CHECK de estados se vuelve a crear con los valores nuevos y las columnas llevan IF NOT EXISTS.
+        ALTER TABLE pagos.intentos DROP CONSTRAINT IF EXISTS intentos_estado_check;
+        ALTER TABLE pagos.intentos ADD CONSTRAINT intentos_estado_check CHECK (estado IN ('iniciado', 'pendiente_de_confirmacion', 'aprobado', 'rechazado', 'vencido', 'aprobado_sobrante', 'por_conciliar', 'cerrado_manualmente'));
+        ALTER TABLE pagos.intentos ADD COLUMN IF NOT EXISTS orden_de_la_pasarela text CHECK (char_length(orden_de_la_pasarela) BETWEEN 1 AND 100);
+        ALTER TABLE pagos.intentos ADD COLUMN IF NOT EXISTS importe_cobrado numeric(12, 2) CHECK (importe_cobrado > 0);
+        ALTER TABLE pagos.intentos ADD COLUMN IF NOT EXISTS moneda_cobrada text CHECK (char_length(moneda_cobrada) BETWEEN 1 AND 10);
+        ALTER TABLE pagos.intentos ADD COLUMN IF NOT EXISTS motivo_de_cierre text CHECK (motivo_de_cierre IN ('reembolsado', 'reembolso_imposible', 'conciliado_con_el_panel'));
+        ALTER TABLE pagos.intentos ADD COLUMN IF NOT EXISTS cerrado_por uuid;
+        ALTER TABLE pagos.intentos ADD COLUMN IF NOT EXISTS cerrado_en timestamptz;
+        ALTER TABLE pagos.intentos DROP CONSTRAINT IF EXISTS intentos_por_conciliar_con_lo_cobrado;
+        ALTER TABLE pagos.intentos ADD CONSTRAINT intentos_por_conciliar_con_lo_cobrado CHECK (estado NOT IN ('por_conciliar', 'cerrado_manualmente') OR (orden_de_la_pasarela IS NOT NULL AND importe_cobrado IS NOT NULL AND moneda_cobrada IS NOT NULL));
+        ALTER TABLE pagos.intentos DROP CONSTRAINT IF EXISTS intentos_cierre_manual_completo;
+        ALTER TABLE pagos.intentos ADD CONSTRAINT intentos_cierre_manual_completo CHECK ((estado = 'cerrado_manualmente') = (motivo_de_cierre IS NOT NULL AND cerrado_por IS NOT NULL AND cerrado_en IS NOT NULL));
+        CREATE INDEX IF NOT EXISTS intentos_por_conciliar ON pagos.intentos (resuelto_en) WHERE estado = 'por_conciliar';
+
         -- La compensación de un cobro (clave compuesta: una por cobro). Sin datos personales.
         CREATE TABLE IF NOT EXISTS pagos.compensaciones (
             intencion_id uuid NOT NULL REFERENCES pagos.intenciones (id),
@@ -245,6 +261,7 @@ public static class DefinicionDePagos
         GRANT SELECT, INSERT, DELETE ON pagos.intencion_reserva_lineas TO rol_pagos;
         GRANT SELECT, INSERT ON pagos.intentos TO rol_pagos;
         GRANT UPDATE (estado, referencia_pasarela, consulta_inmediata, motivo_de_rechazo, enviado_en, resuelto_en, consultas, ultima_consulta_en) ON pagos.intentos TO rol_pagos;
+        GRANT UPDATE (orden_de_la_pasarela, importe_cobrado, moneda_cobrada, motivo_de_cierre, cerrado_por, cerrado_en) ON pagos.intentos TO rol_pagos;
         GRANT SELECT, INSERT ON pagos.compensaciones TO rol_pagos;
         GRANT UPDATE (reservas_liberadas_en, motivo_de_liberacion, reembolso_registrado_en, reembolso_id, checkout_cerrado_en, completada_en) ON pagos.compensaciones TO rol_pagos;
         GRANT SELECT, INSERT ON pagos.reembolsos TO rol_pagos;

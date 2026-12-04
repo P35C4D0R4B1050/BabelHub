@@ -39,6 +39,9 @@ public sealed class PagoVista : ModeloBaseDePagina
 {
     public Guid PedidoId { get; set; }
 
+    /// <summary>La llave pública de Mercado Pago (lo único de la pasarela que llega al navegador, PAG-62): con ella la pantalla monta el formulario de la pasarela; sin ella (simulador) pide el identificador a mano.</summary>
+    public string? LlavePublica { get; set; }
+
     public ClaveDeIntentoEmitida? Clave { get; set; }
 
     public EstadoDelPagoVista Estado { get; set; } = null!;

@@ -397,4 +397,87 @@ public sealed class PagoApiTests : IAsyncLifetime
         Assert.Empty(_host.Pagos.Llamadas);
         Assert.Equal(0, _host.Checkout.Consultas);
     }
+
+    // ---------- Mercado Pago (T63; PAG-02, PAG-30, PAG-55, PAG-56, PAG-64) ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-56")]
+    public async Task Cobrar_entrega_a_Pagos_el_documento_el_celular_y_la_marca_sin_el_otp()
+    {
+        using var respuesta = await _host.Enviar("/checkout/pago", Cobro(C("medio", "yape"), C("documento", "12345678"), C("celular", "987654321"), C("metodoDePago", "yape")));
+
+        Assert.Equal(HttpStatusCode.SeeOther, respuesta.StatusCode);
+        var entrada = Assert.IsType<CobrarEntrada>(Assert.Single(_host.Pagos.Entradas));
+        Assert.Equal("12345678", entrada.Documento!.Revelar());
+        Assert.Equal("987654321", entrada.Celular!.Revelar());
+        Assert.Equal("yape", entrada.IdDelMetodoDePago);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PAG-56")]
+    [InlineData("documento", "1234567")]
+    [InlineData("documento", "123456789")]
+    [InlineData("celular", "98765432")]
+    [InlineData("celular", "abcdefghi")]
+    public async Task Un_documento_o_celular_con_mal_formato_es_validacion_sin_llamar_a_Pagos_y_sin_repetir_el_valor(string campo, string valor)
+    {
+        using var respuesta = await _host.Enviar("/checkout/pago", Cobro(C(campo, valor)));
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Empty(_host.Pagos.Llamadas);
+        Assert.DoesNotContain(valor, await respuesta.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-55")]
+    [Trait("Criterio", "AC-PAG-48")]
+    public async Task Con_mercadopago_la_pantalla_monta_el_formulario_de_la_pasarela_y_el_de_yape_sin_name_y_solo_envia_lo_necesario()
+    {
+        await using var host = await PagosApiHost.Crear(llavePublica: "APP_USR-llave-publica-de-prueba-0123456789");
+
+        using var respuesta = await host.Cliente.SendAsync(host.Pedir($"/checkout/pago?pedidoId={Pedido:D}", html: true));
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var html = await respuesta.Content.ReadAsStringAsync();
+        Assert.Contains("id=\"bh-pago-mp\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-llave-publica=\"APP_USR-llave-publica-de-prueba-0123456789\"", html, StringComparison.Ordinal);
+        Assert.Contains("src=\"https://sdk.mercadopago.com/js/v2\"", html, StringComparison.Ordinal);
+        Assert.Contains("/js/pago-mercadopago.js", html, StringComparison.Ordinal);
+        Assert.Contains("data-bh-sdk-no-disponible", html, StringComparison.Ordinal);
+
+        // El formulario que se envía solo lleva la protección, el pedido, la clave, el medio, el token, el documento, el celular y la marca de la tarjeta.
+        var formulario = html[html.IndexOf("id=\"formulario-de-pago\"", StringComparison.Ordinal)..];
+        formulario = formulario[..formulario.IndexOf("</form>", StringComparison.Ordinal)];
+        foreach (var permitido in new[] { "pedidoId", "claveDeIntento", "medio", "tokenDelMedio", "documento", "celular", "metodoDePago" })
+        {
+            Assert.Contains($"name=\"{permitido}\"", formulario, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain("otp", formulario, StringComparison.OrdinalIgnoreCase);
+
+        // Los campos de Yape (celular y código) no llevan name: no se envían en ningún formulario; no hay campos de tarjeta propios ni scripts en línea.
+        foreach (var id in new[] { "bh-yape-celular", "bh-yape-otp" })
+        {
+            var campo = System.Text.RegularExpressions.Regex.Match(html, "<input[^>]*id=\"" + id + "\"[^>]*>").Value;
+            Assert.NotEmpty(campo);
+            Assert.DoesNotContain(" name=", campo, StringComparison.Ordinal);
+            Assert.Contains("autocomplete=\"off\"", campo, StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain("cc-number", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<script>", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Identificador del medio de pago", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-55")]
+    public async Task Con_el_simulador_la_pantalla_sigue_pidiendo_el_identificador_a_mano_y_sin_scripts_de_terceros()
+    {
+        using var respuesta = await _host.Cliente.SendAsync(_host.Pedir($"/checkout/pago?pedidoId={Pedido:D}", html: true));
+
+        var html = await respuesta.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("sdk.mercadopago.com", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("data-llave-publica", html, StringComparison.Ordinal);
+        Assert.Contains("name=\"tokenDelMedio\"", html, StringComparison.Ordinal);
+    }
 }

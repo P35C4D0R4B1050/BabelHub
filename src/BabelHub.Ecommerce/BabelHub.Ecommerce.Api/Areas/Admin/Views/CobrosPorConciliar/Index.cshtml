@@ -1,0 +1,67 @@
+@using System.Globalization
+@using BabelHub.Ecommerce.Api.Areas.Admin.Controllers
+@using BabelHub.Ecommerce.Api.Web.Formato
+@model BabelHub.Ecommerce.Api.Areas.Admin.Controllers.CobrosPorConciliarVista
+<h1 class="bh-titulo">Cobros por conciliar</h1>
+<p class="mt-2 max-w-3xl text-sm bh-suave">Son cobros que la pasarela confirmó con un importe, una moneda o una referencia distintos de los del intento. No se reembolsan ni vencen solos: la administración central los reembolsa por lo que cobró la pasarela o los cierra aquí con un motivo (si el reembolso ya no es posible, solo queda el cierre manual). No se muestran datos de la persona ni de la orden de la pasarela; la orden se revisa en el panel de la pasarela.</p>
+<p class="mt-2 text-sm"><a class="link" href="/administracion/reembolsos">Ver los reembolsos pendientes de la plataforma</a></p>
+
+@if (Model.Pagina.Cobros.Count == 0)
+{
+    <div class="my-6">
+        <vc:bh-estado modelo="@BabelHub.Ecommerce.Api.Web.Estados.EstadoVista.Vacio("No hay cobros por conciliar", "Cuando la pasarela confirme un cobro dudoso, aparecerá en esta lista.")" />
+    </div>
+}
+else
+{
+    <p class="mt-4 text-sm bh-suave" role="status">@BabelHub.Ecommerce.Api.Web.Busqueda.BuscadorVista.Conteo(Model.Pagina.Total, "cobro por conciliar", "cobros por conciliar")</p>
+    <div class="mt-2 mb-6 bh-tabla" tabindex="0" role="region" aria-label="Cobros por conciliar (se desplaza en horizontal)">
+        <table class="table">
+            <caption class="sr-only">Cobros por conciliar de la plataforma</caption>
+            <thead>
+                <tr><th scope="col">Compra</th><th scope="col">Cobrado</th><th scope="col">Estado</th><th scope="col">Detectado</th><th scope="col">Reembolsar</th><th scope="col">Cerrar con el motivo</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var fila in Model.Pagina.Cobros)
+                {
+                    var etiqueta = "motivo-" + fila.IntentoId.ToString("N");
+                    <tr>
+                        <td class="font-mono text-sm">@fila.PedidoId.ToString("D")</td>
+                        <td>@(fila.Moneda == "PEN" ? FormatoPeruano.Soles(fila.ImporteCobrado) : fila.Moneda + " " + fila.ImporteCobrado.ToString("N2", CultureInfo.InvariantCulture))</td>
+                        <td>Por conciliar</td>
+                        <td>@FormatoPeruano.FechaYHora(fila.DetectadoEn)</td>
+                        <td>
+                            <form method="post" action="@($"/administracion/cobros-por-conciliar/{fila.IntentoId:D}/reembolsar")">
+                                <partial name="_TokenAntifalsificacion" />
+                                <button type="submit" class="btn btn-sm btn-outline">Reembolsar lo cobrado</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form method="post" action="@($"/administracion/cobros-por-conciliar/{fila.IntentoId:D}/cerrar")" class="flex flex-wrap items-center gap-2">
+                                <partial name="_TokenAntifalsificacion" />
+                                <label class="sr-only" for="@etiqueta">Motivo del cierre del cobro de la compra @fila.PedidoId.ToString("D")</label>
+                                <select id="@etiqueta" name="motivo" class="select select-sm" required>
+                                    @foreach (var motivo in CobrosPorConciliarVista.Motivos)
+                                    {
+                                        <option value="@motivo.Clave">@motivo.Texto</option>
+                                    }
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-primary">Cerrar</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <nav class="join" aria-label="Páginas de cobros por conciliar">
+        @if (Model.HayAnterior)
+        {
+            <a class="btn join-item" href="@Model.RutaDePagina(Model.Pagina.Pagina - 1)">Anterior</a>
+        }
+        @if (Model.HaySiguiente)
+        {
+            <a class="btn join-item" href="@Model.RutaDePagina(Model.Pagina.Pagina + 1)">Siguiente</a>
+        }
+    </nav>
+}
