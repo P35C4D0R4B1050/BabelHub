@@ -2,6 +2,14 @@
 
 Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progress-log`. El detalle de cada sesión está en `log/`.
 
+## 2026-12-04 — Ajustes tras la v0.1.7 (rama `claude/ajustes-v018`, sin commit)
+
+### Cubierto
+- Código de aprobación de Yape oculto como contraseña con botón de ojo accesible; portada del formulario de la obra de la administración (`/portadas` ahora existe también en el host de gestión) con vista previa al reemplazarla; corrección del 409 «El total cambió» que se repetía sin salida tras un cambio de precio (líneas sincronizadas ahora se guardan). Investigación de precio vs. pedidos: lo vendido y lo ya en pago no cambia. Se retiró por completo el aviso «Los envíos son simulados» (PAG-42, D36, decisión de la persona con riesgo aceptado: Ley 29571), con `ecommerce-pagos` de vuelta a Draft. Detalle en `log/2026-12-04-ajustes-v018.md`.
+
+### Pendiente
+- Aviso en el carrito cuando el precio vigente difiere del de un pago ya abierto; comprobar la portada en Production tras desplegar.
+
 ## 2026-12-04 — Corrección: guardia «GNU tar» intermitente en los scripts de restauración (rama `fix/gnu-tar-check-pipefail-race`)
 
 ### Cubierto
