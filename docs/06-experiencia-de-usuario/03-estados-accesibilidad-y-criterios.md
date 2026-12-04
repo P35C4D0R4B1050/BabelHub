@@ -44,7 +44,7 @@ Pie de todas las páginas de la Tienda: enlace permanente al **Libro de Reclamac
 - [ ] Coral, azul y papel definen la marca; verde, violeta y cian se usan con moderación.
 - [ ] Las portadas siguen siendo el foco de las tarjetas.
 - [ ] Filtros, precio, stock y carrito se localizan fácilmente.
-- [ ] El stock y el formato nunca dependen solo del color.
+- [ ] El stock y el formato nunca dependen solo del color (el punto de las pestañas de la ficha se acepta porque su leyenda y su nombre accesible dicen el estado).
 - [ ] Las animaciones son breves, útiles y tienen alternativa con movimiento reducido.
 - [ ] El checkout se completa en 4 o 5 pasos según el carrito.
 - [ ] No se simula stock ni se confunden textos generados con productos reales.

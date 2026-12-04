@@ -30,6 +30,12 @@ public sealed record EdicionDeLaVista(Guid EdicionId, bool EsDigital, string Isb
 public sealed record OpcionDeSucursal(string Codigo, string Nombre, int? Vendible, bool SePuedeElegir, bool Elegida, int Maximo, string Texto, string Estado, string Icono);
 
 
+/// <summary>La pestaña de un formato en la ficha (FIC-10 a FIC-15): su estado con la leyenda, el tono del punto y el nombre accesible (formato y estado); la actual y la desactivada no llevan a otra página.</summary>
+public sealed record PestanaDeFormato(string Formato, string Rotulo, string Leyenda, string Tono, bool Activa, bool Desactivada)
+{
+    public string NombreAccesible => Rotulo + ", " + Leyenda.ToLowerInvariant();
+}
+
 public sealed record TarjetaDeObra(Guid ObraId, string Titulo, string Autor, string Categoria, string PortadaHuella, string DesdeTexto, IReadOnlyList<EdicionDeLaVista> Ediciones);
 
 /// <summary>La página del catálogo: filtros, resultados y, en su lugar, el estado que corresponda.</summary>
@@ -108,6 +114,9 @@ public sealed class FichaVista : ModeloBaseDePagina
     public string EdicionActiva { get; set; } = "impresa";
 
     public bool DisponibilidadDudosa { get; set; }
+
+    /// <summary>Las dos pestañas de formato, físico primero (FIC-10).</summary>
+    public IReadOnlyList<PestanaDeFormato> Pestanas { get; set; } = [];
 }
 
 /// <summary>
@@ -220,6 +229,14 @@ public sealed class CatalogoController(IConsultaDeCatalogo catalogo, ContextoDeP
             "impresa" when vista.Impresa is not null => "impresa",
             _ => vista.Impresa is not null ? "impresa" : "digital",
         };
+        if (impresa is not null && impresa.Disponibilidad.Estado == EstadoDeDisponibilidadDelCatalogo.Disponible)
+        {
+            // FIC-16: junto al precio, en cuántas sucursales hay stock.
+            vista.Impresa = vista.Impresa! with { Disponibilidad = DisponibilidadVista.DisponibleEnSucursales(impresa.Disponibilidad.PorFuente.Count(f => f.Vendible > 0)) };
+        }
+
+        var digital = obra.Ediciones.FirstOrDefault(e => e.Formato == FormatoDeEdicion.Digital);
+        vista.Pestanas = [Pestana(FormatoDeEdicion.Impresa, impresa, vista.EdicionActiva == "impresa"), Pestana(FormatoDeEdicion.Digital, digital, vista.EdicionActiva == "digital")];
         vista.DisponibilidadDudosa = obra.Ediciones.Any(e => e.Disponibilidad.Frescura != FrescuraDeLaDisponibilidad.Reciente && e.Formato == FormatoDeEdicion.Impresa);
         return View("Obra", vista);
     }
@@ -339,6 +356,24 @@ public sealed class CatalogoController(IConsultaDeCatalogo catalogo, ContextoDeP
                 EstadoDeStock(vendible ?? 0),
                 IconoDeStock(vendible ?? 0));
         })];
+    }
+
+    /// <summary>El estado de la pestaña de un formato (FIC-13, FIC-20): solo mapea el estado y la frescura que entrega el catálogo, sin recalcular los 10 minutos.</summary>
+    internal static PestanaDeFormato Pestana(FormatoDeEdicion formato, EdicionDeObra? edicion, bool activa)
+    {
+        var esDigital = formato == FormatoDeEdicion.Digital;
+        var rotulo = esDigital ? "Libro digital" : "Libro físico";
+        var (leyenda, tono) = edicion is null
+            ? ("Sin edición", "error")
+            : edicion.Disponibilidad.Estado switch
+            {
+                EstadoDeDisponibilidadDelCatalogo.Disponible => ("Con stock", "exito"),
+                EstadoDeDisponibilidadDelCatalogo.Agotada => ("Sin stock", "error"),
+                EstadoDeDisponibilidadDelCatalogo.DisponibleAlInstante => ("Se ofrece", "exito"),
+                EstadoDeDisponibilidadDelCatalogo.NoSeOfrece => esDigital ? ("No se ofrece", "error") : ("Sin stock", "error"),
+                _ => ("Sin confirmar", "aviso"),
+            };
+        return new PestanaDeFormato(esDigital ? "digital" : "impresa", rotulo, leyenda, tono, activa, edicion is null);
     }
 
     internal static EdicionDeLaVista AEdicion(EdicionDeObra edicion)

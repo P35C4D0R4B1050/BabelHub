@@ -124,3 +124,6 @@ Una fila por cada spec o plan que el agente aprobó por delegación de la person
 | 2026-12-02 | plan | ecommerce-pedidos | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 5 | c9111531b3921948 |
 | 2026-12-02 | plan | ecommerce-envios | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 5 | 43b6648039d805ed |
 | 2026-12-02 | plan | ecommerce-pagos | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 3 | 13e708b1ddcdd937 |
+| 2026-12-02 | spec | web-ficha-ampliada | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 10 | 9666e868c49babc5 |
+| 2026-12-02 | plan | web-ficha-ampliada | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 6 | 14791e6659f022b0 |
+| 2026-12-02 | spec | web-base | Claude (delegado) | 0/0 | Con cambios menores | Cumple con observaciones | Cumple con observaciones | 0 | 0 | 555049aec021fc6f |

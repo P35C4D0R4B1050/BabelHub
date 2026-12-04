@@ -9,6 +9,15 @@ Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progres
 
 ### Pendiente
 - Batería completa: con Docker solo se corrieron la integración y los E2E del flujo afectado (en verde, con un fallo ajeno en la primera corrida de un entorno nuevo; ver `log/`).
+## 2026-12-02 — v0.1.6, carril «Ficha del libro» (rama `claude/ficha-v016-a39382`, sin commit)
+
+### Cubierto
+- Ficha del libro rediseñada (spec `web-ficha-ampliada`, ahora `Done`): pestañas «Libro físico» y «Libro digital» con punto de estado, leyenda y nombre accesible; «Disponible en N sucursales»; sin la tabla de disponibilidad por sucursal ni el botón de formato; detalles plegados con la compra sobre el pliegue.
+- Excepción de accesibilidad aprobada por la persona en `AGENTS.md` §6 y `docs/06`; `web-base` reaprobada (WEB-13 y AC-WEB-09).
+- Pruebas: integración (`FichaConPestanasTests`) y E2E (`ficha-pestanas.spec.ts`, 26 en Chromium, teléfono táctil y WebKit táctil contra el host real). Verificación en `specs/web-ficha-ampliada/verificacion.md`.
+
+### Pendiente
+- Hallazgos ajenos en `progress/hallazgos.md` (paso de pago del recorrido de accesibilidad, sembrador sin obra agotada con digital).
 
 ## 2026-11-29 — Versión 0.1.5 en la rama `claude/v015-51495b` (sin publicar)
 

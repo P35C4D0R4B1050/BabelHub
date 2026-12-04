@@ -13,27 +13,28 @@ async function abrirFicha(page: import('@playwright/test').Page, titulo: string)
   await page.goto('/catalogo');
   await page.getByLabel('Buscar por título').fill(titulo);
   await page.getByRole('button', { name: 'Buscar' }).click();
-  await page.getByRole('link', { name: titulo, exact: true }).first().click();
+  await page.getByRole('link', { name: 'Ver ' + titulo, exact: true }).first().click();
   await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
 }
 
 test.describe('Catálogo público', () => {
-  test('AC-CAT-07: la ficha muestra las dos ediciones, la disponibilidad por sucursal y «disponible al instante»', async ({ page }) => {
+  test('AC-CAT-07: la ficha muestra las dos ediciones en pestañas, la disponibilidad por sucursal en el selector y «disponible al instante»', async ({ page }) => {
     test.skip(!obraDosEdiciones, 'Falta E2E_OBRA_DOS_EDICIONES');
     await abrirFicha(page, obraDosEdiciones!);
 
-    const ediciones = page.getByRole('navigation', { name: 'Edición' });
-    await expect(ediciones.getByRole('link', { name: 'Impreso' })).toBeVisible();
-    await expect(ediciones.getByRole('link', { name: 'Digital' })).toBeVisible();
+    // Pestañas de formato (FIC-10, FIC-15): el nombre accesible dice el formato y el estado; el punto no lleva texto a la vista.
+    const formatos = page.getByRole('navigation', { name: 'Formato' });
+    await expect(formatos.getByRole('link', { name: /^Libro físico, / })).toBeVisible();
+    await expect(formatos.getByRole('link', { name: /^Libro digital, / })).toBeVisible();
 
-    // Impresa: tabla con una fila por sucursal; el estado se dice con texto, no solo con color.
-    await expect(page.getByRole('table', { name: 'Stock vendible por sucursal' })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Estado' })).toBeVisible();
+    // Impresa: la disponibilidad por sucursal está en el selector (FIC-17); la tabla ya no existe.
+    await expect(page.getByLabel('Sucursal que atenderá tu pedido')).toBeVisible();
+    await expect(page.getByRole('table')).toHaveCount(0);
 
     // Digital: disponible al instante, sin consultar sucursales.
-    await ediciones.getByRole('link', { name: 'Digital' }).click();
+    await formatos.getByRole('link', { name: /^Libro digital, / }).click();
     await expect(page.getByText('Disponible al instante en tu biblioteca')).toBeVisible();
-    await expect(page.getByRole('table', { name: 'Stock vendible por sucursal' })).toHaveCount(0);
+    await expect(page.getByLabel('Sucursal que atenderá tu pedido')).toHaveCount(0);
   });
 
   test('AC-CAT-17: una impresa agotada en la red se ve como agotada y ofrece la digital', async ({ page }) => {
@@ -43,7 +44,7 @@ test.describe('Catálogo público', () => {
     await expect(page.getByText('Impreso agotado en todas las sucursales.')).toBeVisible();
     await expect(page.getByText('Puedes verlo en digital.')).toBeVisible();
     // La obra sigue a la venta: la ficha no se oculta ni se da por retirada.
-    await expect(page.getByRole('link', { name: 'Digital' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Formato' }).getByRole('link', { name: /^Libro digital, / })).toBeVisible();
   });
 
   test('filtro inválido: el filtro con un valor inválido avisa y no rompe la pantalla', async ({ page }) => {

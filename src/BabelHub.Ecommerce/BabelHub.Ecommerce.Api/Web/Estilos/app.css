@@ -1378,3 +1378,106 @@ body {
 .htmx-request.htmx-indicator {
   display: block;
 }
+
+/* ---------- Pestañas de formato de la ficha (web-ficha-ampliada FIC-10 a FIC-15) ----------
+   El estado va en un punto de color sin texto a la vista (excepción de AGENTS.md §6): el nombre accesible lo dice y la leyenda sale con el cursor, el foco y el toque.
+   Sin opacidad: la pestaña que no es la actual se atenúa con el fondo, para que su rótulo conserve el contraste. */
+.bh-pestanas {
+  display: flex;
+  align-items: flex-end;
+  padding-inline: 0.25rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--bh-linea);
+}
+
+.bh-pestana-caja {
+  position: relative;
+  display: inline-flex;
+}
+
+.bh-pestana-caja + .bh-pestana-caja {
+  margin-left: -0.75rem;
+}
+
+.bh-pestana-caja:focus-within {
+  z-index: 4;
+}
+
+.bh-pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 1.4rem 0.5rem;
+  font-weight: 600;
+  color: var(--color-base-content);
+  text-decoration: none;
+  background: var(--color-base-200);
+  border: 1px solid var(--bh-linea);
+  border-bottom: 0;
+  border-radius: 0.9rem 0.9rem 0 0;
+  cursor: pointer;
+}
+
+.bh-pestana:focus-visible {
+  outline-offset: -3px;
+}
+
+.bh-pestana-actual {
+  position: relative;
+  z-index: 3;
+  margin-bottom: -1px;
+  padding-bottom: 0.6rem;
+  background: var(--color-base-100);
+  border-bottom: 1px solid var(--color-base-100);
+  cursor: default;
+}
+
+.bh-pestana[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.bh-punto {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--bh-punto);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-base-content) 30%, transparent);
+}
+
+.bh-punto-exito {
+  --bh-punto: var(--bh-nivel-fuerte);
+}
+
+.bh-punto-error {
+  --bh-punto: var(--bh-nivel-debil);
+}
+
+.bh-punto-aviso {
+  --bh-punto: var(--bh-nivel-aceptable);
+}
+
+.bh-leyenda {
+  position: absolute;
+  top: 100%;
+  left: 0.75rem;
+  z-index: 10;
+  visibility: hidden;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-neutral-content);
+  background: var(--color-neutral);
+  border-radius: 0.5rem;
+}
+
+.bh-pestana-caja:hover .bh-leyenda,
+.bh-pestana-caja:focus-within .bh-leyenda {
+  visibility: visible;
+}
+
+.bh-pestana-caja.bh-leyenda-oculta:hover .bh-leyenda,
+.bh-pestana-caja.bh-leyenda-oculta:focus-within .bh-leyenda {
+  visibility: hidden;
+}

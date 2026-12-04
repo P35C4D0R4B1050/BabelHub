@@ -206,3 +206,29 @@
     }
   }
 })();
+
+// Leyenda de las pestañas de formato de la ficha (web-ficha-ampliada FIC-14, FIC-21): sale con el cursor y el foco (CSS); Escape la descarta y vuelve al salir de la pestaña (WCAG 1.4.13).
+(function () {
+  'use strict';
+
+  document.addEventListener('keydown', function (evento) {
+    if (evento.key !== 'Escape') {
+      return;
+    }
+    document.querySelectorAll('.bh-pestana-caja').forEach(function (caja) {
+      if (caja.matches(':hover, :focus-within')) {
+        caja.classList.add('bh-leyenda-oculta');
+      }
+    });
+  });
+
+  function reponer(evento) {
+    var caja = evento.target.closest ? evento.target.closest('.bh-pestana-caja') : null;
+    if (caja && !caja.contains(evento.relatedTarget)) {
+      caja.classList.remove('bh-leyenda-oculta');
+    }
+  }
+
+  document.addEventListener('mouseout', reponer);
+  document.addEventListener('focusout', reponer);
+})();

@@ -71,8 +71,8 @@ La prueba de arquitectura (`tests/architecture`) hace cumplir 1, 2, 5, 6 y 13, y
 
 - Sistema de diseño y reglas en `docs/06-experiencia-de-usuario/`: Tailwind CSS + daisyUI, temas `babelhub` y `babelhub-dark` con tokens semánticos; ningún color suelto.
 - Toda pantalla de datos implementa los estados estándar (cargando, vacío, error, sin permiso, servicio no disponible).
-- Accesibilidad: contraste AA, foco visible, teclado, `prefers-reduced-motion`, y el estado nunca depende solo del color.
-- La disponibilidad se muestra con texto e icono. No se simula stock.
+- Accesibilidad: contraste AA, foco visible, teclado, `prefers-reduced-motion`, y el estado nunca depende solo del color: todo punto o color de estado tiene una leyenda de texto que se muestra al pasar el cursor, al enfocar con el teclado y al tocar (salvo la pestaña inactiva, que al tocarla navega a su edición y allí la pestaña activa muestra la leyenda), y un nombre accesible que dice el estado.
+- La disponibilidad se muestra con texto e icono. No se simula stock. **Única excepción** (decidida el 2026-12-01): el estado de las pestañas «Libro físico» y «Libro digital» de la ficha se ve como un punto de color, sin texto ni icono a la vista, con su leyenda y su nombre accesible como arriba.
 
 ## 7. Git
 
