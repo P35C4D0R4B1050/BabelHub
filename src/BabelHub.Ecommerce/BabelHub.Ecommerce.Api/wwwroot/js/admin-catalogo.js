@@ -265,4 +265,31 @@
     if (form && form.dataset && form.dataset.bhFormulario) { alternar(form); }
   });
   document.querySelectorAll('form[data-bh-formulario]').forEach(alternar);
+
+  // La vista previa de la portada elegida (solo en el navegador: se lee el archivo como una imagen de datos, que la política de contenido ya admite, y no se envía nada). La validación de verdad —tipo por contenido,
+  // tamaño y dimensiones— es del servidor (CAT-16); aquí solo se muestra lo que el navegador reconoce como una de las tres imágenes admitidas y de hasta 2 MB.
+  var TIPOS_DE_PORTADA = ['image/jpeg', 'image/png', 'image/webp'];
+  var TOPE_DE_PORTADA = 2 * 1024 * 1024;
+  document.addEventListener('change', function (evento) {
+    var entrada = evento.target;
+    var idDeLaCaja = entrada && entrada.dataset ? entrada.dataset.bhVistaPrevia : null;
+    var caja = idDeLaCaja ? document.getElementById(idDeLaCaja) : null;
+    if (!caja) { return; }
+    var imagen = caja.querySelector('[data-bh-vista-previa-imagen]');
+    var archivo = entrada.files && entrada.files[0];
+    if (!archivo || TIPOS_DE_PORTADA.indexOf(archivo.type) < 0 || archivo.size > TOPE_DE_PORTADA) {
+      caja.hidden = true;
+      if (imagen) { imagen.removeAttribute('src'); }
+      return;
+    }
+    var lector = new FileReader();
+    lector.onload = function () {
+      if (entrada.files && entrada.files[0] === archivo && imagen && typeof lector.result === 'string') {
+        imagen.src = lector.result;
+        caja.hidden = false;
+      }
+    };
+    lector.onerror = function () { caja.hidden = true; };
+    lector.readAsDataURL(archivo);
+  });
 })();

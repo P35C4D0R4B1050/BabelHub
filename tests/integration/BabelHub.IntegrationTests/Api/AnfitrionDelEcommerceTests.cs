@@ -228,6 +228,33 @@ public sealed class AnfitrionDelEcommerceTests
         Assert.Contains(BabelHub.Shared.Contratos.Ecommerce.RutasDeClavesDeFirma.Comprometida, enGestion);
     }
 
+    /// <summary>
+    /// La portada de una obra se sirve en los dos hosts (CAT-16): la administración la muestra en el formulario de la obra, que vive en el host de gestión, y allí una ruta de la tienda no existe (D03: las áreas se mapean por host).
+    /// </summary>
+    [Theory]
+    [Trait("Criterio", "AC-CAT-12")]
+    [InlineData("tienda")]
+    [InlineData("gestion")]
+    public async Task LaPortada_SeSirveEnLaTiendaYEnLaGestion_ConLosControladoresReales(string host)
+    {
+        var configuracion = ConfiguracionCompleta();
+        configuracion["Web:Host"] = host;
+        configuracion["Web:ClaveDeSesionesGestion"] = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(36));
+        var constructor = Constructor(configuracion, "Development");
+        constructor.Services.AddControllersWithViews().AddApplicationPart(BabelHub.Ecommerce.Api.AssemblyMarker.Assembly);
+        constructor.Services.AddSingleton(typeof(ModoDeArranque), ModoDeArranque.Normal);
+        constructor.Services.AddScoped<EjecutorDePasosDeRestauracion>();
+        constructor.AgregarEcommerce(ModoDeArranque.Normal);
+        await using var app = constructor.Build();
+        app.UsarEcommerce();
+
+        var portada = Assert.Single(
+            ((Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)app).DataSources.SelectMany(d => d.Endpoints).OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>(),
+            e => e.RoutePattern.RawText is "/portadas/{huella}" or "portadas/{huella}");
+
+        Assert.Contains("PortadasController", portada.DisplayName, StringComparison.Ordinal);
+    }
+
     /// <summary>La raíz existe en los dos hosts y una sola vez en cada uno (O-5): la portada en la tienda y, en la gestión, la que lleva al ingreso. Con las vistas y los controladores reales de la Api.</summary>
     [Theory]
     [Trait("Criterio", "AC-WEB-29")]

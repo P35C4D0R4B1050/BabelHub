@@ -7,6 +7,7 @@ using System.Text.Json.Serialization;
 using Amazon.S3;
 using BabelHub.Ecommerce.Api.Areas.Admin.Controllers;
 using BabelHub.Ecommerce.Api.Areas.Tienda.Controllers;
+using BabelHub.Ecommerce.Api.Controllers;
 using BabelHub.Ecommerce.Api.Catalogo;
 using BabelHub.Ecommerce.Api.Plataforma;
 using BabelHub.Ecommerce.Api.Web;

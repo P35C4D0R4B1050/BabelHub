@@ -34,7 +34,13 @@
         </div>
         <div>
             <label class="block text-sm font-semibold" for="o-portada">Portada (JPEG, PNG o WebP, hasta 2 MB) *</label>
-            <input id="o-portada" name="portada" type="file" accept="image/jpeg,image/png,image/webp" class="file-input w-full" required />
+            <input id="o-portada" name="portada" type="file" accept="image/jpeg,image/png,image/webp" class="file-input w-full" required data-bh-vista-previa="o-portada-nueva" />
+            <div id="o-portada-nueva" data-bh-vista-previa-caja hidden>
+                <div class="mt-3 flex items-start gap-3">
+                    <div class="bh-portada w-20 shrink-0 bg-base-300"><img alt="Vista previa de la portada nueva" class="size-full object-cover" width="80" height="120" data-bh-vista-previa-imagen /></div>
+                    <p class="bh-suave text-sm" data-bh-vista-previa-texto role="status">Así se verá la portada nueva. Todavía no se guardó.</p>
+                </div>
+            </div>
         </div>
     </fieldset>
 
