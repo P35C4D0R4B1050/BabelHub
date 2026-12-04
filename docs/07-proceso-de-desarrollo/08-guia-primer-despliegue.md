@@ -1294,7 +1294,7 @@ Es la fase 2 de §15.1; esta sección fija lo que cambia con `v0.1.6`. **Antes**
 1. Lo del recuadro ⛔ de §15.1, fase 2: respaldos activos y **restauración probada** (T01), vigilante externo, revisión de R2 y revisión legal.
 2. **Textos legales (PAG-63, AC-PAG-55):** una versión nueva de los textos que **nombre a Mercado Pago** y los datos que se le envían (documento, celular de Yape, lo que recoge su SDK, transferencia internacional; Ley N.° 29733), publicada por ti y aceptada de nuevo por las cuentas, como en §15.6, paso 7 (la versión sale de `versiones-de-referencia-de-textos.json` cuando el texto cambie). **La redacción final es decisión tuya.**
 3. **Credenciales de producción** de la aplicación de Mercado Pago (Public Key y Access Token). Las escribes **tú** en `~/babelhub-secretos` y las copias a cada VM (§10.3): **nunca** por el chat ni en el repositorio.
-4. **Verificación real hecha y lo que sigue sin hacer.** Con credenciales de prueba, en tu equipo, ya se comprobaron el cobro con tarjeta y con Yape, la idempotencia, el reembolso (total, parcial y repetido) y el Brick real con la CSP obligatoria (2026-12-03 y 2026-12-04; `specs/ecommerce-pagos/verificacion.md`, sección 3). **Sigue pendiente** el **aviso real** (S8: que `data.id` y `data.external_reference` lleguen como se supone) y **Safari real** (Mac o iPhone). Decide si cobrarás sin ellos: sin aviso rige la consulta de cada minuto.
+4. **Verificación real hecha y lo que sigue sin hacer.** Con credenciales de prueba, en tu equipo, ya se comprobaron el cobro con tarjeta y con Yape, la idempotencia, el reembolso (total, parcial y repetido) y el Brick real con la CSP obligatoria (2026-12-03 y 2026-12-04; `specs/ecommerce-pagos/verificacion.md`, sección 3). El **aviso real** (S8) se probó después con un túnel y dos cobros de prueba, y destapó un defecto (la marca de tiempo `ts` del aviso viene en segundos y se leía como milisegundos, así que respondía siempre `401`): la corrección **no está en `v0.1.6`**. Con `v0.1.6` **no se fija el secreto de avisos ni se registra el webhook de producción**; los avisos se activan con una versión posterior (subsección «Activar avisos», al final de §15.8). Sigue pendiente **Safari real** (Mac o iPhone). El cobro no necesita el aviso: rige la consulta de cada minuto.
 5. Las decisiones pendientes de `progress/hallazgos.md` que tocan producción (atribución del catálogo geográfico derivado en `NOTICE`, el pie de `/checkout` y el JSON: `NOTICE` no viaja en la imagen).
 
 **Variables** (solo nombres; los valores van en los dos archivos del E-commerce, `ecommerce.env` en VM-VENTAS y `ecommerce-gestion.env` en VM-INVENTARIO, que deben decir lo mismo):
@@ -1307,7 +1307,7 @@ Es la fase 2 de §15.1; esta sección fija lo que cambia con `v0.1.6`. **Antes**
 | `BABELHUB__Pagos__LlavePublica` | la Public Key de producción (es lo único que llega al navegador) |
 | `BABELHUB__Pagos__LlavePrivada` | el Access Token de producción |
 | `BABELHUB__Pagos__ClaveDeIntentos` | ya existe, no cambia |
-| `BABELHUB__Integraciones__mercadopago__Secreto` (y `…SecretoAnterior` para rotar) | **opcional**: la clave secreta de webhooks del panel; sin ella la entrada de avisos queda deshabilitada |
+| `BABELHUB__Integraciones__mercadopago__Secreto` (y `…SecretoAnterior` para rotar) | **No la fijes con `v0.1.6`** (el aviso respondería siempre `401`; sin ella la entrada de avisos queda deshabilitada). Solo con la versión posterior, ver «Activar avisos» |
 
 `desplegar.sh` se niega si falta algo, si las credenciales aparecen en `Staging` o si el ambiente no es `produccion` en `Production`. **Los orígenes de la CSP de `/checkout/pago` son fijos en el código** (no se configuran): `BABELHUB__Web__OrigenesDeLaPasarela` no se usa con Mercado Pago, y Nginx no cambia. En la consola del navegador queda **un** aviso de la CSP por carga del SDK (un script en línea de Mercado Pago que la política bloquea: el pago funciona igual; D32).
 
@@ -1315,14 +1315,27 @@ Es la fase 2 de §15.1; esta sección fija lo que cambia con `v0.1.6`. **Antes**
 
 **Primer cobro real (recomendado, decisión tuya):** una compra mínima hecha por ti con tu propia tarjeta; comprueba el pedido, el comprobante y el panel de Mercado Pago, y devuélvela desde la gestión («Reembolsos»). Tiene un costo real (la comisión de Mercado Pago, AD17 y RC04). Los cobros «por conciliar» aparecen en la gestión (administración central); contrástalos con el panel (`docs/05-seguridad/07-operacion-segura.md` §3.2.1).
 
-**Avisos (webhooks), opcionales y en un despliegue aparte**, solo después de cobrar bien con la consulta periódica:
-
-1. La dirección pública es `https://babel-hub.shop/api/ecommerce/v1/integraciones/pasarela/avisos` (el borde solo corta `n8n` e `inventario`). Rechaza cuerpos de más de 16 KiB y más de 120 por minuto.
-2. En el panel de Mercado Pago, en la aplicación, registra esa dirección para los eventos de órdenes y copia la clave secreta (la ruta exacta del panel está **a confirmar en vivo**). Escríbela **tú** en `BABELHUB__Integraciones__mercadopago__Secreto` de los dos archivos, copia, `desplegar.sh` de las dos VMs, y prueba con el **simulador del panel**.
-3. **Qué debes ver:** el simulador recibe `200` y el registro de la tienda no muestra errores de firma. Si el aviso no trae `data.external_reference`, la entrada responde `401` y rige solo la consulta de cada minuto: no rompe nada, pero no sirve. **No fijes el secreto en `Production` hasta haber probado el aviso** (idealmente antes, en tu equipo, con credenciales de prueba y un túnel público temporal).
-4. Si Cloudflare (Bot Fight Mode u otra regla) detiene a Mercado Pago, hace falta una regla de omisión **solo** para `POST` a esa dirección: es una decisión de seguridad tuya; antes de crearla, confirma que el simulador realmente no llega.
+**Avisos (webhooks):** **no** se activan con `v0.1.6`. No fijes el secreto ni registres el webhook de producción: el aviso respondería siempre `401` (sin romper nada) y el cobro se concilia solo con la consulta de cada minuto. Se activan, de forma opcional, **después del primer cobro** y con una versión que traiga la corrección: ver «Activar avisos», al final de §15.8.
 
 **Para volver atrás:** como en §15.1, fase 2: líneas de `Staging` (`ASPNETCORE_ENVIRONMENT="Staging"`, `BABELHUB__Pagos__Pasarela="ninguna"`, **sin** las líneas de ambiente y de las dos credenciales) y repite `desplegar.sh`. **Antes**, concilia en el panel los cobros pendientes, los «por conciliar» y los reembolsos: sin pasarela nadie vuelve a consultarlos.
+
+#### Activar avisos (después del primer cobro y de una versión que traiga la corrección)
+
+Es **opcional**: el cobro funciona sin aviso porque la tienda consulta cada minuto los pagos pendientes. El aviso solo lo adelanta (en la prueba llegó entre 1,6 y 2,8 segundos después de aprobarse el cobro). Actívalo **después** del primer cobro real.
+
+**Requisito previo:** una imagen **con la corrección de la marca de tiempo** del aviso (`ts` llega en segundos). `v0.1.6` no la trae: con ella el aviso responde siempre `401`, sin romper nada, pero no sirve. Cuando exista la versión que la incluya, usa **sus** digests (§5) y repite el despliegue.
+
+1. **Panel de Mercado Pago**, aplicación de **producción** → **Webhooks** → pestaña **Producción** (la ruta exacta del panel puede variar):
+   - **URL:** `https://babel-hub.shop/api/ecommerce/v1/integraciones/pasarela/avisos` (el borde solo corta `n8n` e `inventario`; rechaza cuerpos de más de 16 KiB y más de 120 por minuto).
+   - **Evento:** **Order (Mercado Pago)** únicamente. **No** marques «Pagos (legacy)»: manda otro cuerpo y se rechazaría.
+   - Guarda y copia la **Firma secreta** de esa pestaña (la de «Prueba» es otra y no vale).
+2. **Guardar el secreto** (**tú**, nunca en el chat ni en el repositorio): en tu equipo, en `~/babelhub-secretos`, añade a los dos archivos del E-commerce la línea `BABELHUB__Integraciones__mercadopago__Secreto` con la firma secreta, con el **mismo valor** en `ecommerce.env` (VM-VENTAS) y en `ecommerce-gestion.env` (VM-INVENTARIO). Para rotarla, la anterior pasa a `BABELHUB__Integraciones__mercadopago__SecretoAnterior`.
+3. **Copiar y reiniciar:** copia cada archivo a su VM como en §10.3 y ejecuta `scripts/desplegar.sh inventario` y `scripts/desplegar.sh ventas` (el despliegue reinicia los contenedores).
+4. **Comprobar:** haz una compra mínima. En el panel (Webhooks, entregas o notificaciones) la entrega del evento `order.processed` debe aparecer con **200**, y en el registro de la tienda no deben salir errores de firma. Si aparece **401**: el secreto no es el de la pestaña «Producción» o la imagen no trae la corrección.
+5. **Si Cloudflare detiene a Mercado Pago** (Bot Fight Mode u otra regla): hace falta una regla de omisión **solo** para `POST` a esa dirección. Es una decisión de seguridad tuya; antes de crearla, confirma que la entrega realmente no llega.
+6. **Para volver atrás:** borra la línea del secreto de los dos archivos y repite `desplegar.sh`: la ruta deja de existir (`404`) y rige la consulta de cada minuto.
+
+Lo observado en la prueba con la sandbox (2026-12-04): el aviso trae `ts` en segundos, `data.id` como texto igual al de la URL y `data.external_reference`; repetirlo da `200` sin efectos; con la firma, el `data.id` o el cuerpo alterados, sin firma o con una marca vieja da `401`.
 
 ## 16. Si algo sale mal: tabla de rescate
 
