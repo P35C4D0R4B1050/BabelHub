@@ -34,6 +34,23 @@ public sealed class VerificadorDeFirmaDeMercadoPagoTests
         Assert.True(Verificar(Verificador(Secreto), VerificadorDeFirmaDeMercadoPago.Empaquetar(Ts, "req-1", "ORD01ABC", v1)));
     }
 
+    // El aviso REAL de la sandbox (2026-12-04) trae `ts` en SEGUNDOS (10 dígitos), no en milisegundos: el manifiesto es el documentado y la marca se toma tal cual.
+    [Theory]
+    [Trait("Criterio", "AC-PAG-53")]
+    [InlineData("1796405159", "1796405159")]
+    [InlineData("1796405159123", "1796405159")]
+    public void El_ts_de_un_aviso_vale_en_segundos_o_en_milisegundos_y_la_marca_es_siempre_en_segundos(string ts, string marcaEsperada)
+    {
+        var v1 = Firmar(Secreto, $"id:ord1;request-id:r;ts:{ts};");
+        var firma = VerificadorDeFirmaDeMercadoPago.Empaquetar(ts, "r", "ORD1", v1);
+
+        Assert.Equal(marcaEsperada, VerificadorDeFirmaDeMercadoPago.MarcaEnSegundos(ts));
+        Assert.True(VerificadorDeFirmaDeMercadoPago.TryTraducirCabeceras($"ts={ts},v1={v1}", "r", "ORD1", out var marca, out var empaquetada));
+        Assert.Equal(marcaEsperada, marca);
+        Assert.Equal(firma, empaquetada);
+        Assert.True(Verificador(Secreto).Verificar("mercadopago", marca, Cuerpo("ORD1"), empaquetada));
+    }
+
     [Fact]
     [Trait("Criterio", "AC-PAG-53")]
     public void La_parte_ausente_del_manifiesto_se_omite()

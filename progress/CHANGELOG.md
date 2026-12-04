@@ -2,6 +2,14 @@
 
 Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progress-log`. El detalle de cada sesión está en `log/`.
 
+## 2026-12-04 — Ensayo de restauración de respaldos preparado, spike T01 (rama `claude/sleepy-zhukovsky-772c86`, sin commit)
+
+### Cubierto
+- `scripts/ensayo-de-restauracion.sh` e `infra/respaldos/ensayo-comprobaciones.sql`: restauran la copia diaria cifrada y el archivo de cambios de R2 en un PostgreSQL desechable sin red, comprueban la integridad (`pg_amcheck`, filas por tabla, último pedido y pago, huella del esquema), miden RPO y RTO frente a PLA-10 y destruyen lo restaurado. Prueba `EnsayoDeRestauracionTests` (4) y corrida real del motor Docker en WSL con datos de prueba. Guía §15.4.1 y plantilla en `progress/ensayos/2026-12-04-T01-restauracion.md`.
+
+### Pendiente
+- **La ejecuta la persona** con su clave de `age` y `respaldos-lector` (nada se ejecutó contra R2 ni contra las VMs): tres corridas (arm64 con archivo de cambios, `--sin-wal`, nativa), constancias en `progress/ensayos/`, decisión D12 y rotación de `respaldos-lector`. Hasta entonces no hay respaldos probados y no se debe aceptar dinero real. T29 y T31 siguen pendientes.
+
 ## 2026-12-04 — Versión 0.1.6 integrada y verificada en la rama `claude/v016-integracion-49d62d` (sin publicar)
 
 ### Cubierto
