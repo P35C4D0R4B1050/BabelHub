@@ -13,8 +13,11 @@ public sealed class GuardaYDoblesDePagosTests
 {
     private const string ClaveDeIntentos = "clave-de-intentos-de-prueba-de-32-caracteres-aprox";
     private const string Anterior = "clave-anterior-de-intentos-de-32-caracteres-aprox!";
-    private const string LlaveDePruebas = "sk_test_llave-de-pruebas-1234567890";
-    private const string LlaveDeProduccion = "sk_live_llave-de-produccion-1234567890";
+    // Los literales de credenciales se arman por concatenación (el escáner de secretos). Los prefijos no distinguen ambientes: lo decide el ambiente declarado.
+    private static readonly string TokenDeAcceso = "APP_USR-" + "0000000000000000-000000-" + "0123456789abcdef0123456789abcdef-1234567890";
+    private static readonly string LlaveDeLaPagina = "APP_USR-" + "01234567-89ab-cdef-0123-456789abcdef";
+    private const string Pruebas = "pruebas";
+    private const string Produccion = "produccion";
 
     private static OpcionesDeArranqueDePagos Opciones(
         string? pasarela = "simulador",
@@ -24,8 +27,23 @@ public sealed class GuardaYDoblesDePagosTests
         bool pedidos = true,
         string? llave = null,
         string? clave = ClaveDeIntentos,
+        string? anterior = null,
+        string? publica = null,
+        string? ambiente = null) =>
+        new(pasarela, entorno, sinLlamadasReales, nula, pedidos, llave, clave, anterior, publica, ambiente);
+
+    /// <summary>Las opciones de Mercado Pago completas y válidas para el entorno; cada prueba cambia lo que ejercita («token» y «llave» son los valores de prueba por defecto).</summary>
+    private static OpcionesDeArranqueDePagos ConMercadoPago(
+        string entorno = "Development",
+        string? ambiente = Pruebas,
+        string? llave = "token",
+        string? publica = "llave",
+        bool pedidos = true,
+        bool sinLlamadasReales = false,
+        bool nula = false,
+        string? clave = ClaveDeIntentos,
         string? anterior = null) =>
-        new(pasarela, entorno, sinLlamadasReales, nula, pedidos, llave, clave, anterior);
+        Opciones(pasarela: GuardaDeArranqueDePagos.MercadoPago, entorno: entorno, sinLlamadasReales: sinLlamadasReales, nula: nula, pedidos: pedidos, llave: llave == "token" ? TokenDeAcceso : llave, clave: clave, anterior: anterior, publica: publica == "llave" ? LlaveDeLaPagina : publica, ambiente: ambiente);
 
     private static ConfiguracionDePagosInvalidaException Rechaza(OpcionesDeArranqueDePagos opciones) =>
         Assert.Throws<ConfiguracionDePagosInvalidaException>(() => GuardaDeArranqueDePagos.Exigir(opciones));
@@ -61,24 +79,25 @@ public sealed class GuardaYDoblesDePagosTests
 
     [Fact]
     [Trait("Criterio", "AC-PAG-30")]
-    public void Staging_nunca_cobra_a_ciegas_sin_pasarela_ni_con_culqi_ni_con_una_llave()
+    public void Staging_nunca_cobra_a_ciegas_sin_pasarela_ni_con_mercadopago_ni_con_un_ambiente_real()
     {
         // Sin pasarela declarada o con una desconocida, también en Staging: no hay valor por defecto que cobre.
         Assert.Contains(GuardaDeArranqueDePagos.VariablePasarela, Rechaza(Opciones(pasarela: null, entorno: "Staging")).Message, StringComparison.Ordinal);
         Assert.Contains(GuardaDeArranqueDePagos.VariablePasarela, Rechaza(Opciones(pasarela: "stripe", entorno: "Staging")).Message, StringComparison.Ordinal);
-        // Con «culqi», Staging no tiene adaptador real en revisión: rechaza la llave de pruebas y la de producción.
-        Assert.Contains(GuardaDeArranqueDePagos.VariableLlavePrivada, Rechaza(Opciones(pasarela: "culqi", entorno: "Staging", llave: LlaveDePruebas)).Message, StringComparison.Ordinal);
-        Assert.Contains(GuardaDeArranqueDePagos.VariableLlavePrivada, Rechaza(Opciones(pasarela: "culqi", entorno: "Staging", llave: LlaveDeProduccion)).Message, StringComparison.Ordinal);
+        // Con «mercadopago», Staging no tiene adaptador real en revisión: rechaza el ambiente de pruebas y el de producción.
+        Assert.Contains(GuardaDeArranqueDePagos.VariableAmbiente, Rechaza(ConMercadoPago(entorno: "Staging", ambiente: Pruebas)).Message, StringComparison.Ordinal);
+        Assert.Contains(GuardaDeArranqueDePagos.VariableAmbiente, Rechaza(ConMercadoPago(entorno: "Staging", ambiente: Produccion)).Message, StringComparison.Ordinal);
     }
 
     [Fact]
     [Trait("Criterio", "AC-PAG-30")]
-    public void Produccion_solo_acepta_la_pasarela_real_con_su_llave_de_produccion()
+    public void Produccion_solo_acepta_la_pasarela_real_con_el_ambiente_de_produccion()
     {
         Assert.Contains("simulador", Rechaza(Opciones(entorno: "Production")).Message, StringComparison.Ordinal);
-        Assert.Contains(GuardaDeArranqueDePagos.VariableLlavePrivada, Rechaza(Opciones(pasarela: "culqi", entorno: "Production", llave: LlaveDePruebas)).Message, StringComparison.Ordinal);
-        Assert.Contains(GuardaDeArranqueDePagos.VariableLlavePrivada, Rechaza(Opciones(pasarela: "culqi", entorno: "Production", llave: null)).Message, StringComparison.Ordinal);
-        GuardaDeArranqueDePagos.Exigir(Opciones(pasarela: "culqi", entorno: "Production", llave: LlaveDeProduccion));
+        Assert.Contains(GuardaDeArranqueDePagos.VariableAmbiente, Rechaza(ConMercadoPago(entorno: "Production", ambiente: Pruebas)).Message, StringComparison.Ordinal);
+        Assert.Contains(GuardaDeArranqueDePagos.VariableAmbiente, Rechaza(ConMercadoPago(entorno: "Production", ambiente: null)).Message, StringComparison.Ordinal);
+        Assert.Contains(GuardaDeArranqueDePagos.VariableLlavePrivada, Rechaza(ConMercadoPago(entorno: "Production", ambiente: Produccion, llave: null)).Message, StringComparison.Ordinal);
+        GuardaDeArranqueDePagos.Exigir(ConMercadoPago(entorno: "Production", ambiente: Produccion));
     }
 
     [Theory]
@@ -87,7 +106,8 @@ public sealed class GuardaYDoblesDePagosTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("stripe")]
-    [InlineData("Culqi")]
+    [InlineData("culqi")]
+    [InlineData("MercadoPago")]
     [InlineData("SIMULADOR")]
     public void Una_pasarela_ausente_o_desconocida_falla_el_arranque(string? pasarela)
     {
@@ -119,24 +139,53 @@ public sealed class GuardaYDoblesDePagosTests
 
     [Theory]
     [Trait("Criterio", "AC-PAG-10")]
-    [InlineData("Development", LlaveDePruebas)]
-    [InlineData("Test", LlaveDePruebas)]
-    [InlineData("Production", LlaveDeProduccion)]
-    public void Culqi_acepta_la_llave_que_corresponde_al_entorno(string entorno, string llave)
+    [InlineData("Development", Pruebas)]
+    [InlineData("Test", Pruebas)]
+    [InlineData("Production", Produccion)]
+    public void MercadoPago_acepta_el_ambiente_que_corresponde_al_entorno(string entorno, string ambiente)
     {
-        GuardaDeArranqueDePagos.Exigir(Opciones(pasarela: "culqi", entorno: entorno, llave: llave));
+        GuardaDeArranqueDePagos.Exigir(ConMercadoPago(entorno: entorno, ambiente: ambiente));
     }
 
     [Theory]
     [Trait("Criterio", "AC-PAG-10")]
-    [InlineData("Production", LlaveDePruebas)]
-    [InlineData("Development", LlaveDeProduccion)]
-    [InlineData("Test", LlaveDeProduccion)]
-    [InlineData("Staging", LlaveDePruebas)]
-    [InlineData("Staging", LlaveDeProduccion)]
-    public void Culqi_rechaza_una_llave_de_otro_entorno_y_cualquier_llave_en_un_entorno_distinto_de_los_tres(string entorno, string llave)
+    [InlineData("Production", Pruebas)]
+    [InlineData("Development", Produccion)]
+    [InlineData("Test", Produccion)]
+    [InlineData("Staging", Pruebas)]
+    [InlineData("Staging", Produccion)]
+    [InlineData("Qa", Pruebas)]
+    [InlineData("Qa", Produccion)]
+    public void MercadoPago_rechaza_el_ambiente_de_otro_entorno_y_cualquier_ambiente_en_un_entorno_distinto_de_los_tres(string entorno, string ambiente)
     {
-        var error = Rechaza(Opciones(pasarela: "culqi", entorno: entorno, llave: llave));
+        var error = Rechaza(ConMercadoPago(entorno: entorno, ambiente: ambiente));
+
+        Assert.Contains(GuardaDeArranqueDePagos.VariableAmbiente, error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PAG-10")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("sandbox")]
+    [InlineData("Pruebas")]
+    [InlineData("PRODUCCION")]
+    public void MercadoPago_rechaza_un_ambiente_ausente_o_desconocido(string? ambiente)
+    {
+        var error = Rechaza(ConMercadoPago(ambiente: ambiente));
+
+        Assert.Contains(GuardaDeArranqueDePagos.VariableAmbiente, error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PAG-10")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("corta")]
+    public void MercadoPago_rechaza_un_access_token_ausente_o_corto_nombrando_la_variable(string? llave)
+    {
+        var error = Rechaza(ConMercadoPago(llave: llave));
 
         Assert.Contains(GuardaDeArranqueDePagos.VariableLlavePrivada, error.Message, StringComparison.Ordinal);
     }
@@ -145,22 +194,21 @@ public sealed class GuardaYDoblesDePagosTests
     [Trait("Criterio", "AC-PAG-10")]
     [InlineData(null)]
     [InlineData("")]
-    [InlineData("sk_test_x")]
-    [InlineData("llave-sin-prefijo-pero-larga-de-sobra")]
-    public void Culqi_rechaza_una_llave_ausente_corta_o_sin_prefijo(string? llave)
+    [InlineData("corta")]
+    public void MercadoPago_rechaza_una_llave_publica_ausente_o_corta_nombrando_la_variable(string? publica)
     {
-        var error = Rechaza(Opciones(pasarela: "culqi", llave: llave));
+        var error = Rechaza(ConMercadoPago(publica: publica));
 
-        Assert.Contains(GuardaDeArranqueDePagos.VariableLlavePrivada, error.Message, StringComparison.Ordinal);
+        Assert.Contains(GuardaDeArranqueDePagos.VariableLlavePublica, error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     [Trait("Criterio", "AC-PAG-10")]
-    public void Culqi_exige_el_modulo_pedidos_y_una_llave_distinta_de_las_claves_de_intentos()
+    public void MercadoPago_exige_el_modulo_pedidos_y_un_access_token_distinto_de_las_claves_de_intentos()
     {
-        Assert.Contains("Pedidos", Rechaza(Opciones(pasarela: "culqi", llave: LlaveDePruebas, pedidos: false)).Message, StringComparison.Ordinal);
-        Assert.Contains("repetir", Rechaza(Opciones(pasarela: "culqi", llave: LlaveDePruebas, clave: LlaveDePruebas)).Message, StringComparison.Ordinal);
-        Assert.Contains("repetir", Rechaza(Opciones(pasarela: "culqi", llave: LlaveDePruebas, anterior: LlaveDePruebas)).Message, StringComparison.Ordinal);
+        Assert.Contains("Pedidos", Rechaza(ConMercadoPago(pedidos: false)).Message, StringComparison.Ordinal);
+        Assert.Contains("repetir", Rechaza(ConMercadoPago(clave: TokenDeAcceso)).Message, StringComparison.Ordinal);
+        Assert.Contains("repetir", Rechaza(ConMercadoPago(anterior: TokenDeAcceso)).Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -168,12 +216,12 @@ public sealed class GuardaYDoblesDePagosTests
     public void En_restauracion_y_ensayo_solo_se_acepta_el_adaptador_nulo_de_la_pasarela()
     {
         var conSimulador = Rechaza(Opciones(sinLlamadasReales: true, nula: false));
-        var conCulqi = Rechaza(Opciones(pasarela: "culqi", llave: LlaveDePruebas, sinLlamadasReales: true, nula: false));
+        var conMercadoPago = Rechaza(ConMercadoPago(sinLlamadasReales: true, nula: false));
 
         Assert.Contains("nulo", conSimulador.Message, StringComparison.Ordinal);
-        Assert.Contains("nulo", conCulqi.Message, StringComparison.Ordinal);
+        Assert.Contains("nulo", conMercadoPago.Message, StringComparison.Ordinal);
         GuardaDeArranqueDePagos.Exigir(Opciones(sinLlamadasReales: true, nula: true));
-        GuardaDeArranqueDePagos.Exigir(Opciones(pasarela: "culqi", llave: LlaveDePruebas, sinLlamadasReales: true, nula: true));
+        GuardaDeArranqueDePagos.Exigir(ConMercadoPago(sinLlamadasReales: true, nula: true));
     }
 
     [Fact]
@@ -182,19 +230,26 @@ public sealed class GuardaYDoblesDePagosTests
     {
         var errores = new[]
         {
-            Rechaza(Opciones(pasarela: "culqi", entorno: "Production", llave: LlaveDePruebas)),
-            Rechaza(Opciones(pasarela: "culqi", llave: LlaveDePruebas, clave: LlaveDePruebas)),
+            Rechaza(ConMercadoPago(entorno: "Production", ambiente: Pruebas)),
+            Rechaza(ConMercadoPago(clave: TokenDeAcceso)),
+            Rechaza(ConMercadoPago(llave: "corta-secreta")),
+            Rechaza(ConMercadoPago(publica: "corta-secreta")),
+            Rechaza(ConMercadoPago(ambiente: null)),
             Rechaza(Opciones(clave: "corta-secreta")),
         };
 
         foreach (var error in errores)
         {
-            Assert.DoesNotContain("sk_", error.Message, StringComparison.Ordinal);
             Assert.DoesNotContain("secreta", error.Message, StringComparison.Ordinal);
-            Assert.DoesNotContain("llave-de-pruebas", error.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain(TokenDeAcceso, error.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain(LlaveDeLaPagina, error.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain("APP_USR", error.Message, StringComparison.Ordinal);
         }
 
-        Assert.DoesNotContain("sk_test", Opciones(pasarela: "culqi", llave: LlaveDePruebas).ToString(), StringComparison.Ordinal);
+        var texto = ConMercadoPago().ToString();
+        Assert.DoesNotContain(TokenDeAcceso, texto, StringComparison.Ordinal);
+        Assert.DoesNotContain(LlaveDeLaPagina, texto, StringComparison.Ordinal);
+        Assert.DoesNotContain("APP_USR", texto, StringComparison.Ordinal);
     }
 
     // ---------- Sin pasarela (DD-110) ----------
@@ -227,9 +282,9 @@ public sealed class GuardaYDoblesDePagosTests
 
     [Theory]
     [Trait("Criterio", "AC-PAG-30")]
-    [InlineData("Staging", LlaveDeProduccion)]
-    [InlineData("Staging", LlaveDePruebas)]
-    [InlineData("Development", LlaveDePruebas)]
+    [InlineData("Staging", "llave-de-produccion-larga-de-sobra")]
+    [InlineData("Staging", "llave-de-pruebas-larga-de-sobra-1")]
+    [InlineData("Development", "llave-de-pruebas-larga-de-sobra-2")]
     [InlineData("Test", "llave-sin-prefijo-pero-larga-de-sobra")]
     public void Sin_pasarela_no_admite_ninguna_llave_privada_y_no_la_repite_en_el_mensaje(string entorno, string llave)
     {
@@ -263,9 +318,10 @@ public sealed class GuardaYDoblesDePagosTests
     [Trait("Criterio", "AC-PAG-30")]
     [InlineData("ninguna", false, true)]
     [InlineData("simulador", false, false)]
-    [InlineData("culqi", false, false)]
+    [InlineData("mercadopago", false, false)]
     [InlineData("simulador", true, true)]
     [InlineData("ninguna", true, true)]
+    [InlineData("mercadopago", true, true)]
     public void El_lector_pide_el_adaptador_nulo_sin_pasarela_y_en_los_modos_sin_llamadas_reales(string pasarela, bool sinLlamadasReales, bool nula)
     {
         var configuracion = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Pagos:Pasarela"] = pasarela, ["Pagos:ClaveDeIntentos"] = ClaveDeIntentos }).Build();
@@ -273,6 +329,30 @@ public sealed class GuardaYDoblesDePagosTests
         var opciones = LectorDeOpcionesDePagos.Leer(configuracion, "Staging", sinLlamadasReales, pedidosDisponible: true);
 
         Assert.Equal(nula, opciones.PasarelaEsNula);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-10")]
+    public void El_lector_lee_la_llave_publica_y_el_ambiente_de_mercadopago_y_los_omite_en_los_modos_sin_llamadas_reales()
+    {
+        var configuracion = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Pagos:Pasarela"] = "mercadopago",
+            ["Pagos:ClaveDeIntentos"] = ClaveDeIntentos,
+            ["Pagos:LlavePrivada"] = TokenDeAcceso,
+            ["Pagos:LlavePublica"] = LlaveDeLaPagina,
+            ["Pagos:Ambiente"] = Pruebas,
+        }).Build();
+
+        var real = LectorDeOpcionesDePagos.Leer(configuracion, "Development", sinLlamadasReales: false, pedidosDisponible: true);
+        var ensayo = LectorDeOpcionesDePagos.Leer(configuracion, "Development", sinLlamadasReales: true, pedidosDisponible: true);
+
+        Assert.Equal((LlaveDeLaPagina, Pruebas), (real.LlavePublica, real.Ambiente));
+        Assert.Null(ensayo.LlavePublica);
+        Assert.False(real.PasarelaEsNula);
+        Assert.True(ensayo.PasarelaEsNula);
+        GuardaDeArranqueDePagos.Exigir(real);
+        GuardaDeArranqueDePagos.Exigir(ensayo);
     }
 
     // ---------- Dobles provisionales ----------
@@ -401,5 +481,30 @@ public sealed class GuardaYDoblesDePagosTests
         var inventario = new ReservasSimuladasDelPago(reloj);
         inventario.Sembrar(Pedido, reloj.Ahora.AddMinutes(15), [new LineaConfirmadaDeReserva(Guid.NewGuid(), "AYA-01", false, null, null)]);
         return (inventario, reloj);
+    }
+
+    // ---------- La llave pública llega al navegador: no puede ser el Access Token (PAG-62) ----------
+
+    private static readonly string PublicaConLaForma = "APP_USR-" + "f4787247-8ab7-4fbf-81fc-dd1abe50e622";
+    private static readonly string TokenConLaForma = "APP_USR-" + "4650485560424067-120210-" + "0123456789abcdef0123456789abcdef" + "-3889977565";
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-54")]
+    public void Mercadopago_rechaza_las_credenciales_intercambiadas_o_repetidas_sin_repetir_su_valor()
+    {
+        var intercambiadas = Rechaza(Opciones(pasarela: "mercadopago", entorno: "Development", llave: PublicaConLaForma, publica: TokenConLaForma, ambiente: "pruebas"));
+        var igual = Rechaza(Opciones(pasarela: "mercadopago", entorno: "Development", llave: "token-de-acceso-de-prueba-0123456789", publica: "token-de-acceso-de-prueba-0123456789", ambiente: "pruebas"));
+
+        Assert.Contains(GuardaDeArranqueDePagos.VariableLlavePublica, intercambiadas.Message, StringComparison.Ordinal);
+        Assert.Contains(GuardaDeArranqueDePagos.VariableLlavePublica, igual.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(TokenConLaForma, intercambiadas.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(PublicaConLaForma, intercambiadas.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-54")]
+    public void Mercadopago_acepta_una_llave_publica_y_un_token_con_sus_formas()
+    {
+        GuardaDeArranqueDePagos.Exigir(Opciones(pasarela: "mercadopago", entorno: "Development", llave: TokenConLaForma, publica: PublicaConLaForma, ambiente: "pruebas"));
     }
 }

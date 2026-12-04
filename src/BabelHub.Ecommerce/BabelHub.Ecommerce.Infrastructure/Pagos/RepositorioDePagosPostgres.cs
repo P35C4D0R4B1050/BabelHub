@@ -23,7 +23,7 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
     private static readonly JsonSerializerOptions JsonDeLosEnvios = new(JsonSerializerDefaults.Web);
 
     private const string ColumnasDelIntento =
-        "id, intencion_id, medio, estado, referencia_pasarela, consulta_inmediata, motivo_de_rechazo, importe, iniciado_en, enviado_en, resuelto_en, consultas, ultima_consulta_en";
+        "id, intencion_id, medio, estado, referencia_pasarela, consulta_inmediata, motivo_de_rechazo, importe, iniciado_en, enviado_en, resuelto_en, consultas, ultima_consulta_en, orden_de_la_pasarela, importe_cobrado, moneda_cobrada, motivo_de_cierre, cerrado_por, cerrado_en";
 
     private const string ColumnasDeLaCompensacion =
         "intencion_id, intento_id, variante, motivo, iniciada_en, reservas_liberadas_en, motivo_de_liberacion, reembolso_registrado_en, reembolso_id, checkout_cerrado_en, completada_en";
@@ -101,11 +101,12 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
             async (conexion, transaccion, token) => await LeerIntenciones(conexion, transaccion, "cuenta_id = @valor", [new NpgsqlParameter("valor", cuentaId)], " ORDER BY id", paraActualizar, token).ConfigureAwait(false),
             cancelacion);
 
+    /// <summary>Las intenciones en curso de la cuenta: con un cobro sin resolver o aprobada sin pedido, <b>y</b> las que tienen un cobro «por conciliar» aunque la intención ya haya vuelto a abierta o se haya cerrado (un cobro que se detecta tras vencer; PAG-67, AC-PAG-58): hasta que la administración lo cierre cuenta como un pago pendiente.</summary>
     public Task<int> ContarIntencionesEnCursoDeLaCuenta(Guid cuentaId, CancellationToken cancelacion = default) =>
         acceso.Ejecutar(
             async (conexion, transaccion, token) =>
             {
-                await using var comando = new NpgsqlCommand("SELECT count(*) FROM pagos.intenciones WHERE cuenta_id = @cuenta AND estado IN ('con_cobro', 'aprobada')", conexion, transaccion);
+                await using var comando = new NpgsqlCommand("SELECT count(*) FROM pagos.intenciones i WHERE i.cuenta_id = @cuenta AND (i.estado IN ('con_cobro', 'aprobada') OR EXISTS (SELECT 1 FROM pagos.intentos t WHERE t.intencion_id = i.id AND t.estado = 'por_conciliar'))", conexion, transaccion);
                 comando.Parameters.AddWithValue("cuenta", cuentaId);
                 return Convert.ToInt32(await comando.ExecuteScalarAsync(token).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
             },
@@ -166,7 +167,7 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
                 // ON CONFLICT DO NOTHING: ni la clave repetida ni el intento activo existente abortan la transacción (el caso de uso sigue leyendo).
                 int filas;
                 await using (var comando = new NpgsqlCommand(
-                    $"INSERT INTO pagos.intentos ({ColumnasDelIntento}) VALUES (@id, @intencion, @medio, @estado, @referencia, @consulta, @motivo, @importe, @iniciado, @enviado, @resuelto, @consultas, @ultima) ON CONFLICT DO NOTHING",
+                    $"INSERT INTO pagos.intentos ({ColumnasDelIntento}) VALUES (@id, @intencion, @medio, @estado, @referencia, @consulta, @motivo, @importe, @iniciado, @enviado, @resuelto, @consultas, @ultima, @orden, @cobrado, @monedaCobrada, @cierre, @cerradoPor, @cerradoEn) ON CONFLICT DO NOTHING",
                     conexion,
                     transaccion))
                 {
@@ -196,7 +197,8 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
                     """
                     UPDATE pagos.intentos SET
                         estado = @estado, referencia_pasarela = @referencia, consulta_inmediata = @consulta, motivo_de_rechazo = @motivo, enviado_en = @enviado, resuelto_en = @resuelto,
-                        consultas = @consultas, ultima_consulta_en = @ultima
+                        consultas = @consultas, ultima_consulta_en = @ultima, orden_de_la_pasarela = @orden, importe_cobrado = @cobrado, moneda_cobrada = @monedaCobrada,
+                        motivo_de_cierre = @cierre, cerrado_por = @cerradoPor, cerrado_en = @cerradoEn
                     WHERE id = @id
                     """,
                     conexion,
@@ -216,6 +218,27 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
         ListarIdentificadores(
             "SELECT id FROM pagos.intentos WHERE estado IN ('iniciado', 'pendiente_de_confirmacion') OR (estado IN ('vencido', 'rechazado') AND resuelto_en >= @desde) ORDER BY iniciado_en, id LIMIT @limite",
             [Instante("desde", ahora - IntentoDeCobro.VentanaDeConciliacion), new NpgsqlParameter("limite", limite)],
+            cancelacion);
+
+    public Task<(IReadOnlyList<IntentoDeCobro> Intentos, int Total)> ListarIntentosPorConciliar(int pagina, int tamano, CancellationToken cancelacion = default) =>
+        acceso.Ejecutar(
+            async (conexion, transaccion, token) =>
+            {
+                int total;
+                await using (var contar = new NpgsqlCommand("SELECT count(*) FROM pagos.intentos WHERE estado = 'por_conciliar'", conexion, transaccion))
+                {
+                    total = Convert.ToInt32(await contar.ExecuteScalarAsync(token).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+                }
+
+                var lista = await LeerIntentos(
+                    conexion,
+                    transaccion,
+                    "estado = 'por_conciliar'",
+                    [new NpgsqlParameter("tamano", tamano), new NpgsqlParameter("desde", (long)(pagina - 1) * tamano)],
+                    " ORDER BY resuelto_en, id LIMIT @tamano OFFSET @desde",
+                    token).ConfigureAwait(false);
+                return (lista, total);
+            },
             cancelacion);
 
     // ---------- Compensaciones ----------
@@ -429,6 +452,12 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
         Parametro(comando, "resuelto", NpgsqlDbType.TimestampTz, AccesoAlEsquemaDePagos.UtcONulo(i.ResueltoEn));
         Parametro(comando, "consultas", NpgsqlDbType.Integer, i.Consultas);
         Parametro(comando, "ultima", NpgsqlDbType.TimestampTz, AccesoAlEsquemaDePagos.UtcONulo(i.UltimaConsultaEn));
+        Parametro(comando, "orden", NpgsqlDbType.Text, i.OrdenDeLaPasarela);
+        Parametro(comando, "cobrado", NpgsqlDbType.Numeric, i.ImporteCobrado?.Valor);
+        Parametro(comando, "monedaCobrada", NpgsqlDbType.Text, i.MonedaCobrada);
+        Parametro(comando, "cierre", NpgsqlDbType.Text, TextosDePagos.A(i.MotivoDeCierre));
+        Parametro(comando, "cerradoPor", NpgsqlDbType.Uuid, i.CerradoPor);
+        Parametro(comando, "cerradoEn", NpgsqlDbType.TimestampTz, AccesoAlEsquemaDePagos.UtcONulo(i.CerradoEn));
         if (soloLoQueCambia)
         {
             return;
@@ -712,7 +741,13 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
                 AccesoAlEsquemaDePagos.LeerInstante(f, 9),
                 AccesoAlEsquemaDePagos.LeerInstante(f, 10),
                 f.GetInt32(11),
-                AccesoAlEsquemaDePagos.LeerInstante(f, 12)));
+                AccesoAlEsquemaDePagos.LeerInstante(f, 12),
+                AccesoAlEsquemaDePagos.LeerTexto(f, 13),
+                f.IsDBNull(14) ? null : Importe.De(f.GetDecimal(14)),
+                AccesoAlEsquemaDePagos.LeerTexto(f, 15),
+                TextosDePagos.DeONulo<MotivoDeCierreManual>(AccesoAlEsquemaDePagos.LeerTexto(f, 16)),
+                AccesoAlEsquemaDePagos.LeerNulable<Guid>(f, 17),
+                AccesoAlEsquemaDePagos.LeerInstante(f, 18)));
         }
 
         return intentos;

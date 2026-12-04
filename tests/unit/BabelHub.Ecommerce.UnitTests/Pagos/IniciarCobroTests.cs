@@ -160,8 +160,9 @@ public sealed class IniciarCobroTests
 
         await e.Cobrar.Ejecutar(await Pedir(e));
 
+        // PAG-58: con otra moneda un cobro confirmado pasa de inmediato a «por conciliar» (no vence ni se reembolsa solo).
         Assert.Equal(IniciarCobro.MotivoDeAlertaCobroDudoso, Assert.Single(e.Alertas.Publicadas).Motivo);
-        Assert.Equal(EstadoDeIntento.PendienteDeConfirmacion, Assert.Single(e.Repositorio.Intentos).Estado);
+        Assert.Equal(EstadoDeIntento.PorConciliar, Assert.Single(e.Repositorio.Intentos).Estado);
     }
 
     [Fact]
@@ -489,7 +490,7 @@ public sealed class IniciarCobroTests
         await e.Cobrar.Ejecutar(await Pedir(e));
 
         var resuelto = e.Auditoria.Solicitudes.Single(s => s.Accion.Identificador == "CobroResuelto");
-        Assert.Equal("pendiente", resuelto.Detalle["resultado"]);
+        Assert.Equal("por_conciliar", resuelto.Detalle["resultado"]);
         Assert.Equal(duda, resuelto.Detalle["duda"]);
     }
 

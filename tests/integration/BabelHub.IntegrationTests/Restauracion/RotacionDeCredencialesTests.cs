@@ -260,7 +260,7 @@ public sealed class RotacionDeCredencialesTests : IAsyncLifetime
         var respaldos = Secreto();
         var e = DosEntornos(
             $"BABELHUB__Almacen__Supresiones__ClaveSecreta={almacen}",
-            $"BABELHUB__Integraciones__Culqi__Secreto={pasarela}",
+            $"BABELHUB__Integraciones__mercadopago__Secreto={pasarela}",
             $"RCLONE_CONFIG_ALMACEN_SECRET_ACCESS_KEY={respaldos}");
 
         var (codigo, salida) = Rotar(null, "--entorno", $"ecommerce={EnLinux(e.Ecommerce)}", "--entorno", $"inventario={EnLinux(e.Inventario)}");
@@ -272,9 +272,9 @@ public sealed class RotacionDeCredencialesTests : IAsyncLifetime
         Assert.DoesNotContain(respaldos, salida, StringComparison.Ordinal);
         var despues = Variables(e.Ecommerce);
         Assert.Equal(almacen, despues["BABELHUB__Almacen__Supresiones__ClaveSecreta"]);
-        Assert.Equal(pasarela, despues["BABELHUB__Integraciones__Culqi__Secreto"]);
+        Assert.Equal(pasarela, despues["BABELHUB__Integraciones__mercadopago__Secreto"]);
         Assert.Contains("pendiente: BABELHUB__Almacen__Supresiones__ClaveSecreta (ecommerce)", salida, StringComparison.Ordinal);
-        Assert.Contains("pendiente: BABELHUB__Integraciones__Culqi__Secreto (ecommerce)", salida, StringComparison.Ordinal);
+        Assert.Contains("pendiente: BABELHUB__Integraciones__mercadopago__Secreto (ecommerce)", salida, StringComparison.Ordinal);
         Assert.DoesNotContain(almacen, salida, StringComparison.Ordinal);
         Assert.DoesNotContain(pasarela, salida, StringComparison.Ordinal);
     }
@@ -284,8 +284,8 @@ public sealed class RotacionDeCredencialesTests : IAsyncLifetime
     public void UnaIntegracionInternaSeRotaYLaDeUnProveedorSigueComoPendiente()
     {
         var n8n = Secreto();
-        var culqi = Secreto();
-        var e = DosEntornos($"BABELHUB__Integraciones__N8n__Secreto={n8n}", $"BABELHUB__Integraciones__N8n__SecretoAnterior={Secreto()}", $"BABELHUB__Integraciones__Culqi__Secreto={culqi}");
+        var mercadopago = Secreto();
+        var e = DosEntornos($"BABELHUB__Integraciones__N8n__Secreto={n8n}", $"BABELHUB__Integraciones__N8n__SecretoAnterior={Secreto()}", $"BABELHUB__Integraciones__mercadopago__Secreto={mercadopago}");
 
         var (codigo, salida) = Rotar(null, "--entorno", $"ecommerce={EnLinux(e.Ecommerce)}", "--entorno", $"inventario={EnLinux(e.Inventario)}", "--integracion-interna", "N8n");
 
@@ -293,9 +293,9 @@ public sealed class RotacionDeCredencialesTests : IAsyncLifetime
         var despues = Variables(e.Ecommerce);
         Assert.NotEqual(n8n, despues["BABELHUB__Integraciones__N8n__Secreto"]);
         Assert.DoesNotContain("BABELHUB__Integraciones__N8n__SecretoAnterior", despues.Keys);
-        Assert.Equal(culqi, despues["BABELHUB__Integraciones__Culqi__Secreto"]);
+        Assert.Equal(mercadopago, despues["BABELHUB__Integraciones__mercadopago__Secreto"]);
         Assert.Contains("rotada: BABELHUB__Integraciones__N8n__Secreto", salida, StringComparison.Ordinal);
-        Assert.Contains("pendiente: BABELHUB__Integraciones__Culqi__Secreto", salida, StringComparison.Ordinal);
+        Assert.Contains("pendiente: BABELHUB__Integraciones__mercadopago__Secreto", salida, StringComparison.Ordinal);
     }
 
     // ---------- Contraseñas de roles de base de datos ----------

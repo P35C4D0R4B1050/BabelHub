@@ -287,7 +287,7 @@
           <div><h2 class="font-semibold mb-2">Ayuda</h2><ul class="space-y-1"><li><a class="link link-hover" href="${ROOT}tienda/legal.html?doc=reembolso">Reembolsos y devoluciones</a></li><li><a class="link link-hover" href="${ROOT}tienda/legal.html?doc=digital">Cómo funcionan los libros digitales</a></li><li><a class="link link-hover" href="${ROOT}tienda/pedidos.html">Seguir mi pedido</a></li></ul></div>
           <div><h2 class="font-semibold mb-2">Legal</h2><ul class="space-y-1"><li><a class="link link-hover" href="${ROOT}tienda/legal.html?doc=terminos">Términos y condiciones</a></li><li><a class="link link-hover" href="${ROOT}tienda/legal.html?doc=privacidad">Privacidad y datos personales</a></li><li><a class="link link-hover inline-flex items-center gap-1.5 font-semibold" href="${ROOT}tienda/reclamos.html">${BH.icon('book', 'size-4')} Libro de Reclamaciones</a></li></ul></div>
         </div>
-        <div class="border-t border-[var(--bh-linea)] text-xs opacity-70"><div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between gap-2"><span>Prototipo de interfaz · datos ficticios · no es un sitio real</span><span>Pago seguro con Culqi · Avisos por WhatsApp</span></div></div>
+        <div class="border-t border-[var(--bh-linea)] text-xs opacity-70"><div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between gap-2"><span>Prototipo de interfaz · datos ficticios · no es un sitio real</span><span>Pago seguro con Mercado Pago · Avisos por WhatsApp</span></div></div>
       </footer>
     </div>
     <button id="fab-chat" class="btn btn-primary btn-circle fixed bottom-4 right-4 z-40 shadow-lg size-12 sm:size-14" aria-label="Abrir el asistente de compra">${BH.icon('chat', 'size-6')}</button>

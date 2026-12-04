@@ -62,7 +62,7 @@ end
 end
 
 subgraph EXT["SERVICIOS EXTERNOS"]
-PAG["Culqi"]
+PAG["Mercado Pago"]
 ENV["Operador logístico"]
 LLM["Proveedor de LLM"]
 WA["WhatsApp"]
@@ -289,7 +289,7 @@ Entre el público y la aplicación, **Cloudflare termina TLS** (Universal SSL, A
 - Imágenes multi-arch de todos los contenedores (PostgreSQL, Redis, Nginx, cloudflared y .NET ofrecen ARM64 y x86_64).
 - Imágenes ARM64 de n8n y de Evolution API, y consumo real de memoria de ambos.
 - Términos de uso de WhatsApp frente a Evolution API; usar un número dedicado.
-- Culqi: idempotencia, soporte de Yape, reembolsos y llaves de pruebas (sandbox). **La pasarela de pago queda definida: Culqi (AD17).**
+- Mercado Pago: idempotencia (`X-Idempotency-Key`), Yape por la API de Orders, reembolsos y credenciales de prueba (sandbox), comprobados en la spike del 2026-12-02 (`08-investigacion-pasarela-mercado-pago.md`, §9). **La pasarela de pago queda definida: Mercado Pago (AD17; reemplaza a Culqi desde el 2026-12-01).**
 - Almacén de archivos (Oracle Object Storage, B02 cerrado el 2026-11-12): cuota gratuita vigente, costo de operaciones y límite de tamaño por archivo; confirmarlos antes de implementar `ecommerce-biblioteca-digital`.
 - Archivado de WAL y réplica opcional de PostgreSQL: herramienta (por ejemplo, pgBackRest o WAL-G) y costo de operación.
 - Contratos con los titulares de derechos: se simulan con datos de ejemplo y los libros se suben directamente (alcance académico; ver [marco legal](../01-analisis-de-sistema/03-marco-legal.md)).

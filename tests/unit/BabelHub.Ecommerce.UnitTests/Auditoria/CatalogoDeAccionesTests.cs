@@ -510,7 +510,7 @@ public sealed class CatalogoDeAccionesTests
             [],
             false);
         var catalogo = new CatalogoDeAcciones([.. Catalogo.Acciones, propia]);
-        var actor = ActorDePrueba.DeIntegracion("culqi");
+        var actor = ActorDePrueba.DeIntegracion("mercadopago");
         var almacen = new AlmacenDeRegistrosEnMemoria();
         var constructor = new ConstructorDeRegistros(ServicioDeOrigen.Ecommerce, catalogo, new RelojFijo(Ahora), actor, new OrigenFijo(OrigenDeSolicitud.Desconocido));
         var auditoria = new AuditoriaDeAplicacion(constructor, almacen);

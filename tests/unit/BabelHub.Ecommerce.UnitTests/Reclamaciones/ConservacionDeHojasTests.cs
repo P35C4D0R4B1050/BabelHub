@@ -212,7 +212,7 @@ public sealed class ConservacionDeHojasTests
         {
             "administrador" => ActorDePrueba.DeAdministradorCentral(),
             "cliente" => ActorDePrueba.DeCliente(),
-            _ => ActorDePrueba.DeIntegracion("culqi"),
+            _ => ActorDePrueba.DeIntegracion("mercadopago"),
         };
         var m = await Armar(actor);
         m.E.Reloj.Ahora = new DateTimeOffset(2026, 11, 18, 15, 0, 0, TimeSpan.Zero);

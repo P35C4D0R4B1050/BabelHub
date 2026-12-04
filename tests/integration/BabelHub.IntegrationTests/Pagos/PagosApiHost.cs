@@ -99,6 +99,8 @@ internal sealed class PagosApiHost : IAsyncDisposable
 
     public ReembolsosFalso Reembolsos { get; } = new();
 
+    public CobrosPorConciliarFalso CobrosPorConciliar { get; } = new();
+
     public DenegacionesEspia Denegaciones { get; } = new();
 
     private ReembolsosEnPantallaFalsa? _listaDeReembolsos;
@@ -108,24 +110,24 @@ internal sealed class PagosApiHost : IAsyncDisposable
 
     /// <param name="pagosSimulados">Compone el aviso «Pagos simulados» (PAG-33) como lo hace el anfitrión con la pasarela simulada.</param>
     /// <param name="sinPasarela">En lugar del doble de <c>IPagos</c>, compone el módulo Pagos real sin pasarela (<c>ninguna</c>, DD-110) con dependencias que fallan si se las llama: lo que responda lo decidió la Aplicación sin tocar nada.</param>
-    public static async Task<PagosApiHost> Crear(bool pagosSimulados = false, bool sinPasarela = false)
+    public static async Task<PagosApiHost> Crear(bool pagosSimulados = false, bool sinPasarela = false, string? llavePublica = null)
     {
         var host = new PagosApiHost();
-        await host.Iniciar(pagosSimulados, sinPasarela);
+        await host.Iniciar(pagosSimulados, sinPasarela, llavePublica);
         return host;
     }
 
     private AnfitrionWeb _anfitrion = null!;
 
-    private async Task Iniciar(bool pagosSimulados, bool sinPasarela)
+    private async Task Iniciar(bool pagosSimulados, bool sinPasarela, string? llavePublica)
     {
         var actor = new ActorDelFlujo();
         _anfitrion = await AnfitrionWeb.Iniciar(
             servicios =>
             {
-                if (pagosSimulados)
+                if (pagosSimulados || llavePublica is not null)
                 {
-                    servicios.AddSingleton(new BabelHub.Ecommerce.Api.Pagos.ModoDePagosDeLaWeb(Simulado: true));
+                    servicios.AddSingleton(new BabelHub.Ecommerce.Api.Pagos.ModoDePagosDeLaWeb(Simulado: pagosSimulados, LlavePublica: llavePublica));
                 }
 
                 servicios.AddSingleton<IActorActual>(actor);
@@ -137,6 +139,7 @@ internal sealed class PagosApiHost : IAsyncDisposable
 
                 servicios.AddSingleton<BabelHub.Ecommerce.Application.Plataforma.IReloj>(new BabelHub.Ecommerce.Infrastructure.Plataforma.RelojDelSistema());
                 servicios.AddSingleton<IReembolsos>(Reembolsos);
+                servicios.AddSingleton<ICobrosPorConciliar>(CobrosPorConciliar);
                 servicios.AddSingleton<IReembolsosEnPantalla>(ListaDeReembolsos);
                 servicios.AddSingleton<ICheckoutDelCliente>(Checkout);
                 servicios.AddSingleton<IRegistradorDeDenegacionesHttp>(Denegaciones);

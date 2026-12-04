@@ -229,6 +229,13 @@ internal sealed class RepositorioDePagosEnMemoria : IRepositorioDePagos, IInstan
     public Task<IReadOnlyList<Guid>> ListarIntentosParaConsultar(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default) =>
         Task.FromResult<IReadOnlyList<Guid>>(_intentos.Values.Where(i => i.Estado is EstadoDeIntento.Iniciado or EstadoDeIntento.PendienteDeConfirmacion || i.EsConciliable(ahora)).OrderBy(i => i.IniciadoEn).Select(i => i.Id).Take(limite).ToArray());
 
+    public Task<(IReadOnlyList<IntentoDeCobro> Intentos, int Total)> ListarIntentosPorConciliar(int pagina, int tamano, CancellationToken cancelacion = default)
+    {
+        Operaciones++;
+        var todos = _intentos.Values.Where(i => i.Estado == EstadoDeIntento.PorConciliar).OrderBy(i => i.ResueltoEn).ThenBy(i => i.Id).ToArray();
+        return Task.FromResult(((IReadOnlyList<IntentoDeCobro>)todos.Skip((pagina - 1) * tamano).Take(tamano).Select(i => i.Copiar()).ToArray(), todos.Length));
+    }
+
     public Task<IReadOnlyList<Guid>> ListarIntencionesConAvisosACarritoListos(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default) =>
         Task.FromResult<IReadOnlyList<Guid>>(_avisosACarrito.Where(a => a.EstaListo(ahora)).OrderBy(a => a.CreadoEn).Select(a => a.IntencionId).Distinct().Take(limite).ToArray());
 

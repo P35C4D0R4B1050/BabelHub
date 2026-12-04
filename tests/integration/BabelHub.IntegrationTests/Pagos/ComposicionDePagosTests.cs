@@ -13,15 +13,22 @@ using Microsoft.Extensions.DependencyInjection;
 namespace BabelHub.IntegrationTests.Pagos;
 
 /// <summary>
-/// T27: la composición de Pagos sin base de datos (AC-PAG-10, PAG-12): la guarda de arranque corre antes de registrar nada, el simulador y la pasarela nula se eligen como corresponde, Culqi compone su adaptador solo con la llave de su entorno, los contratos públicos y
+/// T27: la composición de Pagos sin base de datos (AC-PAG-10, PAG-12): la guarda de arranque corre antes de registrar nada, el simulador y la pasarela nula se eligen como corresponde, Mercado Pago compone su adaptador solo con el ambiente de su entorno, los contratos públicos y
 /// los nueve trabajos de fondo se resuelven con sus casos de uso, Pagos reemplaza al creador de intenciones provisional de Carrito y en producción un doble provisional de Identidad o de Pedidos falla el arranque nombrándolo.
 /// </summary>
 public sealed class ComposicionDePagosTests
 {
     private const string ClaveDeIntentos = "clave-de-intentos-de-prueba-0123456789-abcdef";
 
-    private static OpcionesDeArranqueDePagos Opciones(string pasarela = "simulador", string entorno = "Test", bool sinLlamadasReales = false, bool nula = false, string? llave = null) =>
-        new(pasarela, entorno, sinLlamadasReales, nula, PedidosDisponible: true, llave, ClaveDeIntentos, ClaveDeIntentosAnterior: null);
+    // Los literales de credenciales se arman por concatenación (el escáner de secretos); los prefijos no distinguen ambientes.
+    private static readonly string TokenDeAcceso = "APP_USR-" + "0000000000000000-000000-" + "0123456789abcdef0123456789abcdef-1234567890";
+    private static readonly string LlaveDeLaPagina = "APP_USR-" + "01234567-89ab-cdef-0123-456789abcdef";
+
+    private static OpcionesDeArranqueDePagos Opciones(string pasarela = "simulador", string entorno = "Test", bool sinLlamadasReales = false, bool nula = false, string? llave = null, string? publica = null, string? ambiente = null) =>
+        new(pasarela, entorno, sinLlamadasReales, nula, PedidosDisponible: true, llave, ClaveDeIntentos, ClaveDeIntentosAnterior: null, publica, ambiente);
+
+    private static OpcionesDeArranqueDePagos ConMercadoPago(string entorno, string? ambiente, string? llave = "token", string? publica = "llave") =>
+        Opciones("mercadopago", entorno, llave: llave == "token" ? TokenDeAcceso : llave, publica: publica == "llave" ? LlaveDeLaPagina : publica, ambiente: ambiente);
 
     private static ServiceCollection ConExternos()
     {
@@ -77,6 +84,7 @@ public sealed class ComposicionDePagosTests
         Assert.False(proveedor.GetRequiredService<OpcionesDelCobro>().EnviarElCorreoDelTitular);
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<IPagos>());
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<IReembolsos>());
+        Assert.NotNull(alcance.ServiceProvider.GetRequiredService<ICobrosPorConciliar>());
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<IAvisosDeLaPasarela>());
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<ILiberacionDeContactoDePago>());
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<ICreadorDeIntencionesDePago>());
@@ -144,39 +152,89 @@ public sealed class ComposicionDePagosTests
 
     [Theory]
     [Trait("Criterio", "AC-PAG-30")]
-    [InlineData("Test", "sk_" + "test_llave-de-integracion-0123456789")]
-    [InlineData("Development", "sk_" + "test_llave-de-integracion-0123456789")]
-    [InlineData("Production", "sk_" + "live_llave-de-produccion-0123456789")]
-    public void Culqi_con_la_llave_de_su_entorno_compone_el_adaptador_real_con_su_cliente_resiliente(string entorno, string llave)
+    [Trait("Criterio", "AC-PAG-49")]
+    [InlineData("Test", "pruebas")]
+    [InlineData("Development", "pruebas")]
+    [InlineData("Production", "produccion")]
+    public void MercadoPago_con_el_ambiente_de_su_entorno_compone_el_adaptador_real_con_su_cliente_resiliente(string entorno, string ambiente)
     {
-        var servicios = ConExternos().AgregarPagos(Opciones("culqi", entorno, llave: llave), esProduccion: false);
+        var servicios = ConExternos().AgregarPagos(ConMercadoPago(entorno, ambiente), esProduccion: false);
         using var proveedor = servicios.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = false });
 
-        Assert.IsType<CulqiPasarelaDePago>(proveedor.GetRequiredService<IPasarelaDePago>());
-        using var cliente = proveedor.GetRequiredService<IHttpClientFactory>().CreateClient(OpcionesDeCulqi.NombreDelCliente);
-        Assert.Equal("https://api.culqi.com/v2/", cliente.BaseAddress!.ToString());
-        Assert.DoesNotContain(llave, proveedor.GetRequiredService<OpcionesDeCulqi>().ToString(), StringComparison.Ordinal);
-        Assert.True(proveedor.GetRequiredService<OpcionesDelCobro>().EnviarElCorreoDelTitular);
+        Assert.IsType<MercadoPagoPasarelaDePago>(proveedor.GetRequiredService<IPasarelaDePago>());
+        using var cliente = proveedor.GetRequiredService<IHttpClientFactory>().CreateClient(OpcionesDeMercadoPago.NombreDelCliente);
+        Assert.Equal("https://api.mercadopago.com/", cliente.BaseAddress!.ToString());
+        var texto = proveedor.GetRequiredService<OpcionesDeMercadoPago>().ToString();
+        Assert.DoesNotContain(TokenDeAcceso, texto, StringComparison.Ordinal);
+        Assert.DoesNotContain(LlaveDeLaPagina, texto, StringComparison.Ordinal);
+        Assert.DoesNotContain("APP_USR", texto, StringComparison.Ordinal);
+        var cobro = proveedor.GetRequiredService<OpcionesDelCobro>();
+        Assert.True(cobro.EnviarElCorreoDelTitular);
+        Assert.True(cobro.ExigirLosDatosDelPagador);
+        Assert.False(cobro.Cerrado);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-30")]
+    public void Con_el_simulador_y_sin_pasarela_el_cobro_no_exige_los_datos_del_pagador()
+    {
+        using var simulado = ConExternos().AgregarPagos(Opciones(), esProduccion: false).BuildServiceProvider();
+        using var sinPasarela = ConExternos().AgregarPagos(Opciones("ninguna", "Staging", nula: true), esProduccion: false).BuildServiceProvider();
+
+        Assert.False(simulado.GetRequiredService<OpcionesDelCobro>().ExigirLosDatosDelPagador);
+        Assert.False(sinPasarela.GetRequiredService<OpcionesDelCobro>().ExigirLosDatosDelPagador);
     }
 
     [Theory]
     [Trait("Criterio", "AC-PAG-10")]
     [Trait("Criterio", "AC-PAG-30")]
-    [InlineData("Production", "sk_" + "test_llave-de-integracion-0123456789")]
-    [InlineData("Staging", "sk_" + "live_llave-de-produccion-0123456789")]
-    [InlineData("Staging", "sk_" + "test_llave-de-integracion-0123456789")]
-    [InlineData("Test", "sk_" + "live_llave-de-produccion-0123456789")]
-    [InlineData("Production", "llave-sin-prefijo-de-culqi-0123456789")]
-    public void Culqi_con_la_llave_de_otro_entorno_o_sin_prefijo_falla_el_arranque_sin_repetir_la_llave_y_sin_registrar_nada(string entorno, string llave)
+    [InlineData("Production", "pruebas")]
+    [InlineData("Staging", "produccion")]
+    [InlineData("Staging", "pruebas")]
+    [InlineData("Test", "produccion")]
+    [InlineData("Production", null)]
+    [InlineData("Test", "sandbox")]
+    public void MercadoPago_con_el_ambiente_de_otro_entorno_o_sin_ambiente_falla_el_arranque_sin_repetir_las_credenciales_y_sin_registrar_nada(string entorno, string? ambiente)
     {
         var servicios = ConExternos();
         var antes = servicios.Count;
 
-        var falla = Assert.Throws<ConfiguracionDePagosInvalidaException>(() => servicios.AgregarPagos(Opciones("culqi", entorno, llave: llave), esProduccion: false));
+        var falla = Assert.Throws<ConfiguracionDePagosInvalidaException>(() => servicios.AgregarPagos(ConMercadoPago(entorno, ambiente), esProduccion: false));
+
+        Assert.Contains(GuardaDeArranqueDePagos.VariableAmbiente, falla.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(TokenDeAcceso, falla.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(LlaveDeLaPagina, falla.Message, StringComparison.Ordinal);
+        Assert.Equal(antes, servicios.Count);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-PAG-10")]
+    [InlineData(null, "llave", "BABELHUB__Pagos__LlavePrivada")]
+    [InlineData("token", null, "BABELHUB__Pagos__LlavePublica")]
+    [InlineData("valor-corto", "llave", "BABELHUB__Pagos__LlavePrivada")]
+    public void MercadoPago_sin_una_credencial_falla_el_arranque_nombrando_la_variable_y_no_su_valor(string? llave, string? publica, string variable)
+    {
+        var servicios = ConExternos();
+        var antes = servicios.Count;
+
+        var falla = Assert.Throws<ConfiguracionDePagosInvalidaException>(() => servicios.AgregarPagos(ConMercadoPago("Test", "pruebas", llave, publica), esProduccion: false));
+
+        Assert.Contains(variable, falla.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("APP_USR", falla.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("valor-corto", falla.Message, StringComparison.Ordinal);
+        Assert.Equal(antes, servicios.Count);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-10")]
+    public void MercadoPago_no_puede_repetir_como_clave_de_intentos_su_access_token()
+    {
+        var opciones = Opciones("mercadopago", "Test", llave: ClaveDeIntentos, publica: LlaveDeLaPagina, ambiente: "pruebas");
+
+        var falla = Assert.Throws<ConfiguracionDePagosInvalidaException>(() => ConExternos().AgregarPagos(opciones, esProduccion: false));
 
         Assert.Contains(GuardaDeArranqueDePagos.VariableLlavePrivada, falla.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain(llave, falla.Message, StringComparison.Ordinal);
-        Assert.Equal(antes, servicios.Count);
+        Assert.DoesNotContain(ClaveDeIntentos, falla.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -223,16 +281,17 @@ public sealed class LectorDeOpcionesDePagosTests
         new ConfigurationBuilder().AddInMemoryCollection(valores.ToDictionary(v => v.Ruta, v => v.Valor)).Build();
 
     [Fact]
-    public void Lee_la_pasarela_la_llave_la_clave_de_intentos_y_su_valor_anterior()
+    public void Lee_la_pasarela_las_llaves_el_ambiente_la_clave_de_intentos_y_su_valor_anterior()
     {
         var opciones = LectorDeOpcionesDePagos.Leer(
-            Configuracion(("Pagos:Pasarela", "culqi"), ("Pagos:LlavePrivada", "sk_test_abc"), ("Pagos:ClaveDeIntentos", "clave-actual"), ("Pagos:ClaveDeIntentosAnterior", "clave-anterior")),
+            Configuracion(("Pagos:Pasarela", "mercadopago"), ("Pagos:LlavePrivada", "token-abc"), ("Pagos:LlavePublica", "llave-abc"), ("Pagos:Ambiente", "pruebas"), ("Pagos:ClaveDeIntentos", "clave-actual"), ("Pagos:ClaveDeIntentosAnterior", "clave-anterior")),
             "Test",
             sinLlamadasReales: false,
             pedidosDisponible: true);
 
-        Assert.Equal(("culqi", "Test", false, false, true), (opciones.Pasarela, opciones.Entorno, opciones.SinLlamadasReales, opciones.PasarelaEsNula, opciones.PedidosDisponible));
-        Assert.Equal(("sk_test_abc", "clave-actual", "clave-anterior"), (opciones.LlavePrivada, opciones.ClaveDeIntentos, opciones.ClaveDeIntentosAnterior));
+        Assert.Equal(("mercadopago", "Test", false, false, true), (opciones.Pasarela, opciones.Entorno, opciones.SinLlamadasReales, opciones.PasarelaEsNula, opciones.PedidosDisponible));
+        Assert.Equal(("token-abc", "clave-actual", "clave-anterior"), (opciones.LlavePrivada, opciones.ClaveDeIntentos, opciones.ClaveDeIntentosAnterior));
+        Assert.Equal(("llave-abc", "pruebas"), (opciones.LlavePublica, opciones.Ambiente));
     }
 
     [Fact]
@@ -250,7 +309,7 @@ public sealed class LectorDeOpcionesDePagosTests
     public void Un_modo_sin_llamadas_reales_usa_el_adaptador_nulo_y_no_lee_la_llave_privada()
     {
         var opciones = LectorDeOpcionesDePagos.Leer(
-            Configuracion(("Pagos:Pasarela", "simulador"), ("Pagos:LlavePrivada", "sk_live_no_se_lee"), ("Pagos:ClaveDeIntentos", "clave-actual")),
+            Configuracion(("Pagos:Pasarela", "simulador"), ("Pagos:LlavePrivada", "token-que-no-se-lee"), ("Pagos:ClaveDeIntentos", "clave-actual")),
             "Production",
             sinLlamadasReales: true,
             pedidosDisponible: true);
@@ -268,7 +327,7 @@ public sealed class ArranqueDePagosEncadenadoTests
 
     [Theory]
     [InlineData("simulador")]
-    [InlineData("culqi")]
+    [InlineData("mercadopago")]
     public void Un_modo_sin_llamadas_reales_arranca_en_produccion_con_la_pasarela_nula_sin_llave_privada(string pasarela)
     {
         var opciones = LectorDeOpcionesDePagos.Leer(Configuracion(pasarela), "Production", sinLlamadasReales: true, pedidosDisponible: false);

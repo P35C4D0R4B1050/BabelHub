@@ -556,7 +556,7 @@ public sealed class AnfitrionDelEcommerceTests
     {
         var configuracion = ConfiguracionCompleta();
         configuracion["Pagos:Pasarela"] = pasarela;
-        configuracion["Pagos:LlavePrivada"] = "sk_test_" + Secreto();
+        configuracion["Pagos:LlavePrivada"] = "token-" + Secreto();
 
         var falla = Assert.ThrowsAny<Exception>(() => Con(configuracion, ModoDeArranque.Normal));
 

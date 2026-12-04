@@ -128,3 +128,18 @@ cd tests/e2e && E2E_BASE_URL=http://localhost:8091 E2E_FORWARDED_PROTO=https E2E
 - El archivo de entorno del proyecto propio apunta `BABELHUB__Almacen__Catalogo__Endpoint` al S3 local (`http://localhost:9490/`, región `us-east-1`).
 - La medición va detrás del borde real (infra/nginx/nginx.conf), que comprime los archivos fijos; sin compresión (CSS de 198 kB) el LCP de laboratorio sale en unos 2,9 s.
 - Para WebKit se usa el host por HTTPS (sus cookies seguras no viajan por HTTP); la medición de rendimiento es solo de Chromium.
+
+### Pago con Mercado Pago sin credenciales reales (T66 de `ecommerce-pagos`)
+
+`pagos/pago-mercadopago.spec.ts` (AC-PAG-01, AC-PAG-47, AC-PAG-48) prueba `/checkout/pago` con el Card Payment Brick y el formulario de Yape: CSP obligatoria sin violaciones, `script-src` sin `unsafe-inline` ni `unsafe-eval`, el script de la pasarela solo en esa ruta, campos de Yape sin `name`, cuerpo del POST sin el OTP, el SDK que no carga y el Brick que falla. **No usa ninguna credencial real**: el host arranca con credenciales inventadas con la forma correcta y Playwright intercepta `https://sdk.mercadopago.com/js/v2` con un SDK falso. Se omite sin `E2E_PASARELA=mercadopago`.
+
+```bash
+E2E_ENV_ADICIONAL="$LOCALAPPDATA/babelhub-e2e/mercadopago-falso.env" bash tests/e2e/entorno/mercadopago-falso.sh    # escribe credenciales FALSAS fuera del repositorio
+E2E_ENV_ADICIONAL="$LOCALAPPDATA/babelhub-e2e/mercadopago-falso.env" E2E_TLS=1 bash tests/e2e/entorno/arrancar-host.sh ecommerce &   # pasarela=mercadopago, ambiente=pruebas
+bash tests/e2e/entorno/sembrar-datos.sh --limpiar
+cd tests/e2e && source "$LOCALAPPDATA/babelhub-e2e/env" && E2E_PASARELA=mercadopago E2E_BASE_URL=https://localhost:8443 npx playwright test pagos/pago-mercadopago --workers=1
+```
+
+- El cobro real no se completa: la tienda llama a `api.mercadopago.com` con el Access Token inventado (hoy el adaptador no admite otra URL base), la pasarela responde 401, el adaptador cierra el cobro con el ambiente `pruebas` y la tienda muestra «No se pudo completar el pago… No se te cobró nada» con la salida de volver a pagar. La prueba verifica esa respuesta (303 a «Estado de tu pago», sin traza, token ni credenciales).
+- `arrancar-host.sh` acepta `E2E_PUERTO_HTTPS`, `E2E_PUERTO_HTTP`, `E2E_PUERTO_GESTION` y `E2E_PUERTO_INVENTARIO` para un entorno propio sin chocar con otra sesión (junto con `E2E_PROYECTO`, `E2E_ENV_FILE` y los puertos de `preparar-entorno.sh`; las direcciones entre servicios del archivo de entorno deben apuntar a esos puertos).
+- Con `E2E_CAPTURAS=<carpeta>` la última prueba guarda capturas de la pantalla en claro, oscuro, 1280 y 375 px (el Brick es el falso: no documenta el Brick real). Las de la revisión de T66 están en `progress/evidencias/pago-mercadopago/`.

@@ -158,9 +158,9 @@ public sealed class ContratoDePlataformaTests
     public void ActorActual_DelSistemaYDeIntegracion_NoTraenUsuario()
     {
         Assert.Null(ActorActual.DelSistema().UsuarioId);
-        var integracion = ActorActual.DeIntegracion("culqi");
+        var integracion = ActorActual.DeIntegracion("mercadopago");
         Assert.Equal(TipoDeActor.Integracion, integracion.Tipo);
-        Assert.Equal("culqi", integracion.Integracion);
+        Assert.Equal("mercadopago", integracion.Integracion);
         Assert.Null(integracion.Rol);
     }
 

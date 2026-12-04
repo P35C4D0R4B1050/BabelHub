@@ -428,8 +428,101 @@ public sealed class ConsultarPagosPendientesTests
         await e.Correr();
 
         Assert.Empty(e.Pagos.Confirmador.Llamadas);
-        Assert.Equal(EstadoDeIntento.PendienteDeConfirmacion, e.Intento.Estado);
+        Assert.Equal(EstadoDeIntento.PorConciliar, e.Intento.Estado);
         Assert.Contains(e.Pagos.Alertas.Publicadas, a => a.Motivo == ConsultarPagosPendientes.MotivoDeAlertaCobroDudoso);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-58")]
+    public async Task Un_cobro_por_conciliar_no_vence_ni_se_vuelve_a_consultar_y_la_intencion_sigue_con_cobro()
+    {
+        var e = await Nuevo(pendiente: true);
+        e.Pagos.Pasarela.RespuestaDeConsulta = _ => ResultadoDeCobro.Aprobado("ORD-9", Importe.De(150m), "PEN", e.Intento.ReferenciaOpaca);
+        await e.Correr();
+        var consultas = e.Pagos.Pasarela.Consultas.Count;
+
+        e.Avanzar(TimeSpan.FromHours(2));
+        await e.Correr();
+
+        Assert.Equal(EstadoDeIntento.PorConciliar, e.Intento.Estado);
+        Assert.Equal(150m, e.Intento.ImporteCobrado!.Value.Valor);
+        Assert.Equal(EstadoDeIntencion.ConCobro, e.Intencion.Estado);
+        Assert.Equal(consultas, e.Pagos.Pasarela.Consultas.Count);
+        Assert.Empty(e.Pagos.Confirmador.Llamadas);
+        var auditoria = e.Pagos.Auditoria.Solicitudes.Single(s => s.Accion.Identificador == "CobroResuelto");
+        Assert.Equal("por_conciliar", auditoria.Detalle["resultado"]);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-60")]
+    public async Task Un_cobro_por_conciliar_avisa_al_cliente_que_su_pago_esta_en_verificacion_una_sola_vez()
+    {
+        var e = await Nuevo(pendiente: true);
+        e.Pagos.Pasarela.RespuestaDeConsulta = _ => ResultadoDeCobro.Aprobado("ORD-9", Importe.De(150m), "PEN", e.Intento.ReferenciaOpaca);
+
+        await e.Correr();
+        e.Avanzar(TimeSpan.FromHours(2));
+        await e.Correr();
+
+        Assert.Equal(EstadoDeIntento.PorConciliar, e.Intento.Estado);
+        Assert.Single(e.Pagos.Repositorio.AvisosDePago, a => a.Evento == EventoDeAvisoDePago.Pendiente && a.IntentoId == e.Intento.Id);
+        Assert.DoesNotContain(e.Pagos.Repositorio.AvisosACarrito, a => a.Transicion != TransicionDeAviso.Pendiente);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-60")]
+    public async Task Un_cobro_por_conciliar_de_una_cuenta_desvinculada_sigue_por_conciliar_y_solo_con_identificadores()
+    {
+        var e = await Nuevo(pendiente: true);
+        e.Pagos.Pasarela.RespuestaDeConsulta = _ => ResultadoDeCobro.Aprobado("ORD-9", Importe.De(150m), "PEN", e.Intento.ReferenciaOpaca);
+        await e.Correr();
+        Assert.Equal(EstadoDeIntento.PorConciliar, e.Intento.Estado);
+
+        // La cancelación de la cuenta (o la purga de una cuenta de prueba) desvincula la intención: la purga no cierra el cobro.
+        var aplicador = new DesvincularPagosDeUnaCuenta(e.Pagos.Repositorio, e.Pagos.Auditoria, e.Pagos.Reloj);
+        await aplicador.Aplicar(e.Intencion.CuentaId!.Value, Guid.NewGuid());
+
+        var intento = (await e.Pagos.Repositorio.ObtenerUltimoIntento(e.Intencion.Id))!;
+        Assert.Equal(EstadoDeIntento.PorConciliar, intento.Estado);
+        Assert.Equal("ORD-9", intento.OrdenDeLaPasarela);
+        Assert.Equal(150m, intento.ImporteCobrado!.Value.Valor);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-58")]
+    public async Task Un_intento_vencido_que_la_pasarela_cobra_tarde_por_otro_importe_pasa_a_por_conciliar()
+    {
+        var e = await Nuevo(pendiente: true);
+        var intento = e.Intento;
+        Assert.True(intento.Vencer(e.Pagos.Reloj.Ahora));
+        await e.Pagos.Repositorio.GuardarIntento(intento);
+        e.Pagos.Pasarela.RespuestaDeConsulta = _ => ResultadoDeCobro.Aprobado("ORD-9", Importe.De(139m), "PEN", e.Intento.ReferenciaOpaca);
+        e.Avanzar(TimeSpan.FromMinutes(1));
+
+        await e.Correr();
+
+        Assert.Equal(EstadoDeIntento.PorConciliar, e.Intento.Estado);
+        Assert.Empty(e.Pagos.Confirmador.Llamadas);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-58")]
+    public async Task Si_no_se_puede_auditar_la_conciliacion_el_cobro_no_cambia_y_se_reintenta_despues()
+    {
+        var e = await Nuevo(pendiente: true);
+        e.Pagos.Pasarela.RespuestaDeConsulta = _ => ResultadoDeCobro.Aprobado("ORD-9", Importe.De(150m), "PEN", e.Intento.ReferenciaOpaca);
+        e.Pagos.Auditoria.Caida = true;
+
+        await e.Correr();
+
+        Assert.Equal(EstadoDeIntento.PendienteDeConfirmacion, e.Intento.Estado);
+        Assert.Contains(e.Pagos.Alertas.Publicadas, a => a.Motivo == ConsultarPagosPendientes.MotivoDeAlertaConsultaFallida);
+
+        e.Pagos.Auditoria.Caida = false;
+        e.Avanzar(TimeSpan.FromMinutes(2));
+        await e.Correr();
+
+        Assert.Equal(EstadoDeIntento.PorConciliar, e.Intento.Estado);
     }
 
     [Fact]

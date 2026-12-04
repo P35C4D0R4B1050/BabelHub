@@ -18,7 +18,7 @@ public class ReglasDeDependenciasDeTiposTests
         "Microsoft.AspNetCore",
         "System.Net.Http",
         "Amazon",
-        "Culqi"
+        "MercadoPago"
     ];
 
     public static TheoryData<string> NombresDeEnsamblados => new(

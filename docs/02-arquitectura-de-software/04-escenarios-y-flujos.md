@@ -6,7 +6,7 @@ autonumber
 actor C as Cliente
 participant E as E-commerce
 participant I as Inventario
-participant P as Culqi
+participant P as Mercado Pago
 
 C->>E: Confirma el pedido
 E->>I: Consulta disponibilidad real
@@ -34,7 +34,7 @@ autonumber
 actor C as Cliente
 participant W as Web
 participant E as E-commerce
-participant P as Culqi
+participant P as Mercado Pago
 participant A as Almacén de archivos
 
 C->>W: Compra un libro digital

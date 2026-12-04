@@ -103,55 +103,93 @@ public sealed class EntornoStagingTests
         Assert.Contains("HTTPS", falla.Message, StringComparison.Ordinal);
     }
 
+    // Los literales de credenciales se arman por concatenación (el escáner de secretos); los prefijos no distinguen ambientes.
+    private static readonly string TokenDeAcceso = "APP_USR-" + "0000000000000000-000000-" + "0123456789abcdef0123456789abcdef-1234567890";
+    private static readonly string LlaveDeLaPagina = "APP_USR-" + "01234567-89ab-cdef-0123-456789abcdef";
+
+    private static void ConMercadoPago(Dictionary<string, string?> configuracion, string? ambiente)
+    {
+        configuracion["Pagos:Pasarela"] = "mercadopago";
+        configuracion["Pagos:LlavePrivada"] = TokenDeAcceso;
+        configuracion["Pagos:LlavePublica"] = LlaveDeLaPagina;
+        if (ambiente is null)
+        {
+            configuracion.Remove("Pagos:Ambiente");
+        }
+        else
+        {
+            configuracion["Pagos:Ambiente"] = ambiente;
+        }
+    }
+
     [Theory]
     [Trait("Criterio", "AC-PAG-30")]
-    [InlineData("Staging", "sk_" + "test_llave-de-pruebas-0123456789")]
-    [InlineData("Staging", "sk_" + "live_llave-de-produccion-0123456789")]
-    [InlineData("Production", "sk_" + "test_llave-de-pruebas-0123456789")]
-    public void Con_culqi_y_una_llave_que_no_es_de_su_entorno_el_arranque_falla_en_Staging_y_en_Production(string entorno, string llave)
+    [Trait("Criterio", "AC-PAG-62")]
+    [InlineData("Staging", "pruebas")]
+    [InlineData("Staging", "produccion")]
+    [InlineData("Production", "pruebas")]
+    [InlineData("Production", null)]
+    public void Con_mercadopago_y_un_ambiente_que_no_es_de_su_entorno_el_arranque_falla_en_Staging_y_en_Production_sin_repetir_las_credenciales(string entorno, string? ambiente)
     {
         var configuracion = ConfiguracionDeUnEntornoDeTipoProduccion();
-        configuracion["Pagos:Pasarela"] = "culqi";
-        configuracion["Pagos:LlavePrivada"] = llave;
+        ConMercadoPago(configuracion, ambiente);
         var builder = Constructor(configuracion, entorno);
 
         var falla = Assert.Throws<ConfiguracionDePagosInvalidaException>(() => builder.AgregarEcommerce(ModoDeArranque.Normal));
 
-        Assert.DoesNotContain(llave, falla.Message, StringComparison.Ordinal);
+        Assert.Contains("BABELHUB__Pagos__Ambiente", falla.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(TokenDeAcceso, falla.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(LlaveDeLaPagina, falla.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     [Trait("Criterio", "AC-PAG-30")]
-    public void En_Production_con_culqi_y_la_llave_de_produccion_arranca_con_el_adaptador_real_y_sin_el_aviso_de_pagos_simulados()
+    public void En_Production_con_mercadopago_y_el_ambiente_de_produccion_arranca_con_el_adaptador_real_y_sin_el_aviso_de_pagos_simulados()
     {
-        var llave = "sk_" + "live_llave-de-produccion-0123456789";
         var configuracion = ConfiguracionDeUnEntornoDeTipoProduccion();
-        configuracion["Pagos:Pasarela"] = "culqi";
-        configuracion["Pagos:LlavePrivada"] = llave;
+        ConMercadoPago(configuracion, "produccion");
         var builder = Constructor(configuracion, "Production");
 
         builder.AgregarEcommerce(ModoDeArranque.Normal);
         using var app = builder.Build();
 
-        Assert.IsType<CulqiPasarelaDePago>(app.Services.GetRequiredService<BabelHub.Ecommerce.Application.Pagos.Interno.IPasarelaDePago>());
+        Assert.IsType<MercadoPagoPasarelaDePago>(app.Services.GetRequiredService<BabelHub.Ecommerce.Application.Pagos.Interno.IPasarelaDePago>());
         Assert.False(app.Services.GetRequiredService<ModoDePagosDeLaWeb>().Simulado);
+        Assert.True(app.Services.GetRequiredService<BabelHub.Ecommerce.Application.Pagos.Interno.OpcionesDelCobro>().ExigirLosDatosDelPagador);
         Assert.Contains(app.Services.GetServices<IAdaptadorSaliente>(), a => a.Nombre == "pasarela-de-pago" && !a.EsNulo);
-        var rutas = ((Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)app).DataSources.SelectMany(d => d.Endpoints).OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>();
-        Assert.DoesNotContain(rutas, e => (e.RoutePattern.RawText ?? string.Empty).Contains("integraciones/pasarela", StringComparison.OrdinalIgnoreCase));
     }
 
-    [Fact]
+    [Theory]
     [Trait("Criterio", "AC-PAG-30")]
-    public void En_Production_con_culqi_sin_llave_el_arranque_falla_nombrando_la_variable()
+    [InlineData("Pagos:LlavePrivada", "BABELHUB__Pagos__LlavePrivada")]
+    [InlineData("Pagos:LlavePublica", "BABELHUB__Pagos__LlavePublica")]
+    [InlineData("Pagos:Ambiente", "BABELHUB__Pagos__Ambiente")]
+    public void En_Production_con_mercadopago_la_falta_de_cualquier_variable_falla_el_arranque_nombrando_la_variable_y_no_su_valor(string ruta, string variable)
     {
         var configuracion = ConfiguracionDeUnEntornoDeTipoProduccion();
-        configuracion["Pagos:Pasarela"] = "culqi";
-        configuracion.Remove("Pagos:LlavePrivada");
+        ConMercadoPago(configuracion, "produccion");
+        configuracion.Remove(ruta);
         var builder = Constructor(configuracion, "Production");
 
         var falla = Assert.Throws<ConfiguracionDePagosInvalidaException>(() => builder.AgregarEcommerce(ModoDeArranque.Normal));
 
-        Assert.Contains("BABELHUB__Pagos__LlavePrivada", falla.Message, StringComparison.Ordinal);
+        Assert.Contains(variable, falla.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(TokenDeAcceso, falla.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(LlaveDeLaPagina, falla.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-30")]
+    public void En_Production_con_mercadopago_la_clave_de_intentos_no_puede_repetir_el_access_token()
+    {
+        var configuracion = ConfiguracionDeUnEntornoDeTipoProduccion();
+        ConMercadoPago(configuracion, "produccion");
+        configuracion["Pagos:ClaveDeIntentos"] = TokenDeAcceso;
+        var builder = Constructor(configuracion, "Production");
+
+        var falla = Assert.ThrowsAny<Exception>(() => builder.AgregarEcommerce(ModoDeArranque.Normal));
+
+        Assert.DoesNotContain(TokenDeAcceso, falla.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -233,7 +271,7 @@ public sealed class EntornoStagingTests
     [InlineData("Production")]
     public void Con_el_operador_logistico_simulado_Staging_y_Production_arrancan_y_la_tienda_lo_anuncia(string entorno)
     {
-        // No hay operador logístico real y no lo habrá (DD-22): se opera con el simulado y se dice (PAG-42). La pasarela real sigue sin existir: en Production, con el simulador de pagos, no arranca.
+        // No hay operador logístico real y no lo habrá (DD-22): se opera con el simulado y se dice (PAG-42). En Production, con el simulador de pagos, no arranca: exige la pasarela real.
         var configuracion = ConfiguracionDeUnEntornoDeTipoProduccion();
         configuracion["Envios:Operador"] = "simulador";
         var builder = Constructor(configuracion, entorno);

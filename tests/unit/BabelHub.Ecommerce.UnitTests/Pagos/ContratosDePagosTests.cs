@@ -49,7 +49,8 @@ public sealed class ContratosDePagosTests
     {
         var campos = typeof(SolicitudDeCobroEnPasarela).GetProperties().Select(p => p.Name).ToArray();
 
-        Assert.Equal(["ReferenciaOpaca", "Importe", "Medio", "Token", "CorreoDelTitular"], campos);
+        // PAG-30: además del correo, el documento y el celular de Yape cuando la pasarela los exige (nunca el nombre, el teléfono de contacto ni la dirección de entrega).
+        Assert.Equal(["ReferenciaOpaca", "Importe", "Medio", "Token", "CorreoDelTitular", "Documento", "Celular", "IdDelMetodoDePago"], campos);
         Assert.DoesNotContain(campos, c => c.Contains("Nombre", StringComparison.OrdinalIgnoreCase) || c.Contains("Telefono", StringComparison.OrdinalIgnoreCase) || c.Contains("Direccion", StringComparison.OrdinalIgnoreCase) || c.Contains("Contacto", StringComparison.OrdinalIgnoreCase));
     }
 

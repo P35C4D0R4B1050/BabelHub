@@ -36,6 +36,25 @@ internal static class ResolucionesDeCobros
             token);
     }
 
+    /// <summary>
+    /// Un cobro con importe o moneda divergentes que la pasarela confirma pasa de inmediato a «por conciliar» (PAG-58, D29): no vence, no se reembolsa solo y no confirma el pedido. Se audita en la misma transacción del cambio
+    /// (si no se puede auditar, no cambia) sin la orden ni el importe en el detalle. Devuelve si cambió algo.
+    /// </summary>
+    public static async Task<bool> MarcarPorConciliar(IRepositorioDePagos repositorio, IAuditoria auditoria, IntentoDeCobro intento, ResultadoValidado validado, DateTimeOffset ahora, CancellationToken token)
+    {
+        if (validado is not { RequiereConciliacionManual: true, OrdenCobrada: { } orden, ImporteCobrado: { } importe, MonedaCobrada: { } moneda } || !intento.MarcarPorConciliar(orden, importe, moneda, ahora))
+        {
+            return false;
+        }
+
+        await repositorio.GuardarIntento(intento, token).ConfigureAwait(false);
+        await Auditar(auditoria, intento, "por_conciliar", null, validado.Duda, token).ConfigureAwait(false);
+
+        // PAG-68: si la cuenta sigue vinculada el cliente recibe el aviso «estamos confirmando tu pago» (el de pago pendiente, PAG-14: idempotente por intención, intento y evento); sin cuenta o sin contacto, el envío lo descarta. No toca el carrito.
+        await repositorio.AgregarAvisoDePago(AvisoDePago.Crear(intento.IntencionId, intento.Id, EventoDeAvisoDePago.Pendiente, ahora), token).ConfigureAwait(false);
+        return true;
+    }
+
     /// <summary>Anota, en la misma transacción de la transición, el aviso a Carrito y el aviso del estado del pago al cliente (idempotentes por su clave).</summary>
     public static async Task AnotarLosAvisos(IRepositorioDePagos repositorio, Guid intencionId, Guid intentoId, TransicionDeAviso transicion, EventoDeAvisoDePago evento, bool retenido, DateTimeOffset ahora, CancellationToken token)
     {
@@ -59,7 +78,7 @@ internal sealed class RegistrarAvisoDeLaPasarela(
     IReloj reloj) : IAvisosDeLaPasarela
 {
     /// <summary>El proveedor en la lista blanca y los secretos de <c>Plataforma</c>.</summary>
-    public const string Proveedor = "culqi";
+    public const string Proveedor = "mercadopago";
 
     public async Task<Resultado<bool>> Recibir(AvisoDeLaPasarelaEntrada entrada, CancellationToken cancelacion = default)
     {
@@ -236,11 +255,28 @@ internal sealed class ConsultarPagosPendientes(
             await Alertar(MotivoDeAlertaCobroDudoso).ConfigureAwait(false);
         }
 
+        if (validado.RequiereConciliacionManual)
+        {
+            await ConciliarElCobro(intento, validado, cancelacion).ConfigureAwait(false);
+            return;
+        }
+
         if (validado.Tipo == TipoDeResultadoDeCobro.Aprobado)
         {
             await confirmador.Confirmar(intento.IntencionId, intento.Id, validado.ReferenciaDePasarela!, CancellationToken.None).ConfigureAwait(false);
         }
     }
+
+    /// <summary>Pasa el intento a «por conciliar» bajo el bloqueo de la intención. Una falla de auditoría revierte el cambio y la próxima corrida lo reintenta.</summary>
+    private Task<bool> ConciliarElCobro(IntentoDeCobro intento, ResultadoValidado validado, CancellationToken cancelacion) =>
+        unidad.Ejecutar(
+            async token =>
+            {
+                var (intencion, _) = await bloqueo.Bloquear(intento.IntencionId, token).ConfigureAwait(false);
+                var actual = await repositorio.ObtenerIntento(intento.Id, token).ConfigureAwait(false);
+                return intencion is not null && actual is not null && await ResolucionesDeCobros.MarcarPorConciliar(repositorio, auditoria, actual, validado, reloj.Ahora, token).ConfigureAwait(false);
+            },
+            cancelacion);
 
     /// <summary>Consulta, valida y actúa. Devuelve si el intento quedó resuelto (aprobado o rechazado).</summary>
     private async Task<bool> ConsultarElEstado(IntentoDeCobro intento, IntencionDePago intencion, CancellationToken cancelacion)
@@ -251,6 +287,12 @@ internal sealed class ConsultarPagosPendientes(
         if (validado.EsDudoso)
         {
             await Alertar(MotivoDeAlertaCobroDudoso).ConfigureAwait(false);
+        }
+
+        if (validado.RequiereConciliacionManual && await ConciliarElCobro(intento, validado, cancelacion).ConfigureAwait(false))
+        {
+            // «Por conciliar»: ya no se consulta ni vence; solo la administración central lo cierra.
+            return true;
         }
 
         switch (validado.Tipo)

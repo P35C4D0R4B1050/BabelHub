@@ -1,7 +1,7 @@
 namespace BabelHub.Ecommerce.Domain.Pagos;
 
 /// <summary>
-/// El estado de la intención (D23). <c>Abierta</c> no tiene intento activo; <c>ConCobro</c> sí (iniciado o pendiente de confirmación); <c>Aprobada</c> tiene el cobro aprobado y falta
+/// El estado de la intención (D23). <c>Abierta</c> no tiene intento activo; <c>ConCobro</c> sí (iniciado o pendiente de confirmación) o un cobro «por conciliar», que no cuenta como intento activo pero mantiene la intención con cobro hasta su cierre (PAG-67, PAG-72); <c>Aprobada</c> tiene el cobro aprobado y falta
 /// completar la compra; <c>Completada</c>, <c>Compensada</c> y <c>CerradaSinCobro</c> son finales. Un intento activo es entonces «el estado es <c>ConCobro</c> o <c>Aprobada</c>».
 /// </summary>
 public enum EstadoDeIntencion

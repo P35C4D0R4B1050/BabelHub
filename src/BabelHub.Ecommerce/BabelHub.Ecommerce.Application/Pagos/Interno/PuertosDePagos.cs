@@ -2,7 +2,7 @@ using BabelHub.Ecommerce.Domain.Pagos;
 
 namespace BabelHub.Ecommerce.Application.Pagos.Interno;
 
-// Los puertos propios de Pagos (AGENTS §4: un puerto solo si hay algo externo o una variación real). Los implementa la Infraestructura (el simulador y Culqi para la pasarela, el cliente del Inventario para las
+// Los puertos propios de Pagos (AGENTS §4: un puerto solo si hay algo externo o una variación real). Los implementa la Infraestructura (el simulador y Mercado Pago para la pasarela, el cliente del Inventario para las
 // reservas, EF Core para los repositorios) y las pruebas los doblan. Viven en el Interno: ningún otro módulo los ve.
 
 // ---------- La pasarela de pago ----------
@@ -11,7 +11,7 @@ namespace BabelHub.Ecommerce.Application.Pagos.Interno;
 /// Lo que se envía a la pasarela para cobrar (PAG-30): solo el importe, la moneda (siempre <c>PEN</c>), la referencia opaca del intento, el token del medio y, si la pasarela lo exige, el correo del titular. No tiene un
 /// campo para el nombre, el teléfono ni la dirección de entrega (lo comprueba una prueba de contrato). Su texto no repite el token ni el correo.
 /// </summary>
-internal sealed record SolicitudDeCobroEnPasarela(Guid ReferenciaOpaca, Importe Importe, Domain.Pagos.MedioDePago Medio, TokenDelMedioDePago Token, [property: System.Text.Json.Serialization.JsonIgnore] string? CorreoDelTitular)
+internal sealed record SolicitudDeCobroEnPasarela(Guid ReferenciaOpaca, Importe Importe, Domain.Pagos.MedioDePago Medio, TokenDelMedioDePago Token, [property: System.Text.Json.Serialization.JsonIgnore] string? CorreoDelTitular, DocumentoDelPagador? Documento = null, CelularDeYape? Celular = null, string? IdDelMetodoDePago = null)
 {
     public override string ToString() => $"SolicitudDeCobroEnPasarela {{ ReferenciaOpaca = {ReferenciaOpaca}, Importe = {Importe} }}";
 }
@@ -27,8 +27,11 @@ internal enum TipoDeResultadoDeReembolsoEnPasarela
     SinRespuesta,
 }
 
-internal sealed record ResultadoDeReembolsoEnPasarela(TipoDeResultadoDeReembolsoEnPasarela Tipo, string? Referencia)
+/// <summary><see cref="Diagnostico"/> es lo único que se sabe de por qué respondió así la pasarela, sin datos sensibles: el estado HTTP y el código de error de la pasarela (<c>http=422;codigo=unprocessable_entity</c>); nunca su texto ni el cuerpo.</summary>
+internal sealed record ResultadoDeReembolsoEnPasarela(TipoDeResultadoDeReembolsoEnPasarela Tipo, string? Referencia, string? Diagnostico = null)
 {
+    public ResultadoDeReembolsoEnPasarela ConDiagnostico(string diagnostico) => this with { Diagnostico = diagnostico };
+
     public static ResultadoDeReembolsoEnPasarela Aplicado(string referencia) => new(TipoDeResultadoDeReembolsoEnPasarela.Aplicado, referencia);
 
     public static ResultadoDeReembolsoEnPasarela Rechazado { get; } = new(TipoDeResultadoDeReembolsoEnPasarela.Rechazado, null);
@@ -55,7 +58,7 @@ internal interface IPasarelaDePago
     /// <summary>Cobra con el token del medio; sin respuesta o con una respuesta que no se entiende es <see cref="ResultadoDeCobro.SinRespuesta"/>.</summary>
     Task<ResultadoDeCobro> Cobrar(SolicitudDeCobroEnPasarela solicitud, CancellationToken cancelacion = default);
 
-    /// <summary>Consulta el cargo por su referencia opaca (los metadatos), sin cobrar. <paramref name="iniciadoEn"/> es el inicio del intento: acota dónde buscar el cargo en una pasarela que no filtra por metadatos (Culqi, DD-95); el simulador lo ignora.</summary>
+    /// <summary>Consulta el cargo por su referencia opaca (los metadatos), sin cobrar. <paramref name="iniciadoEn"/> es el inicio del intento: acota dónde buscar el cargo en una pasarela que no filtra por la referencia propia; el simulador lo ignora.</summary>
     Task<ResultadoDeCobro> ConsultarEstado(Guid referenciaOpaca, CancellationToken cancelacion = default, DateTimeOffset? iniciadoEn = null);
 
     Task<ResultadoDeReembolsoEnPasarela> Reembolsar(Guid reembolsoId, string referenciaDelCargo, Importe monto, CancellationToken cancelacion = default);
@@ -150,6 +153,9 @@ internal interface IRepositorioDePagos
 
     /// <summary>Los intentos <c>iniciado</c> o <c>pendiente_de_confirmacion</c> y los <c>vencido</c> o <c>rechazado</c> resueltos hace menos de 24 horas (un cobro aprobado tarde sigue siendo posible), los más antiguos primero: los que el trabajo de consulta revisa.</summary>
     Task<IReadOnlyList<Guid>> ListarIntentosParaConsultar(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default);
+
+    /// <summary>Los intentos <c>por_conciliar</c> (PAG-67), del que se detectó antes al más reciente (<c>resuelto_en</c>), con el total: lo que la pantalla de la administración central lista y cierra.</summary>
+    Task<(IReadOnlyList<IntentoDeCobro> Intentos, int Total)> ListarIntentosPorConciliar(int pagina, int tamano, CancellationToken cancelacion = default);
 
     /// <summary>Las intenciones <c>aprobada</c> sin completar, las más antiguas primero: las que la retoma completa o compensa.</summary>
     Task<IReadOnlyList<Guid>> ListarIntencionesAprobadas(int limite, CancellationToken cancelacion = default);

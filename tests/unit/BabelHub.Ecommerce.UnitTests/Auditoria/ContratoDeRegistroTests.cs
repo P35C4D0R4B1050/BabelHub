@@ -142,7 +142,7 @@ public sealed class ContratoDeRegistroTests
         foreach (var (actor, esperado) in new (ActorDePrueba, TipoDeActor)[]
         {
             (ActorDePrueba.DelSistema(), TipoDeActor.Sistema),
-            (ActorDePrueba.DeIntegracion("culqi"), TipoDeActor.Integracion),
+            (ActorDePrueba.DeIntegracion("mercadopago"), TipoDeActor.Integracion),
             (ActorDePrueba.Anonimo(), TipoDeActor.Anonimo),
         })
         {

@@ -104,7 +104,7 @@ style Ent fill:#222,stroke:#fff,color:#fff
 | Repositorio de libros, carritos, pedidos y pagos | E-commerce | PostgreSQL (base `ecommerce`) |
 | Cliente de inventario | E-commerce y Asistente | Llamadas REST al servicio de Inventario |
 | Cliente de catálogo y pedidos | Asistente | Llamadas REST al servicio de E-commerce |
-| Pasarela de pago | E-commerce | Culqi (Yape y tarjetas) |
+| Pasarela de pago | E-commerce | Mercado Pago (Yape y tarjetas) |
 | Servicio de envío | E-commerce | Operador logístico |
 | Notificador | E-commerce e Inventario | Webhook de n8n, que envía por Evolution API (WhatsApp); si falla, deja el aviso pendiente y no interrumpe el caso de uso |
 | Enviador de correo | Identidad y E-commerce | SMTP con MailKit y una cuenta de Gmail sencilla (B08); envía códigos de seguridad (sin cola ni reintento diferido: si falla, la persona reintenta), alertas a la administración, la respuesta a reclamos (queda pendiente y se reintenta sola al renovarse la cuota) y los avisos de un pago pendiente; lo que queda pendiente por cuota diaria agotada se guarda en la tabla `correos_pendientes` del E-commerce y se reintenta al renovarse la cuota (IDE-77, IDE-78, IDE-80) |
@@ -163,7 +163,7 @@ src/
 │   ├── BabelHub.Ecommerce.Domain/              una carpeta por módulo: Catalogo, Carrito, Pagos, Pedidos,
 │   │                                           Envios, Devoluciones, Biblioteca, Reclamaciones, Identidad, Asistente
 │   ├── BabelHub.Ecommerce.Application/         casos de uso y puertos por módulo
-│   ├── BabelHub.Ecommerce.Infrastructure/      PostgreSQL (un esquema por módulo), cliente de Inventario, Culqi,
+│   ├── BabelHub.Ecommerce.Infrastructure/      PostgreSQL (un esquema por módulo), cliente de Inventario, Mercado Pago,
 │   │                                           envío, LLM, notificaciones, Redis, almacén de archivos
 │   └── BabelHub.Ecommerce.Api/                 Presentación: Areas/{Tienda, Sucursal, Admin}/ (MVC Razor y htmx),
 │                                               controladores REST, sesión, wwwroot/, Dockerfile
@@ -227,7 +227,7 @@ La interfaz web es la capa de **Presentación del E-commerce** (`BabelHub.Ecomme
 | Comunicación | Con los módulos del E-commerce, en el mismo proceso; con el Inventario, por el cliente REST de la Infraestructura, **desde el servidor**. El navegador nunca llama a los servicios. |
 | Autenticación | Inicia sesión con el módulo Identidad por su contrato público, guarda la credencial en el servidor y entrega una cookie de sesión opaca (`HttpOnly`, `Secure`, `SameSite`) más protección anti-falsificación en los formularios. La sesión vive en la base `ecommerce`, esquema `web`. |
 | Reglas de negocio | **La Presentación no tiene ninguna.** Valida la forma de la entrada para mejorar la experiencia, pero la autoridad es siempre la capa de Aplicación. Las reglas de la **sesión web** (plazos de 30 minutos de inactividad y de 7 días o 8 horas absolutos, renovación y cierre de la credencial, borrador de lo escrito al vencer la sesión y qué área ve cada rol) **no son de la Presentación: son del módulo `Web`** (`Domain.Web` y `Application.Web`, con su contrato público en la raíz y su interior en `Interno`), que usa los contratos públicos de Identidad, Auditoría, Catálogo y Plataforma. La Api solo traduce HTTP (cookie, cabeceras, redirecciones, vistas). |
-| Pagos | El script de Culqi tokeniza la tarjeta o Yape en el navegador; la interfaz envía solo el token al módulo Pagos, que realiza el cobro. |
+| Pagos | El script de Mercado Pago (Card Payment Brick, con los campos de tarjeta en iframes de la pasarela, y el formulario propio de Yape) tokeniza la tarjeta o Yape en el navegador; la interfaz envía solo el token (más el medio y, si se exigen, el documento y el celular de Yape; nunca el OTP) al módulo Pagos, que realiza el cobro con la API de Orders. |
 | Descargas digitales | La interfaz nunca recibe ni reenvía el archivo: pide una URL firmada al módulo Biblioteca digital y redirige al navegador al almacén. |
 | Errores | Traduce los códigos de los módulos y del Inventario (400, 403, 404, 409, 503) a pantallas con estados claros: vacío, cargando, error y con datos (RNF13). |
 | Pruebas | Las reglas del módulo `Web` se prueban de forma unitaria (Dominio y Aplicación, sin base de datos) y con PostgreSQL real (Infraestructura); **las vistas sí se prueban de forma unitaria** (HTML renderizado de los componentes de estado, de disponibilidad y del formato peruano) y los recorridos con Playwright (E2E). |
@@ -332,7 +332,7 @@ Este apartado **precisa** lo indicado en [organización interna, sección 3 (res
 | Obtener rol y sucursal del usuario. | Aplicación (puerto) / Presentación (implementación) | El puerto *usuario actual* se implementa leyendo los claims del token. |
 | **Impedir que un encargado opere otra sucursal.** | **Aplicación** | Cada caso de uso compara la sucursal del usuario con la del recurso. |
 | Registrar auditoría de operaciones sensibles. | Aplicación | El caso de uso solicita el registro; la Infraestructura lo guarda sin posibilidad de modificarlo. |
-| Secretos (claves de Culqi, LLM, webhook de n8n). | Presentación | Variables de entorno; nunca en el repositorio. |
+| Secretos (Access Token de Mercado Pago, LLM, webhook de n8n). | Presentación | Variables de entorno; nunca en el repositorio. |
 | Sesión del usuario en la interfaz y token fuera del navegador. | Presentación del E-commerce | Cookie de sesión del servidor; el JWT nunca llega al navegador. |
 | Descarga de libros digitales solo para quien los compró. | Aplicación e Infraestructura | El caso de uso compara al usuario con el titular del acceso y revisa el tope de descargas; la Infraestructura firma una URL de 5 minutos como máximo y registra la descarga. |
 
@@ -379,10 +379,10 @@ Este apartado **precisa** lo indicado en [organización interna, sección 3 (res
 | `ecommerce-catalogo` | E-commerce | Dominio (libro, edición impresa o digital, ISBN único por edición, licencia del titular), Aplicación (buscar, publicar, dar de baja, retirar al vencer la licencia), Infraestructura (búsqueda, caché de catálogo y almacén de archivos). |
 | `ecommerce-carrito-checkout` | E-commerce | Dominio (carrito, pedido con líneas), Aplicación (checkout; la entrega solo se pide si hay impresos), Infraestructura (cliente de Inventario, solo para impresos). |
 | `ecommerce-biblioteca-digital` | E-commerce | Dominio (acceso digital, tope de descargas), Aplicación (conceder acceso, solicitar descarga), Infraestructura (almacén de archivos y URLs firmadas). |
-| `ecommerce-pagos` | E-commerce | Aplicación (puerto de pasarela, idempotencia, Yape y tarjetas), Infraestructura (Culqi). |
+| `ecommerce-pagos` | E-commerce | Aplicación (puerto de pasarela, idempotencia, Yape y tarjetas), Infraestructura (Mercado Pago). |
 | `ecommerce-pedidos` | E-commerce | Dominio (estados y transiciones del pedido), Aplicación (consultar y avanzar estados), Infraestructura (notificaciones). |
 | `ecommerce-envios` | E-commerce | Aplicación (puerto de envío, guías y seguimiento), Infraestructura (operador logístico). |
-| `ecommerce-devoluciones` | E-commerce | Dominio (devolución y su ciclo; política distinta para libros digitales), Aplicación (solicitar, reembolsar, reingresar stock de impresos, revocar acceso digital), Infraestructura (reembolso en Culqi, cliente de Inventario). |
+| `ecommerce-devoluciones` | E-commerce | Dominio (devolución y su ciclo; política distinta para libros digitales), Aplicación (solicitar, reembolsar, reingresar stock de impresos, revocar acceso digital), Infraestructura (reembolso en Mercado Pago, cliente de Inventario). |
 | `ecommerce-libro-reclamaciones` | E-commerce | Dominio (la hoja inmutable, su plazo de respuesta y su conservación), Aplicación (registrar con constancia, consultar las hojas propias, administrar, responder y anonimizar), Infraestructura (persistencia con disparadores de inmutabilidad y la función de anonimización). El enlace permanente vive en `web-base`. |
 | `asistente-compra-ia` | E-commerce, módulo Asistente | Aplicación (consulta fundamentada), Infraestructura (LLM y contratos de otros módulos y cliente REST del Inventario). |
 | `identidad-seguridad` | E-commerce, módulo Identidad | Dominio (usuario, rol, sucursal, consentimiento), Infraestructura (emisión de JWT, esquema `identidad`), Presentación. |
@@ -406,7 +406,7 @@ La versión 0.1.4 agrega `web-paneles-de-gestion` (pantallas de sucursal, logís
 | Proyecto | `BabelHub.<Servicio>.<Capa>` | `BabelHub.Inventario.Domain` |
 | Caso de uso | Verbo + sustantivo | `ReservarStock`, `AprobarTraslado` |
 | Puerto | Prefijo `I` y nombre del rol | `IRepositorioDeFuentes`, `IPasarelaDePago` |
-| Adaptador | Tecnología + puerto | `RepositorioDeFuentesPostgres`, `PasarelaCulqi`, `NotificadorN8n` |
+| Adaptador | Tecnología + puerto | `RepositorioDeFuentesPostgres`, `PasarelaMercadoPago`, `NotificadorN8n` |
 | Lenguaje del dominio | Términos de `docs/glossary.md` | fuente, stock vendible, reserva, traslado |
 
 Son sugerencias propias, no vienen de la propuesta original.

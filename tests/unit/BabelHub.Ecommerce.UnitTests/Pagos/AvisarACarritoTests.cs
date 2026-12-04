@@ -331,6 +331,8 @@ public sealed class AvisarACarritoTests
 
         public Task<IReadOnlyList<Guid>> ListarIntentosParaConsultar(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default) => interno.ListarIntentosParaConsultar(ahora, limite, cancelacion);
 
+        public Task<(IReadOnlyList<IntentoDeCobro> Intentos, int Total)> ListarIntentosPorConciliar(int pagina, int tamano, CancellationToken cancelacion = default) => interno.ListarIntentosPorConciliar(pagina, tamano, cancelacion);
+
         public Task<IReadOnlyList<AvisoDePago>> ListarAvisosDePagoListos(DateTimeOffset ahora, int limite, CancellationToken cancelacion = default) => interno.ListarAvisosDePagoListos(ahora, limite, cancelacion);
 
         public Task<IReadOnlyList<Guid>> ListarIntencionesAprobadas(int limite, CancellationToken cancelacion = default) => interno.ListarIntencionesAprobadas(limite, cancelacion);

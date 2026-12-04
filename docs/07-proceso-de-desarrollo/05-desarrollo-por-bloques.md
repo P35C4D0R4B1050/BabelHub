@@ -73,7 +73,7 @@ Las pruebas que levantan contenedores o miden tiempo real están en colecciones 
 
 ## 7. Lo que depende de la persona y corre en paralelo
 
-La cuenta de Oracle y el almacén (B03), el dominio y Cloudflare (B04), las llaves de pruebas de Culqi (B05), la clave del proveedor de LLM (B06), el número de WhatsApp (B07), los spikes T01 a T05 de `transversal-plataforma` y las comprobaciones contra el almacén real que quedaron anotadas (`scripts/almacen.sh comprobar`, `infra/vm-aux/README.md`). Tienen plazos fuera del control de las sesiones: conviene empezarlos ya.
+La cuenta de Oracle y el almacén (B03), el dominio y Cloudflare (B04), las credenciales de prueba de Mercado Pago (B05; ya obtenidas para la spike del 2026-12-02), la clave del proveedor de LLM (B06), el número de WhatsApp (B07), los spikes T01 a T05 de `transversal-plataforma` y las comprobaciones contra el almacén real que quedaron anotadas (`scripts/almacen.sh comprobar`, `infra/vm-aux/README.md`). Tienen plazos fuera del control de las sesiones: conviene empezarlos ya.
 
 ## 8. Propuestas pendientes de la persona (no rigen todavía)
 

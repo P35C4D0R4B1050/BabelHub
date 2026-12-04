@@ -717,4 +717,85 @@ public sealed class RepositoriosDePagosPostgresTests(PostgresDePagosFixture bd) 
             await restablecer.ExecuteNonQueryAsync();
         }
     }
+
+    // ---------- Cobros por conciliar (T69; PAG-58, PAG-67) ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-58")]
+    [Trait("Criterio", "AC-PAG-59")]
+    public async Task Un_cobro_por_conciliar_y_su_cierre_manual_hacen_ida_y_vuelta_con_lo_que_cobro_la_pasarela()
+    {
+        var intencion = Abierta();
+        Assert.Equal(ValidacionDelCobro.Permitido, intencion.IniciarCobro(Inicio.AddSeconds(30)));
+        var intento = IntentoDeCobro.Iniciar(Guid.NewGuid(), intencion.Id, MedioDePago.Tarjeta, intencion.Total, Inicio.AddSeconds(30));
+        await Sembrar(intencion);
+        Assert.Equal(ResultadoDeAgregarIntento.Agregado, await Agregar(intento));
+
+        Assert.True(intento.MarcarPorConciliar("ORD-9", Importe.De(150m), "PEN", Inicio.AddMinutes(1)));
+        await bd.Unidad.Ejecutar(async token => { await bd.Pagos.GuardarIntento(intento, token); return 0; });
+        var leido = (await bd.Unidad.Ejecutar(token => bd.Pagos.ObtenerUltimoIntento(intencion.Id, token)))!;
+
+        Assert.Equal(EstadoDeIntento.PorConciliar, leido.Estado);
+        Assert.Equal("ORD-9", leido.OrdenDeLaPasarela);
+        Assert.Equal(Importe.De(150m), leido.ImporteCobrado);
+        Assert.Equal("PEN", leido.MonedaCobrada);
+        Assert.False(leido.EsActivo);
+        Assert.Null(leido.MotivoDeCierre);
+
+        var administrador = Guid.NewGuid();
+        Assert.True(leido.CerrarManualmente(MotivoDeCierreManual.ReembolsoImposible, administrador, Inicio.AddHours(1)));
+        await bd.Unidad.Ejecutar(async token => { await bd.Pagos.GuardarIntento(leido, token); return 0; });
+        var cerrado = (await bd.Unidad.Ejecutar(token => bd.Pagos.ObtenerUltimoIntento(intencion.Id, token)))!;
+
+        Assert.Equal(EstadoDeIntento.CerradoManualmente, cerrado.Estado);
+        Assert.Equal(MotivoDeCierreManual.ReembolsoImposible, cerrado.MotivoDeCierre);
+        Assert.Equal(administrador, cerrado.CerradoPor);
+        Assert.Equal(Inicio.AddHours(1), cerrado.CerradoEn);
+        Assert.Equal(Importe.De(150m), cerrado.ImporteCobrado);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-58")]
+    public async Task Un_cobro_por_conciliar_no_aparece_entre_los_intentos_que_se_consultan()
+    {
+        var intencion = Abierta();
+        Assert.Equal(ValidacionDelCobro.Permitido, intencion.IniciarCobro(Inicio.AddSeconds(30)));
+        var intento = IntentoDeCobro.Iniciar(Guid.NewGuid(), intencion.Id, MedioDePago.Tarjeta, intencion.Total, Inicio.AddSeconds(30));
+        await Sembrar(intencion);
+        Assert.Equal(ResultadoDeAgregarIntento.Agregado, await Agregar(intento));
+        Assert.Contains(intento.Id, await bd.Unidad.Ejecutar(token => bd.Pagos.ListarIntentosParaConsultar(Inicio.AddMinutes(2), 50, token)));
+
+        Assert.True(intento.MarcarPorConciliar("ORD-9", Importe.De(150m), "PEN", Inicio.AddMinutes(1)));
+        await bd.Unidad.Ejecutar(async token => { await bd.Pagos.GuardarIntento(intento, token); return 0; });
+
+        Assert.DoesNotContain(intento.Id, await bd.Unidad.Ejecutar(token => bd.Pagos.ListarIntentosParaConsultar(Inicio.AddMinutes(2), 50, token)));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-PAG-58")]
+    [Trait("Criterio", "AC-PAG-20")]
+    public async Task Un_cobro_por_conciliar_cuenta_como_pendiente_de_la_cuenta_aunque_la_intencion_ya_no_este_con_cobro_hasta_que_se_cierre()
+    {
+        var intencion = Abierta();
+        Assert.Equal(ValidacionDelCobro.Permitido, intencion.IniciarCobro(Inicio.AddSeconds(30)));
+        var intento = IntentoDeCobro.Iniciar(Guid.NewGuid(), intencion.Id, MedioDePago.Tarjeta, intencion.Total, Inicio.AddSeconds(30));
+        await Sembrar(intencion);
+        Assert.Equal(ResultadoDeAgregarIntento.Agregado, await Agregar(intento));
+        Assert.Equal(1, await bd.Unidad.Ejecutar(token => bd.Pagos.ContarIntencionesEnCursoDeLaCuenta(Cuenta, token)));
+
+        // El cobro vence, la intención vuelve a abierta y se cierra; después la pasarela confirma que sí cobró (PAG-69).
+        Assert.True(intento.Vencer(Inicio.AddMinutes(31)));
+        await bd.Unidad.Ejecutar(async token => { await bd.Pagos.GuardarIntento(intento, token); return 0; });
+        Assert.NotEqual(EstadoDeIntencion.ConCobro, intencion.ResolverIntentoSinCobro(Inicio.AddMinutes(31)));
+        await Guardar(intencion);
+        Assert.Equal(0, await bd.Unidad.Ejecutar(token => bd.Pagos.ContarIntencionesEnCursoDeLaCuenta(Cuenta, token)));
+
+        Assert.True(intento.MarcarPorConciliar("ORD-9", Importe.De(150m), "PEN", Inicio.AddMinutes(40)));
+        await bd.Unidad.Ejecutar(async token => { await bd.Pagos.GuardarIntento(intento, token); return 0; });
+        Assert.Equal(1, await bd.Unidad.Ejecutar(token => bd.Pagos.ContarIntencionesEnCursoDeLaCuenta(Cuenta, token)));
+
+        Assert.True(intento.CerrarManualmente(MotivoDeCierreManual.ReembolsoImposible, Guid.NewGuid(), Inicio.AddHours(2)));
+        await bd.Unidad.Ejecutar(async token => { await bd.Pagos.GuardarIntento(intento, token); return 0; });
+        Assert.Equal(0, await bd.Unidad.Ejecutar(token => bd.Pagos.ContarIntencionesEnCursoDeLaCuenta(Cuenta, token)));
+    }
 }

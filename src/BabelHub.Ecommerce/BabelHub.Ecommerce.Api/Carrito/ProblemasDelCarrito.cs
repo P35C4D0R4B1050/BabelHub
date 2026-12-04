@@ -60,6 +60,8 @@ public static class ProblemasDelCarrito
         ["reembolso-distinto"] = new("REEMBOLSO-DISTINTO", StatusCodes.Status409Conflict),
         ["reembolso-supera-el-tope"] = new("REEMBOLSO-SUPERA-EL-TOPE", StatusCodes.Status422UnprocessableEntity),
         ["reembolso-no-reintentable"] = new("REEMBOLSO-NO-REINTENTABLE", StatusCodes.Status409Conflict),
+        ["cobro-no-por-conciliar"] = new("COBRO-NO-POR-CONCILIAR", StatusCodes.Status409Conflict),
+        ["reembolso-del-cobro-imposible"] = new("REEMBOLSO-DEL-COBRO-IMPOSIBLE", StatusCodes.Status409Conflict),
         ["rec-estado-invalido"] = new("REC-ESTADO-INVALIDO", StatusCodes.Status409Conflict),
         ["rec-conflicto"] = new("CONFLICTO", StatusCodes.Status409Conflict),
         ["hoja-no-encontrada"] = new("NO-ENCONTRADO"),

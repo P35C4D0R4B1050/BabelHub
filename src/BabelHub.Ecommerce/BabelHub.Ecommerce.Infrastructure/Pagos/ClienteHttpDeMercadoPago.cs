@@ -5,20 +5,20 @@ using Polly;
 namespace BabelHub.Ecommerce.Infrastructure.Pagos;
 
 /// <summary>
-/// El cliente HTTP de Culqi con la resiliencia de las dependencias externas (T37; SEG-14, PAG-07): <b>10 segundos por llamada</b>, un cortacircuitos (abre con fallos repetidos y falla al instante unos segundos, y las demás operaciones
-/// siguen funcionando) y <b>un solo reintento y solo para lecturas</b> (<c>GET</c>, idempotentes). Un <c>POST</c> (el cobro y el reembolso) <b>nunca se reintenta</b>: no se supone idempotencia de Culqi (DD-96). Sin redirecciones.
+/// El cliente HTTP de Mercado Pago con la resiliencia de las dependencias externas (T59; SEG-14, PAG-07): <b>10 segundos por llamada</b>, un cortacircuitos y <b>un solo reintento y solo para lecturas</b> (<c>GET</c>). Un <c>POST</c>
+/// (el cobro y el reembolso) <b>nunca se reintenta</b>: la corrección descansa en el intento persistido, la clave de idempotencia y la consulta por la referencia propia (S5 se valida en integración). Sin redirecciones.
 /// </summary>
-internal static class ClienteHttpDeCulqi
+internal static class ClienteHttpDeMercadoPago
 {
     /// <summary>Los reintentos de una lectura (el cobro y el reembolso no los tienen).</summary>
     public const int ReintentosDeLecturas = 1;
 
-    public static IHttpClientBuilder AgregarClienteDeCulqi(this IServiceCollection servicios)
+    public static IHttpClientBuilder AgregarClienteDeMercadoPago(this IServiceCollection servicios)
     {
         ArgumentNullException.ThrowIfNull(servicios);
-        var cliente = servicios.AddHttpClient(OpcionesDeCulqi.NombreDelCliente, http => http.BaseAddress = new Uri(OpcionesDeCulqi.UrlDeLaApi));
+        var cliente = servicios.AddHttpClient(OpcionesDeMercadoPago.NombreDelCliente, http => http.BaseAddress = new Uri(OpcionesDeMercadoPago.UrlDeLaApi));
         cliente.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(5), PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
-        cliente.AddResilienceHandler("culqi", Configurar);
+        cliente.AddResilienceHandler("mercadopago", Configurar);
         return cliente;
     }
 
@@ -45,6 +45,6 @@ internal static class ClienteHttpDeCulqi
             SamplingDuration = TimeSpan.FromSeconds(30),
             BreakDuration = TimeSpan.FromSeconds(15),
         });
-        constructor.AddTimeout(OpcionesDeCulqi.PlazoPorLlamada);
+        constructor.AddTimeout(OpcionesDeMercadoPago.PlazoPorLlamada);
     }
 }

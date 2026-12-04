@@ -8,7 +8,7 @@
 #
 # Lo que se puede inventar (contraseñas, claves HMAC, credenciales entre servicios, certificados de la red privada, el par de claves de age)
 # se genera aquí con valores aleatorios. Lo que solo puede dar un tercero (la cuenta de correo, Turnstile, las llaves de los almacenes de Oracle y de Cloudflare R2,
-# el token del túnel de Cloudflare, Culqi, WhatsApp) queda como «CAMBIAR» y se anota en PENDIENTES.txt: `scripts/desplegar.sh` se niega a
+# el token del túnel de Cloudflare, las credenciales de Mercado Pago, WhatsApp) queda como «CAMBIAR» y se anota en PENDIENTES.txt: `scripts/desplegar.sh` se niega a
 # desplegar una VM con algún «CAMBIAR» sin completar, así que no se puede olvidar uno.
 #
 #   scripts/generar-secretos.sh --destino ~/babelhub-secretos --dominio ejemplo.pe --ip-ventas 10.0.0.10 --ip-inventario 10.0.0.20
@@ -57,8 +57,8 @@ ip_valida() {
 ip_valida "$IP_VENTAS" && ip_valida "$IP_INVENTARIO" || { echo "Error: las direcciones deben ser IPv4 privadas (10.x.x.x, 172.16-31.x.x o 192.168.x.x), por ejemplo 10.0.0.10." >&2; exit 2; }
 [[ "$DOMINIO" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]] || { echo "Error: el dominio debe ir en minúsculas, sin https:// ni barras (ejemplo.pe)." >&2; exit 2; }
 [[ "$REGION" =~ ^[a-z0-9-]+$ ]] || { echo "Error: región inválida." >&2; exit 2; }
-# El entorno de los dos servicios del E-commerce (PAG-34, DD-110): «staging» (revisión de la tienda por Culqi: por defecto SIN pasarela, con el pago cerrado; con --pasarela simulador, la simulada para las pruebas con
-# personas, que tampoco cobra) o «production» (pasarela real; exige las llaves de Culqi). Staging se endurece igual que Production: lo único que afloja es el cobro. Pasar de «ninguna» a «simulador» es cambiar una línea de
+# El entorno de los dos servicios del E-commerce (PAG-34, DD-110): «staging» (la tienda en revisión: por defecto SIN pasarela, con el pago cerrado; con --pasarela simulador, la simulada para las pruebas con
+# personas, que tampoco cobra) o «production» (Mercado Pago: exige su Public Key, su Access Token y el ambiente «produccion»; las dos credenciales las emite la persona y quedan como «CAMBIAR»). Staging se endurece igual que Production: lo único que afloja es el cobro. Pasar de «ninguna» a «simulador» es cambiar una línea de
 # ecommerce.env y de ecommerce-gestion.env (guía, §«Alternar la pasarela en Staging»); pasar a Production, ver la guía, §«De Staging a Production».
 case "$ENTORNO" in
   staging)
@@ -66,8 +66,8 @@ case "$ENTORNO" in
     [[ "$PASARELA" == ninguna || "$PASARELA" == simulador ]] || { echo "Error: --pasarela en staging es «ninguna» o «simulador»." >&2; exit 2; }
     ;;
   production)
-    ENTORNO_ASPNET="Production"; PASARELA="culqi"
-    [[ -z "$PASARELA_PEDIDA" ]] || { echo "Error: --pasarela solo vale en staging; production usa siempre culqi." >&2; exit 2; }
+    ENTORNO_ASPNET="Production"; PASARELA="mercadopago"
+    [[ -z "$PASARELA_PEDIDA" ]] || { echo "Error: --pasarela solo vale en staging; production usa siempre mercadopago." >&2; exit 2; }
     ;;
   *) echo "Error: --entorno es «staging» o «production»." >&2; exit 2 ;;
 esac
@@ -109,14 +109,20 @@ pendiente() {
 }
 inicio() { : > "$1"; chmod 600 "$1"; { echo "# Generado por scripts/generar-secretos.sh. Solo para esta VM. Fuera del repositorio. Permisos 600."; } >> "$1"; }
 
-# El entorno y la pasarela del E-commerce (PAG-34) y lo que la web muestra de la tienda: el teléfono, el correo y la dirección de contacto (Culqi exige contacto visible) son DATOS PERSONALES de la persona responsable y NO se
-# escriben en el repositorio: quedan como «CAMBIAR» y los completa ella (BABELHUB__Contacto__*). En producción, además, la llave privada de Culqi (sk_live_…).
+# El entorno y la pasarela del E-commerce (PAG-34) y lo que la web muestra de la tienda: el teléfono, el correo y la dirección de contacto (la pasarela y la ley piden un contacto visible) son DATOS PERSONALES de la persona responsable y NO se
+# escriben en el repositorio: quedan como «CAMBIAR» y los completa ella (BABELHUB__Contacto__*). En producción, además, el ambiente «produccion» y las credenciales de Mercado Pago (Public Key y Access Token), que NO se inventan.
 entorno_y_pagos() {
   linea "$1" ASPNETCORE_ENVIRONMENT "$ENTORNO_ASPNET"
   linea "$1" BABELHUB__Pagos__Pasarela "$PASARELA"
   # No hay operador logístico real ni lo habrá (DD-22): los envíos se operan con el simulador, también en Production, y la tienda lo anuncia («Los envíos son simulados: proyecto académico», PAG-42).
   linea "$1" BABELHUB__Envios__Operador simulador
-  if [[ "$ENTORNO" == production ]]; then pendiente "$1" BABELHUB__Pagos__LlavePrivada "la llave privada de producción de Culqi (sk_live_…); solo en este archivo y en el de la otra VM del E-commerce"; fi
+  # Mercado Pago solo en producción: el ambiente se declara (sus credenciales de prueba y las de producción se parecen, así que no se distinguen por prefijo) y las dos credenciales las emite la persona en el panel de
+  # Mercado Pago (no se inventan): la Public Key y el Access Token, solo en los dos archivos del E-commerce. En staging no llevan nada (sin pasarela real; «pruebas» solo vale en Development y Test).
+  if [[ "$ENTORNO" == production ]]; then
+    linea "$1" BABELHUB__Pagos__Ambiente produccion
+    pendiente "$1" BABELHUB__Pagos__LlavePublica "la Public Key de producción de la aplicación de Mercado Pago"
+    pendiente "$1" BABELHUB__Pagos__LlavePrivada "el Access Token de producción de Mercado Pago; solo en este archivo y en el de la otra VM del E-commerce"
+  fi
 }
 
 # Los comprobantes (ecommerce-comprobantes CPB-09, CPB-13): la dirección de la tienda con la que se forma la del QR, y el emisor, que puede quedar vacío (el documento muestra sus textos de reemplazo).
@@ -319,7 +325,7 @@ f="$d/cloudflared.env"; inicio "$f"; pendiente "$f" TUNNEL_TOKEN "el token del t
 # su certificado, su clave y el certificado público de la CA.
 c="$DESTINO/custodia"
 # openssl recibe nombres relativos dentro de custodia/ (en Git Bash para Windows no entiende las rutas /c/…).
-# La CA solo puede firmar lo de la red privada (restricción de nombres) y ningún intermedio: si su clave se filtrara, no serviría para suplantar a Culqi, al almacén ni al correo.
+# La CA solo puede firmar lo de la red privada (restricción de nombres) y ningún intermedio: si su clave se filtrara, no serviría para suplantar a la pasarela, al almacén ni al correo.
 # El ensayo local llega a PostgreSQL desde otra red de Docker por «host.docker.internal» (no hay una IP privada de VM); solo la CA de un ensayo (se tira al terminar) admite ese nombre.
 NOMBRES_DEL_ENSAYO=""; [[ "$ENSAYO" -eq 1 ]] && NOMBRES_DEL_ENSAYO=",permitted;DNS:host.docker.internal"
 (cd "$c" && openssl req -x509 -newkey rsa:3072 -nodes -days 1825 -subj "/CN=BabelHub CA privada" -keyout ca-clave.pem -out ca.pem \

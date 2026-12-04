@@ -49,7 +49,7 @@ BDI[("BD inventario")]
 RED[("Caché Redis")]
 end
 subgraph EXTERNOS["SISTEMAS EXTERNOS"]
-PAG["Culqi"]
+PAG["Mercado Pago"]
 ENV["Operador logístico"]
 LLM["Proveedor de LLM"]
 NOT["n8n + Evolution API<br/>WhatsApp"]
@@ -197,7 +197,7 @@ Cada módulo es una carpeta dentro de las capas del servicio (no un proyecto apa
 | Inventario | Módulo Identidad | Clave pública de verificación | Validar credenciales sin consultar en cada solicitud. |
 | Servicios | Proveedor de correo | API externa | Códigos de seguridad, respuestas a reclamos, alertas y avisos de pago pendiente. |
 | E-commerce e Inventario | Su base | SQL | Persistir; el E-commerce además usa Redis. |
-| E-commerce | Culqi y operador logístico | API externa | Cobrar y gestionar entregas. |
+| E-commerce | Mercado Pago y operador logístico | API externa | Cobrar y gestionar entregas. |
 | E-commerce e Inventario | n8n | Webhook (asíncrono, tolerante a fallos) | Pedir el envío de un aviso por WhatsApp. |
 | n8n | Evolution API → WhatsApp | API interna y externa | Armar y enviar el mensaje. |
 | E-commerce | Almacén de archivos | API S3 (HTTPS) | Subir archivos digitales y firmar URLs de descarga (los respaldos los sube PostgreSQL a su almacén, no el E-commerce). |

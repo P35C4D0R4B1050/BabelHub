@@ -13,7 +13,7 @@ namespace BabelHub.Ecommerce.Infrastructure.Composicion;
 
 /// <summary>
 /// La composición del módulo Pagos (T27; <c>ecommerce-pagos</c>): primero la guarda de arranque (<see cref="GuardaDeArranqueDePagos"/>: la lista blanca de pasarela y llave por entorno, los secretos y el adaptador nulo en los modos sin llamadas reales), luego los
-/// repositorios de PostgreSQL bajo <c>EjecutarComo(pagos)</c>, la pasarela elegida (el simulador solo en <c>Development</c>, <c>Test</c> y <c>Staging</c>, el nulo si el modo no permite llamadas reales o con «ninguna», que además cierra el cobro, DD-110; «culqi» compone <see cref="CulqiPasarelaDePago"/> con su cliente HTTP resiliente, T37; su verificación contra Culqi real es T38),
+/// repositorios de PostgreSQL bajo <c>EjecutarComo(pagos)</c>, la pasarela elegida (el simulador solo en <c>Development</c>, <c>Test</c> y <c>Staging</c>, el nulo si el modo no permite llamadas reales o con «ninguna», que además cierra el cobro, DD-110; «mercadopago» compone <see cref="MercadoPagoPasarelaDePago"/> con su cliente HTTP resiliente, T59 y T60; su verificación contra Mercado Pago real es T65),
 /// las reservas del Inventario sobre <see cref="IClienteDelInventario"/>, los casos de uso por alcance de solicitud, las implementaciones públicas (<see cref="IPagos"/>, <see cref="IReembolsos"/>, <see cref="ILiberacionDeContactoDePago"/>, <see cref="IAvisosDeLaPasarela"/>,
 /// <see cref="ICreadorDeIntencionesDePago"/> y las partes de Pagos de <see cref="IPendientesDeCuenta"/> y <see cref="IAplicadorDeCancelacion"/>) y los trabajos de fondo (los registra <see cref="ComposicionDeLosTrabajosDePagos"/>). Lo que otros módulos aún no entregan (Identidad
 /// para la cuenta del pagador y Pedidos para la confirmación de la compra) se registra al final con sus dobles provisionales, que en producción <b>fallan el arranque</b>. Necesita ya registrados: <see cref="IUnidadDeTrabajo"/>, <see cref="IConexionDeLaUnidadDeTrabajo"/>,
@@ -27,7 +27,7 @@ public static class ComposicionDePagos
         ArgumentNullException.ThrowIfNull(servicios);
         ArgumentNullException.ThrowIfNull(opciones);
         GuardaDeArranqueDePagos.Exigir(opciones);
-        var conCulqi = opciones.Pasarela == GuardaDeArranqueDePagos.Culqi && !opciones.PasarelaEsNula;
+        var conMercadoPago = opciones.Pasarela == GuardaDeArranqueDePagos.MercadoPago && !opciones.PasarelaEsNula;
         // Sin ninguna pasarela (DD-110) el cobro queda cerrado: la Aplicación no emite claves de intento ni cobra, y el adaptador nulo nunca aprueba.
         var sinPasarela = opciones.Pasarela == GuardaDeArranqueDePagos.Ninguna;
 
@@ -36,16 +36,15 @@ public static class ComposicionDePagos
         {
             servicios.TryAddSingleton<IPasarelaDePago, NuloPasarelaDePago>();
         }
-        else if (conCulqi)
+        else if (conMercadoPago)
         {
-            // La guarda ya comprobó la llave y su prefijo por entorno (PAG-12, PAG-34): aquí solo se compone el adaptador real con su cliente HTTP resiliente (T37).
-            servicios.TryAddSingleton(new OpcionesDeCulqi(new ValorSecreto(opciones.LlavePrivada!)));
-            servicios.AgregarClienteDeCulqi();
-            servicios.TryAddSingleton<IPasarelaDePago>(sp => new CulqiPasarelaDePago(
-                sp.GetRequiredService<IHttpClientFactory>().CreateClient(OpcionesDeCulqi.NombreDelCliente),
-                sp.GetRequiredService<OpcionesDeCulqi>(),
-                sp.GetRequiredService<IReloj>(),
-                sp.GetService<ILogger<CulqiPasarelaDePago>>()));
+            // La guarda ya comprobó las credenciales y el ambiente por entorno (PAG-12, PAG-34, PAG-62): aquí solo se compone el adaptador real con su cliente HTTP resiliente (T59).
+            servicios.TryAddSingleton(new OpcionesDeMercadoPago(new ValorSecreto(opciones.LlavePrivada!), opciones.Ambiente));
+            servicios.AgregarClienteDeMercadoPago();
+            servicios.TryAddSingleton<IPasarelaDePago>(sp => new MercadoPagoPasarelaDePago(
+                sp.GetRequiredService<IHttpClientFactory>().CreateClient(OpcionesDeMercadoPago.NombreDelCliente),
+                sp.GetRequiredService<OpcionesDeMercadoPago>(),
+                sp.GetService<ILogger<MercadoPagoPasarelaDePago>>()));
         }
         else
         {
@@ -56,8 +55,8 @@ public static class ComposicionDePagos
         var anterior = opciones.ClaveDeIntentosAnterior is { } a ? Encoding.UTF8.GetBytes(a) : null;
         servicios.TryAddSingleton(new OpcionesDeClavesDeIntento(actual, anterior));
         servicios.TryAddSingleton<FirmadorDeClavesDeIntento>();
-        // Culqi exige el correo del cargo (PAG-30: solo el correo, y solo si la pasarela lo exige): con «culqi» el cobro lo resuelve antes de registrar el intento y, sin él, no cobra.
-        servicios.TryAddSingleton(OpcionesDelCobro.PorDefecto with { EnviarElCorreoDelTitular = conCulqi, Cerrado = sinPasarela });
+        // Mercado Pago pide el correo de la cuenta, el documento y, en Yape, el celular (PAG-30, PAG-64): con «mercadopago» el cobro los exige antes de registrar el intento y, sin ellos, no cobra.
+        servicios.TryAddSingleton(OpcionesDelCobro.PorDefecto with { EnviarElCorreoDelTitular = conMercadoPago, ExigirLosDatosDelPagador = conMercadoPago, Cerrado = sinPasarela });
         servicios.TryAddScoped<AccesoAlEsquemaDePagos>();
         servicios.TryAddScoped<IRepositorioDePagos, RepositorioDePagosPostgres>();
         servicios.TryAddScoped<IRepositorioDeReembolsos, RepositorioDeReembolsosPostgres>();
@@ -100,6 +99,10 @@ public static class ComposicionDePagos
         servicios.TryAddScoped<ReintentarReembolso>();
         servicios.TryAddScoped<ListarReembolsosPendientes>();
         servicios.TryAddScoped<IReembolsos, ReembolsosDePagos>();
+        servicios.TryAddScoped<CerrarCobroPorConciliar>();
+        servicios.TryAddScoped<ReembolsarCobroPorConciliar>();
+        servicios.TryAddScoped<ListarCobrosPorConciliar>();
+        servicios.TryAddScoped<ICobrosPorConciliar, CobrosPorConciliarDePagos>();
         servicios.TryAddScoped<IAvisosDeLaPasarela, RegistrarAvisoDeLaPasarela>();
         servicios.TryAddScoped<ILiberacionDeContactoDePago, LiberarContactoDeLaIntencion>();
         servicios.TryAddEnumerable(ServiceDescriptor.Scoped<IPendientesDeCuenta, ContarPendientesDeCuenta>());

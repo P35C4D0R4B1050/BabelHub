@@ -100,7 +100,7 @@ Fusionar casos repetidos es válido si la prueba resultante **informa todos los 
 
 | Externo | Doble | Fidelidad |
 | :--- | :--- | :--- |
-| Pasarela de pago (Culqi) | Simulador en proceso con respuestas aprobadas, rechazadas, dudosas y repetidas; modo de pruebas de Culqi para humo | Conserva idempotencia y errores. |
+| Pasarela de pago (Mercado Pago) | Simulador en proceso con respuestas aprobadas, rechazadas (un rechazo llega como HTTP 402), dudosas y repetidas; credenciales de prueba de Mercado Pago (sandbox) para humo | Conserva idempotencia y errores. |
 | Notificador (n8n y Evolution API) | Notificador simulado que registra avisos | NOT-11. |
 | Correo | Servidor de correo de captura en contenedor | Verifica contenido sin enviar. |
 | Almacén de archivos | Emulador S3 en contenedor | Firma y caducidad de enlaces. |
@@ -124,7 +124,7 @@ En local, la corrida de cada cambio es `dotnet test BabelHub.sln --filter "Categ
 | Riesgo | Mitigación |
 | :--- | :--- |
 | Pruebas de integración lentas por Docker | Contenedores compartidos por clase de pruebas y categorías para ejecutar solo las afectadas. |
-| Dobles que divergen del servicio real | Pruebas de humo contra el modo de pruebas de Culqi y verificación de contratos. |
+| Dobles que divergen del servicio real | Pruebas de humo contra el modo de pruebas de Mercado Pago y verificación de contratos. |
 | Falsa seguridad por cobertura alta | Revisión de criterios, pruebas de mutación opcionales y casos de abuso explícitos. |
 | Mantenimiento de E2E frágiles | Pocos recorridos largos, selectores estables por rol y etiqueta, y datos de ejemplo controlados. |
 
