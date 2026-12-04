@@ -156,7 +156,7 @@ for archivo in ventas/ecommerce.env inventario/ecommerce-gestion.env; do
 done
 MAL=0
 pagina() { MSYS_NO_PATHCONV=1 docker run --rm --network babelhub-ventas_default -v "$ca_docker:/ca.pem:ro" "$CURL_IMAGE" -sS --max-time 20 --cacert /ca.pem -H "Host: localhost" -H "X-Forwarded-Proto: https" -H "Accept: text/html" -w '\n[HTTP %{http_code}]' "https://ecommerce:8443$1"; }
-# Sin pasarela, ninguna página dice «simulado», «demostración» ni «proyecto académico» ni dibuja un aviso; con el simulador, los dos avisos están en el pie.
+# Sin pasarela, ninguna página dice «simulado», «demostración» ni «proyecto académico» ni dibuja un aviso; con el simulador, solo el aviso de pagos está en el pie y ninguna página anuncia los envíos como simulados (D36).
 for ruta in / /catalogo /contacto /reclamaciones/nueva /legal/terminos /legal/privacidad /legal/cambios-y-devoluciones /ingreso; do
   html="$(pagina "$ruta")"
   estado="$(tail -n 1 <<<"$html")"
@@ -166,7 +166,7 @@ for ruta in / /catalogo /contacto /reclamaciones/nueva /legal/terminos /legal/pr
     menciones="$(grep -ciE 'simulad|demostraci|acad(é|&#xE9;)mic' <<<"$html" || true)"
     if [[ "$pagos" == 0 && "$envios" == 0 && "$menciones" == 0 ]]; then echo "    ok   $ruta: sin avisos ni menciones de simulación"; else echo "    ERROR $ruta: avisos de pagos=$pagos, de envíos=$envios, líneas que mencionan la simulación=$menciones" >&2; MAL=1; fi
   else
-    if [[ "$pagos" -ge 1 && "$envios" -ge 1 ]]; then echo "    ok   $ruta: con los avisos de pagos y envíos simulados"; else echo "    ERROR $ruta: faltan avisos (pagos=$pagos, envíos=$envios)" >&2; MAL=1; fi
+    if [[ "$pagos" -ge 1 && "$envios" == 0 ]]; then echo "    ok   $ruta: con el aviso de pagos simulados y sin aviso de envíos"; else echo "    ERROR $ruta: se esperaba el aviso de pagos y ninguno de envíos (pagos=$pagos, envíos=$envios)" >&2; MAL=1; fi
   fi
 done
 echo -n "    Redirección a HTTPS de lo que el borde declara HTTP: "

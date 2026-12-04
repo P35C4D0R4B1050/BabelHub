@@ -53,6 +53,8 @@ test.describe('Envíos', () => {
 
     await page.goto(`/cuenta/pedidos/${id}`);
     await expect(page.getByText(/^Guía /).first()).toBeVisible();
+    // D36 de ecommerce-pagos (AC-PAG-37): el detalle del pedido no dice que el operador o los envíos son simulados.
+    await expect(page.locator('main')).not.toContainText(/simulad/i);
     await page.screenshot({ path: info.outputPath('cliente-envio-con-guia.png'), fullPage: true });
 
     await page.goto(`${urlDeLaGestion}/logistica/envios`);

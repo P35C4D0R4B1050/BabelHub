@@ -50,7 +50,7 @@
 | ecommerce-envios | E-commerce | InProgress | 19 | 19 | ecommerce-pedidos, inventario-seleccion-fuente, identidad-seguridad, transversal-notificaciones, transversal-auditoria, transversal-seguridad |
 | ecommerce-indicadores | Transversal | Done | 23 | 23 | web-base, web-paneles-de-gestion, ecommerce-pedidos, ecommerce-pagos, ecommerce-devoluciones, ecommerce-catalogo, inventario-fuentes, inventario-seleccion-fuente, inventario-traslados, identidad-seguridad, transversal-auditoria, transversal-seguridad |
 | ecommerce-libro-reclamaciones | E-commerce | Done | 34 | 31 | identidad-seguridad, transversal-notificaciones, transversal-auditoria, transversal-seguridad |
-| ecommerce-pagos | E-commerce | Planned | 72 | 63 | ecommerce-carrito-checkout, identidad-seguridad, inventario-seleccion-fuente, transversal-auditoria |
+| ecommerce-pagos | E-commerce | Draft | 72 | 63 | ecommerce-carrito-checkout, identidad-seguridad, inventario-seleccion-fuente, transversal-auditoria |
 | ecommerce-pedidos | E-commerce | InProgress | 46 | 44 | ecommerce-pagos, ecommerce-biblioteca-digital, inventario-seleccion-fuente, identidad-seguridad, transversal-notificaciones, transversal-auditoria |
 | identidad-recuperacion-del-segundo-factor | E-commerce | Done | 16 | 11 | identidad-seguridad, transversal-auditoria, transversal-plataforma |
 | identidad-seguridad | E-commerce | Done | 99 | 73 | transversal-auditoria, transversal-plataforma, transversal-seguridad |

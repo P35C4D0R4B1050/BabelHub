@@ -342,10 +342,13 @@ public sealed class PantallasDeEnviosTests
         var (estado, html) = await Pedir(anfitrion, $"/cuenta/pedidos/{pedido:D}/envios", HostWeb.Tienda);
 
         Assert.Equal(HttpStatusCode.OK, estado);
-        foreach (var texto in new[] { "Pendiente de guía", "Guía generada", "En reparto", "Entregado el 20/11/2026 10:00", "Cancelado", "CA-882013", "operador-a", "Seguimiento de tu pedido" })
+        foreach (var texto in new[] { "Pendiente de guía", "Guía generada", "En reparto", "Entregado el 20/11/2026 10:00", "Cancelado", "CA-882013", "Seguimiento de tu pedido" })
         {
             Assert.Contains(texto, html, StringComparison.Ordinal);
         }
+
+        // D36 de ecommerce-pagos (AC-PAG-37): junto a la guía ya no se muestra el nombre del operador (con el simulador diría «simulador»).
+        Assert.DoesNotContain("operador-a", html, StringComparison.Ordinal);
     }
 
     [Fact]

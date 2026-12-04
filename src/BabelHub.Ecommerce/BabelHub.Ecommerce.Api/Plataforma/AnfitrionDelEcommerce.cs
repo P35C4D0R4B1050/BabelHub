@@ -492,8 +492,6 @@ public static class AnfitrionDelEcommerce
         servicios.AddSingleton(new ModoDePagosDeLaWeb(Simulado: opcionesDePagos is { Pasarela: GuardaDeArranqueDePagos.Simulador, PasarelaEsNula: false }, LlavePublica: opcionesDePagos is { Pasarela: GuardaDeArranqueDePagos.MercadoPago, PasarelaEsNula: false } ? opcionesDePagos.LlavePublica : null));
         var operadorElegido = GuardaDeArranqueDeEnvios.Exigir(opcionesDeEnvios);
         servicios.AddSingleton<IAdaptadorSaliente>(new AdaptadorSalienteDeLaInstancia("operador-logistico", esNulo: operadorElegido == GuardaDeArranqueDeEnvios.Nulo));
-        // El aviso «Los envíos son simulados» (PAG-42) sale de la misma elección: mientras el operador es el simulador (no hay uno real, DD-22) la tienda lo dice, en cualquier entorno. Sin pasarela no se puede comprar y no se envía nada: no se muestra (DD-111).
-        servicios.AddSingleton(new ModoDeEnviosDeLaWeb(Simulado: operadorElegido == GuardaDeArranqueDeEnvios.Simulador && soloEnModoNormal && !sinPasarela));
         servicios.AgregarReclamaciones();
         servicios.AgregarTrabajosDeReclamacionesEnLaApi(soloEnModoNormal);
         servicios.AgregarPedidos(esProduccion: false);

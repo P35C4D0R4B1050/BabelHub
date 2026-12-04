@@ -114,7 +114,7 @@ inicio() { : > "$1"; chmod 600 "$1"; { echo "# Generado por scripts/generar-secr
 entorno_y_pagos() {
   linea "$1" ASPNETCORE_ENVIRONMENT "$ENTORNO_ASPNET"
   linea "$1" BABELHUB__Pagos__Pasarela "$PASARELA"
-  # No hay operador logístico real ni lo habrá (DD-22): los envíos se operan con el simulador, también en Production, y la tienda lo anuncia («Los envíos son simulados: proyecto académico», PAG-42).
+  # No hay operador logístico real ni lo habrá (DD-22): los envíos se operan con el simulador, también en Production, y la tienda ya no lo anuncia (D36 de ecommerce-pagos, 2026-12-04).
   linea "$1" BABELHUB__Envios__Operador simulador
   # Mercado Pago solo en producción: el ambiente se declara (sus credenciales de prueba y las de producción se parecen, así que no se distinguen por prefijo) y las dos credenciales las emite la persona en el panel de
   # Mercado Pago (no se inventan): la Public Key y el Access Token, solo en los dos archivos del E-commerce. En staging no llevan nada (sin pasarela real; «pruebas» solo vale en Development y Test).

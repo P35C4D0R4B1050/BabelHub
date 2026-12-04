@@ -109,7 +109,7 @@ public static class GuardaDeArranqueDeEnvios
 
     public const string Simulador = "simulador";
 
-    // No existe un operador logístico real y no lo habrá (DD-22): el simulador también corre en Staging y en Production, donde la tienda lo anuncia (PAG-42).
+    // No existe un operador logístico real y no lo habrá (DD-22): el simulador también corre en Staging y en Production, donde la tienda ya no lo anuncia (D36 de ecommerce-pagos).
     private static readonly string[] EntornosDelSimulador = ["Development", "Test", "Staging", "Production"];
 
     public static string Exigir(OpcionesDeArranqueDeEnvios opciones)

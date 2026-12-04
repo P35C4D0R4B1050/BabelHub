@@ -212,7 +212,6 @@ public sealed class EntornoStagingTests
         using var app = builder.Build();
 
         Assert.False(app.Services.GetRequiredService<ModoDePagosDeLaWeb>().Simulado);
-        Assert.False(app.Services.GetRequiredService<ModoDeEnviosDeLaWeb>().Simulado);
         Assert.Equal("NuloPasarelaDePago", app.Services.GetRequiredService<BabelHub.Ecommerce.Application.Pagos.Interno.IPasarelaDePago>().GetType().Name);
         Assert.True(app.Services.GetRequiredService<BabelHub.Ecommerce.Application.Pagos.Interno.OpcionesDelCobro>().Cerrado);
         // No hay proveedor de pago con el que hablar: la coherencia del arranque de un entorno de tipo producción no lo toma por un adaptador real que falta.
@@ -271,7 +270,7 @@ public sealed class EntornoStagingTests
     [InlineData("Production")]
     public void Con_el_operador_logistico_simulado_Staging_y_Production_arrancan_y_la_tienda_lo_anuncia(string entorno)
     {
-        // No hay operador logístico real y no lo habrá (DD-22): se opera con el simulado y se dice (PAG-42). En Production, con el simulador de pagos, no arranca: exige la pasarela real.
+        // No hay operador logístico real y no lo habrá (DD-22): se opera con el simulado y la tienda ya no lo anuncia (PAG-42, D36). En Production, con el simulador de pagos, no arranca: exige la pasarela real.
         var configuracion = ConfiguracionDeUnEntornoDeTipoProduccion();
         configuracion["Envios:Operador"] = "simulador";
         var builder = Constructor(configuracion, entorno);
@@ -284,7 +283,6 @@ public sealed class EntornoStagingTests
 
         builder.AgregarEcommerce(ModoDeArranque.Normal);
         using var app = builder.Build();
-        Assert.True(app.Services.GetRequiredService<ModoDeEnviosDeLaWeb>().Simulado);
         ArranqueSeguro.ExigirCoherencia(ModoDeArranque.Normal, esProduccion: true, app.Services.GetServices<IAdaptadorSaliente>());
     }
 

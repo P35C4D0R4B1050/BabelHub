@@ -154,4 +154,4 @@ Resultado: **Converge salvo T14b y T21b (operador real; simulador en el Sprint 2
 
 ## Nota del 2026-11-23 (sin cambiar el resultado)
 
-El texto de D-1 («el entorno usa el nulo o el simulador… en Development») queda precisado por `ecommerce-pagos` PAG-42 y DD-88: el simulador también corre en `Staging` y `Production` con el aviso «Los envíos son simulados: proyecto académico», porque no habrá operador real (DD-22). No cambia el resultado de esta verificación ni sus criterios; ver la nota en `decisiones-de-implementacion.md`.
+(Nota 2026-12-04: el aviso mencionado aquí se retiró, D36 de `ecommerce-pagos`.) El texto de D-1 («el entorno usa el nulo o el simulador… en Development») queda precisado por `ecommerce-pagos` PAG-42 y DD-88: el simulador también corre en `Staging` y `Production` con el aviso «Los envíos son simulados: proyecto académico», porque no habrá operador real (DD-22). No cambia el resultado de esta verificación ni sus criterios; ver la nota en `decisiones-de-implementacion.md`.

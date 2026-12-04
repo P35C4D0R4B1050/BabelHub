@@ -16,7 +16,7 @@ Punto de partida para rediseñar la interfaz. Describe la aplicación **desde `v
 | Contraseñas | La barra **orienta** (de rojo a verde); no se obliga a mezclar mayúsculas, números o símbolos. Mínimo 10 caracteres. |
 | Segundo factor | Se configura con **código QR**, además de la clave escrita. |
 | Acceso del personal | Un enlace «Acceso del personal» en la tienda (solo aparece si está configurado). No se agrega un segundo botón «Ingresar». |
-| Pagos y envíos | La tienda desplegada no cobra: se conserva el mensaje de pago no disponible y los avisos «Pagos simulados» y «Envíos simulados» donde aparecen. |
+| Pagos y envíos | La tienda desplegada no cobra: se conserva el mensaje de pago no disponible y el aviso «Pagos simulados» donde aparece (el de «Envíos simulados» se retiró el 2026-12-04, D36 de `ecommerce-pagos`). |
 | Contacto y legales | El contacto del comercio sigue visible (pie y página de contacto). Los textos legales no se editan; la política de privacidad mantiene «sucursal preferida». |
 
 ## 2. Qué cambió, por pantalla
@@ -30,6 +30,8 @@ Punto de partida para rediseñar la interfaz. Describe la aplicación **desde `v
 | Pedidos (`Views/Shared/Pedidos/*`) | Cada línea dice qué sucursal la atiende (nombre en la tienda, código para el personal). El encargado ve solo sus impresos. Al anular solo parte, se avisa. |
 | Costos de envío (`Areas/Admin/Views/CostosDeEnvio/Index.cshtml`) | Pantalla nueva de la administración central, con su entrada de menú. Interfaz sencilla. |
 | Ingreso, registro y cuenta (`Views/Ingreso`, `Areas/Tienda/Views/Registro`, `Views/Cuenta`, `Views/Shared/_CampoDeContrasena.cshtml`, `wwwroot/js/contrasenas.js`) | Mostrar u ocultar la contraseña, barra orientativa, aviso de coincidencia. Tras ingresar desde la compra se vuelve al carrito. |
+| Pago con Mercado Pago (`Areas/Tienda/Views/Pago/Index.cshtml`, `wwwroot/js/ver-secreto.js`) | El «Código de aprobación de Yape» se oculta como una contraseña (`type="password"`, `autocomplete="off"`, sin `name`) con un botón «Mostrar» / «Ocultar» (icono de ojo **y** texto, con foco visible y por teclado; el guion lo muestra y vuelve a ocultar el código al pagar, al cambiar de medio y al salir de la página). El celular de Yape sigue a la vista. |
+| Obra de la administración (`Areas/Admin/Views/Catalogo/Obra.cshtml` y `Nueva.cshtml`, `wwwroot/js/admin-catalogo.js`) | La portada actual se ve en el host de gestión (la ruta `/portadas/{huella}` existe en los dos hosts) y «Reemplazar la portada» muestra la vista previa de la imagen elegida antes de guardar (solo en el navegador, con una imagen de datos que la CSP ya admite). |
 | Segundo factor (`Views/Shared/_CodigoQr.cshtml`) | Código QR generado en el servidor. |
 | Pie (`Views/Shared/_Pie.cshtml`) e ingreso | Enlace «Acceso del personal». |
 | Gestión | La raíz lleva al ingreso o al destino del rol. |
@@ -39,7 +41,7 @@ Punto de partida para rediseñar la interfaz. Describe la aplicación **desde `v
 ## 3. Lo que un cambio visual no puede romper
 
 - **Formularios:** `action`, `method`, nombres y valores de campos, `asp-*`, el token antifalsificación y los botones de `<noscript>`.
-- **Atributos que usan los guiones o las pruebas:** `data-bh-sucursal-de-ficha`, `data-bh-maximo`, `data-bh-cantidad`, `data-bh-anuncio`, `data-bh-campo-de-contrasena`, `data-bh-nueva`, `data-bh-repite`, `data-bh-medidor`, `data-bh-coincidencia`, `data-bh-ver`, `data-bh-nombre`, `data-bh-formulario`, `data-bh-qr`, `data-bh-secreto`, `data-bh-acceso-del-personal`, `data-bh-pago-no-disponible`, `data-bh-pagos-simulados`, `data-bh-envios-simulados`, `data-bh-cuenta-regresiva`, `data-bh-vencido`, `data-bh-icono`. Los demás `data-bh-*` tampoco se quitan.
+- **Atributos que usan los guiones o las pruebas:** `data-bh-sucursal-de-ficha`, `data-bh-maximo`, `data-bh-cantidad`, `data-bh-anuncio`, `data-bh-campo-de-contrasena`, `data-bh-nueva`, `data-bh-repite`, `data-bh-medidor`, `data-bh-coincidencia`, `data-bh-ver`, `data-bh-nombre`, `data-bh-formulario`, `data-bh-qr`, `data-bh-secreto`, `data-bh-acceso-del-personal`, `data-bh-pago-no-disponible`, `data-bh-pagos-simulados`, `data-bh-cuenta-regresiva`, `data-bh-vencido`, `data-bh-icono`. Los demás `data-bh-*` tampoco se quitan.
 - **Textos que las pruebas buscan** (etiquetas, nombres de botones, regiones y encabezados). Entre otros: «Sucursal que atenderá tu pedido», «Cantidad», «Cantidad de … en …», «Agregar impreso al carrito», «Comprar digital», «Tu carrito», «Libros en tu carrito», «Avisos sobre tu carrito», «Continuar con la compra», «Elegir recojo», «Elegir domicilio», «Ir al pago», «Para continuar, acepta:», «Resumen de tu pedido», «Pagar tu compra», «Correo electrónico», «Contraseña», «Ingresar», «Preparar», «Marcar listas», «Generar guía del envío», «Anular el pedido», «Secciones de tu cuenta». Cambiar un texto es un cambio que se pide en «Peticiones».
 - **Sin estilos ni scripts en línea** (CSP) y colores solo con los tokens de los temas. Única excepción: `/checkout/pago`, donde el Brick de Mercado Pago exige estilos en línea (`style-src 'unsafe-inline'` solo en esa ruta, D32 de `ecommerce-pagos`); nunca scripts en línea.
 - **Sin JavaScript** todo sigue funcionando.

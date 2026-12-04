@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-// Avisos de simulación (ecommerce-pagos PAG-33 y PAG-42; AC-PAG-29 y AC-PAG-37): el entorno de revisión y el de desarrollo muestran, con texto e icono y encima del pie de
-// cada página, que no se cobra y que los envíos son simulados. Corre contra el host local del E-commerce (README, «Entorno local de punta a punta»):
+// Aviso de simulación (ecommerce-pagos PAG-33 y PAG-42; AC-PAG-29 y AC-PAG-37): el entorno de revisión y el de desarrollo muestran, con texto e icono y encima del pie de
+// cada página, que no se cobra; ninguna página dice que los envíos son simulados (D36, decisión del 2026-12-04). Corre contra el host local del E-commerce (README, «Entorno local de punta a punta»):
 //   E2E_FORWARDED_PROTO=https   el host local escucha en HTTP y se le dice que el borde ya terminó el TLS.
 
-test.describe('Avisos de pagos y envíos simulados', () => {
+test.describe('Aviso de pagos simulados y ninguno de envíos', () => {
   test('AC-PAG-29: «Pagos simulados» con texto e icono, encima del pie, en la portada y en el catálogo', async ({ page }) => {
     for (const ruta of ['/', '/catalogo']) {
       await page.goto(ruta);
@@ -23,15 +23,15 @@ test.describe('Avisos de pagos y envíos simulados', () => {
     }
   });
 
-  test('AC-PAG-37: «Los envíos son simulados» con texto e icono, encima del pie de la portada', async ({ page }) => {
-    await page.goto('/');
-    const aviso = page.locator('[data-bh-envios-simulados]').first();
-    await expect(aviso).toBeVisible();
-    await expect(aviso).toContainText('Los envíos son simulados: proyecto académico');
-    await expect(aviso.locator('svg').first()).toBeVisible();
+  test('AC-PAG-37: ninguna página dice que los envíos son simulados', async ({ page }) => {
+    for (const ruta of ['/', '/catalogo', '/carrito']) {
+      await page.goto(ruta);
+      await expect(page.locator('[data-bh-envios-simulados]')).toHaveCount(0);
+      await expect(page.locator('body')).not.toContainText(/env[ií]os (son )?simulados/i);
+    }
   });
 
-  test('los avisos cumplen la accesibilidad AA y el estado no depende solo del color', async ({ page }) => {
+  test('el aviso cumple la accesibilidad AA y el estado no depende solo del color', async ({ page }) => {
     await page.goto('/');
     const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(resultado.violations).toEqual([]);
