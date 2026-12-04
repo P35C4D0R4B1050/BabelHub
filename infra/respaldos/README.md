@@ -118,12 +118,17 @@ recovery_target_action = 'promote'
 
 Si `descifrar-wal.sh` sale con código 4, el archivo está incompleto o alterado desde ese segmento: se puede recuperar hasta lo anterior o quedarse en la copia (vía B), y se anota. Al terminar (y solo tras esa comprobación): se borran `<v>/cambios` y `<v>/objetos`, se rota `respaldos-escritor` y se toma enseguida un respaldo completo (D28).
 
+### Ensayo automático de restauración (T01)
+
+Esa misma restauración manual, de principio a fin y en un contenedor PostgreSQL **desechable sin red**, la hace `scripts/ensayo-de-restauracion.sh` (procedimiento paso a paso, lo que hace la persona con sus claves y qué se registra: guía `docs/07-proceso-de-desarrollo/08-guia-primer-despliegue.md`, §15.4.1). Solo **lee** de R2 con `respaldos-lector`, usa estas mismas piezas (`descifrar-respaldo.sh`, `extraer-respaldo.sh`, `descifrar-wal.sh`: el contenido del respaldo no se confía y la clave entra por la entrada estándar), elige el archivo de cambios de la línea de tiempo de la copia, deja que PostgreSQL recupere hasta el final (o solo la copia con `--sin-wal`), corre `infra/respaldos/ensayo-comprobaciones.sql` (solo lectura: huella del esquema, filas de cada tabla, último pedido y último pago, latido) y `pg_amcheck`, mide el **RPO** (con archivo de cambios ≤ 15 min; solo la copia ≤ 24 h) y el **RTO** (≤ 4 h, PLA-10), escribe un informe local y una constancia de solo contadores en `progress/ensayos/local/` y destruye lo restaurado. Veredictos: `CONVERGE`, `CONVERGE CON AVISOS` y `NO CONVERGE` (código 1). Se niega a correr con un agente o una integración continua en el entorno. La prueba `EnsayoDeRestauracionTests` lo ejerce con un almacén simulado (motor `local` en un contenedor de la imagen publicada); el motor `docker`, la emulación `linux/arm64` y R2 real los verifica la persona responsable.
+
 `scripts/restaurar.sh` (T29) y el ensayo aislado (T31) usan estas mismas piezas; lo que ellos añaden (negativa a correr con un agente o un proceso de desarrollo con acceso, volumen cifrado efímero, apertura en orden) no está aquí.
 
 ## Lo que queda fuera de esta tarea
 
 - (Hecho en T28) La clave privada de `age`, su copia fuera de línea y el registro de su custodia: la genera y la guarda la persona responsable (`custodia.md`).
 - (Hecho en T27) Vigilar el espacio local reservado y declarar roto el archivado si se agota: ver la sección anterior.
-- Restaurar de principio a fin: `scripts/restaurar.sh` (T29), pendiente.
+- (Hecho para el spike T01) El ensayo de restauración en un contenedor desechable: `scripts/ensayo-de-restauracion.sh`, ver arriba.
+- Restaurar sobre una VM y volver a abrir los dos servicios: `scripts/restaurar.sh` (T29), y el ensayo aislado completo (T31), pendientes.
 
 **Restauración y ensayo con el E-commerce (web-informacion-del-comercio).** El E-commerce que se abre sobre una base restaurada o en un ensayo arranca como producción: reutiliza el mismo `ecommerce.env` (o `ecommerce-gestion.env`) y por eso necesita `BABELHUB__Contacto__Telefono`, `…Correo` y `…Direccion` (no son secretos); sin ellos se niega a arrancar y el error nombra la variable. Ver `infra/README.md`.
