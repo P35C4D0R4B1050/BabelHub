@@ -233,7 +233,8 @@ internal sealed class ServiciosDelCarrito(
                 sucursal is null ? null : nombres.GetValueOrDefault(sucursal, sucursal),
                 vendible,
                 maximoEditable,
-                linea.EsImpresoSinSucursal));
+                linea.EsImpresoSinSucursal,
+                edicion?.PortadaHuella));
         }
 
         var subtotal = Soles.Redondear(lineas.Where(l => !l.Retirada).Sum(l => l.Importe));

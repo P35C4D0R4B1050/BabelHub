@@ -166,6 +166,24 @@ public sealed class CorreccionesDeLaRevisionDeEco4bTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CAR-03")]
+    public async Task La_vista_lleva_la_huella_de_la_portada_que_entrega_el_catalogo_y_sin_ella_queda_vacia()
+    {
+        var e = EntornoDelCarrito.DeCliente();
+        var huella = new string('a', 64);
+        var conPortada = Guid.NewGuid();
+        var sinPortada = e.Impreso(5);
+        e.Catalogo.Poner(conPortada, FormatoDeEdicion.Digital, 20m, portadaHuella: huella);
+        await new AgregarLinea(e.Servicios()).Ejecutar(new AgregarLineaEntrada(conPortada, 1));
+        await new AgregarLinea(e.Servicios()).Ejecutar(new AgregarLineaEntrada(sinPortada, 1, CodigoDeSucursal: Sucursal.Principal));
+
+        var vista = (await new ObtenerCarrito(e.Servicios()).Ejecutar(new SolicitudSobreElCarrito())).Valor.Carrito;
+
+        Assert.Equal(huella, vista.Lineas.Single(l => l.EdicionId == conPortada).PortadaHuella);
+        Assert.Null(vista.Lineas.Single(l => l.EdicionId == sinPortada).PortadaHuella);
+    }
+
+    [Fact]
     public async Task Una_edicion_que_el_catalogo_ya_no_conoce_si_se_marca_retirada_cuando_el_catalogo_responde()
     {
         var e = EntornoDelCarrito.DeCliente();

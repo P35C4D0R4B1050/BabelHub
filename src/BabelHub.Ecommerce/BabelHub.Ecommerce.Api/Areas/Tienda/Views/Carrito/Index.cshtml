@@ -57,8 +57,14 @@ else
                     var etiqueta = $"«{linea.Titulo}»";
                     <li class="flex flex-col gap-3 p-4 sm:flex-row">
                         <div class="flex min-w-0 flex-1 gap-4">
-                            @* La miniatura de la portada (propuesta 2 de v3) necesita la obra o la portada de la línea, que hoy no llegan a esta vista: queda un libro decorativo. *@
-                            <div class="bh-portada bh-portada-reemplazo w-16 shrink-0 self-start p-2" aria-hidden="true"><bh-icono nombre="libro" clase="size-8" /></div>
+                            @* La portada real (huella que entrega el Catálogo) se pinta sobre el marcador del libro: tamaño fijo (sin saltos) y, si la imagen falla, bh.js la oculta y queda el marcador. *@
+                            <div class="bh-portada relative flex w-16 shrink-0 items-center justify-center self-start bg-secondary text-primary" @(linea.PortadaHuella is null ? "aria-hidden=true" : null)>
+                                <bh-icono nombre="libro" clase="size-8" />
+                                @if (linea.PortadaHuella is not null)
+                                {
+                                    <img class="absolute inset-0" data-bh-portada-linea src="/portadas/@linea.PortadaHuella" alt="Portada de @linea.Titulo" width="64" height="96" loading="lazy" decoding="async" />
+                                }
+                            </div>
                             <div class="min-w-0 flex-1 space-y-2">
                                 <p class="font-display text-xl leading-tight">@linea.Titulo</p>
                                 <p class="text-sm bh-suave">@linea.FormatoTexto@(linea.Isbn is null ? string.Empty : " · ISBN " + linea.Isbn)</p>

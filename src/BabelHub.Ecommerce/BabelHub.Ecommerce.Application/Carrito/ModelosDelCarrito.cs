@@ -76,7 +76,8 @@ public sealed record LineaDelCarritoVista(
     string? NombreDeSucursal = null,
     int? VendibleEnLaSucursal = null,
     int? MaximoEditable = null,
-    bool SinSucursal = false);
+    bool SinSucursal = false,
+    string? PortadaHuella = null);
 
 /// <summary>El carrito de la cuenta o del visitante: sus líneas, el subtotal (sin envío) y los avisos sin ver. <see cref="PreciosNoConfirmados"/> es verdadero cuando el Catálogo no respondió: los precios y el subtotal no se pueden mostrar y ninguna línea se marca como retirada por ese motivo. Una lectura no tiene efectos (CAR-25).</summary>
 public sealed record VistaDelCarrito(IReadOnlyList<LineaDelCarritoVista> Lineas, decimal Subtotal, IReadOnlyList<AvisoDelCarrito> Avisos, bool HayUnaCompraEnCurso, bool PreciosNoConfirmados = false);

@@ -205,6 +205,24 @@
       }, 100);
     }
   }
+
+  // La portada de una línea del carrito que no carga se oculta: queda el marcador del libro (degradación elegante). El evento «error» no burbujea, por eso se escucha en captura.
+  function ocultarPortadaRota(img) {
+    img.hidden = true;
+  }
+
+  document.addEventListener('error', function (evento) {
+    var img = evento.target;
+    if (img && img.tagName === 'IMG' && img.hasAttribute('data-bh-portada-linea')) {
+      ocultarPortadaRota(img);
+    }
+  }, true);
+
+  Array.prototype.forEach.call(document.querySelectorAll('img[data-bh-portada-linea]'), function (img) {
+    if (img.complete && img.naturalWidth === 0) {
+      ocultarPortadaRota(img);
+    }
+  });
 })();
 
 // Leyenda de las pestañas de formato de la ficha (web-ficha-ampliada FIC-14, FIC-21): sale con el cursor y el foco (CSS); Escape la descarta y vuelve al salir de la pestaña (WCAG 1.4.13).
