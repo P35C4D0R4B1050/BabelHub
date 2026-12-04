@@ -1020,13 +1020,95 @@ Son mediciones que cierran decisiones de la spec. Ninguna bloquea el despliegue,
 
 | Spike | Qué hacer (ejecutable) | Qué registrar |
 | :--- | :--- | :--- |
-| **T01** Restaurar una copia hecha en ARM | En tu equipo, **dentro de un volumen cifrado efímero** (T05) y nunca en tu carpeta personal: baja con `respaldos-lector` la copia del clúster **cuyo nombre anotaste** (§14), comprueba que `sha256sum <archivo>` coincide con la suma que lleva el nombre y entonces `bash scripts/descifrar-respaldo.sh --entrada <respaldo>.tar.zst.age < <tu clave de age> \| bash scripts/extraer-respaldo.sh --destino <volumen-cifrado>/restaurada` (necesita `zstd`); configura la recuperación como dice `infra/respaldos/README.md` (con o sin archivo de cambios); arranca `postgres:17-alpine` (la imagen de `infra/postgres` con `--platform linux/arm64`, en emulación) montando esa carpeta y comprueba `select count(*) from …` de pedidos y reservas. Hazlo en un **volumen cifrado efímero**, con swap apagado, sin red hacia proveedores. | Duración total, contadores, si arrancó sin errores en ARM emulado, y la decisión D12. |
+| **T01** Restaurar una copia hecha en ARM | **Un solo comando**: `scripts/ensayo-de-restauracion.sh` baja con `respaldos-lector` la copia del clúster **cuyo nombre anotaste** (§14) y su archivo de cambios, comprueba la suma, descifra con tu clave (por la entrada estándar), restaura en un contenedor PostgreSQL desechable **sin red** (imagen publicada, `linux/arm64` en emulación, D12), comprueba la integridad, mide el RPO y el RTO, escribe la constancia y lo destruye todo. Paso a paso, en §15.4.1. | Duración total (RTO medido), RPO medido, contadores de las tablas clave, si arrancó sin errores en ARM emulado, y la decisión D12. |
 | **T02** Almacén de Oracle | `bash scripts/almacen.sh comprobar --espacio <ns>`; sube dos veces la misma clave con la credencial `supresiones-registro` y comprueba que la segunda **falla** (no sobrescribe); confirma si la retención es por contenedor y **cuándo** ejecuta el ciclo de vida (los objetos de prueba vencen a los días que dice `contenedores.txt`). | Error exacto al repetir, si la retención es por contenedor o por prefijo (decide D23), fecha en que corrió el ciclo de vida. |
 | **T03** Tamaño y cuota | En VM-INVENTARIO: `sudo docker exec babelhub-inventario-postgres-1 psql -U postgres -c "select pg_size_pretty(sum(pg_database_size(datname))) from pg_database"`; en R2, el tamaño de los cuatro contenedores (§14, paso 5), y en Oracle, *Object Storage → cuota* con libros y registro. Compara con `progress/ensayos/medicion-respaldos-comprimidos-2026-11-25.md`. | Tamaño de la base, tamaño por contenedor, cuotas gratuitas vigentes y la proyección contra ellas. |
 | **T04** Memoria y CPU de VM-INVENTARIO | Con la VM bajo uso normal **y** un respaldo en curso (`respaldar.sh --bajo-demanda`): `free -m` (usa «available», sin caché), `sudo docker stats --no-stream`, `uptime`. Durante 15 minutos, cada minuto. | Memoria usada (sin caché recuperable), CPU, pico durante el respaldo; compara con el 70 % de RNF12 (~4,2 GB). |
 | **T05** Volumen cifrado efímero | Una VM o distro de ensayo **aparte** con `swapon --show` vacío; crea un volumen LUKS (`cryptsetup`), restaura ahí, destrúyelo (`cryptsetup luksClose` y borra la llave) y comprueba que no quedan datos en `/tmp`, el historial de la shell ni los registros de Docker (`docker system prune -af --volumes`). | Qué quedó fuera del volumen (residual) y la constancia de destrucción. |
 
-(T29 y T31, los scripts de restauración y de ensayo aislado, **aún no están hechos**: esos spikes se hacen a mano como arriba.)
+(T29 y T31, la restauración sobre una VM y el ensayo aislado completo, **aún no están hechos**: T01 se hace con `scripts/ensayo-de-restauracion.sh` (§15.4.1) y los demás spikes, a mano como arriba.)
+
+#### 15.4.1 Ensayo de restauración (T01), paso a paso
+
+**Para qué.** Hoy solo hay respaldos diarios cifrados con `age` en R2 y archivado de cambios (WAL); **nunca se restauró uno**. Hasta que este ensayo converja no hay respaldos probados (RNF24, PLA-10) y **no se debe aceptar dinero real** (guía §15.8, etapa B). El script solo **lee** de R2 y restaura en un contenedor desechable **sin red** en tu equipo: **no toca la base viva ni las VMs**. Lo que mide: que la copia y el archivo se descifran y restauran, que las bases quedan íntegras (`pg_amcheck`, conteo de filas de cada tabla, último pedido y último pago, huella del esquema), el **RPO** (objetivo ≤ 15 min con el archivo de cambios; ≤ 24 h solo con la copia) y el **RTO** (≤ 4 h).
+
+**Lo que no cubre** (T29 y T31): volver a abrir los dos servicios sobre la base restaurada y su comprobación de salud, volver a correr el migrador, la copia de configuración (`-config-`) ni el tiempo de crear una VM nueva. El RTO real de un desastre es el medido **más** conseguir la clave, crear la VM y desplegar; anótalo como estimación aparte.
+
+**Antes de empezar (una vez; lo único que te toca con claves)**
+
+1. **Herramientas, en WSL** (donde ya tienes `~/babelhub-secretos`): `age --version`, `zstd --version`, `rclone version` y `tar --version` (debe decir GNU tar); si falta alguna, `sudo apt install age zstd rclone tar`. **Docker Desktop con la integración de WSL activada para tu distro** (*Settings → Resources → WSL integration*): sin ella, `docker` no existe dentro de WSL y el script se niega. La emulación ARM la trae Docker Desktop (si falla, ver «Si algo sale mal» más abajo).
+2. **Credencial de lectura**: el archivo `~/.config/babelhub/r2-lector.env` de §14, con permisos 600 y solo las líneas `export RCLONE_CONFIG_LECTOR_…`. Es **el único** lugar donde el ensayo lee las credenciales de R2; si no lo tienes, créalo con la clave de `respaldos-lector` de §9b.3, sin pegarla en el chat.
+3. **La clave privada de `age`**: es la copia fuera de línea (la memoria USB). **Entra por la entrada estándar** desde el dispositivo (`< /mnt/<unidad>/age-clave-privada.txt`; si WSL no ve la unidad, `sudo mount -t drvfs <letra>: /mnt/<unidad>`): no la copies al equipo, ni al repositorio, ni al chat. El script comprueba antes de tocar nada que corresponde al destinatario de la custodia.
+4. **La custodia**: el script se niega (código 3) mientras `infra/respaldos/custodia.md` diga `pendiente` en «Destinatario público (age)». Si aún no la llenaste (§10.1, paso 2), no hace falta tocar el repositorio: `cp infra/respaldos/custodia.md ~/custodia-ensayo.md`, escribe en esa copia el destinatario (`age-keygen -y < /mnt/<unidad>/age-clave-privada.txt` lo imprime) y pásala con `--custodia`. Comprueba además que es el destinatario con que cifra la VM: `bash scripts/comprobar-custodia.sh --entorno ~/babelhub-secretos/inventario/postgres.env --destinatario <age1…>` (o con tu copia de custodia).
+5. **Dónde trabaja** (`--trabajo`): lleva **datos personales en claro** (Ley N.° 29733) mientras dura el ensayo y se destruye al terminar. Ha de ser un volumen cifrado o memoria: o bien el disco con **BitLocker** (Windows → *Cifrado de dispositivo*; el disco virtual de WSL queda dentro) con una carpeta de WSL como `~/ensayo-t01`, o bien, **solo con `--motor local`**, `tmpfs` (RAM). Con el motor `docker` (el de esta guía) lo restaurado vive en el **almacenamiento de Docker** (el disco virtual de Docker Desktop), no en `--trabajo`: el cifrado (BitLocker) debe cubrir el disco que lo aloja, `tmpfs` no sirve y el script se niega si Docker apunta a un servidor remoto (`DOCKER_HOST` o un `docker context` que no sea el local). Se necesitan libres unos **10 GB** (el archivo de cambios descomprimido pesa hasta unos 4,6 GB por cada día de antigüedad de la copia). Declararlo con `--volumen-cifrado` es tu confirmación; **el volumen cifrado efímero propiamente dicho (T05) sigue pendiente**: acéptalo como riesgo del ensayo o ejecútalo en una distro dedicada.
+6. **La imagen**: la misma publicada de PostgreSQL, **por digest** (el que imprimió el último lanzamiento: `postgres@sha256:…`); `export IMAGEN_POSTGRES=<ref>` y `docker pull <ref>` (si el paquete es privado, `docker login ghcr.io` como en §5.3).
+7. **La copia**: el nombre completo que **anotaste** en la comprobación diaria (§14), `AAAA-MM-DD/HHMMSS-<suma>.tar.zst.age`, de un día **reciente** (el archivo de cambios solo dura 7 días; elige una de las últimas 24 h para medir el caso normal).
+8. (Opcional, **antes de usar claves reales**) prueba el propio script contra un almacén simulado, sin claves ni R2: `dotnet test tests/integration/BabelHub.IntegrationTests --filter "FullyQualifiedName~EnsayoDeRestauracionTests"`.
+
+**Ejecutar (tu propia terminal, dentro de `tmux`; en ARM emulado puede tardar)**
+
+```bash
+cd ~/BabelHub
+tmux new -A -s ensayo
+IMAGEN_POSTGRES=<postgres@sha256:…> bash scripts/ensayo-de-restauracion.sh \
+  --trabajo ~/ensayo-t01 --volumen-cifrado --copia <AAAA-MM-DD/nombre anotado> \
+  [--custodia ~/custodia-ensayo.md] < /mnt/<unidad>/age-clave-privada.txt
+```
+
+El script **se niega a correr** si detecta un agente o una integración continua (`CLAUDECODE`, `CI`…), si la clave no corresponde a la custodia, si la suma de la copia no es la de su nombre, o si la carpeta de trabajo ya existe con algo dentro. Corre seis fases y muestra cuánto tarda cada una: elegir la copia, descargar y comprobar la suma, descifrar y extraer, bajar y preparar el archivo de cambios, arrancar la recuperación y comprobar.
+
+**Tres corridas** (la 1 es obligatoria; la 2 y la 3, recomendadas):
+
+| # | Opciones | Qué prueba |
+| :--- | :--- | :--- |
+| 1 | las de arriba (`linux/arm64` por defecto, D12) | **T01 y PLA-10 con el archivo de cambios**: restaura la copia hecha en ARM en emulación y llega hasta el último segmento archivado (RPO ≤ 15 min). |
+| 2 | `--sin-wal` | El **peor caso**: solo la copia diaria (RPO = su antigüedad, ≤ 24 h). |
+| 3 | `--plataforma nativa` | La restauración en tu equipo x86 sin emulación: cuánto tarda de verdad y si la copia de ARM se lee en x86 (lo que decide D12). |
+
+**Resultado esperado** (cada corrida debe decir `CONVERGE`, sin avisos):
+
+- Descifra con la copia de la clave y la suma coincide; `PostgreSQL 17.x`; la copia pide el archivo desde un segmento y se preparan **todos los siguientes sin huecos** (código de `descifrar-wal.sh` 0); línea de tiempo nueva (2 si nunca se había restaurado).
+- El clúster **arranca, recupera y sale de la recuperación**; el último segmento que PostgreSQL restauró es el último que preparó el script; `pg_amcheck` en `ok`.
+- **RPO medido**: con el archivo, entre unos 5 y 10 minutos (el latido de `plataforma.latido` se archiva con un segmento cada 5 minutos como máximo, `archive_timeout=300`); **si pasa de 15 minutos, NO CONVERGE** (el archivo está atrasado o incompleto). Sin él, la antigüedad de la copia (hasta ~24 h).
+- **RTO medido** ≤ 4 h (en x86 nativo, de minutos a una hora según el tamaño; en ARM emulado, bastante más: ese número es justamente lo que T01 debe registrar).
+- Tablas clave (`ecommerce.pedidos.pedidos`, `…lineas_de_pedido`, `…anulaciones`, `…pagos.intenciones`, `…pagos.intentos`; `inventario.reservas.reservas`, `…fuentes.stock`, `…ajustes.ajustes`, `…traslados.traslados`) presentes, con el **último pedido y el último pago** de hace pocos minutos (con archivo) o del día de la copia (sin él), y pagos sin resolver coherentes con la tienda. Las migraciones de este proyecto son pasos repetibles que no dejan una tabla de historial: lo que sustituye a «migraciones aplicadas» es la **huella del esquema** (columnas y tipos de todas las tablas) y los esquemas presentes.
+
+**Comparar con la base viva (opcional, solo lectura, en tus manos)**. Con la misma versión desplegada, la huella del esquema debe ser igual y los conteos casi iguales (difieren por lo escrito tras el último segmento archivado y por lo que la tienda borra sola). Desde tu equipo, sin copiar nada a la VM:
+
+```bash
+mkdir -p ~/vivas
+for b in ecommerce inventario; do
+  ssh babelhub-inventario "sudo docker exec -i -e PGOPTIONS='-c default_transaction_read_only=on' babelhub-inventario-postgres-1 psql -U postgres -X -q -At -F'|' -v ON_ERROR_STOP=1 -d $b -f -" \
+    < infra/respaldos/ensayo-comprobaciones.sql > ~/vivas/$b.txt
+done
+```
+
+y añade `--comparar ~/vivas` al comando del ensayo (o compara a ojo con la constancia). Esa consulta **solo lee** (el archivo no tiene escrituras y la sesión es de solo lectura); aun así es la base viva: hazla tú, a una hora tranquila.
+
+**Qué se registra**
+
+1. El script escribe en `progress/ensayos/local/` (excluida del repositorio) dos archivos: `…-T01-informe.md`, con el nombre de la copia y el conteo de **todas** las tablas (**no se versiona**), y `…-T01-constancia.md`, **solo contadores, instantes y estados** (sin sumas, identificadores ni correos: la prueba de constancia lo vigila).
+2. Pega la constancia de cada corrida en `progress/ensayos/AAAA-MM-DD-T01-restauracion.md` (hay una plantilla con el resultado esperado, `progress/ensayos/2026-12-04-T01-restauracion.md`) y añade a mano: la estimación del RTO real (lo medido + conseguir la clave + crear la VM + desplegar) y la **decisión D12**: ¿el ARM emulado es viable? Si **no** lo es, la alternativa de la spec es una VM ARM efímera dentro del cupo gratuito o una copia lógica complementaria (`pg_dump`) además de la física.
+3. Avisa para actualizar `specs/transversal-plataforma/decisions.md` (D12) y `progress/relevos/guia-despliegue.md` (pendiente 4).
+4. **Nunca** pegues claves, tokens, el nombre completo de la copia (lleva su suma) ni el informe local en el repositorio ni en el chat.
+
+**Al terminar**
+
+- El script destruye el contenedor, su volumen y la carpeta de trabajo (también si lo interrumpes con `Ctrl+C`; `--conservar` lo evita y solo es para investigar). **Compruébalo**: `docker ps -a`, `docker volume ls` y `ls ~/ensayo-t01` no deben mostrar nada del ensayo.
+- **Rota `respaldos-lector`** (Cloudflare → R2 → *Manage R2 API Tokens* → regenerar) y actualiza `~/.config/babelhub/r2-lector.env`, como pide §9b.3 tras un ensayo con datos reales. Desmonta la memoria USB y, si usaste `tmpfs`, `sudo umount /mnt/ensayo`.
+- Si tenía que fallar algo y no falló (por ejemplo, la copia alterada), o algo que debía funcionar falló, **no des los respaldos por probados**: anótalo y avisa.
+
+**Si algo sale mal**
+
+| Síntoma | Qué hacer |
+| :--- | :--- |
+| `la custodia no registra todavía el destinatario` / código 3 | Paso 4 de «Antes de empezar»: custodia sin llenar, o la clave presentada **no** es la de los respaldos (¿otra copia, clave rotada?). No sigas. |
+| `NO coincide con la suma de su nombre` | La copia se dañó al bajar (repite una vez) o **alguien subió una copia falsa**: no la restaures; avisa. |
+| `el archivo de cambios está incompleto o alterado desde un segmento` (aviso) | Hay un hueco o un candidato distinto en R2 desde ese segmento: se recuperó hasta el anterior. Es un **hallazgo**: anota el segmento y revisa los registros del archivado en la VM (`/var/log/babelhub-respaldo.log`, `docker logs`). |
+| `la recuperación no terminó` | El servidor se detuvo o pasó el límite (`--limite`, 4 h por defecto): el script imprime las últimas líneas del registro de PostgreSQL. En ARM emulado, prueba `--plataforma nativa` para separar «la copia no sirve» de «la emulación es muy lenta». |
+| `exec format error` / `Illegal instruction` al arrancar con `linux/arm64` | Falta la emulación: Docker Desktop → *Settings → General →* «Use Rosetta/QEMU», o `docker run --privileged --rm tonistiigi/binfmt --install arm64`. Si aun así es inviable, la corrida 3 (nativa) dice si la copia se lee en x86; registra la inviabilidad: **D12** pasa a su alternativa. |
+| `NO CONVERGE` por `RPO` | Más de 15 min de atraso entre la base viva y el archivo: mira `§14` (último segmento archivado) y el archivado en la VM antes de aceptar dinero real. |
+| `pg_amcheck encontró problemas` | **Grave**: la copia leída en esta arquitectura está dañada. No des por buena ninguna restauración; guarda la salida local y avisa. |
 
 ### 15.5 Actualizar una tienda desplegada de `v0.1.2` a `v0.1.3`
 
