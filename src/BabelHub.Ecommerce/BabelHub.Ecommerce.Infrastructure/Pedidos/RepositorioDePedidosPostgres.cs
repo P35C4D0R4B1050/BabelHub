@@ -16,7 +16,7 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
 
     private const string ColumnasDelPedido =
         "id, numero, cuenta_id, tipo_de_entrega, codigo_de_sucursal_de_recojo, region_de_entrega, costo_de_envio, total, estado, creado_en, fecha_estado_final, {0}, contacto_anonimizado_en, terminos_version, terminos_aceptado_en, "
-        + "privacidad_version, privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, envios_por_sucursal";
+        + "privacidad_version, privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, envios_por_sucursal, {1}";
 
     private const string ColumnasDeLaLinea =
         "pedido_id, id, edicion_id, es_digital, titulo, isbn, cantidad, precio_unitario, importe, estado, codigo_de_fuente, requiere_traslado, traslado_id, fecha_estimada_de_llegada, listo_en, entregada_en, no_recogida_en, anulada_en, envio_id";
@@ -24,6 +24,10 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
     private const string ConContacto = "contacto_nombre, contacto_telefono, contacto_direccion";
 
     private const string SinContacto = "NULL::text, NULL::text, NULL::text";
+
+    private const string ConCascada = "provincia_de_entrega, distrito_de_entrega, codigo_postal_de_entrega";
+
+    private const string SinCascada = "NULL::text, NULL::text, NULL::text";
 
     private static readonly JsonSerializerOptions JsonDeLosEnvios = new(JsonSerializerDefaults.Web);
 
@@ -260,9 +264,9 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
                     """
                     INSERT INTO pedidos.pedidos (
                         id, numero, cuenta_id, tipo_de_entrega, codigo_de_sucursal_de_recojo, region_de_entrega, costo_de_envio, total, estado, creado_en, fecha_estado_final, contacto_nombre, contacto_telefono, contacto_direccion,
-                        contacto_anonimizado_en, terminos_version, terminos_aceptado_en, privacidad_version, privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, envios_por_sucursal, version)
+                        contacto_anonimizado_en, terminos_version, terminos_aceptado_en, privacidad_version, privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, envios_por_sucursal, provincia_de_entrega, distrito_de_entrega, codigo_postal_de_entrega, version)
                     VALUES (
-                        @id, @numero, @cuenta, @tipo, @sucursal, @region, @costo, @total, @estado, @creado, @final, @nombre, @telefono, @direccion, @anonimizado, @terminos, @terminosEn, @privacidad, @privacidadEn, @reembolso, @reembolsoEn, @envios, 1)
+                        @id, @numero, @cuenta, @tipo, @sucursal, @region, @costo, @total, @estado, @creado, @final, @nombre, @telefono, @direccion, @anonimizado, @terminos, @terminosEn, @privacidad, @privacidadEn, @reembolso, @reembolsoEn, @envios, @provincia, @distrito, @codigoPostal, 1)
                     ON CONFLICT DO NOTHING
                     """,
                     conexion,
@@ -282,6 +286,9 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
                     insertar.Parameters.AddWithValue("nombre", AccesoAlEsquemaDePedidos.ONulo(pedido.Contacto?.Nombre));
                     insertar.Parameters.AddWithValue("telefono", AccesoAlEsquemaDePedidos.ONulo(pedido.Contacto?.Telefono));
                     insertar.Parameters.AddWithValue("direccion", AccesoAlEsquemaDePedidos.ONulo(pedido.Contacto?.Direccion));
+                    insertar.Parameters.AddWithValue("provincia", AccesoAlEsquemaDePedidos.ONulo(pedido.Contacto?.Provincia));
+                    insertar.Parameters.AddWithValue("distrito", AccesoAlEsquemaDePedidos.ONulo(pedido.Contacto?.Distrito));
+                    insertar.Parameters.AddWithValue("codigoPostal", AccesoAlEsquemaDePedidos.ONulo(pedido.Contacto?.CodigoPostal));
                     insertar.Parameters.AddWithValue("anonimizado", AccesoAlEsquemaDePedidos.UtcONulo(pedido.ContactoAnonimizadoEn));
                     insertar.Parameters.AddWithValue("terminos", pedido.Terminos.Version);
                     insertar.Parameters.AddWithValue("terminosEn", pedido.Terminos.AceptadoEn.ToUniversalTime());
@@ -340,7 +347,7 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
                 await using (var comando = new NpgsqlCommand(
                     $"""
                     UPDATE pedidos.pedidos SET estado = @estado, fecha_estado_final = @final, version = version + 1
-                        {(anonimizar ? ", contacto_nombre = NULL, contacto_telefono = NULL, contacto_direccion = NULL, contacto_anonimizado_en = COALESCE(contacto_anonimizado_en, @anonimizado)" : string.Empty)}
+                        {(anonimizar ? ", contacto_nombre = NULL, contacto_telefono = NULL, contacto_direccion = NULL, provincia_de_entrega = NULL, distrito_de_entrega = NULL, codigo_postal_de_entrega = NULL, contacto_anonimizado_en = COALESCE(contacto_anonimizado_en, @anonimizado)" : string.Empty)}
                     WHERE id = @id
                     """,
                     conexion,
@@ -824,9 +831,9 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
             await Ejecutar(conexion, transaccion, "SET LOCAL lock_timeout = '5s'", cancelacion).ConfigureAwait(false);
         }
 
-        var filas = new List<(DatosBasicosDelPedido Datos, string? Nombre, string? Telefono, string? Direccion)>();
+        var filas = new List<(DatosBasicosDelPedido Datos, string? Nombre, string? Telefono, string? Direccion, string? Provincia, string? Distrito, string? CodigoPostal)>();
         await using (var comando = new NpgsqlCommand(
-            $"SELECT {string.Format(System.Globalization.CultureInfo.InvariantCulture, ColumnasDelPedido, conContacto ? ConContacto : SinContacto)} FROM pedidos.pedidos WHERE {filtro}{orden}{(conBloqueo ? (omitirBloqueados ? " FOR UPDATE SKIP LOCKED" : " FOR UPDATE") : string.Empty)}",
+            $"SELECT {string.Format(System.Globalization.CultureInfo.InvariantCulture, ColumnasDelPedido, conContacto ? ConContacto : SinContacto, conContacto ? ConCascada : SinCascada)} FROM pedidos.pedidos WHERE {filtro}{orden}{(conBloqueo ? (omitirBloqueados ? " FOR UPDATE SKIP LOCKED" : " FOR UPDATE") : string.Empty)}",
             conexion,
             transaccion))
         {
@@ -834,7 +841,7 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
             await using var lector = await comando.ExecuteReaderAsync(cancelacion).ConfigureAwait(false);
             while (await lector.ReadAsync(cancelacion).ConfigureAwait(false))
             {
-                filas.Add((DatosBasicosDelPedido.Leer(lector), AccesoAlEsquemaDePedidos.LeerTexto(lector, 11), AccesoAlEsquemaDePedidos.LeerTexto(lector, 12), AccesoAlEsquemaDePedidos.LeerTexto(lector, 13)));
+                filas.Add((DatosBasicosDelPedido.Leer(lector), AccesoAlEsquemaDePedidos.LeerTexto(lector, 11), AccesoAlEsquemaDePedidos.LeerTexto(lector, 12), AccesoAlEsquemaDePedidos.LeerTexto(lector, 13), AccesoAlEsquemaDePedidos.LeerTexto(lector, 22), AccesoAlEsquemaDePedidos.LeerTexto(lector, 23), AccesoAlEsquemaDePedidos.LeerTexto(lector, 24)));
             }
         }
 
@@ -865,7 +872,7 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
             }
         }
 
-        return [.. filas.Select(f => f.Datos.Convertir(f.Nombre, f.Telefono, f.Direccion, lineas.GetValueOrDefault(f.Datos.Id) ?? []))];
+        return [.. filas.Select(f => f.Datos.Convertir(f.Nombre, f.Telefono, f.Direccion, f.Provincia, f.Distrito, f.CodigoPostal, lineas.GetValueOrDefault(f.Datos.Id) ?? []))];
     }
 
     private static DatosPersistidosDeLinea LeerLinea(NpgsqlDataReader l)
@@ -931,8 +938,8 @@ internal sealed class RepositorioDePedidosPostgres(AccesoAlEsquemaDePedidos acce
                 f.IsDBNull(19) ? null : new AceptacionDeTexto(f.GetString(19), f.GetFieldValue<DateTimeOffset>(20)),
                 EnviosDe(AccesoAlEsquemaDePedidos.LeerTexto(f, 21)));
 
-        public Pedido Convertir(string? nombre, string? telefono, string? direccion, IReadOnlyList<DatosPersistidosDeLinea> lineas) =>
-            Pedido.Rehidratar(new DatosPersistidosDePedido(Id, Numero, CuentaId, Tipo, Sucursal, Region, Costo, Total, Estado, Creado, Final, nombre, telefono, direccion, Anonimizado, Terminos, Privacidad, Reembolso, lineas, Envios));
+        public Pedido Convertir(string? nombre, string? telefono, string? direccion, string? provincia, string? distrito, string? codigoPostal, IReadOnlyList<DatosPersistidosDeLinea> lineas) =>
+            Pedido.Rehidratar(new DatosPersistidosDePedido(Id, Numero, CuentaId, Tipo, Sucursal, Region, Costo, Total, Estado, Creado, Final, nombre, telefono, direccion, Anonimizado, Terminos, Privacidad, Reembolso, lineas, Envios, provincia, distrito, codigoPostal));
     }
 
     private Task<IReadOnlyList<Anulacion>> LeerAnulaciones(string filtro, IReadOnlyList<NpgsqlParameter> parametros, string orden, CancellationToken cancelacion) =>

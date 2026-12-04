@@ -152,7 +152,7 @@ public sealed class ConfirmarCompra(
         ContactoDeEntregaDeDominio? contacto = null;
         if (compra.Contacto is { } entregado)
         {
-            contacto = ContactoDeEntregaDeDominio.Crear(entregado.Nombre, entregado.Telefono, entregado.Direccion);
+            contacto = ContactoDeEntregaDeDominio.Crear(entregado.Nombre, entregado.Telefono, entregado.Direccion, entregado.Provincia, entregado.Distrito, entregado.CodigoPostal);
             if (contacto is null)
             {
                 // Un contacto incompleto o inválido no se guarda: el pedido a domicilio no se crea (PED-36).

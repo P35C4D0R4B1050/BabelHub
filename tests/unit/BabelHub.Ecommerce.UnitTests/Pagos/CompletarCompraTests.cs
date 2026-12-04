@@ -76,6 +76,7 @@ public sealed class CompletarCompraTests
         Assert.Equal(15m, compra.Envio);
         Assert.Equal("AYA", compra.RegionDeEntrega);
         Assert.Equal("Ana Pérez Quispe", compra.Contacto!.Nombre);
+        Assert.Equal(("Huamanga", "Ayacucho", "05001"), (compra.Contacto.Provincia, compra.Contacto.Distrito, compra.Contacto.CodigoPostal));
         Assert.Equal(3, compra.Aceptaciones.Count);
         var impresa = compra.Lineas.Single(l => !l.EsDigital);
         Assert.Equal("AYA-01", impresa.CodigoDeFuente);
@@ -100,6 +101,8 @@ public sealed class CompletarCompraTests
         var texto = compra.ToString() + compra.Contacto + System.Text.Json.JsonSerializer.Serialize(compra);
         Assert.DoesNotContain("Ana Pérez", texto);
         Assert.DoesNotContain("Olivos", texto);
+        Assert.DoesNotContain("Huamanga", texto);
+        Assert.DoesNotContain("05001", texto);
         Assert.DoesNotContain("987654321", texto);
     }
 

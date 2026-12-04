@@ -43,10 +43,13 @@ public sealed class PantallasDelCheckoutTests
         EstadoVisibleDelCheckout estado = EstadoVisibleDelCheckout.EnEdicion,
         Guid? pedido = null,
         ContactoDeCompra? contacto = null,
-        bool carritoCambio = false)
+        bool carritoCambio = false,
+        string? regionDeEntrega = null,
+        bool sinRegiones = false)
     {
         var subtotal = lineas.Sum(l => l.Importe);
-        return new VistaDelCheckout(estado, paso, total, lineas, tipo, tipo == TipoDeEntregaDeCompra.Recojo ? "LIM" : null, tipo == TipoDeEntregaDeCompra.Domicilio ? "ayacucho" : null, subtotal, envio, subtotal + (envio ?? 0m), contacto, [], [], null, pedido, carritoCambio);
+        return new VistaDelCheckout(estado, paso, total, lineas, tipo, tipo == TipoDeEntregaDeCompra.Recojo ? "LIM" : null, regionDeEntrega ?? (tipo == TipoDeEntregaDeCompra.Domicilio ? "ayacucho" : null), subtotal, envio, subtotal + (envio ?? 0m), contacto, [], [], null, pedido, carritoCambio,
+            RegionesDeDespacho: sinRegiones ? null : ["ancash", "ayacucho", "la-libertad", "region-nueva", "san-martin"]);
     }
 
     private static readonly LineaDeRevision[] Mixto =
@@ -76,6 +79,7 @@ public sealed class PantallasDelCheckoutTests
             servicios.AddSingleton<ITextosLegales>(textos ?? new TextosDelCarrito());
             servicios.AddSingleton<IActorActual>(actor);
             servicios.AddSingleton<IListaDeSucursales>(new ListaDePrueba());
+            servicios.AddSingleton<BabelHub.Ecommerce.Application.Carrito.IGeografiaDeEntrega>(new GeografiaDePrueba());
             servicios.AddSingleton(new OpcionesDeVerificacionWeb("clave-de-sitio-de-prueba"));
             servicios.AddSingleton(new OpcionesDelHostWeb(HostWeb.Tienda, []));
             servicios.AgregarProteccionContraFalsificacion();
@@ -114,6 +118,126 @@ public sealed class PantallasDelCheckoutTests
         var solicitud = new HttpRequestMessage(metodo, ruta);
         solicitud.Headers.TryAddWithoutValidation("Accept", "text/html");
         return solicitud;
+    }
+
+    // ---------- Fragmentos de la cascada (CAR-51, CAR-53, CAR-57) ----------
+private static KeyValuePair<string, string> P(string clave, string valor) => new(clave, valor);
+
+    private static (string Region, string Provincia, string Distrito) DistritoConCodigos(Func<int, bool> cuantos)
+    {
+        var g = new GeografiaDePrueba();
+        foreach (var region in g.Regiones())
+        {
+            foreach (var provincia in g.Provincias(region.Codigo))
+            {
+                foreach (var distrito in g.Distritos(region.Codigo, provincia))
+                {
+                    if (cuantos(g.CodigosPostales(region.Codigo, provincia, distrito).Count))
+                    {
+                        return (region.Codigo, provincia, distrito);
+                    }
+                }
+            }
+        }
+
+        throw new InvalidOperationException("El catálogo no tiene un distrito así.");
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CAR-43")]
+    [Trait("Criterio", "AC-CAR-48")]
+    public async Task Los_fragmentos_de_provincias_y_distritos_son_post_con_cuerpo_sin_cache_y_solo_con_datos_del_catalogo()
+    {
+        await using var anfitrion = await Iniciar(Con(Vista(Mixto)));
+
+        var (provincias, respuestaP, _) = await Enviar(anfitrion, "/checkout/geografia/provincias", P("region", "ayacucho"));
+        var (distritos, respuestaD, _) = await Enviar(anfitrion, "/checkout/geografia/distritos", P("region", "ayacucho"), P("provincia", "Huamanga"));
+
+        Assert.Equal(HttpStatusCode.OK, respuestaP.StatusCode);
+        Assert.Contains("<option value=\"Huamanga\"", provincias, StringComparison.Ordinal);
+        Assert.Contains("id=\"entrega-distrito\"", provincias, StringComparison.Ordinal);
+        Assert.Contains("disabled", provincias, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"Ayacucho\"", distritos, StringComparison.Ordinal);
+        foreach (var respuesta in new[] { respuestaP, respuestaD })
+        {
+            Assert.Contains("no-store", respuesta.Headers.CacheControl?.ToString(), StringComparison.Ordinal);
+        }
+
+        Assert.DoesNotContain("sucursal", provincias + distritos, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("stock", provincias + distritos, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CAR-48")]
+    public async Task Un_fragmento_sin_el_token_antifalsificacion_se_rechaza()
+    {
+        await using var anfitrion = await Iniciar(Con(Vista(Mixto)));
+        using var solicitud = Conaccept(HttpMethod.Post, "/checkout/geografia/provincias");
+        solicitud.Headers.TryAddWithoutValidation("Origin", "https://localhost");
+        solicitud.Headers.TryAddWithoutValidation("Sec-Fetch-Site", "same-origin");
+        solicitud.Content = new FormUrlEncodedContent([P("region", "ayacucho")]);
+
+        var respuesta = await anfitrion.Cliente.SendAsync(solicitud);
+
+        Assert.NotEqual(HttpStatusCode.OK, respuesta.StatusCode);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CAR-48")]
+    public async Task Un_valor_inexistente_da_listas_vacias_sin_repetirlo()
+    {
+        await using var anfitrion = await Iniciar(Con(Vista(Mixto)));
+
+        var (html, respuesta, _) = await Enviar(anfitrion, "/checkout/geografia/provincias", P("region", "<b>valor-secreto</b>"));
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.DoesNotContain("valor-secreto", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<option value=\"Huamanga\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CAR-45")]
+    public async Task Con_varios_codigos_no_se_preselecciona_ninguno_y_con_uno_se_rellena_con_aviso_y_sin_codigo_queda_vacio()
+    {
+        await using var anfitrion = await Iniciar(Con(Vista(Mixto)));
+        var varios = DistritoConCodigos(n => n > 1);
+        var uno = DistritoConCodigos(n => n == 1);
+        var ninguno = DistritoConCodigos(n => n == 0);
+
+        string Cuerpo((string R, string P, string D) d) => $"{d.R}|{d.P}|{d.D}";
+        async Task<string> Pedir((string R, string P, string D) d) =>
+            (await Enviar(anfitrion, "/checkout/geografia/codigos-postales", P("region", d.R), P("provincia", d.P), P("distrito", d.D))).Html;
+
+        var htmlVarios = await Pedir(varios);
+        var htmlUno = await Pedir(uno);
+        var htmlNinguno = await Pedir(ninguno);
+
+        Assert.Contains("Tu distrito tiene varios códigos postales: elige el de tu zona o escribe el correcto.", htmlVarios, StringComparison.Ordinal);
+        Assert.Contains("name=\"codigoPostal\" value=\"\"", htmlVarios, StringComparison.Ordinal);
+        Assert.Contains("<datalist", htmlVarios, StringComparison.Ordinal);
+        Assert.Contains("puede estar desactualizado", htmlUno, StringComparison.Ordinal);
+        Assert.Matches("name=\"codigoPostal\" value=\"[0-9]{5}\"", htmlUno);
+        Assert.Contains("No tenemos un código postal para tu distrito", htmlNinguno, StringComparison.Ordinal);
+        Assert.Contains("name=\"codigoPostal\" value=\"\"", htmlNinguno, StringComparison.Ordinal);
+        Assert.NotEqual(Cuerpo(varios), Cuerpo(uno));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CAR-50")]
+    [Trait("Criterio", "AC-CAR-51")]
+    public async Task El_formulario_de_domicilio_muestra_la_atribucion_y_se_envia_sin_javascript_con_la_cascada_repoblada()
+    {
+        await using var anfitrion = await Iniciar(Con(Vista(Mixto)));
+
+        var (html, respuesta) = await Pedir(anfitrion);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Contains("codigopostal.pe, MTC y GeoNames", html, StringComparison.Ordinal);
+        Assert.Contains("https://creativecommons.org/licenses/by/4.0/", html, StringComparison.Ordinal);
+        Assert.Contains("pueden estar desactualizados", html, StringComparison.Ordinal);
+        // Sin JavaScript el formulario es un POST normal con los cuatro campos de la cascada y sin datos en la dirección web.
+        Assert.Matches("<form method=\"post\" action=\"/checkout/entrega\"[^>]*>(?:(?!</form>).)*name=\"provincia\"(?:(?!</form>).)*name=\"codigoPostal\"", html.Replace("\r", string.Empty).Replace("\n", " "));
+        Assert.Contains("Sin JavaScript", html, StringComparison.Ordinal);
     }
 
     // ---------- Revisión ----------
@@ -229,7 +353,7 @@ public sealed class PantallasDelCheckoutTests
         Assert.DoesNotContain("<option value=\"AYA\"", html, StringComparison.Ordinal);
         Assert.Contains("cada libro se recoge en la sucursal que lo atiende", html, StringComparison.Ordinal);
         Assert.Contains("2 × Estructuras de datos — <strong>Ayacucho</strong>", html, StringComparison.Ordinal);
-        foreach (var campo in new[] { "nombre", "telefono", "direccion", "region" })
+        foreach (var campo in new[] { "nombre", "telefono", "direccion", "region", "provincia", "distrito", "codigoPostal" })
         {
             Assert.Contains($"id=\"entrega-{campo}\"", html, StringComparison.Ordinal);
             Assert.Contains($"for=\"entrega-{campo}\"", html, StringComparison.Ordinal);
@@ -245,7 +369,7 @@ public sealed class PantallasDelCheckoutTests
     [Fact]
     public async Task La_entrega_elegida_se_marca_con_texto_y_el_contacto_guardado_rellena_el_formulario_de_domicilio()
     {
-        var contacto = new ContactoDeCompra("Ana Pérez Quispe", "987654321", "Jr. Lima 123", "ayacucho");
+        var contacto = new ContactoDeCompra("Ana Pérez Quispe", "987654321", "Jr. Lima 123", "ayacucho", "Huamanga", "Ayacucho", "05001");
         await using var anfitrion = await Iniciar(Con(Vista(Mixto, paso: 3, tipo: TipoDeEntregaDeCompra.Domicilio, envio: 12m, contacto: contacto)));
 
         var (html, _) = await Pedir(anfitrion);
@@ -254,6 +378,56 @@ public sealed class PantallasDelCheckoutTests
         Assert.Contains("value=\"Ana Pérez Quispe\"", html, StringComparison.Ordinal);
         Assert.Contains("value=\"987654321\"", html, StringComparison.Ordinal);
         Assert.Contains("value=\"Jr. Lima 123\"", html, StringComparison.Ordinal);
+        Assert.Matches("<option value=\"ayacucho\" selected", html);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CAR-07")]
+    public async Task La_region_se_elige_de_una_lista_con_el_nombre_en_espanol_y_el_identificador_como_valor()
+    {
+        await using var anfitrion = await Iniciar(Con(Vista(Mixto)));
+
+        var (html, _) = await Pedir(anfitrion);
+
+        var lista = Regex.Match(html, "<select id=\"entrega-region\"[^>]*name=\"region\"[^>]*>(?<o>.*?)</select>", RegexOptions.Singleline);
+        Assert.True(lista.Success);
+        Assert.Contains("autocomplete=\"address-level1\"", lista.Value, StringComparison.Ordinal);
+        Assert.Contains("aria-invalid=\"false\"", lista.Value, StringComparison.Ordinal);
+        var opciones = Regex.Matches(lista.Groups["o"].Value, "<option value=\"(?<v>[^\"]*)\"[^>]*>(?<t>[^<]*)</option>").Select(o => (o.Groups["v"].Value, o.Groups["t"].Value)).ToArray();
+        Assert.Equal(26, opciones.Length);
+        Assert.Equal(("", "Elige tu región"), opciones[0]);
+        Assert.Contains(("ayacucho", "Ayacucho"), opciones);
+        Assert.Contains(("tumbes", "Tumbes"), opciones);
+        Assert.Contains(opciones, o => o.Item1 == "madre-de-dios");
+        Assert.DoesNotContain("selected", lista.Value, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("la-libertad", true)]
+    [InlineData("region-nueva", false)]
+    public async Task La_region_de_la_entrega_sale_elegida_solo_si_esta_en_el_catalogo(string region, bool elegida)
+    {
+        await using var anfitrion = await Iniciar(Con(Vista(Mixto, regionDeEntrega: region)));
+
+        var (html, _) = await Pedir(anfitrion);
+
+        Assert.Equal(elegida, Regex.IsMatch(html, $"<option value=\"{region}\" selected"));
+        Assert.Equal(elegida, Regex.IsMatch(html, "<option value=\"[a-z-]+\" selected"));
+    }
+
+    [Fact]
+    public async Task Sin_lista_de_regiones_se_dice_que_el_domicilio_no_esta_disponible_y_no_se_ofrece_elegirlo()
+    {
+        await using var anfitrion = await Iniciar(Con(Vista(Mixto, sinRegiones: true)));
+
+        var (html, _) = await Pedir(anfitrion);
+
+        Assert.Contains("No podemos mostrar las regiones de despacho ahora", html, StringComparison.Ordinal);
+        Assert.Contains("Reintentar", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"tipoDeEntrega\" value=\"domicilio\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Elegir domicilio", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"region\"", html, StringComparison.Ordinal);
+        Assert.Contains("Elegir recojo", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -280,7 +454,8 @@ public sealed class PantallasDelCheckoutTests
         Assert.Contains("Revisa los datos", html, StringComparison.Ordinal);
         Assert.Contains("id=\"error-telefono\"", html, StringComparison.Ordinal);
         Assert.Contains("Escribe un celular de 9 dígitos que empiece con 9.", html, StringComparison.Ordinal);
-        Assert.Contains("Escribe la región de entrega.", html, StringComparison.Ordinal);
+        Assert.Contains("Elige la región de entrega.", html, StringComparison.Ordinal);
+        Assert.Contains("aria-describedby=\"error-region\"", html, StringComparison.Ordinal);
         Assert.Contains("aria-invalid=\"true\"", html, StringComparison.Ordinal);
         Assert.Contains("aria-describedby=\"error-telefono\"", html, StringComparison.Ordinal);
         Assert.Contains("value=\"Jr. Lima 123\"", html, StringComparison.Ordinal);

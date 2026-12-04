@@ -77,7 +77,12 @@ test.describe('Carrito y checkout con el entorno sembrado', () => {
     await page.getByLabel('Nombre completo').fill('Rosa Quispe Ficticia');
     await page.getByLabel('Celular de contacto').fill('987654321');
     await page.getByLabel('Dirección de entrega').fill('Jr. Ficticio 123, Ayacucho');
-    await page.getByLabel('Región').fill('ayacucho');
+    await page.locator('#entrega-region').selectOption('ayacucho');
+    await page.locator('#entrega-provincia').selectOption('Huamanga');
+    await page.locator('#entrega-distrito').selectOption('Ayacucho');
+    // El código postal llega con un fragmento al elegir el distrito (CAR-53): se espera su aviso antes de escribirlo.
+    await expect(page.locator('#aviso-codigoPostal')).toBeVisible();
+    await page.locator('#entrega-codigoPostal').fill('05001');
     await page.getByRole('button', { name: 'Elegir domicilio' }).click();
 
     // 45,00 + 38,50 de libros y S/ 30,00 de envío por cada una de las dos sucursales.

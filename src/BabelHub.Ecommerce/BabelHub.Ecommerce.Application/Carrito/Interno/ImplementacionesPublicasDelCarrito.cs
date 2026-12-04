@@ -57,3 +57,15 @@ internal sealed class CheckoutDelCliente(ServiciosDelCheckout servicios, IReglas
     public Task<Resultado<CheckoutVivoParaPagar>> ObtenerParaPagar(CancellationToken cancelacion = default) =>
         new ObtenerCheckoutParaPagar(servicios).Ejecutar(new ObtenerCheckoutParaPagarEntrada(), cancelacion);
 }
+
+/// <summary><see cref="IGeografiaDeEntrega"/> sobre el catálogo geográfico (CAR-57): solo lectura, sin sesión de base de datos.</summary>
+internal sealed class GeografiaDeEntrega(ICatalogoGeografico catalogo) : IGeografiaDeEntrega
+{
+    public IReadOnlyList<RegionDeEntregaDeLaLista> Regiones() => [.. catalogo.Regiones().Select(r => new RegionDeEntregaDeLaLista(r.Codigo, r.Nombre))];
+
+    public IReadOnlyList<string> Provincias(string? region) => catalogo.Provincias(region);
+
+    public IReadOnlyList<string> Distritos(string? region, string? provincia) => catalogo.Distritos(region, provincia);
+
+    public IReadOnlyList<string> CodigosPostales(string? region, string? provincia, string? distrito) => catalogo.CodigosPostales(region, provincia, distrito);
+}

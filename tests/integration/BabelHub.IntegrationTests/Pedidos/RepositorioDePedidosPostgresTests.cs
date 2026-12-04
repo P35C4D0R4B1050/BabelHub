@@ -317,7 +317,7 @@ public sealed class RepositorioDePedidosPostgresTests(PostgresDePedidosFixture b
         await bd.Pedidos.Agregar(pedido);
 
         var cambio = await Assert.ThrowsAsync<PostgresException>(() => bd.Ejecutar($"UPDATE pedidos.pedidos SET contacto_nombre = 'Otra persona' WHERE id = '{pedido.Id}'"));
-        await bd.Ejecutar($"UPDATE pedidos.pedidos SET contacto_nombre = NULL, contacto_telefono = NULL, contacto_direccion = NULL, contacto_anonimizado_en = now() WHERE id = '{pedido.Id}'");
+        await bd.Ejecutar($"UPDATE pedidos.pedidos SET contacto_nombre = NULL, contacto_telefono = NULL, contacto_direccion = NULL, provincia_de_entrega = NULL, distrito_de_entrega = NULL, codigo_postal_de_entrega = NULL, contacto_anonimizado_en = now() WHERE id = '{pedido.Id}'");
 
         Assert.Equal("23514", cambio.SqlState);
         Assert.Null(await bd.Consultar<string>("SELECT contacto_nombre FROM pedidos.pedidos"));

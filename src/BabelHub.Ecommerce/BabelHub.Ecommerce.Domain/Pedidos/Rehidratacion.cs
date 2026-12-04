@@ -45,7 +45,10 @@ public sealed record DatosPersistidosDePedido(
     AceptacionDeTexto Privacidad,
     AceptacionDeTexto? ReembolsoDigital,
     IReadOnlyList<DatosPersistidosDeLinea> Lineas,
-    IReadOnlyList<EnvioDeSucursal>? EnviosPorSucursal = null)
+    IReadOnlyList<EnvioDeSucursal>? EnviosPorSucursal = null,
+    string? ContactoProvincia = null,
+    string? ContactoDistrito = null,
+    string? ContactoCodigoPostal = null)
 {
     public override string ToString() => $"DatosPersistidosDePedido {{ Id = {Id} }}";
 }
@@ -62,7 +65,7 @@ public sealed partial class Pedido
         ContactoDeEntrega? contacto = null;
         if (datos.ContactoNombre is not null || datos.ContactoTelefono is not null || datos.ContactoDireccion is not null)
         {
-            contacto = ContactoDeEntrega.Crear(datos.ContactoNombre, datos.ContactoTelefono, datos.ContactoDireccion)
+            contacto = ContactoDeEntrega.Crear(datos.ContactoNombre, datos.ContactoTelefono, datos.ContactoDireccion, datos.ContactoProvincia, datos.ContactoDistrito, datos.ContactoCodigoPostal)
                 ?? throw new InvalidOperationException("El contacto guardado del pedido no es válido.");
         }
 

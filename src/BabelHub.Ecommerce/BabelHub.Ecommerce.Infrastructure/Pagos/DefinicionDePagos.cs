@@ -65,6 +65,13 @@ public static class DefinicionDePagos
         ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS comprobante_ruc text CHECK (char_length(comprobante_ruc) BETWEEN 1 AND 20);
         ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS comprobante_razon_social text CHECK (char_length(comprobante_razon_social) BETWEEN 1 AND 200);
         ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS comprobante_direccion text CHECK (char_length(comprobante_direccion) BETWEEN 1 AND 200);
+        ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS provincia_de_entrega text CHECK (char_length(provincia_de_entrega) BETWEEN 1 AND 80);
+        ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS distrito_de_entrega text CHECK (char_length(distrito_de_entrega) BETWEEN 1 AND 80);
+        ALTER TABLE pagos.intenciones ADD COLUMN IF NOT EXISTS codigo_postal_de_entrega text CHECK (codigo_postal_de_entrega ~ '^[0-9]{5}$');
+        ALTER TABLE pagos.intenciones DROP CONSTRAINT IF EXISTS intenciones_direccion_cascada;
+        ALTER TABLE pagos.intenciones ADD CONSTRAINT intenciones_direccion_cascada CHECK (
+            (provincia_de_entrega IS NULL) = (distrito_de_entrega IS NULL) AND (provincia_de_entrega IS NULL) = (codigo_postal_de_entrega IS NULL)
+            AND (provincia_de_entrega IS NULL OR contacto_nombre IS NOT NULL));
         ALTER TABLE pagos.intenciones DROP CONSTRAINT IF EXISTS intenciones_comprobante_completo;
         ALTER TABLE pagos.intenciones ADD CONSTRAINT intenciones_comprobante_completo CHECK (
             CASE coalesce(comprobante_tipo, '')
@@ -239,7 +246,7 @@ public static class DefinicionDePagos
             cuenta_id, estado, motivo_de_cierre, tiene_impresos, tipo_de_entrega, codigo_de_sucursal_de_recojo, region_de_entrega, total, envio, huella_de_instantanea, instantanea_obsoleta, iniciada_en, aprobado_en,
             confirmacion_iniciada_en, reservas_confirmadas_en, reclamada_hasta, vence_en, limite_pendiente_en, reserva_expira_en, reserva_extendida, terminos_version, terminos_aceptado_en, privacidad_version,
             privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, contacto_nombre, contacto_telefono, contacto_direccion, contacto_liberado_en, desvinculada_en, cerrada_en, envios_por_sucursal,
-            comprobante_tipo, comprobante_nombre, comprobante_documento, comprobante_numero, comprobante_ruc, comprobante_razon_social, comprobante_direccion
+            comprobante_tipo, comprobante_nombre, comprobante_documento, comprobante_numero, comprobante_ruc, comprobante_razon_social, comprobante_direccion, provincia_de_entrega, distrito_de_entrega, codigo_postal_de_entrega
         ) ON pagos.intenciones TO rol_pagos;
         GRANT SELECT, INSERT, DELETE ON pagos.intencion_lineas TO rol_pagos;
         GRANT SELECT, INSERT, DELETE ON pagos.intencion_reserva_lineas TO rol_pagos;

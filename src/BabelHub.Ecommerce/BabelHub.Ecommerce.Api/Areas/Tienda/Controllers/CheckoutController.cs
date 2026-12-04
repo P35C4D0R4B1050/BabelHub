@@ -34,7 +34,7 @@ public sealed partial class CheckoutController(
 
     private static readonly string[] CamposDeIniciar = [];
 
-    private static readonly string[] CamposDeEntrega = ["tipoDeEntrega", "direccion", "region", "nombre", "telefono", "pedidoId"];
+    private static readonly string[] CamposDeEntrega = ["tipoDeEntrega", "direccion", "region", "provincia", "distrito", "codigoPostal", "nombre", "telefono", "pedidoId"];
 
     private static readonly string[] CamposDeSalir = ["pedidoId"];
 
@@ -154,14 +154,14 @@ public sealed partial class CheckoutController(
         }
 
         // Solo el domicilio lleva contacto; con otro tipo, un campo de contacto es validación (nunca se ignora en silencio).
-        var contactoEnviado = new[] { "direccion", "region", "nombre", "telefono" }.Where(campos.ContainsKey).ToList();
+        var contactoEnviado = new[] { "direccion", "region", "provincia", "distrito", "codigoPostal", "nombre", "telefono" }.Where(campos.ContainsKey).ToList();
         if (tipo != TipoDeEntregaDeCompra.Domicilio && contactoEnviado.Count > 0)
         {
             return await Falla(EntradasHttpDelCarrito.Invalido(contactoEnviado[0]), cancelacion);
         }
 
         var contacto = tipo == TipoDeEntregaDeCompra.Domicilio
-            ? new ContactoDeCompra(campos.GetValueOrDefault("nombre"), campos.GetValueOrDefault("telefono"), campos.GetValueOrDefault("direccion"), campos.GetValueOrDefault("region"))
+            ? new ContactoDeCompra(campos.GetValueOrDefault("nombre"), campos.GetValueOrDefault("telefono"), campos.GetValueOrDefault("direccion"), campos.GetValueOrDefault("region"), campos.GetValueOrDefault("provincia"), campos.GetValueOrDefault("distrito"), campos.GetValueOrDefault("codigoPostal"))
             : null;
         var elegida = await checkout.ElegirEntrega(new ElegirEntregaEntrada(tipo.Value, contacto, pedidoId), cancelacion);
         return elegida.EsExito ? Redirigir("/checkout") : await FallaEnLaPagina(elegida.Error!, campos, cancelacion);

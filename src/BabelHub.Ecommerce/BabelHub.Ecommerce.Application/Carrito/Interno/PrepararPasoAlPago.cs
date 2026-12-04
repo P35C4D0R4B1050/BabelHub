@@ -486,7 +486,7 @@ internal sealed class PrepararPasoAlPago(ServiciosDelCheckout servicios) : ICaso
         var subtotal = Soles.Redondear(checkout.Lineas.Sum(l => l.Importe));
         var envio = checkout.EnvioCongelado ?? 0m;
         var contacto = checkout.TipoDeEntrega == Tipo.Domicilio && checkout.Contacto is { } c
-            ? new ContactoDeCompra(c.Nombre.Valor, c.Telefono.Valor, c.Direccion.Texto, c.Direccion.Region)
+            ? new ContactoDeCompra(c.Nombre.Valor, c.Telefono.Valor, c.Direccion.Texto, c.Direccion.Region, c.Direccion.Provincia, c.Direccion.Distrito, c.Direccion.CodigoPostal)
             : null;
         return new InstantaneaDeCompra(
             checkout.PedidoId!.Value,

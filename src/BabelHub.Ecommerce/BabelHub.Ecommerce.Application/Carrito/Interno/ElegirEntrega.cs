@@ -32,7 +32,7 @@ internal sealed class ElegirEntrega(ServiciosDelCheckout servicios) : ICasoDeUso
         }
 
         var (cuenta, vivo, delCarrito) = entro.Valor;
-        var forma = ValidarForma(entrada, vivo);
+        var forma = ValidarForma(entrada, vivo, servicios.Geografia);
         if (forma.Error is { } invalida)
         {
             return Resultado<VistaDelCheckout>.Fallo(invalida);
@@ -49,20 +49,7 @@ internal sealed class ElegirEntrega(ServiciosDelCheckout servicios) : ICasoDeUso
             return Resultado<VistaDelCheckout>.Fallo(estado);
         }
 
-        // 2. A domicilio, la región se valida contra la lista del Inventario (R05); sin lista no se continúa.
-        if (forma.Contacto is { } contacto)
-        {
-            var lista = await servicios.Inventario.ListarSucursales(cancelacion).ConfigureAwait(false);
-            if (lista is null || lista.Sucursales.Count == 0)
-            {
-                return Resultado<VistaDelCheckout>.Fallo(new ErrorDeAplicacion(CategoriaDeError.NoDisponible, ClavesDelCarrito.EntregaNoValidable));
-            }
-
-            if (lista.Sucursales.All(s => s.Region != contacto.Direccion.Region))
-            {
-                return Resultado<VistaDelCheckout>.Fallo(new ErrorDeAplicacion(CategoriaDeError.Validacion, ClavesDelCarrito.ValidacionFallida, [new ErrorDeCampo("region", ConstructorDeValidacion.FormatoInvalido)]));
-            }
-        }
+        // 2. A domicilio, la región, la provincia y el distrito ya se validaron contra el catálogo geográfico al revisar la forma (CAR-52): ya no depende de las regiones de las sucursales (CAR-55).
 
         // 3. La consulta previa de los impresos para esa entrega, declarando la sucursal de cada línea, fuera de la transacción.
         var impresas = vivo.Lineas.Where(l => !l.EsDigital).ToList();
@@ -157,7 +144,7 @@ internal sealed class ElegirEntrega(ServiciosDelCheckout servicios) : ICasoDeUso
 
     private sealed record FormaDeLaEntrega(bool Recojo, ContactoDeEntrega? Contacto, ErrorDeAplicacion? Error);
 
-    private static FormaDeLaEntrega ValidarForma(ElegirEntregaEntrada entrada, Checkout vivo)
+    private static FormaDeLaEntrega ValidarForma(ElegirEntregaEntrada entrada, Checkout vivo, ICatalogoGeografico geografia)
     {
         if (entrada.Tipo == TipoDeEntregaDeCompra.Digital || vivo.EsSoloDigital)
         {
@@ -180,7 +167,8 @@ internal sealed class ElegirEntrega(ServiciosDelCheckout servicios) : ICasoDeUso
         var nombreValido = NombreDeContacto.TryCrear(c.Nombre, out var nombre);
         var telefonoValido = TelefonoDeContacto.TryCrear(c.Telefono, out var telefono);
         var direccionValida = DireccionDeEntrega.TryCrear(c.Direccion, "region", out _);
-        var regionValida = DireccionDeEntrega.TryCrear("direccion", c.Region, out _);
+        var ubicacion = geografia.Resolver(c.Region, c.Provincia, c.Distrito);
+        var codigoValido = DireccionDeEntrega.EsCodigoPostal(c.CodigoPostal);
         if (!nombreValido)
         {
             errores.Add(new ErrorDeCampo("nombre", Falta(c.Nombre)));
@@ -196,9 +184,24 @@ internal sealed class ElegirEntrega(ServiciosDelCheckout servicios) : ICasoDeUso
             errores.Add(new ErrorDeCampo("direccion", Falta(c.Direccion)));
         }
 
-        if (!regionValida)
+        if (ubicacion.Region is null)
         {
             errores.Add(new ErrorDeCampo("region", Falta(c.Region)));
+        }
+
+        if (ubicacion.Provincia is null)
+        {
+            errores.Add(new ErrorDeCampo("provincia", Falta(c.Provincia)));
+        }
+
+        if (ubicacion.Distrito is null)
+        {
+            errores.Add(new ErrorDeCampo("distrito", Falta(c.Distrito)));
+        }
+
+        if (!codigoValido)
+        {
+            errores.Add(new ErrorDeCampo("codigoPostal", Falta(c.CodigoPostal)));
         }
 
         if (errores.Count > 0)
@@ -206,10 +209,11 @@ internal sealed class ElegirEntrega(ServiciosDelCheckout servicios) : ICasoDeUso
             return new FormaDeLaEntrega(false, null, new ErrorDeAplicacion(CategoriaDeError.Validacion, ClavesDelCarrito.ValidacionFallida, errores));
         }
 
-        return new FormaDeLaEntrega(false, ContactoDeEntrega.Crear(nombre!, telefono!, DireccionDeEntrega.Crear(c.Direccion, c.Region)), null);
+        // Se guardan los valores canónicos del catálogo, nunca el texto enviado (CAR-60).
+        return new FormaDeLaEntrega(false, ContactoDeEntrega.Crear(nombre!, telefono!, DireccionDeEntrega.Crear(c.Direccion, ubicacion.Region, ubicacion.Provincia, ubicacion.Distrito, c.CodigoPostal)), null);
     }
 
-    private static string Falta(string valor) => string.IsNullOrWhiteSpace(valor) ? ConstructorDeValidacion.Obligatorio : ConstructorDeValidacion.FormatoInvalido;
+    private static string Falta(string? valor) => string.IsNullOrWhiteSpace(valor) ? ConstructorDeValidacion.Obligatorio : ConstructorDeValidacion.FormatoInvalido;
 
     private static FormaDeLaEntrega Invalida(string campo, string clave) =>
         new(false, null, new ErrorDeAplicacion(CategoriaDeError.Validacion, ClavesDelCarrito.ValidacionFallida, [new ErrorDeCampo(campo, clave)]));

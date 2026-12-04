@@ -18,7 +18,7 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
         "id, cuenta_id, estado, motivo_de_cierre, tiene_impresos, tipo_de_entrega, codigo_de_sucursal_de_recojo, region_de_entrega, total, envio, huella_de_instantanea, instantanea_obsoleta, iniciada_en, aprobado_en, "
         + "confirmacion_iniciada_en, reservas_confirmadas_en, reclamada_hasta, vence_en, limite_pendiente_en, reserva_expira_en, reserva_extendida, terminos_version, terminos_aceptado_en, privacidad_version, "
         + "privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, contacto_nombre, contacto_telefono, contacto_direccion, contacto_liberado_en, desvinculada_en, creada_en, cerrada_en, envios_por_sucursal, "
-        + "comprobante_tipo, comprobante_nombre, comprobante_documento, comprobante_numero, comprobante_ruc, comprobante_razon_social, comprobante_direccion, compra_anterior";
+        + "comprobante_tipo, comprobante_nombre, comprobante_documento, comprobante_numero, comprobante_ruc, comprobante_razon_social, comprobante_direccion, compra_anterior, provincia_de_entrega, distrito_de_entrega, codigo_postal_de_entrega";
 
     private static readonly JsonSerializerOptions JsonDeLosEnvios = new(JsonSerializerDefaults.Web);
 
@@ -499,6 +499,9 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
         Parametro(comando, "contacto_nombre", NpgsqlDbType.Text, i.Contacto?.Nombre);
         Parametro(comando, "contacto_telefono", NpgsqlDbType.Text, i.Contacto?.Telefono);
         Parametro(comando, "contacto_direccion", NpgsqlDbType.Text, i.Contacto?.Direccion);
+        Parametro(comando, "provincia_de_entrega", NpgsqlDbType.Text, i.Contacto?.Provincia);
+        Parametro(comando, "distrito_de_entrega", NpgsqlDbType.Text, i.Contacto?.Distrito);
+        Parametro(comando, "codigo_postal_de_entrega", NpgsqlDbType.Text, i.Contacto?.CodigoPostal);
         Parametro(comando, "contacto_liberado_en", NpgsqlDbType.TimestampTz, AccesoAlEsquemaDePagos.UtcONulo(i.ContactoLiberadoEn));
         Parametro(comando, "desvinculada_en", NpgsqlDbType.TimestampTz, AccesoAlEsquemaDePagos.UtcONulo(i.DesvinculadaEn));
         Parametro(comando, "creada_en", NpgsqlDbType.TimestampTz, AccesoAlEsquemaDePagos.UtcONulo(i.CreadaEn));
@@ -613,7 +616,7 @@ internal sealed class RepositorioDePagosPostgres(AccesoAlEsquemaDePagos acceso) 
         var terminos = Texto(f, 21, 22);
         var privacidad = Texto(f, 23, 24);
         var reembolsoDigital = Texto(f, 25, 26);
-        var contacto = AccesoAlEsquemaDePagos.LeerTexto(f, 27) is { } nombre ? new ContactoDeEntrega(nombre, f.GetString(28), f.GetString(29)) : null;
+        var contacto = AccesoAlEsquemaDePagos.LeerTexto(f, 27) is { } nombre ? new ContactoDeEntrega(nombre, f.GetString(28), f.GetString(29), AccesoAlEsquemaDePagos.LeerTexto(f, 43), AccesoAlEsquemaDePagos.LeerTexto(f, 44), AccesoAlEsquemaDePagos.LeerTexto(f, 45)) : null;
         var contactoLiberado = AccesoAlEsquemaDePagos.LeerInstante(f, 30);
         var desvinculada = AccesoAlEsquemaDePagos.LeerInstante(f, 31);
         var creada = AccesoAlEsquemaDePagos.LeerInstante(f, 32)!.Value;

@@ -156,6 +156,14 @@ public static class DefinicionDelCarrito
         ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS comprobante_ruc text CHECK (char_length(comprobante_ruc) BETWEEN 1 AND 20);
         ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS comprobante_razon_social text CHECK (char_length(comprobante_razon_social) BETWEEN 1 AND 200);
         ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS comprobante_direccion text CHECK (char_length(comprobante_direccion) BETWEEN 1 AND 200);
+        -- Dirección en cascada (CAR-54): provincia, distrito y código postal se dan juntos o ninguno (sin ninguno es la dirección heredada, CAR-56) y solo existen con el contacto. Repetible sobre una base anterior.
+        ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS provincia_de_entrega text CHECK (char_length(provincia_de_entrega) BETWEEN 1 AND 80);
+        ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS distrito_de_entrega text CHECK (char_length(distrito_de_entrega) BETWEEN 1 AND 80);
+        ALTER TABLE carrito.checkouts ADD COLUMN IF NOT EXISTS codigo_postal_de_entrega text CHECK (codigo_postal_de_entrega ~ '^[0-9]{5}$');
+        ALTER TABLE carrito.checkouts DROP CONSTRAINT IF EXISTS checkouts_direccion_cascada;
+        ALTER TABLE carrito.checkouts ADD CONSTRAINT checkouts_direccion_cascada CHECK (
+            (provincia_de_entrega IS NULL) = (distrito_de_entrega IS NULL) AND (provincia_de_entrega IS NULL) = (codigo_postal_de_entrega IS NULL)
+            AND (provincia_de_entrega IS NULL OR contacto_nombre IS NOT NULL));
         ALTER TABLE carrito.checkouts DROP CONSTRAINT IF EXISTS checkouts_comprobante_completo;
         ALTER TABLE carrito.checkouts ADD CONSTRAINT checkouts_comprobante_completo CHECK (
             CASE coalesce(comprobante_tipo, '')
@@ -249,7 +257,7 @@ public static class DefinicionDelCarrito
             estado, paso, version, tipo_de_entrega, codigo_de_sucursal_de_recojo, region_de_entrega, direccion, contacto_nombre, contacto_telefono, envio_congelado, total_congelado, envios_congelados, pedido_id, reservando_desde,
             huella_de_reserva, generacion_de_reserva, huella_de_instantanea, reserva_expira_en, pedido_descartado, reserva_a_liberar_desde, pedido_a_liberar, limite_pendiente_en, pago_pendiente_desde,
             terminos_version, terminos_aceptado_en, privacidad_version, privacidad_aceptado_en, reembolso_digital_version, reembolso_digital_aceptado_en, modificado_en,
-            comprobante_tipo, comprobante_nombre, comprobante_documento, comprobante_numero, comprobante_ruc, comprobante_razon_social, comprobante_direccion
+            comprobante_tipo, comprobante_nombre, comprobante_documento, comprobante_numero, comprobante_ruc, comprobante_razon_social, comprobante_direccion, provincia_de_entrega, distrito_de_entrega, codigo_postal_de_entrega
         ) ON carrito.checkouts TO rol_carrito;
         GRANT SELECT, INSERT, DELETE ON carrito.lineas_del_checkout TO rol_carrito;
         GRANT SELECT, INSERT, DELETE ON carrito.fusiones_aplicadas TO rol_carrito;

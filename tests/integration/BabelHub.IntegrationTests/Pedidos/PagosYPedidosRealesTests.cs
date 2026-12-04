@@ -105,7 +105,7 @@ public sealed class PagosYPedidosRealesTests(PostgresDelEcommerceCompletoFixture
         var textos = await TextosVigentes(anfitrion);
         Assert.True((await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICarritoDelCliente>().AgregarLinea(new AgregarLineaEntrada(EdicionImpresa, 1, CodigoDeSucursal: "sede-central")))).EsExito);
         Assert.True((await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICheckoutDelCliente>().Iniciar(new IniciarCheckoutEntrada()))).EsExito);
-        var entrega = await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICheckoutDelCliente>().ElegirEntrega(new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Domicilio, new ContactoDeCompra(NombreDelContacto, "987654321", "Jr. Ficticio 123, Ayacucho", "ayacucho"))));
+        var entrega = await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICheckoutDelCliente>().ElegirEntrega(new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Domicilio, new ContactoDeCompra(NombreDelContacto, "987654321", "Jr. Ficticio 123, Ayacucho", "ayacucho", "Huamanga", "Ayacucho", "05001"))));
         Assert.True(entrega.EsExito, entrega.Error?.Clave);
         Assert.True((await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICheckoutDelCliente>().RegistrarAceptaciones(new RegistrarAceptacionesEntrada(textos)))).EsExito);
         Assert.True((await anfitrion.Como(DelCliente(cuenta), sp => sp.GetRequiredService<ICheckoutDelCliente>().RegistrarComprobante(new RegistrarComprobanteEntrada(DatosDeComprobante.Boleta(NombreCentinelaDelAdquirente, TipoDeDocumentoDeCompra.Dni, DocumentoCentinelaDelAdquirente))))).EsExito);
@@ -217,7 +217,7 @@ public sealed class PagosYPedidosRealesTests(PostgresDelEcommerceCompletoFixture
         await using var anfitrion = Anfitrion();
         var (cuenta, pedido) = await ComprarADomicilioHastaElPago(anfitrion);
         // La intención pierde su contacto (no se puede guardar la copia): Pedidos no crea el pedido de un domicilio sin contacto (PED-36).
-        await bd.Ejecutar($"UPDATE pagos.intenciones SET contacto_nombre = NULL, contacto_telefono = NULL, contacto_direccion = NULL WHERE id = '{pedido:D}'");
+        await bd.Ejecutar($"UPDATE pagos.intenciones SET contacto_nombre = NULL, contacto_telefono = NULL, contacto_direccion = NULL, provincia_de_entrega = NULL, distrito_de_entrega = NULL, codigo_postal_de_entrega = NULL WHERE id = '{pedido:D}'");
         await CobrarAprobado(anfitrion, cuenta, pedido);
 
         await Reanudar(anfitrion);

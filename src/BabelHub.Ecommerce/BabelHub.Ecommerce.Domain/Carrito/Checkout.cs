@@ -106,7 +106,15 @@ public sealed class Checkout
             checkout.Contacto = ContactoDeEntrega.Crear(
                 NombreDeContacto.Crear(datos.ContactoNombre),
                 TelefonoDeContacto.Crear(datos.ContactoTelefono),
-                DireccionDeEntrega.Crear(datos.ContactoDireccion, datos.RegionDeEntrega));
+                DireccionDeEntrega.Crear(datos.ContactoDireccion, datos.RegionDeEntrega, datos.ProvinciaDeEntrega, datos.DistritoDeEntrega, datos.CodigoPostalDeEntrega));
+
+            // CAR-56: un checkout en edición con una dirección heredada (sin provincia, distrito ni código postal) vuelve a pedir la entrega completa; en pago o pendiente conserva la que tiene (CAR-50, PED-46).
+            if (checkout.Estado == EstadoDelCheckout.EnEdicion && checkout.Contacto.Direccion.EsHeredada)
+            {
+                checkout.LimpiarEntrega();
+                checkout.TipoDeEntrega = null;
+                checkout.HuellaDeInstantanea = null;
+            }
         }
 
         return checkout;
@@ -1216,6 +1224,14 @@ public sealed class Checkout
         Campo(texto, Contacto?.Nombre.Valor);
         Campo(texto, Contacto?.Telefono.Valor);
         Campo(texto, Contacto?.Direccion.Texto);
+        if (Contacto?.Direccion is { EsHeredada: false } direccion)
+        {
+            // Solo con la cascada: una dirección heredada conserva la huella de antes.
+            Campo(texto, direccion.Provincia);
+            Campo(texto, direccion.Distrito);
+            Campo(texto, direccion.CodigoPostal);
+        }
+
         if (Comprobante is { } datos)
         {
             texto.Append("|C");
@@ -1313,6 +1329,13 @@ public sealed record DatosGuardadosDelCheckout
     public string? ContactoTelefono { get; init; }
 
     public string? ContactoDireccion { get; init; }
+
+    /// <summary>Provincia, distrito y código postal de la dirección (CAR-54): los tres o ninguno; sin ninguno es una dirección heredada (CAR-56).</summary>
+    public string? ProvinciaDeEntrega { get; init; }
+
+    public string? DistritoDeEntrega { get; init; }
+
+    public string? CodigoPostalDeEntrega { get; init; }
 
     public ComprobanteDelCheckout? Comprobante { get; init; }
 

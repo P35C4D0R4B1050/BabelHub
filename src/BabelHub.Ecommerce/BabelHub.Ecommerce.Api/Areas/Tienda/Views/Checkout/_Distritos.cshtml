@@ -1,0 +1,23 @@
+@model BabelHub.Ecommerce.Api.Areas.Tienda.Controllers.CascadaDeEntregaVista
+@{
+    var error = Model.Error("distrito");
+}
+<label class="flex flex-col gap-1 text-sm" for="entrega-distrito">
+    <span>Distrito</span>
+    <select id="entrega-distrito" name="distrito" class="select w-full @(error is null ? string.Empty : "select-error")" autocomplete="address-level3" disabled="@(Model.Distritos.Count == 0)"
+            aria-invalid="@(error is null ? "false" : "true")" aria-describedby="@(error is null ? null : "error-distrito")"
+            hx-post="/checkout/geografia/codigos-postales" hx-trigger="change" hx-params="region,provincia,distrito" hx-include="#entrega-region, #entrega-provincia" hx-target="#zona-codigo-postal" hx-swap="innerHTML">
+        <option value="">@(Model.Distritos.Count == 0 ? "Elige primero tu provincia" : "Elige tu distrito")</option>
+        @foreach (var d in Model.Distritos)
+        {
+            <option value="@d" selected="@(d == Model.Distrito)">@d</option>
+        }
+    </select>
+</label>
+@if (error is not null)
+{
+    <p id="error-distrito" class="-mt-2 text-sm text-error">@error</p>
+}
+<div id="zona-codigo-postal" class="space-y-3">
+    <partial name="~/Areas/Tienda/Views/Checkout/_CodigoPostal.cshtml" model="Model" />
+</div>

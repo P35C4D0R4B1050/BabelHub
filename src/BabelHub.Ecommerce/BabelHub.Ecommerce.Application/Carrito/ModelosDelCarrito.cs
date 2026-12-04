@@ -147,12 +147,15 @@ public sealed record ResultadoDeFusionDeCarrito(VistaDelCarrito Carrito, IReadOn
 public sealed class ContactoDeCompra : IEquatable<ContactoDeCompra>
 {
     /// <summary>Los cuatro datos tal como llegan: la validación (obligatorio, formato, largo, región de la lista) es del caso de uso, que responde por campo sin repetir el valor; un dato ausente se guarda como texto vacío.</summary>
-    public ContactoDeCompra(string? nombre, string? telefono, string? direccion, string? region)
+    public ContactoDeCompra(string? nombre, string? telefono, string? direccion, string? region, string? provincia = null, string? distrito = null, string? codigoPostal = null)
     {
         Nombre = nombre ?? string.Empty;
         Telefono = telefono ?? string.Empty;
         Direccion = direccion ?? string.Empty;
         Region = region ?? string.Empty;
+        Provincia = provincia;
+        Distrito = distrito;
+        CodigoPostal = codigoPostal;
     }
 
     public string Nombre { get; }
@@ -163,16 +166,23 @@ public sealed class ContactoDeCompra : IEquatable<ContactoDeCompra>
 
     public string Region { get; }
 
+    /// <summary>Provincia, distrito y código postal (CAR-54): los tres o ninguno; sin ninguno es una dirección heredada (CAR-56). Ausentes se guardan como <see langword="null"/>.</summary>
+    public string? Provincia { get; }
+
+    public string? Distrito { get; }
+
+    public string? CodigoPostal { get; }
+
     public const string Redactado = "[redactado]";
 
     public override string ToString() => Redactado;
 
     public bool Equals(ContactoDeCompra? otro) =>
-        otro is not null && Nombre == otro.Nombre && Telefono == otro.Telefono && Direccion == otro.Direccion && Region == otro.Region;
+        otro is not null && Nombre == otro.Nombre && Telefono == otro.Telefono && Direccion == otro.Direccion && Region == otro.Region && Provincia == otro.Provincia && Distrito == otro.Distrito && CodigoPostal == otro.CodigoPostal;
 
     public override bool Equals(object? obj) => Equals(obj as ContactoDeCompra);
 
-    public override int GetHashCode() => HashCode.Combine(Nombre, Telefono, Direccion, Region);
+    public override int GetHashCode() => HashCode.Combine(Nombre, Telefono, Direccion, Region, Provincia, Distrito, CodigoPostal);
 }
 
 internal sealed class ConversorDeContactoDeCompra : JsonConverter<ContactoDeCompra>
@@ -259,7 +269,7 @@ public sealed record LineaDeRevision(
     string? CodigoDeSucursal = null,
     string? NombreDeSucursal = null);
 
-/// <summary>El checkout en curso tal como lo ve la persona. <see cref="PedidoId"/> solo viaja en <c>en_pago</c> y <c>pago_pendiente</c>, y en <c>en_pago</c> no cuando una línea tiene retiro pendiente (CAR-10, CAR-26).</summary>
+/// <summary>El checkout en curso tal como lo ve la persona. <see cref="PedidoId"/> solo viaja en <c>en_pago</c> y <c>pago_pendiente</c>, y en <c>en_pago</c> no cuando una línea tiene retiro pendiente (CAR-10, CAR-26). <see cref="RegionesDeDespacho"/> son las regiones que se pueden elegir a domicilio (las de las sucursales del Inventario): solo en edición y con impresos, y nulo sin lista (R05).</summary>
 public sealed record VistaDelCheckout(
     EstadoVisibleDelCheckout Estado,
     int Paso,
@@ -280,7 +290,8 @@ public sealed record VistaDelCheckout(
     ConsentimientoDeWhatsAppDeCompra? ConsentimientoDeWhatsApp = null,
     IReadOnlyList<EnvioDeSucursalDeCompra>? DesgloseDelEnvio = null,
     bool TieneLineasSinSucursal = false,
-    DatosDeComprobante? Comprobante = null);
+    DatosDeComprobante? Comprobante = null,
+    IReadOnlyList<string>? RegionesDeDespacho = null);
 
 /// <summary>La entrega elegida: recojo (cada línea en su sucursal), domicilio con el contacto (dirección y región incluidas) o solo digital (CAR-07 a CAR-09, CAR-30).</summary>
 public sealed record ElegirEntregaEntrada(TipoDeEntregaDeCompra Tipo, ContactoDeCompra? Contacto = null, Guid? PedidoId = null);

@@ -15,7 +15,7 @@ public sealed class ElegirEntregaTests
 {
     private static readonly DateTimeOffset Inicio = EntornoDelCarrito.Inicio;
 
-    private static ContactoDeCompra Contacto(string region = "ayacucho") => new("Ana Pérez", "987654321", "Jr. Lima 123", region);
+    private static ContactoDeCompra Contacto(string region = "ayacucho", string provincia = "Huamanga", string distrito = "Ayacucho", string codigo = "05001") => new("Ana Pérez", "987654321", "Jr. Lima 123", region, provincia, distrito, codigo);
 
     private static async Task<(EntornoDelCarrito Entorno, Checkout Checkout, Guid Libro)> ConCheckout(decimal precio = 37.30m, int cantidad = 3)
     {
@@ -74,19 +74,6 @@ public sealed class ElegirEntregaTests
     }
 
     [Fact]
-    public async Task Una_region_que_no_esta_en_la_lista_es_una_validacion_y_no_consulta_el_inventario()
-    {
-        var (e, checkout, _) = await ConCheckout();
-
-        var resultado = await Elegir(e, Domicilio(new ContactoDeCompra("Ana Pérez", "987654321", "Jr. Lima 123", "no-existe")));
-
-        Assert.Equal(CategoriaDeError.Validacion, resultado.Error!.Categoria);
-        Assert.Equal("region", Assert.Single(resultado.Error.Errores).Campo);
-        Assert.Equal(0, e.Inventario.ConsultasPrevias);
-        Assert.Null(checkout.TipoDeEntrega);
-    }
-
-    [Fact]
     public async Task Un_recojo_con_contacto_lo_ignora_y_no_guarda_nada_personal()
     {
         var (e, checkout, _) = await ConCheckout();
@@ -96,6 +83,20 @@ public sealed class ElegirEntregaTests
         Assert.True(resultado.EsExito);
         Assert.Null(checkout.Contacto);
         Assert.Null(resultado.Valor.Contacto);
+    }
+
+    // ---------- Regiones para el despacho ----------
+
+    [Fact]
+    [Trait("Criterio", "AC-CAR-49")]
+    public async Task En_edicion_con_impresos_la_vista_ofrece_las_regiones_del_catalogo_con_o_sin_sucursal_y_sin_consultar_al_inventario()
+    {
+        var (e, _, _) = await ConCheckout();
+        e.Inventario.Sucursales = null;
+
+        var vista = (await Elegir(e, Recojo())).Valor;
+
+        Assert.Equal(["ayacucho", "cusco", "lima", "tumbes"], vista.RegionesDeDespacho);
     }
 
     // ---------- Domicilio ----------
@@ -141,10 +142,10 @@ public sealed class ElegirEntregaTests
     {
         var (e, checkout, _) = await ConCheckout();
 
-        var resultado = await Elegir(e, Domicilio(new ContactoDeCompra(nombre, telefono, direccion, region)));
+        var resultado = await Elegir(e, Domicilio(new ContactoDeCompra(nombre, telefono, direccion, region, "Huamanga", "Ayacucho", "05001")));
 
         Assert.Equal(CategoriaDeError.Validacion, resultado.Error!.Categoria);
-        var error = Assert.Single(resultado.Error.Errores);
+        var error = Assert.Single(resultado.Error.Errores, x => x.Campo == campo);
         Assert.Equal((campo, clave), (error.Campo, error.Clave));
         Assert.Null(checkout.TipoDeEntrega);
         Assert.Null(checkout.Contacto);

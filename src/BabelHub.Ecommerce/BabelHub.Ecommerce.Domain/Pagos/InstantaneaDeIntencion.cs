@@ -30,7 +30,7 @@ public sealed record TextoAceptado(string Version, DateTimeOffset AceptadoEn);
 /// El contacto de entrega a domicilio: nombre, teléfono y dirección. Es un dato personal que vive en la intención solo hasta que Pedidos guarda su copia (PAG-27) y que nunca viaja a la
 /// pasarela ni a los registros (PAG-30): su <c>ToString</c> no muestra nada.
 /// </summary>
-public sealed record ContactoDeEntrega(string Nombre, string Telefono, string Direccion)
+public sealed record ContactoDeEntrega(string Nombre, string Telefono, string Direccion, string? Provincia = null, string? Distrito = null, string? CodigoPostal = null)
 {
     private bool PrintMembers(StringBuilder constructor)
     {

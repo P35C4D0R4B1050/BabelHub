@@ -446,7 +446,7 @@ public sealed class EntornoDelCarritoConPostgres : IAsyncDisposable
         var inicio = await Como(cuenta, sp => sp.GetRequiredService<ICheckoutDelCliente>().Iniciar(new IniciarCheckoutEntrada()));
         Assert.True(inicio.EsExito, $"Iniciar: {inicio.Error?.Clave}");
         var entrega = domicilio
-            ? new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Domicilio, new ContactoDeCompra("Ana Pérez Quispe", "987654321", "Jr. Lima 123", "ayacucho"))
+            ? new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Domicilio, new ContactoDeCompra("Ana Pérez Quispe", "987654321", "Jr. Lima 123", "ayacucho", "Huamanga", "Ayacucho", "05001"))
             : new ElegirEntregaEntrada(TipoDeEntregaDeCompra.Recojo, null);
         var vista = await Como(cuenta, sp => sp.GetRequiredService<ICheckoutDelCliente>().ElegirEntrega(entrega));
         await Como(cuenta, sp => sp.GetRequiredService<ICheckoutDelCliente>().RegistrarAceptaciones(new RegistrarAceptacionesEntrada(textos)));

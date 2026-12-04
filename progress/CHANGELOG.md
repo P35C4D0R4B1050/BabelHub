@@ -2,6 +2,14 @@
 
 Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progress-log`. El detalle de cada sesión está en `log/`.
 
+## 2026-12-01 — Región de entrega en lista (rama `claude/region-lista-732946`)
+
+### Cubierto
+- La región del despacho a domicilio se elige de una lista con las de las sucursales del Inventario; sin lista, el domicilio se muestra no disponible.
+
+### Pendiente
+- Batería completa: con Docker solo se corrieron la integración y los E2E del flujo afectado (en verde, con un fallo ajeno en la primera corrida de un entorno nuevo; ver `log/`).
+
 ## 2026-11-29 — Versión 0.1.5 en la rama `claude/v015-51495b` (sin publicar)
 
 ### Cubierto

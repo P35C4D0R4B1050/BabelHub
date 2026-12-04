@@ -300,7 +300,7 @@ internal static class InstantaneasDeCompraDePrueba
             125m,
             envio,
             125m + envio,
-            new ContactoDeCompra("Ana Pérez Quispe", "987654321", "Av. Los Olivos 123, Ayacucho", "AYA"),
+            new ContactoDeCompra("Ana Pérez Quispe", "987654321", "Av. Los Olivos 123, Ayacucho", "AYA", "Huamanga", "Ayacucho", "05001"),
             Aceptaciones(),
             lineas,
             huella,

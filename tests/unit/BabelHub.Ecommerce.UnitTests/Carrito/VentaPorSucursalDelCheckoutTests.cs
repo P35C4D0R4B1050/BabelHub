@@ -25,7 +25,7 @@ public sealed class VentaPorSucursalDelCheckoutTests
     private static ContactoDeEntrega Contacto() =>
         ContactoDeEntrega.Crear(NombreDeContacto.Crear("Ana Pérez"), TelefonoDeContacto.Crear("987654321"), DireccionDeEntrega.Crear("Jr. Lima 123", "ayacucho"));
 
-    private static ContactoDeCompra ContactoDeLaWeb() => new("Ana Pérez", "987654321", "Jr. Lima 123", "ayacucho");
+    private static ContactoDeCompra ContactoDeLaWeb() => new("Ana Pérez", "987654321", "Jr. Lima 123", "ayacucho", "Huamanga", "Ayacucho", "05001");
 
     private static LineaParaCheckout Impreso(Guid linea, string? sucursal, int cantidad = 1, Guid? edicion = null) =>
         new(edicion ?? Libro, false, "Libro", "9780000000019", cantidad, 50m, linea, sucursal);

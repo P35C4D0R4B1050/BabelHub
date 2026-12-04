@@ -574,7 +574,7 @@ internal sealed class EntornoDelCarrito
         new(new AutorizadorDelCarrito(Actor, Denegaciones), Catalogo, Disponibilidad, Posesion, Cuenta, Limites, Carritos, Checkouts, Identificadores, Reloj, Unidad, new EdicionConCheckoutVivo(Pagos, Checkouts), Auditoria, new SucursalesRegistradasDeLaWeb(Sucursales));
 
     /// <summary>Los servicios del checkout: los del carrito más el Inventario y el costo de envío.</summary>
-    public ServiciosDelCheckout ServiciosDelCheckout() => new(Servicios(), Inventario, Costo, new VersionesDeTextosDeCompraDeLaWeb(Textos), Consentimiento, Marca, Huellas, Alertas, Tarifas);
+    public ServiciosDelCheckout ServiciosDelCheckout() => new(Servicios(), Inventario, Costo, new VersionesDeTextosDeCompraDeLaWeb(Textos), Consentimiento, Marca, Huellas, Alertas, Tarifas, new CatalogoGeograficoFalso());
 
     public SucursalesDeCarritoFalsas Sucursales { get; } = new();
 
@@ -930,5 +930,46 @@ internal sealed class AlertasFalsas : IAlertasDelCarrito
     {
         Publicadas.Add((tipo, cantidad));
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>Un catálogo geográfico pequeño para las pruebas de la cascada (CAR-51 a CAR-53): Ayacucho, Lima, Cusco y Tumbes (sin sucursal), con distritos de uno, varios y ningún código postal.</summary>
+internal sealed class CatalogoGeograficoFalso : ICatalogoGeografico
+{
+    private static readonly (string Codigo, string Nombre, (string Provincia, (string Distrito, string[] Codigos)[] Distritos)[] Provincias)[] Datos =
+    [
+        ("ayacucho", "Ayacucho", [("Huamanga", [("Ayacucho", ["05000", "05001", "05002", "05003"]), ("Carmen Alto", ["05010"])]), ("Huanta", [("Huanta", ["05100"]), ("Luricocha", [])])]),
+        ("cusco", "Cusco", [("Cusco", [("Cusco", ["08000"])])]),
+        ("lima", "Lima", [("Lima", [("Lima", ["15001"]), ("Miraflores", ["15074"])])]),
+        ("tumbes", "Tumbes", [("Tumbes", [("Tumbes", ["24001"])])]),
+    ];
+
+    public IReadOnlyList<RegionDelCatalogo> Regiones() => [.. Datos.Select(r => new RegionDelCatalogo(r.Codigo, r.Nombre))];
+
+    public IReadOnlyList<string> Provincias(string? region) => [.. Datos.Where(r => r.Codigo == region).SelectMany(r => r.Provincias).Select(p => p.Provincia)];
+
+    public IReadOnlyList<string> Distritos(string? region, string? provincia) =>
+        [.. Datos.Where(r => r.Codigo == region).SelectMany(r => r.Provincias).Where(p => string.Equals(p.Provincia, provincia, StringComparison.OrdinalIgnoreCase)).SelectMany(p => p.Distritos).Select(d => d.Distrito)];
+
+    public IReadOnlyList<string> CodigosPostales(string? region, string? provincia, string? distrito) =>
+        [.. Datos.Where(r => r.Codigo == region).SelectMany(r => r.Provincias).Where(p => string.Equals(p.Provincia, provincia, StringComparison.OrdinalIgnoreCase)).SelectMany(p => p.Distritos)
+            .Where(d => string.Equals(d.Distrito, distrito, StringComparison.OrdinalIgnoreCase)).SelectMany(d => d.Codigos)];
+
+    public UbicacionResuelta Resolver(string? region, string? provincia, string? distrito)
+    {
+        var r = Datos.FirstOrDefault(x => x.Codigo == region);
+        if (r.Codigo is null)
+        {
+            return new UbicacionResuelta(null, null, null);
+        }
+
+        var p = r.Provincias.FirstOrDefault(x => string.Equals(x.Provincia, provincia?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (p.Provincia is null)
+        {
+            return new UbicacionResuelta(r.Codigo, null, null);
+        }
+
+        var d = p.Distritos.FirstOrDefault(x => string.Equals(x.Distrito, distrito?.Trim(), StringComparison.OrdinalIgnoreCase));
+        return new UbicacionResuelta(r.Codigo, p.Provincia, d.Distrito);
     }
 }

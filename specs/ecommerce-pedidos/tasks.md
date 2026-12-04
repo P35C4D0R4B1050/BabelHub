@@ -68,3 +68,12 @@ Plan §11. Carril «Pedidos, pagos y devoluciones», en este orden; T51 requiere
 - [x] T47 [Web/C] Detalle y lista con la sucursal por línea (cubre: AC-PED-36, AC-PED-37)
 - [x] T48 [Aplicación/C] Devoluciones: dos líneas de una edición y reingreso agrupado por edición, con la pantalla rotulada por sucursal y sin preselección (cubre: AC-PED-41)
 - [x] T49 [Pruebas/E] Pruebas propias de integración de una compra de dos sucursales: pedido, preparación y entrega por sucursal, anulación y devolución (cubre: AC-PED-38, AC-PED-40, AC-PED-41, AC-PED-20, AC-PED-42)
+
+## Dirección en cascada (v0.1.6)
+
+> Espera a Carrito T73 (contrato `ContactoDeCompra`) y a Pagos T70 y T71 (la intención que trae los campos); alimenta a Envíos T30. Las pruebas de la dirección heredada (AC-PED-44) usan datos sembrados: en producción no habrá intenciones heredadas por la precondición de despliegue, pero sí pedidos anteriores (ENV-20).
+
+- [x] T70 [Dominio/C] `ContactoDeEntrega` con provincia, distrito y código postal (los tres o ninguno) y validación del código (cubre: AC-PED-27, AC-PED-30, AC-PED-44)
+- [x] T71 [Aplicación/C] `ConfirmarCompra` y contratos con los tres campos y el indicador de anonimizado: rechaza solo alguno y acepta la dirección heredada (cubre: AC-PED-27, AC-PED-30, AC-PED-44)
+- [x] T72 [Infra/C] Columnas anulables, CHECK, permisos por columna, trigger y anonimización que conserva la región en `pedidos.pedidos` (cubre: AC-PED-28, AC-PED-29, AC-PED-44)
+- [x] T73 [Aplicación y Api/C] Detalle del pedido y pantallas con provincia, distrito y código postal explícitos, por la misma lectura auditada del contacto (falla cerrada, sin otra vía sin auditar), para titular, logística y administración, sin el encargado de sucursal, y fuera de avisos, asistente, auditoría y registros (cubre: AC-PED-34, AC-PED-27)

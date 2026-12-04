@@ -110,6 +110,7 @@ La CLI independiente de Tailwind CSS, daisyUI, htmx y las fuentes autoalojadas (
 | :--- | :--- | :--- |
 | Tailwind CSS (CLI independiente) y daisyUI | Solo en la construcción (`Dockerfile`); no llegan a la imagen final | Versión y SHA-256 por arquitectura en `versiones.json` y en el `Dockerfile`; la construcción falla si la huella no coincide. |
 | htmx | `wwwroot/lib/htmx/` | Versión, SHA-256 y licencia junto al archivo; sin `eval` ni etiquetas de script en las respuestas. |
+| Catálogo geográfico del Perú | `src/BabelHub.Ecommerce/BabelHub.Ecommerce.Infrastructure/Carrito/geografia-peru.json` (recurso incrustado) | Generado por `tools/GeografiaPeru` desde ubigeos CC0 y códigos postales de codigopostal.pe, MTC y GeoNames (CC BY 4.0); fuente, fecha y SHA-256 de cada CSV de origen en su encabezado; SHA-256 del JSON: `b089e572d8e72483acf68601e18334e06abf73718fea78257ef13bbc8401d72b` (v0.1.6). Atribución en `NOTICE` y en la pantalla; sin descargas en tiempo de ejecución. |
 | DM Serif Display e Inter | `wwwroot/lib/fuentes/` | Versión, SHA-256 y licencia OFL junto a los archivos. |
 
 ## 4. Registro y alertas

@@ -78,7 +78,7 @@ public sealed record LineaDePedidoVista(
     string? SucursalTexto = null);
 
 /// <summary>El contacto de entrega: solo lo ven el titular y el personal autorizado (la lectura del personal se audita); nunca se escribe en un registro ni en un aviso.</summary>
-public sealed record ContactoDelPedidoVista(string Nombre, string Telefono, string Direccion)
+public sealed record ContactoDelPedidoVista(string Nombre, string Telefono, string Direccion, string? Provincia = null, string? Distrito = null, string? CodigoPostal = null)
 {
     /// <summary>Imprimirlo nunca muestra el contacto (como el de la Aplicación): ni un registro ni un mensaje lo filtran.</summary>
     public override string ToString() => "[redactado]";
@@ -723,7 +723,7 @@ public abstract class ControladorDePedidos(ContextoDePagina pagina, OpcionesDeEr
     ];
 
     protected static ContactoDelPedidoVista? ContactoComoVista(ContactoDeEntrega? contacto) =>
-        contacto is null ? null : new ContactoDelPedidoVista(contacto.Nombre, contacto.Telefono, contacto.Direccion);
+        contacto is null ? null : new ContactoDelPedidoVista(contacto.Nombre, contacto.Telefono, contacto.Direccion, contacto.Provincia, contacto.Distrito, contacto.CodigoPostal);
 
     protected static string? ReembolsoPendienteComoTexto(ReembolsoPendienteDelPedido? pendiente) =>
         pendiente is null ? null : $"Hay un reembolso de {FormatoPeruano.Soles(pendiente.Monto)} pendiente: la pasarela no lo confirmó todavía y se reintentará.";

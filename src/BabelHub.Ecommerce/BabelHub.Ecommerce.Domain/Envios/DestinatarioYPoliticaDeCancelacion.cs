@@ -22,8 +22,8 @@ public sealed class DestinatarioParaGuia
 {
     public const int LongitudMaximaDelNombre = 120;
 
-    /// <summary>200 de la dirección de Carrito, ", " y 60 de la región: la región se entrega dentro de la dirección (ENV-17).</summary>
-    public const int LongitudMaximaDeLaDireccion = 200 + 2 + 60;
+    /// <summary>200 de la dirección de Carrito, 80 del distrito, 80 de la provincia, 60 de la región, 5 del código postal y los separadores: todo se entrega dentro de la dirección (ENV-17).</summary>
+    public const int LongitudMaximaDeLaDireccion = 200 + 80 + 80 + 60 + 5 + 10;
 
     public const int LongitudMaximaDelTelefono = 20;
 

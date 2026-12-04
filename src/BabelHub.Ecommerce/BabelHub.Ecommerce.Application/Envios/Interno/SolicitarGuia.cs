@@ -67,6 +67,13 @@ internal sealed class SolicitarGuia(
                     return ContactoIncompleto(NombreDelCampo(lectura.CampoFaltante));
             }
 
+            var parcial = CampoParcial(lectura.Contacto!);
+            if (parcial is not null)
+            {
+                // ENV-10: la provincia, el distrito y el código postal van juntos; con solo alguno no se llama al operador (con ninguno es la dirección heredada, ENV-20).
+                return ContactoIncompleto(parcial);
+            }
+
             var destinatario = DestinatarioDe(lectura.Contacto!);
             if (!destinatario.EsValido)
             {
@@ -226,9 +233,35 @@ internal sealed class SolicitarGuia(
     private static Resultado<DetalleDeEnvio> ContactoIncompleto(string campo) =>
         FallosDeEnvios.De<DetalleDeEnvio>(CategoriaDeError.ReglaDeNegocio, ClavesDeEnvios.ContactoIncompleto, [new ErrorDeCampo(campo, "faltante")]);
 
-    /// <summary>La región que Pedidos guarda aparte se entrega al operador como parte de la dirección (ENV-17 limita el contacto a nombre, dirección y teléfono).</summary>
-    private static ResultadoDeValidacionDelDestinatario DestinatarioDe(ContactoDeEntrega contacto) =>
-        DestinatarioParaGuia.Validar(contacto.Nombre, $"{contacto.Direccion}, {contacto.Region}", contacto.Telefono);
+    /// <summary>
+    /// La dirección que recibe el operador (ENV-02, ENV-17): el texto, el distrito, la provincia y la región como texto legible derivado de su código (sin depender de Carrito ni repetir la tabla de 25) y el código postal. Una dirección heredada
+    /// (sin provincia, distrito ni código postal, ENV-20) lleva solo el texto y la región.
+    /// </summary>
+    private static ResultadoDeValidacionDelDestinatario DestinatarioDe(ContactoDeEntrega contacto)
+    {
+        var region = RegionLegible(contacto.Region);
+        var direccion = contacto.Provincia is null
+            ? $"{contacto.Direccion}, {region}"
+            : $"{contacto.Direccion}, {contacto.Distrito}, {contacto.Provincia}, {region} {contacto.CodigoPostal}";
+        return DestinatarioParaGuia.Validar(contacto.Nombre, direccion, contacto.Telefono);
+    }
+
+    /// <summary>El campo que falta cuando la cascada está a medias (alguno de provincia, distrito y código postal sin los otros); <see langword="null"/> si están los tres o ninguno.</summary>
+    private static string? CampoParcial(ContactoDeEntrega contacto)
+    {
+        if (contacto.Provincia is null && contacto.Distrito is null && contacto.CodigoPostal is null)
+        {
+            return null;
+        }
+
+        return contacto.CodigoPostal is null ? "codigoPostal" : contacto.Distrito is null ? "distrito" : contacto.Provincia is null ? "provincia" : null;
+    }
+
+    private static readonly HashSet<string> ConectoresDeRegion = new(StringComparer.Ordinal) { "de", "del", "la", "las", "los", "el", "y" };
+
+    /// <summary>Un texto legible desde el código de entrega de la región (<c>madre-de-dios</c> es «Madre de Dios»; sin tildes).</summary>
+    internal static string RegionLegible(string codigo) =>
+        string.Join(' ', codigo.Split('-', StringSplitOptions.RemoveEmptyEntries).Select((p, i) => i > 0 && ConectoresDeRegion.Contains(p) ? p : char.ToUpperInvariant(p[0]) + p[1..]));
 
     private static string NombreDelCampo(CampoDelContactoDeEntrega? campo) => campo switch
     {
@@ -236,6 +269,9 @@ internal sealed class SolicitarGuia(
         CampoDelContactoDeEntrega.Telefono => "telefono",
         CampoDelContactoDeEntrega.Direccion => "direccion",
         CampoDelContactoDeEntrega.Region => "region",
+        CampoDelContactoDeEntrega.Provincia => "provincia",
+        CampoDelContactoDeEntrega.Distrito => "distrito",
+        CampoDelContactoDeEntrega.CodigoPostal => "codigoPostal",
         _ => "contacto",
     };
 

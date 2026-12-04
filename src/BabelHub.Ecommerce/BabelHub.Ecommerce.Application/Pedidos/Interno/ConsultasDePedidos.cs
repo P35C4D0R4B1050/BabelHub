@@ -360,5 +360,5 @@ internal static class ProyeccionesDePedidos
             : null;
 
     public static ContactoDeEntregaPublico? Contacto(Pedido pedido) =>
-        pedido.Contacto is { } c ? new ContactoDeEntregaPublico(c.Nombre, c.Telefono, c.Direccion, pedido.RegionDeEntrega ?? "-") : null;
+        pedido.Contacto is { } c ? new ContactoDeEntregaPublico(c.Nombre, c.Telefono, c.Direccion, pedido.RegionDeEntrega ?? "-", c.Provincia, c.Distrito, c.CodigoPostal) : null;
 }
