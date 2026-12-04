@@ -1,22 +1,23 @@
 TITULO: Términos y condiciones
-RESUMEN: Reglas básicas para usar BabelHub: quién vende, tu cuenta, tus compras de libros impresos y digitales, el recojo y la entrega, los cambios y devoluciones y la ley que se aplica.
+RESUMEN: Reglas básicas para usar BabelHub: quién vende, tu cuenta, tus compras y pagos con Mercado Pago, el recojo y la entrega, los cambios y devoluciones y la ley que se aplica.
 ## 1. Quién vende y qué vende
-BabelHub es una tienda de libros impresos y de libros digitales, con inventario en varias sucursales. BabelHub es el comercio que te vende: al crear una cuenta o comprar aceptas estos términos. Los datos de contacto del comercio (teléfono, correo y dirección) están en el pie de cada página y en la página de Contacto.
-## 2. Tu cuenta
+BabelHub es una tienda de libros impresos y de libros digitales, con inventario en varias sucursales. BabelHub es el comercio que te vende: al crear una cuenta o comprar aceptas estos términos. Los datos de contacto del comercio (teléfono, correo y dirección) están en el pie de cada página y en la página de Contacto.## 2. Tu cuenta
 Debes ser mayor de 18 años. Eres responsable de guardar tu contraseña y de lo que se haga con tu cuenta. Puedes pedir la cancelación de tu cuenta en cualquier momento desde «Mi cuenta».
 ## 3. Compras y pagos
-Los precios se muestran en soles. Los libros impresos se reservan por un tiempo limitado mientras completas el pago. El pago en línea se habilitará próximamente; cuando esté disponible, los datos de tu tarjeta los procesará la pasarela de pago y BabelHub no los guardará. Antes de pagar ves el total, el costo de envío si lo hay y las condiciones de tu compra.
-## 4. Entrega y recojo
+Los precios se muestran en soles. Los libros impresos se reservan por un tiempo limitado mientras completas el pago. Antes de pagar ves el total, el costo de envío si lo hay y las condiciones de tu compra.
+El pago se hace en línea con Mercado Pago, con tarjeta o con Yape. El cobro es único, en soles y en una sola cuota. Los datos de tu tarjeta los procesa Mercado Pago y BabelHub no los guarda. Qué datos se envían a Mercado Pago y cómo se tratan está en la Política de privacidad.
+Te recomendamos pagar solo con una tarjeta o una cuenta de Yape de la que seas titular o que estés autorizado a usar.
+Si tu pago queda pendiente de confirmación, lo seguimos consultando hasta 30 minutos; pasado ese plazo se da por vencido. Si Mercado Pago lo aprueba después de vencida tu reserva, el pedido no se confirma y te reembolsamos el total automáticamente. También te lo reembolsamos si, ya aprobado el pago, no podemos completar tu pedido. En ambos casos te avisamos.
+Si el importe que cobró Mercado Pago no coincide con el de tu compra, el pedido no se confirma y tu pago queda en verificación: te avisamos y la administración lo revisa y te lo reembolsa o lo cierra.## 4. Entrega y recojo
 Los libros impresos se recogen en la sucursal elegida o se envían a domicilio. Si el libro viene de otra sucursal, te avisamos el plazo. Los libros digitales se entregan en «Mi biblioteca» al aprobarse el pago.
 ## 5. Libros digitales
 Cada libro digital tiene una licencia personal y un máximo de descargas. No puedes compartir ni revender los archivos.
-## 6. Cambios y devoluciones
-Cómo devolver un libro y cuándo te reembolsamos está en la política «Cambios y devoluciones», que forma parte de estos términos.
+## 6. Cambios, devoluciones y reembolsos
+Cómo devolver un libro, cómo cancelar o anular un pedido, cuándo te reembolsamos y cómo te llega el dinero está en la política «Cambios y devoluciones», que forma parte de estos términos. Los reembolsos se hacen por Mercado Pago, al mismo medio con que pagaste.
 ## 7. Libro de Reclamaciones
 Puedes presentar un reclamo o una queja en el Libro de Reclamaciones, que está siempre enlazado al pie de la tienda. Respondemos por correo dentro de los plazos de la ley.
 ## 8. Consultas y datos personales
-Para consultas generales sobre una compra o sobre la tienda usa los datos de contacto del pie. Las solicitudes sobre tus datos personales (acceder, rectificar, cancelar u oponerte) se presentan desde tu cuenta, no por el correo de contacto, que es solo para consultas generales.
+Para consultas generales sobre una compra o sobre la tienda usa los datos de contacto del pie. Las solicitudes sobre tus datos personales (acceder, rectificar, cancelar u oponerte) se presentan desde tu cuenta, no por el correo de contacto, que es solo para consultas generales. Cómo tratamos tus datos, incluidos los que enviamos a Mercado Pago para cobrarte, está en la Política de privacidad.
 ## 9. Ley aplicable
-Estos términos se rigen por las leyes del Perú, en especial la Ley N.° 29571, Código de Protección y Defensa del Consumidor, y la Ley N.° 29733, de Protección de Datos Personales. Si no estás conforme con nuestra respuesta, puedes acudir al Indecopi, la autoridad de protección al consumidor.
-## 10. Cambios en estos términos
-Si cambiamos estos términos publicaremos una nueva versión con su fecha de vigencia y te pediremos aceptarla.
+Estos términos se rigen por las leyes del Perú, en especial la Ley N.° 29571, Código de Protección y Defensa del Consumidor, y la Ley N.° 29733, de Protección de Datos Personales. Si no estás conforme con nuestra respuesta, puedes acudir al Indecopi, la autoridad de protección al consumidor.## 10. Cambios en estos términos
+Si cambiamos estos términos publicaremos una nueva versión con su fecha de vigencia y te pediremos aceptarla. Esta versión es la primera que nombra a Mercado Pago: si ya tienes cuenta, al ingresar te pediremos aceptarla. Hasta que la aceptes podrás ver tu cuenta y tus pedidos, pero no iniciar pagos ni hacer cambios sensibles.
