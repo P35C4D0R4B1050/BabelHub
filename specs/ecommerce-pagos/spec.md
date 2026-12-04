@@ -1,7 +1,11 @@
 ---
 id: ecommerce-pagos
 titulo: Pagos con Yape y tarjeta
-estado: Draft
+estado: Planned
+aprobado_por: Diego Amiquero
+aprobado_en: 2026-12-04
+plan_aprobado_por: Diego Amiquero
+plan_aprobado_en: 2026-12-04
 servicio: E-commerce
 prefijo: PAG
 origen: [RF05, RF07, RF04, NN02, NN15]
