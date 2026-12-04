@@ -1,19 +1,27 @@
 TITULO: Cambios y devoluciones
-RESUMEN: Cuándo y cómo puedes devolver un libro impreso o digital y cuándo te devolvemos el dinero, con los plazos y los estados de una devolución.
+RESUMEN: Cuándo y cómo puedes devolver un libro impreso o digital, cómo se cancela o anula un pedido y cuándo y cómo te devolvemos el dinero, con los plazos y los estados de una devolución.
 ## 1. Cambios
 BabelHub no hace cambios directos de un libro por otro. Si prefieres otro libro, devuelves el que compraste según esta política y compras el que quieras.
 ## 2. Libros impresos
 Puedes pedir la devolución de un libro impreso que ya recibiste, dentro de los 15 días calendario desde su entrega. Eliges la sucursal que lo recibirá. Si aprobamos tu solicitud, debes llevar el libro a esa sucursal dentro de los 10 días calendario desde la aprobación: pasado ese plazo la devolución se rechaza sin reembolso, y si aún estás dentro de los 15 días de la entrega puedes pedirla otra vez. El reembolso llega tras la recepción del libro en la sucursal, por el precio de los libros devueltos y sin el costo de envío, por el mismo medio de pago.
 ## 3. Libros digitales
 Un libro digital se reembolsa solo si no te entregamos ningún enlace de descarga (aunque no lo hayas usado) y dentro de los 14 días calendario desde la aprobación de tu pago. Al reembolsarlo pierdes el acceso a ese libro. Si el archivo no abre o está defectuoso, repórtalo dentro de los 30 días calendario desde tu pago: suspendemos las descargas de ese libro mientras la administración decide si lo reembolsa.
-## 4. Estados de una devolución
+## 4. Cancelaciones y anulaciones de un pedido
+Si tu pedido son solo libros impresos y todavía todas sus líneas están confirmadas (ningún libro salió ni está en tránsito entre sucursales), puedes cancelarlo desde tu cuenta: te reembolsamos el total, incluido el envío.
+La administración central también puede anular un pedido, por ejemplo uno no recogido. Se anulan las líneas que no salieron y te reembolsamos lo que pagaste por ellas y el envío de lo que no salió; lo que ya se despachó o se entregó sigue siendo tuyo y se rige por las devoluciones. Al anular un libro digital pierdes el acceso a él, aunque lo hayas descargado.
+Si tu pago se aprueba cuando ya venció tu reserva, o si no podemos completar tu pedido después de aprobado el pago, te reembolsamos el total automáticamente y te avisamos: no necesitas pedirlo. [DECISIÓN DE LA PERSONA] Si se mantiene la anulación de un impreso no recogido y desde qué plazo se aplica.
+## 5. Cómo se devuelve el dinero
+Todo reembolso se hace por Mercado Pago, al mismo medio con que pagaste (tarjeta o Yape), por el importe que corresponde. Lo pedimos a Mercado Pago cuando se aprueba el reembolso de un libro digital, cuando la sucursal recibe un libro impreso devuelto, o cuando se cancela o anula el pedido; el tiempo en que lo ves en tu estado de cuenta o en tu Yape depende de Mercado Pago y de tu banco. [DECISIÓN DE LA PERSONA] Si se indica un plazo de acreditación o se deja sin promesa. [REVISIÓN LEGAL] Qué plazo máximo de reembolso fija la norma del consumidor.
+Si Mercado Pago no puede procesar el reembolso en el momento (por ejemplo, porque pasaron más de 90 días desde el cobro o no hay saldo para devolver), el reembolso queda pendiente: la administración lo reintenta y, si no es posible, se comunica contigo. [DECISIÓN DE LA PERSONA] Qué alternativa se ofrece cuando Mercado Pago no puede devolver el dinero (por ejemplo, otro medio) y quién la asume. [REVISIÓN LEGAL] Que esa alternativa sea válida frente al consumidor.
+Cuando se te reembolsa, se emite también la nota de anulación de tu boleta o factura de demostración, que no tiene valor tributario.
+## 6. Estados de una devolución
 - solicitada: registramos tu pedido de devolución.
 - aprobada: aceptamos tu solicitud.
 - rechazada: no procede, y te explicamos el motivo.
 - recibida: la sucursal recibió tu libro impreso.
 - reembolsada: te devolvimos el dinero.
 Te avisamos cuando cambia el estado.
-## 5. Cómo pedirlo
+## 7. Cómo pedirlo
 Desde «Mis pedidos» eliges el libro y escribes el motivo. Si no estás conforme con nuestra respuesta, puedes presentar un reclamo en el Libro de Reclamaciones o acudir al Indecopi. Los datos de contacto del comercio están en el pie de cada página y en la página de Contacto.
-## 6. Cambios en esta política
-Si cambiamos esta política publicaremos una nueva versión con su fecha de vigencia y te pediremos aceptarla.
+## 8. Cambios en esta política
+Si cambiamos esta política publicaremos una nueva versión con su fecha de vigencia y te pediremos aceptarla. [DECISIÓN DE LA PERSONA] Fecha de vigencia que se publica con esta versión.
