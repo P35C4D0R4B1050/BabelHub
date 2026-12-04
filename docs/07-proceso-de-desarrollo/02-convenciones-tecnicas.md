@@ -62,7 +62,7 @@ Los commits de un agente terminan con la línea `Co-Authored-By` correspondiente
 
 ## 5. Configuración y secretos
 
-- `appsettings.json` solo contiene valores no sensibles. Los secretos (Culqi, LLM, webhook de n8n, almacén de archivos, cadenas de conexión) vienen de variables de entorno con el prefijo `BABELHUB__`.
+- `appsettings.json` solo contiene valores no sensibles. Los secretos (Mercado Pago, LLM, webhook de n8n, almacén de archivos, cadenas de conexión) vienen de variables de entorno con el prefijo `BABELHUB__`.
 - Se versiona `.env.example` con todas las variables y valores de ejemplo; el `.env` real está en `.gitignore`. En desarrollo se pueden usar los secretos de usuario de .NET.
 - Los servicios fallan al arrancar si falta una variable obligatoria.
 

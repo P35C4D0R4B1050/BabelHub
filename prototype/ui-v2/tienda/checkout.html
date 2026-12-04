@@ -120,7 +120,7 @@ BH.ready(() => {
         <div role="tablist" class="tabs tabs-box max-w-md mb-4"><button role="tab" aria-selected="${s.metodo === 'yape'}" class="tab flex-1 ${s.metodo === 'yape' ? 'tab-active' : ''}" data-m="yape">Yape</button><button role="tab" aria-selected="${s.metodo === 'tarjeta'}" class="tab flex-1 ${s.metodo === 'tarjeta' ? 'tab-active' : ''}" data-m="tarjeta">Tarjeta</button></div>
         ${s.metodo === 'yape' ? `<div class="grid sm:grid-cols-2 gap-4 max-w-xl">${campo('ycel', 'Celular Yape', '', 'tel')}${campo('ycod', 'Código de aprobación (6 dígitos)', '', 'text', 'inputmode="numeric" maxlength="6"')}</div>`
           : `<div class="grid sm:grid-cols-2 gap-4 max-w-xl"><div class="sm:col-span-2">${campo('tnum', 'Número de tarjeta', '4111 1111 1111 1111', 'text', 'inputmode="numeric" autocomplete="cc-number"')}</div>${campo('tven', 'Vence (MM/AA)', '', 'text', 'autocomplete="cc-exp"')}${campo('tcvv', 'CVV', '', 'password', 'autocomplete="cc-csc" maxlength="4"')}</div>`}
-        <p class="text-xs opacity-70 mt-3 max-w-xl flex gap-2">${BH.icon('shield', 'size-4 shrink-0')} Tus datos se cifran en tu navegador con Culqi. BabelHub nunca ve ni guarda los datos de tu tarjeta.</p>
+        <p class="text-xs opacity-70 mt-3 max-w-xl flex gap-2">${BH.icon('shield', 'size-4 shrink-0')} Los datos de tu tarjeta los recibe directamente Mercado Pago. BabelHub nunca los ve ni los guarda.</p>
         <div class="mt-5 flex justify-between"><button class="btn btn-ghost" data-ir="-1">Atrás</button><button class="btn btn-primary" id="pagar" ${s.cobrando ? 'disabled' : ''}>${s.cobrando ? '<span class="loading loading-spinner"></span> Procesando…' : 'Pagar ' + BH.money(subtotal + envio())}</button></div>`;
     },
     Listo() {

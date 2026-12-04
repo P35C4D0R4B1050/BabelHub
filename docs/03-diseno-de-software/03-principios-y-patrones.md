@@ -28,7 +28,7 @@ Los patrones se usan **solo donde resuelven un problema real de este sistema**, 
 | **Estrategia** | Cambiar la regla de selección de fuente sin tocar el contrato. | Dominio de Inventario | SEL-10 |
 | **Máquina de estados** | Ciclos de vida con transiciones válidas (reserva, traslado, línea, envío, devolución). | Dominio | [estados y concurrencia](06-estados-y-concurrencia.md) |
 | **Adaptador (puerto y adaptador)** | Cambiar de pasarela, notificador, almacén o proveedor de LLM sin tocar el negocio. | Infraestructura | Puertos de [organización interna](02-organizacion-interna.md) |
-| **Capa anticorrupción** | Evitar que el modelo de Culqi, de n8n o del LLM contamine el dominio. | Infraestructura, dentro de cada adaptador | RNF21 |
+| **Capa anticorrupción** | Evitar que el modelo de Mercado Pago, de n8n o del LLM contamine el dominio. | Infraestructura, dentro de cada adaptador | RNF21 |
 | **Clave de idempotencia** | Repetir una operación no la duplica (cobros, reservas, reembolsos, avisos). | Aplicación e Infraestructura | AD23 |
 | **Reintento con espera creciente y corte** | Dependencias externas lentas o caídas. | Infraestructura | AD25, NOT-04 |
 | **Bandeja de salida (*outbox*) simple** | Registrar un aviso pendiente en la misma transacción y enviarlo después, sin perderlo ni bloquear. | Notificaciones | NOT-04, NOT-05 |

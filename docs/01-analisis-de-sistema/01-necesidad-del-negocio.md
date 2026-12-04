@@ -43,7 +43,7 @@ El libro impreso sigue generando más del 91 % de los ingresos editoriales en el
 | **Encargado de sucursal** | Personal de una tienda; solo accede a **su sucursal**. | Consultar y ajustar el stock local, preparar pedidos de recojo y gestionar traslados. |
 | **Administrador central** | Personal de administración con visión nacional. | Gestionar el catálogo (incluida la licencia de cada libro digital), usuarios, roles y sucursales; revisar auditoría e indicadores. |
 | **Personal de logística** | Responsable de mover productos. | Dar seguimiento a traslados y generar guías de envío a domicilio. |
-| **Pasarela de pago** *(externo)* | Culqi. | Procesar pagos con Yape y tarjetas. |
+| **Pasarela de pago** *(externo)* | Mercado Pago (Perú). | Procesar pagos con Yape y tarjetas. |
 | **Servicio de envío** *(externo)* | Operador logístico (courier). | Gestionar la entrega y el seguimiento de los despachos a domicilio. |
 | **Proveedor de LLM** *(externo)* | Modelo de lenguaje (por ejemplo, la API de Claude). | Generar las respuestas del asistente de compra. |
 | **Servicio de notificaciones** *(propio, autoalojado)* | n8n y Evolution API, que envían los avisos por WhatsApp. | Avisar a clientes y sucursales de los cambios de estado. |

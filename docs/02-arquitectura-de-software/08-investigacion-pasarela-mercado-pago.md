@@ -135,7 +135,7 @@ No se halló guía oficial de CSP; solo un hilo comunitario, no verificado, que 
 | `Infrastructure/Plataforma/VerificadorDeFirmaHmac.cs` | Firma `{marca}.{cuerpo}`: no sirve; verificador propio con el manifiesto, `x-request-id`, `data.id` y marca en milisegundos |
 | `Api/Pagos/AvisosDeLaPasarelaEnLaApi.cs` | Cabeceras `x-signature` y `x-request-id`, consulta `data.id`, actor nuevo |
 | `Infrastructure/Pagos/` | Nuevos `MercadoPagoPasarelaDePago`, cliente HTTP y opciones; mapa de estados a `MotivoDeRechazo`; sustituyen a `CulqiPasarelaDePago` y `ClienteHttpDeCulqi` |
-| `GuardaDeArranqueDePagos`, `LectorDeOpcionesDePagos`, `ComposicionDePagos` | Valor `mercadopago`; los prefijos `sk_test_`/`sk_live_` dejan de servir (declarar el ambiente y contrastarlo con `live_mode`, a confirmar); enviar siempre el correo |
+| `GuardaDeArranqueDePagos`, `LectorDeOpcionesDePagos`, `ComposicionDePagos` | Valor `mercadopago`; los prefijos `sk_test_`/`sk_live_` dejan de servir (declarar el ambiente y comprobar la cuenta con `GET /users/me`; `live_mode` solo se ve en el cuerpo de los avisos); enviar siempre el correo |
 | `Api/Web/CabecerasDeSeguridad.cs` | Orígenes por configuración; si hacen falta `img-src`, `style-src` o `font-src`, ampliar solo para esta ruta |
 | `Views/Pago/Index.cshtml`, `PagoController`, `PagoVista` | Contenedor del Brick, formulario de Yape, public key y total por `data-*`; JS propio en `wwwroot/js`; ampliar `CamposDelCobro`. El campo manual del token queda solo para el simulador |
 | `scripts/desplegar.sh`, `generar-secretos.sh`, `ensayo-local.sh`, `infra/secretos-requeridos.txt`, `docker-compose.ventas.yml` | Variables y coherencia de entorno |
@@ -268,3 +268,63 @@ No se halló guía oficial de CSP; solo un hilo comunitario, no verificado, que 
 [F26]: https://www.mercadopago.com.pe/developers/en/reference/online-payments/checkout-api/payment-methods/get
 [F28]: https://station.railway.com/questions/request-to-disable-content-security-poli-d265d5e1
 [F29]: https://www.mercadopago.com.ar/developers/en/docs/checkout-api-orders/payment-integration/cards
+
+## 9. Resultados de la spike (2026-12-02, credenciales de prueba de Perú, arnés desechable fuera del repositorio)
+
+**Qué se probó:** Card Payment Brick (`es-PE`, monto 10) montado en una página local con CSP **solo informativa** (la de `/checkout/pago` más `https://sdk.mercadopago.com` en scripts); cobro de S/ 10,00 con `POST /v1/orders` (modo automático) usando el token del Brick; Yape con `mp.yape(...).create()` y orden `payment_method.id = yape`. Resultados parciales: faltan el rechazo (`OTHE`), el Yape rechazado, la consulta por `external_reference` y los nombres de los campos de `onSubmit`.
+
+| Supuesto (spec §8) | Resultado |
+| :--- | :--- |
+| S3 Card Payment Brick + Orders en Perú | **Confirmado.** Orden `201`, `status: processed`, `status_detail: accredited`, `currency: PEN`, `country_code: PER`, `external_reference` devuelta, `total_paid_amount` igual al total; el `transactions.payments[]` trae su propio `id` y estado. |
+| S7 Yape por Orders | **Confirmado** para el aprobado (`111111111`, OTP `123456`): `201`, `processed/accredited`, `payment_method.id = yape`, `type = debit_card`. Rechazos de Yape: pendientes. |
+| S9 Campos de tarjeta en iframe | **Confirmado en lo observable:** el formulario se sirve desde `https://secure-fields.mercadopago.com` (`frame-src`); el SDK no expone el PAN en nuestro DOM. Alcance PCI SAQ A: inspección formal pendiente. |
+| S10 Credenciales de prueba vs. productivas | **Las de prueba de Perú también empiezan con `APP_USR-`**: el prefijo no sirve para distinguirlas (confirma D30: ambiente declarado + comprobación previa, no prefijo). |
+| S1 CSP | **No cumple «sin estilos en línea»** (ver abajo): el Brick necesita orígenes de scripts, conexiones, marcos e imágenes adicionales y emite estilos y un script en línea. Decisión de la persona (D3). |
+
+**Violaciones de CSP observadas (modo informativo, Chromium/Brave), por directiva:**
+
+- `script-src-elem`: `https://http2.mlstatic.com` (el Brick carga `cardPayment.js` y fragmentos `…/op-cho-bricks/build/3.18.7/components/*.js`) y **un script `inline`** que genera el SDK (un `nonce` nuestro no se propaga a él; hay que comprobar en modo obligatorio si el Brick lo necesita para funcionar).
+- `connect-src`: `https://api.mercadopago.com` (inicialización del Brick, medios de pago, cuotas, `platforms/pci/yape/…`, `v1/devices/widgets`, métricas), `https://api.mercadolibre.com` (`melidata/tracks`: telemetría), `https://http2.mlstatic.com` (configuración, textos `i18n`, íconos de emisores) y `https://secure-fields.mercadopago.com`.
+- `frame-src`: `https://secure-fields.mercadopago.com`.
+- `img-src`: `https://www.mercadolibre.com` y `https://www.mercadolivre.com` (rutas `…/jms/…/background/session/armor.…`: **huella del dispositivo antifraude**, con un mensaje codificado que lleva datos del navegador: fuentes, resolución, WebGL, zona horaria, agente de usuario, plugins) y `https://http2.mlstatic.com`.
+- `style-src-attr` y `style-src-elem`: **estilos `inline`** del SDK y del componente (varias posiciones): el Brick no cumple `style-src 'self'` sin `unsafe-inline` (o hashes/nonce si el SDK los acepta: sin confirmar).
+- No se observaron violaciones de `font-src` ni `form-action`.
+
+**Consecuencias para la spec y el plan (propuestas):**
+
+1. PAG-55 (CSP): los orígenes exactos son `sdk.mercadopago.com` y `http2.mlstatic.com` (scripts), `api.mercadopago.com`, `api.mercadolibre.com`, `http2.mlstatic.com` y `secure-fields.mercadopago.com` (conexiones), `secure-fields.mercadopago.com` (marcos) y `www.mercadolibre.com` y `www.mercadolivre.com` (imágenes). Solo en `/checkout/pago`, vía `BABELHUB__Web__OrigenesDeLaPasarela` con un mapa por directiva (hoy hay una lista única).
+2. **Decisión de la persona (D3, S1):** estilos en línea (`style-src 'unsafe-inline'` solo en esa ruta) y, según la prueba obligatoria, el script en línea del SDK. Si no se aceptan, la alternativa es Checkout Pro (redirección). Recomendación: aceptar estilos en línea solo en `/checkout/pago`, nunca `unsafe-inline` en scripts hasta comprobar en modo obligatorio que el Brick funciona sin él.
+3. **Privacidad (PAG-63, Ley N.° 29733):** el SDK envía telemetría a `api.mercadolibre.com` y recoge una huella del dispositivo (datos del navegador) hacia `mercadolibre.com`/`mercadolivre.com`: debe declararse en la política de privacidad y en el inventario de datos (investigación §6.5).
+4. El token de la tarjeta lo usa el servidor en `POST /v1/orders` sin cambios de contrato respecto al diseño: `external_reference` se devuelve y se puede validar (PAG-58).
+
+### 9.1 Segunda tanda (2026-12-02): campos, rechazos y pendiente
+
+**Campos que entrega el Brick (`onSubmit`, S4 confirmado):** `token`, `payment_method_id`, `issuer_id`, `installments`, `transaction_amount` y `payer` con `email` e `identification`. Consecuencia: `transaction_amount` e `installments` vienen del navegador y **no se usan** (PAG-09, PAG-64): el servidor fija importe y cuota; el correo del pago sale de la cuenta, no del `payer.email`.
+
+| Caso (titular) | HTTP | Orden | Detalle |
+| :--- | :--- | :--- | :--- |
+| Aprobado (`APRO`) | `201` | `status: processed`, `status_detail: accredited` | `external_reference` devuelta |
+| Rechazo general (`OTHE`) | **`402`** | `status: failed`, `status_detail: failed`, `total_paid_amount: 0.00` | El cuerpo trae `errors[0].code = "failed"` y `errors[0].details = ["PAY…: rejected_by_issuer"]` y la orden en `data` |
+| Importe insuficiente (`FUND`) | **`402`** | ídem | `details`: `"PAY…: insufficient_amount"` |
+| Pendiente (`CONT`) | `201` | `status: processing`, `status_detail: in_process`; el pago: `processing` / `in_process` | Sin acreditar (`total_paid_amount: 0.00`) |
+| Yape aprobado (`111111111`) | `201` | `processed` / `accredited`, `payment_method.id = yape`, `type = debit_card` | Repetido 4 veces, todas aprobadas |
+
+**Consecuencias para el adaptador (plan):**
+
+1. **Un rechazo llega como HTTP `402` con la orden en `data`**, no como `201`: el adaptador no puede tratar todo `4xx` como «sin respuesta»; un `402` con `data.status = failed` es un rechazo definitivo y su motivo sale de `errors[0].details` (después de `:`: `rejected_by_issuer`, `insufficient_amount`).
+2. Motivos observados → lista cerrada propia: `insufficient_amount` → `fondos_insuficientes`; `rejected_by_issuer` y los no previstos → motivo general.
+3. `processing` / `in_process` es pendiente de confirmación (PAG-07, PAG-18).
+4. Nuevo origen en `connect-src`: `https://api.mercadopago.com/op-frontend-metrics/v1/error-metric` (ya cubierto por `api.mercadopago.com`).
+
+**Pendiente de la spike:** consulta por `external_reference` (S2; el arnés tiene `/consultar`; hay una orden `processing` para probarla), idempotencia con la misma clave (S5), reembolso total y parcial (S6) y firma de avisos (S8): estas tres se validarán en las pruebas de integración contra la sandbox.
+
+### 9.2 Consulta por `external_reference` (S2, 2026-12-02)
+
+| Ruta | Resultado |
+| :--- | :--- |
+| `GET /v1/orders?external_reference=…` | **`400`**: `missing_required_params` — «Missing required search parameters: begin_date and end_date». La búsqueda de órdenes **exige una ventana de fechas**; no se probó todavía con ellas. |
+| `GET /v1/payments/search?external_reference=…` | **`200`** con el pago de la orden `processing` (`results[]`, con `external_reference` y el pago creado por la orden). |
+
+**Conclusión:** S2 se cumple por `/v1/payments/search` (confirmado). La búsqueda de órdenes probablemente sirve con `begin_date` y `end_date`; queda por comprobar en las pruebas de integración. **Decisión técnica (D31):** el adaptador consulta por `external_reference` con `/v1/payments/search` y, mientras exista la orden, el estado definitivo se confirma con `GET /v1/orders/{id}` cuando se conozca el id; la ruta de órdenes con ventana de fechas queda como alternativa a validar. La ventana de fechas en el caso de órdenes sería la del intento (creación a +30 minutos).
+
+**Documento del titular (Perú):** el DNI tiene exactamente **8 dígitos**. Los datos de prueba oficiales usan `123456789` (9 dígitos) con `APRO`/`OTHE`: en la sandbox hay que usar el tipo y número que acepte el Brick de prueba, y la validación del servidor (PAG-64) aplica el formato real por tipo (DNI: 8 dígitos; RUC: 11; C.E.: formato a confirmar en el plan) y no el de los datos de prueba.

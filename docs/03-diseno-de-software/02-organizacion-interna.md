@@ -8,7 +8,7 @@
 | **Objetivo** | Separar responsabilidades y controlar las dependencias hacia el dominio. |
 | **Problema que resuelve** | Evita que las reglas del negocio queden acopladas a la interfaz web, la base de datos, la pasarela de pago, el servicio de envío o el LLM. |
 | **Capas** | Presentación, Aplicación, Dominio e Infraestructura. |
-| **Beneficios** | Facilita el mantenimiento y las pruebas unitarias; permite cambiar una tecnología (por ejemplo, de Culqi a otra pasarela) sin modificar las reglas del negocio; ordena el código. |
+| **Beneficios** | Facilita el mantenimiento y las pruebas unitarias; permite cambiar una tecnología (por ejemplo, de Mercado Pago a otra pasarela) sin modificar las reglas del negocio; ordena el código. |
 | **Alcance** | Completo en E-commerce e Inventario, que concentran la lógica. Versión reducida (Presentación y Aplicación con acceso a datos simple) en los módulos Identidad y Asistente. La interfaz web es la capa de Presentación del E-commerce y no tiene reglas de negocio; las reglas de la sesión web, del borrador de pantalla y del área por rol viven en el módulo `Web` (Dominio, Aplicación e Infraestructura), que la Presentación usa solo por su contrato público. |
 
 ## 2. Dependencias
@@ -66,7 +66,7 @@ style Ext fill:#222,stroke:#fff,color:#fff
 | :--- | :--- |
 | Repositorio de inventario / de ventas | Acceso a PostgreSQL |
 | Cliente de inventario | Llamadas REST del E-commerce al Inventario |
-| Pasarela de pago | Integración con Culqi |
+| Pasarela de pago | Integración con Mercado Pago |
 | Servicio de envío | Integración con el operador logístico |
 | Notificador | Webhook de n8n, que envía por Evolution API (WhatsApp) |
 | Enviador de correo | Proveedor gratuito de correo para códigos de seguridad, alertas, respuestas a reclamos y avisos de pago pendiente (AD30) |

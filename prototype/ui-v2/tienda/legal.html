@@ -20,7 +20,7 @@ BH.ready(() => {
   const DOCS = {
     terminos: ['Términos y condiciones', [
       ['Quiénes somos', 'BabelHub es una librería con sucursales en varias regiones del Perú que vende libros impresos y digitales.'],
-      ['Compras', 'El precio, el formato y la disponibilidad se muestran antes de pagar. Los impresos se reservan 15 minutos al iniciar el pago. El cobro se hace una sola vez con Culqi; BabelHub no guarda datos de tarjeta.'],
+      ['Compras', 'El precio, el formato y la disponibilidad se muestran antes de pagar. Los impresos se reservan 15 minutos al iniciar el pago. El cobro se hace una sola vez con Mercado Pago, la pasarela de pago (tarjeta o Yape); BabelHub no guarda datos de tarjeta.'],
       ['Entrega', 'Los impresos se recogen en la sucursal elegida o se despachan a domicilio. Si el libro está en otra sucursal, se traslada y se te avisa por WhatsApp.'],
       ['Libros digitales', 'Se entregan al instante en tu biblioteca. Ver «Cómo funcionan los libros digitales».'],
       ['Reclamos', 'Puedes registrar un reclamo o una queja en el Libro de Reclamaciones, siempre visible al pie de la página.']]],
@@ -39,6 +39,7 @@ BH.ready(() => {
       ['Qué datos usamos', 'Nombre, correo, WhatsApp, historial de pedidos y tu biblioteca digital. Tu biblioteca revela tus hábitos de lectura, así que solo tú y el personal autorizado pueden verla.'],
       ['Para qué', 'Para procesar tus compras, avisarte del estado de tus pedidos y atender tus reclamos. No compartimos tus datos con editoriales ni con terceros sin tu consentimiento.'],
       ['WhatsApp', 'Solo te escribimos por WhatsApp si lo aceptaste, y solo con mensajes de tus pedidos. Puedes desactivarlo en tu cuenta cuando quieras.'],
+      ['Pagos con Mercado Pago', 'Para cobrar enviamos a Mercado Pago el importe, tu correo y, si el medio de pago lo exige, tu documento y tu celular de Yape. Los datos de tu tarjeta y el código de aprobación de Yape no pasan por nuestros servidores ni se guardan. El sitio de la pasarela puede recoger datos de tu navegador para prevenir fraude, y Mercado Pago puede conservar sus registros aunque canceles tu cuenta en BabelHub. Esos datos pueden tratarse fuera del Perú.'],
       ['Tus derechos', 'Conforme a la Ley N.° 29733, puedes acceder a tus datos, rectificarlos, cancelarlos y oponerte a su tratamiento desde «Mi cuenta › Privacidad».']]]
   };
   const d = DOCS[BH.param('doc')] || DOCS.terminos;

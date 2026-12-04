@@ -14,7 +14,7 @@ ADM["Administrador central<br/>catálogo, usuarios, auditoría y reclamos"]
 
 BH(["BabelHub<br/>tienda en línea e inventario multi-sucursal"])
 
-PAG["Culqi<br/>pagos con Yape y tarjeta"]
+PAG["Mercado Pago<br/>pagos con Yape y tarjeta"]
 ENV["Operador logístico<br/>guías y seguimiento"]
 LLM["Proveedor de LLM<br/>respuestas del asistente"]
 WA["WhatsApp<br/>vía n8n y Evolution API"]
@@ -46,7 +46,7 @@ class BH s
 | :--- | :--- | :--- |
 | Cliente y visitante | Compran, consultan pedidos y biblioteca, usan el asistente y registran reclamos. | `docs/01-analisis-de-sistema/05-actores-y-permisos.md` |
 | Encargado, logística y administración | Operan el inventario, los traslados, los envíos, el catálogo y la auditoría según su rol y alcance. | Ídem |
-| Culqi | Cobra y reembolsa; avisa el estado del pago. | AD17, RC04 |
+| Mercado Pago | Cobra y reembolsa; su estado se consulta por la referencia del intento (los avisos firmados quedan deshabilitados sin secreto). | AD17, RC04 |
 | Operador logístico | Genera guías de envío. | RC05 |
 | Proveedor de LLM | Genera las respuestas del asistente; recibe solo datos mínimos. | RC10, RC17 |
 | WhatsApp (n8n + Evolution API) | Avisos de pedidos y traslados con consentimiento. | AD16, RC12 |
@@ -78,7 +78,7 @@ BDI[("PostgreSQL<br/>base inventario")]
 end
 
 subgraph EXT["Sistemas externos"]
-PAG["Culqi"]
+PAG["Mercado Pago"]
 ENV["Operador logístico"]
 LLM["Proveedor de LLM"]
 COR["Proveedor de correo"]

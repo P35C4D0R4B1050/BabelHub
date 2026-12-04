@@ -21,7 +21,7 @@ Traduce el **OWASP Application Security Verification Standard 5.0** a controles 
 | :--- | :--- | :---: | :--- | :--- | :---: |
 | **CTL-05** | Política de contenido restrictiva, transporte seguro obligatorio, no adivinar el tipo de contenido y política de referencia limitada. | L1 | WEB-18, AD26 | Prueba E2E de cabeceras y escáner | Especificado |
 | **CTL-06** | Los formularios llevan protección contra falsificación entre sitios. | L1 | WEB-05 | Prueba E2E | Especificado |
-| **CTL-07** | Los scripts de terceros se limitan; el de la pasarela se permite solo en la página de pago. | L2 | AD26 | Revisión de la política | Decisión |
+| **CTL-07** | Los scripts de terceros se limitan; el de la pasarela se permite solo en la página de pago, con orígenes exactos por directiva y sin SRI (el script de Mercado Pago cambia sin aviso: riesgo residual AM54). | L2 | AD26 | Revisión de la política | Decisión |
 
 ## 3. API y servicios web
 

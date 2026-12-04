@@ -108,7 +108,7 @@ end
 
 subgraph EXT["Infraestructura y externos"]
 INV["Servicio de Inventario<br/>(REST de solo lectura)"]
-CUL["Culqi"]
+CUL["Mercado Pago"]
 OPE["Operador logístico"]
 N8["n8n"]
 COR["Proveedor de correo"]

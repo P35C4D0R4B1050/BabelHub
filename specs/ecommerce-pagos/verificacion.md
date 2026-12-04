@@ -1,27 +1,72 @@
 ---
 spec: ecommerce-pagos
-fecha: 2026-11-21
+fecha: 2026-12-03
 ---
 
 # Verificación — Pagos
 
-## Resultado: Converge salvo T38 (el spike contra Culqi real, con las llaves de integración de la persona; T37, el adaptador, ya está hecho y probado contra un Culqi simulado) y el envío real de WhatsApp por Evolution y n8n (externos, de la persona)
+## Resultado: Converge, verificado con dobles y en la sandbox real; quedan para el despliegue el aviso real y Safari real
 
-> **Actualización del 2026-11-26 (carril `sin-pasarela`, T48 a T52).** Por decisión de la persona responsable, la tienda se revisa sin ninguna pasarela (`BABELHUB__Pagos__Pasarela=ninguna`, PAG-50 a PAG-52, D26): el cobro se cierra en la Aplicación y las pantallas dicen que el pago en línea estará disponible pronto. Pruebas: `CobroCerradoTests`, `GuardaYDoblesDePagosTests`, `ComposicionDePagosTests`, `PagoApiTests`, `EntornoStagingTests` y `DesplegarShTests`, y `PagosConElCarritoRealTests` (con Carrito y PostgreSQL reales: la compra llega al paso de pago sin pasarela y volver al carrito libera la reserva). Suite completa de integración sobre `f9d7b240`: 8679 correctas, 0 fallos y 4 omitidas (Culqi real); sobre `90351a0d`, Pagos, `Staging` y avisos: 424 correctas y 4 omitidas; unitarias 5770 (E-commerce) y 2454 (Inventario), arquitectura 261 y herramientas 38; ensayo local completo con las imágenes reales y `ninguna` (páginas sin avisos ni menciones de simulación y un cobro hecho a mano rechazado con `ECO-PAGO-NO-DISPONIBLE`). No se hizo una revisión visual en navegador de la pantalla de pago sin pasarela ni E2E de Playwright para ese modo, y el ensayo con `ENSAYO_PASARELA=simulador` no se repitió.
+> **Verificación del 2026-12-03 (carril Mercado Pago, T56 a T70).** Spec **Approved** y plan **Planned** el 2026-12-03 (fila en `progress/aprobaciones.md`; huellas `572a90e63830aa41` y `c9bc2e533a0deec0`). Todo lo comprobable sin credenciales converge: compilación, pruebas unitarias, de arquitectura y de integración con PostgreSQL y con Mercado Pago simulado, y E2E con un SDK de prueba. **Las dos comprobaciones en real que faltaban se hicieron el 2026-12-04 con la persona y la Guía** (sandbox y Brick con la CSP obligatoria: sección 3). Quedan para el despliegue de la v0.1.6 el aviso real y Safari real. Pasar la spec a `Done` y cobrar en `Production` lo decide la persona: los textos legales de PAG-63 y esos dos pendientes son la puerta.
 
-> **Actualización del 2026-11-25 (carril `culqi`, T37).** Se construyó `CulqiPasarelaDePago` con su cliente HTTP resiliente y su composición por `BABELHUB__Pagos__Pasarela=culqi` (guarda de PAG-12 y PAG-34 sin cambios); pruebas: `CulqiPasarelaDePagoTests` (HTTP simulado con la forma de la especificación pública), `PagosConCulqiSimuladoTests` (15 pruebas sobre PostgreSQL real y un Culqi simulado con estado) y la composición y guarda por entorno. **Reserva declarada: nada se probó contra Culqi real** (`CulqiRealTests` se omite sin llaves; guía en `guia-del-spike-culqi.md`). La spec **no pasa a Done**: T38 sigue abierta, y DD-95 a DD-99 esperan a la persona.
+### Qué converge con dobles (sin credenciales)
 
-## 1. Comprobaciones automáticas
-
-| Comprobación | Comando | Resultado |
+| Requisito | Estado | Cómo se comprobó |
 | :--- | :--- | :--- |
-| Compilación sin advertencias | `dotnet build BabelHub.sln -warnaserror` | Correcta (0 errores) |
-| Pruebas unitarias del E-commerce | `dotnet test tests/unit/BabelHub.Ecommerce.UnitTests` | Correctas (5388 en la última corrida completa) |
-| Prueba de arquitectura | `dotnet test tests/architecture` | Correctas (243 en la última corrida completa) |
-| Integración con PostgreSQL real | `dotnet test tests/integration/BabelHub.IntegrationTests --filter …` | Reclamaciones y `PagosConElCarritoRealTests`: 142 correctas; `Catalogo`: 263 correctas; `Pedidos\|Envios\|Devoluciones`: 409 correctas; `IntegrationTests.Web`: 938 de 939 (falla `CodificacionDeSalidaTests` por `Devoluciones/ControladorDeDevoluciones.cs`, del carril V, fuera de esta spec) |
-| E2E (Chromium de escritorio y de teléfono y WebKit; Firefox, informativo, no se lanza en este equipo) | `npx playwright test acceso reclamaciones administracion pagos base sesion` | 157 correctas y 24 omitidas (rendimiento fuera de Chromium) en la corrida completa y serial; las dos rojas de WebKit eran de stock sembrado y repiten en verde al reponerlo |
-| Specs, planes, tareas y trazabilidad | `dotnet run --project tools/SpecCheck` | OK: 20 specs, 0 avisos |
-| Búsqueda de secretos | `scripts/escanear-secretos.sh repositorio` | Sin fugas (la última corrida completa) |
+| PAG-55 (CSP por ruta), PAG-56 (Yape, el OTP no llega al servidor), PAG-64 (validación en el servidor) | Converge con dobles | Pruebas de integración y E2E con un SDK de prueba interceptado (`pagos/pago-mercadopago.spec.ts`); el Brick real no corrió con la CSP obligatoria (sección 3, B) |
+| PAG-57, PAG-59 (Orders, estados, un cobro por intento), PAG-66 (límites) | Converge con dobles | `MercadoPagoPasarelaDePagoTests`, `PagosConMercadoPagoSimuladoTests`, límites unitarios |
+| PAG-58, PAG-67, PAG-68, PAG-70, PAG-72 (por conciliar, referencia ajena, bloqueo del checkout) | Converge | Unitarias y PostgreSQL (`CobroPorConciliarTests`, `RepositoriosDePagosPostgresTests`, `CobrosPorConciliarEnLaWebTests`) |
+| PAG-60 (aviso firmado), PAG-61 (nada sensible en registros), PAG-62 y PAG-71 (ambiente y cuenta) | Converge con dobles | Vectores propios para la firma (S8 sin validar con el simulador del panel) y el `nickname` TEST como supuesto (S10); pruebas de siembra de secretos y del redactor |
+| PAG-65 (reembolso idempotente y reintentable), PAG-69 (vencidos hasta 24 h) | Converge con dobles | El reintento repite la misma clave; depende de que Mercado Pago la respete (S5 y S6) |
+| PAG-63 (textos legales) | Puerta documental | La guía exige revisarla antes de cobrar en `Production` |
+
+### Verificación real (T65) hecha con la persona y la Guía (2026-12-03) y lo corregido (2026-12-04)
+
+Con credenciales de **prueba** de Perú, en el entorno aislado de la Guía (informe en la carpeta de notas de la sesión: `verificacion-real-mp-resultados.md`). **Cumplido:** la cuenta de prueba tiene `nickname` que empieza con `TEST` (S10); `POST /v1/orders` repetido con la misma clave y el mismo cuerpo devuelve la misma orden y no cobra dos veces (S5); un reembolso repetido con la misma clave devuelve el mismo 201 (S5 y S6); el reembolso parcial y el del resto se aplican; el Brick montó con la CSP obligatoria y la tarjeta APRO y Yape de prueba terminaron en «compra confirmada» (dos cobros reales de prueba, 201).
+
+**Falló y se corrigió, con pruebas primero** (código y pruebas de esta tanda; la persona repite el paso A con la Guía sobre el código corregido):
+
+| Hallazgo real | Corrección | Pruebas |
+| :--- | :--- | :--- |
+| El pago de `/v1/payments/search` trae la orden **vacía**: la consulta devolvía `pago-<id>` (distinta de la que devolvió `Cobrar`) y ese cobro no se podía reembolsar | `ConsultarEstado` resuelve la orden con `GET /v1/orders?external_reference=…&begin_date=…&end_date=…` (documentado) y devuelve la misma orden que `Cobrar`; sin poder resolverla conserva `pago-<id>` (solo cierre manual) | `MercadoPagoPasarelaDePagoTests` (resuelve, falla, otra referencia, vacía); `MercadoPagoRealTests` compara la referencia |
+| 422 «Post processing rejected» **transitorio** (1 de 4 veces tras el cobro) tratado como rechazo; 409 `order_already_refunded` (estado final) tratado como sin respuesta | 422, 429, 5xx, credenciales, `order_refund_already_in_process` y lo desconocido son reintentables con la misma clave; 409 `order_already_refunded` de un total es aplicado; 400, 404 y los demás 409 conocidos son definitivos | Teoría de 14 casos en `MercadoPagoPasarelaDePagoTests`; la prueba real reintenta el parcial con la misma clave |
+| Un `SinRespuesta` del reembolso sin explicación | El resultado lleva `Diagnostico` (`http=…;codigo=…`) y el registro anota estado y código, nunca el texto; `MercadoPagoRealTests` los imprime | `MercadoPagoPasarelaDePagoTests` (diagnóstico y registro sin texto de la pasarela) |
+| Faltaban pruebas reales: par de credenciales cruzado y `Cobrar` repetido con la misma clave | Dos pruebas nuevas en `MercadoPagoRealTests` (8 en total, se omiten sin credenciales) | La Guía las corre en el paso A |
+| El registro de la tienda mostró «A request body size limit could not be applied … read-only» 17 veces | Ese aviso es del filtro de MVC de los controladores; el aviso firmado es un endpoint propio con su tope de 16 KiB por `Content-Length` y lectura acotada, y ahora además fija `MaxRequestBodySize` del servidor antes de leer | Prueba nueva contra un host Kestrel real (cabecera, por trozos y dentro del tope) |
+
+**Paso A repetido sobre el código corregido (Guía, 2026-12-04): 8 de 8 en la primera corrida**, con el reembolso total aplicado en real por primera vez (201), la consulta devolviendo la misma orden que `Cobrar` (tras reintentar la búsqueda por su retraso de indexación: vacía a los 0,2 s y con la orden a los 1,3 s), el cobro repetido con la misma clave devolviendo la misma orden, el par de credenciales cruzado rechazado (`users/me` 403) y Yape completo, incluido su reembolso por la API (201). En una segunda corrida inmediata una prueba vio un 429 `too_many_requests` de la sandbox (el sistema lo trata como «sin respuesta» y lo repite con la misma clave): las pruebas reales ahora repiten con esa clave y espera creciente todo reembolso «sin respuesta». Observado además: el 2026-12-04 la sandbox da 409 `post_processing_operation_pending` donde el 2026-12-03 daba 422 (transitorio, se reintenta).
+
+**Con CSP obligatoria el Brick funciona, con un error de consola del propio SDK por carga** («Executing inline script violates … script-src», con un hash que cambia en cada carga): no se agrega `unsafe-inline` a `script-src` (decisión aceptada). **Pendiente:** comprobar el Brick en Safari/WebKit real; que un informe de violaciones de CSP, si se activa, no inunde el registro; y S8 (aviso real: `data.id` texto o número y `external_reference`) sigue sin validar.
+
+**Tras estas correcciones (2026-12-04):** build `-warnaserror` sin errores; unitarias de E-commerce 6.391; arquitectura 307; integración de Pagos, Devoluciones, CSP, registros y escáner de secretos 876 correctas y 8 omitidas (las pruebas reales, sin credenciales en este equipo); `SpecCheck` 0/0 con la huella del plan intacta; E2E de pago repetidos en escritorio, teléfono y WebKit con el simulador (`pagos/pago` 4, `pagos/aviso-de-simulacion` 3, `pedidos/compra-y-pedido` 3) y con el SDK falso (`pagos/pago-mercadopago` 7 y 1 omitida), con un reintento de `pagos/pago` en escritorio por arranque en frío; entorno `bhmp` bajado.
+
+### 1. Comprobaciones automáticas (corrida final, 2026-12-03)
+
+| Comprobación | Resultado |
+| :--- | :--- |
+| `dotnet build BabelHub.sln -warnaserror` | 0 errores |
+| Pruebas unitarias | E-commerce 6.391 y Inventario 2.580 correctas |
+| Prueba de arquitectura | 307 correctas |
+| Pruebas de integración (PostgreSQL y Mercado Pago simulado) | 6.404 correctas, 6 omitidas (`MercadoPagoRealTests`, sin credenciales) y 1 fallida: `RegistroDeSupresionesEnObjetosTests.LeerConMetadatos_RecorreMasDeUnaPaginaDeResultados`, ajena a Pagos, que falló dos veces solo dentro de la corrida completa (carga) y pasa sola cada vez |
+| `SpecCheck` | 30 specs, 0 errores, 0 avisos |
+| Búsqueda de secretos | Sin coincidencias reales (dos de código sin valores) y `EscanerDeSecretosTests` en verde |
+| E2E (Chromium de escritorio y de teléfono y WebKit; Firefox no arranca en este equipo) | Simulador: `pagos/pago`, `pedidos/compra-y-pedido`, `pagos/aviso-de-simulacion`, `base/accesibilidad-del-recorrido`, `biblioteca/biblioteca` en verde; `pagos/pago-mercadopago`: 7 de 7 en los tres navegadores con un SDK falso; 16 capturas en `progress/evidencias/pago-mercadopago/` |
+
+Los cambios de la última tanda (reembolso con la solicitud auditada antes de pedirlo, cierre que suelta el checkout, `Referrer-Policy: same-origin`, `data.id` firmado igual al del cuerpo) se probaron con pruebas unitarias y de integración nuevas **y los E2E se repitieron sobre el código final** (2026-12-03, entorno Docker propio `bhmp`, ya bajado): simulador, con escritorio, teléfono y WebKit en verde: `pagos/pago` 4, `pagos/aviso-de-simulacion` 3, `pedidos/compra-y-pedido` 3, `base/accesibilidad-del-recorrido` 2, `devoluciones/devoluciones` 3 (con el host de gestión) y `biblioteca/biblioteca` 4 más 1 omitida (la de administración, que pide `E2E_ADMIN_URL`); SDK falso de Mercado Pago: `pagos/pago-mercadopago` 7 correctas y 1 omitida (capturas) en los tres proyectos. En la primera pasada fallaron por arranque en frío (Inventario respondió 401 y 404) dos pruebas de escritorio, que pasaron al reintentar sin cambios. **Un cambio de comportamiento esperado:** con credenciales inventadas y ambiente `pruebas`, el adaptador ya no deja el pago en «Estamos confirmando tu pago» sino que cierra el cobro («No se pudo completar el pago… No se te cobró nada», con el enlace «Pagar»), porque no puede leer la cuenta (AC-PAG-62); se ajustó la aserción de la prueba E2E y el README, no el código. Detalle abierto de esa pantalla: debajo del aviso de rechazo aparece también «Listo para pagar» con una cuenta regresiva (`progress/hallazgos.md`).
+
+### 3. Comprobado en real y lo que queda para el despliegue (2026-12-04)
+
+**T65 cerrada con lo comprobado.** En la sandbox real de Perú (cuenta de prueba, con la persona y la Guía): S5 del cobro (misma clave y mismo cuerpo, misma orden, sin cobrar dos veces); S5 y S6 del reembolso (total, parcial, resto y repetido con la misma clave); el reembolso de más es un estado final (409 `order_already_refunded`); el 409 `post_processing_operation_pending`, el 422 y el 429 son transitorios y se reintentan con la misma clave; `ConsultarEstado` devuelve la misma orden que `Cobrar`; el par de credenciales cruzado no cobra (`users/me` 403); `nickname` de la cuenta de prueba con `TEST` (S10); Yape completo (cobro, consulta y reembolso 201); y **el Brick real con la CSP obligatoria** (código corregido): tarjeta APRO y Yape de prueba terminaron en «Compra confirmada», con un error de consola del propio SDK por carga (`Executing inline script violates … script-src`, con un hash distinto cada vez), sin `unsafe-inline` y sin que impida el pago (D32 sin cambios). El E2E sin credenciales y las pruebas con dobles siguen en verde.
+
+**Pendiente para el despliegue de la v0.1.6** (no se puede comprobar sin una dirección pública y un dispositivo, y no bloquea el código; quedan en `progress/hallazgos.md`): (1) el **aviso real** (S8): `data.id` como texto o número y si trae `data.external_reference`; requiere una URL pública HTTPS y el secreto de webhooks, y la entrada de avisos solo existe con ese secreto (sin él rige la consulta de cada minuto); (2) el **Brick en Safari/WebKit real** (Mac o iPhone); (3) la pestaña «Issues» del navegador con 9 incidencias sin detalle revisado y que un informe de violaciones de CSP, si se activa, no inunde el registro.
+
+**Decisiones abiertas de la persona** (no bloquean este cierre): los textos legales de PAG-63 antes de `Production`.
+
+---
+
+## (Historia) Verificación de la fase con Culqi (2026-11-21 a 2026-11-26)
+
+Lo que sigue es la verificación de la fase con Culqi, que ya no existe en el código; se conserva como historia. Su resultado era: Converge salvo el spike contra Culqi real y el envío real de WhatsApp.
 
 ## 2. Requisito por requisito
 
