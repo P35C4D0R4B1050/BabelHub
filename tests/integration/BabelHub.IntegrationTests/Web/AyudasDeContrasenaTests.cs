@@ -106,7 +106,14 @@ public sealed class AyudasDeContrasenaTests : IAsyncLifetime
             .Where(v => Regex.IsMatch(File.ReadAllText(v), "type\\s*=\\s*[\"']password[\"']|Html\\.Password|PasswordFor", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(2)))
             .Select(Path.GetFileName);
 
-        Assert.Equal(["_CampoDeContrasena.cshtml"], vistas);
+        // Única excepción, nombrada: el código de aprobación de Yape de «/checkout/pago» (ecommerce-pagos PAG-56) se oculta como una contraseña pero no lo es (un código de un solo uso que nunca sale del navegador): lleva las mismas ayudas de escritura
+        // desactivadas y no tiene «name», y su botón de mostrar es `ver-secreto.js`, no el de las contraseñas.
+        Assert.Equal(["Index.cshtml", "_CampoDeContrasena.cshtml"], vistas.Order(StringComparer.Ordinal));
+        var yape = File.ReadAllLines(RaizDelRepositorio.DeLaApi("Areas/Tienda/Views/Pago/Index.cshtml")).Where(l => l.Contains("type=\"password\"", StringComparison.Ordinal)).ToList();
+        var campoDeYape = Assert.Single(yape);
+        Assert.Contains("id=\"bh-yape-otp\"", campoDeYape, StringComparison.Ordinal);
+        Assert.DoesNotContain(" name=", campoDeYape, StringComparison.Ordinal);
+        Assert.All(AyudasDeEscrituraDesactivadas, atributo => Assert.Contains(atributo, campoDeYape, StringComparison.Ordinal));
         var lineas = File.ReadAllLines(RaizDelRepositorio.DeLaApi("Views/Shared/_CampoDeContrasena.cshtml")).Where(l => l.Contains("type=\"password\"", StringComparison.Ordinal)).ToList();
         Assert.Equal(3, lineas.Count);
         Assert.All(lineas, linea => Assert.All(AyudasDeEscrituraDesactivadas, atributo => Assert.Contains(atributo, linea, StringComparison.Ordinal)));

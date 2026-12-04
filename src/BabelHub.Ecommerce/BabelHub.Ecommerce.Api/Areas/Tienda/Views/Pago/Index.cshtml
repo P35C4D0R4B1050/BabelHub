@@ -79,11 +79,19 @@ else if (Model.Clave is { } clave)
                         <input type="text" id="bh-yape-celular" class="input" inputmode="numeric" autocomplete="off" maxlength="9" aria-describedby="ayuda-yape-celular" />
                         <span id="ayuda-yape-celular" class="bh-suave text-sm">Nueve dígitos.</span>
                     </label>
-                    <label class="flex flex-col gap-1">
-                        <span class="font-medium">Código de aprobación de Yape</span>
-                        <input type="text" id="bh-yape-otp" class="input" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="ayuda-yape-otp" />
+                    @* El código de aprobación se oculta como una contraseña (type=password, sin ayudas del navegador ni del teclado) y «ver-secreto.js» agrega el control de mostrarlo u ocultarlo; sin el guion el campo queda oculto y sin control. *@
+                    <div class="flex flex-col gap-1">
+                        <label for="bh-yape-otp" class="font-medium">Código de aprobación de Yape</label>
+                        <div class="join w-full">
+                            <input type="password" id="bh-yape-otp" class="input join-item w-full" inputmode="numeric" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" writingsuggestions="false" data-1p-ignore data-lpignore="true" data-bwignore maxlength="6" aria-describedby="ayuda-yape-otp" />
+                            <button type="button" class="btn join-item hidden" data-bh-ver-secreto="bh-yape-otp" aria-controls="bh-yape-otp">
+                                <span data-bh-ver-icono="mostrar"><bh-icono nombre="ojo" /></span>
+                                <span data-bh-ver-icono="ocultar" class="hidden"><bh-icono nombre="ojo-tachado" /></span>
+                                <span data-bh-ver-texto>Mostrar</span><span class="sr-only"> el código de aprobación de Yape</span>
+                            </button>
+                        </div>
                         <span id="ayuda-yape-otp" class="bh-suave text-sm">Seis dígitos, desde tu app de Yape. BabelHub nunca los recibe.</span>
-                    </label>
+                    </div>
                     <button type="button" id="bh-yape-pagar" class="btn btn-primary" data-bh-deshabilitar-al-vencer>Pagar con Yape @FormatoPeruano.Soles(clave.Total)</button>
                 </div>
                 <div id="bh-mp-error" class="alert alert-error alert-soft hidden" role="alert" tabindex="-1">
@@ -106,6 +114,7 @@ else if (Model.Clave is { } clave)
         </form>
         <script src="https://sdk.mercadopago.com/js/v2"></script>
         <script src="~/js/pago-mercadopago.js" asp-append-version="true" defer></script>
+        <script src="~/js/ver-secreto.js" asp-append-version="true" defer></script>
     }
     else
     {

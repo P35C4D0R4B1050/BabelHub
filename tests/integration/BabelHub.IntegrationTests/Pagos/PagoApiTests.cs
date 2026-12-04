@@ -470,6 +470,42 @@ public sealed class PagoApiTests : IAsyncLifetime
     }
 
     [Fact]
+    [Trait("Criterio", "AC-PAG-48")]
+    public async Task Con_mercadopago_el_codigo_de_yape_se_oculta_como_una_contrasena_con_un_boton_para_mostrarlo_y_el_celular_sigue_visible()
+    {
+        await using var host = await PagosApiHost.Crear(llavePublica: "APP_USR-llave-publica-de-prueba-0123456789");
+
+        using var respuesta = await host.Cliente.SendAsync(host.Pedir($"/checkout/pago?pedidoId={Pedido:D}", html: true));
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var html = await respuesta.Content.ReadAsStringAsync();
+        var codigo = System.Text.RegularExpressions.Regex.Match(html, "<input[^>]*id=\"bh-yape-otp\"[^>]*>").Value;
+        Assert.NotEmpty(codigo);
+        // Oculto como una contraseña, sin ayudas del navegador ni del teclado, sin name (no se envía) y con el celular a la vista.
+        Assert.Contains("type=\"password\"", codigo, StringComparison.Ordinal);
+        Assert.Contains("autocomplete=\"off\"", codigo, StringComparison.Ordinal);
+        Assert.Contains("spellcheck=\"false\"", codigo, StringComparison.Ordinal);
+        Assert.Contains("maxlength=\"6\"", codigo, StringComparison.Ordinal);
+        Assert.DoesNotContain(" name=", codigo, StringComparison.Ordinal);
+        Assert.DoesNotContain(" value=", codigo, StringComparison.Ordinal);
+        var celular = System.Text.RegularExpressions.Regex.Match(html, "<input[^>]*id=\"bh-yape-celular\"[^>]*>").Value;
+        Assert.Contains("type=\"text\"", celular, StringComparison.Ordinal);
+
+        // La etiqueta nombra el campo; el botón de mostrar es otro control, con su propio nombre, que apunta al campo y no está dentro de la etiqueta.
+        Assert.Matches("<label[^>]*for=\"bh-yape-otp\"[^>]*>[^<]*Código de aprobación de Yape", html);
+        var boton = System.Text.RegularExpressions.Regex.Match(html, "<button[^>]*data-bh-ver-secreto=\"bh-yape-otp\"[^>]*>(?<contenido>.*?)</button>", System.Text.RegularExpressions.RegexOptions.Singleline);
+        Assert.True(boton.Success, "falta el botón de mostrar u ocultar el código");
+        Assert.Contains("type=\"button\"", boton.Value, StringComparison.Ordinal);
+        Assert.Contains("aria-controls=\"bh-yape-otp\"", boton.Value, StringComparison.Ordinal);
+        Assert.Contains("Mostrar", boton.Groups["contenido"].Value, StringComparison.Ordinal);
+        Assert.Contains("código de aprobación de Yape", boton.Groups["contenido"].Value, StringComparison.Ordinal);
+
+        // El comportamiento es un archivo estático con versión (sin guiones en línea, CSP) y el botón no lleva colores ni estilos sueltos.
+        Assert.Matches("<script src=\"/js/ver-secreto\\.js\\?v=[^\"]+\"", html);
+        Assert.DoesNotMatch("style=|#[0-9a-fA-F]{3,6}\\b", boton.Value);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-PAG-55")]
     public async Task Con_el_simulador_la_pantalla_sigue_pidiendo_el_identificador_a_mano_y_sin_scripts_de_terceros()
     {

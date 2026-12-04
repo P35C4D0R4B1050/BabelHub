@@ -313,6 +313,69 @@ test.describe('Pago con Mercado Pago (SDK falso, sin credenciales reales)', () =
     await sinViolacionesDeAccesibilidad(page);
   });
 
+  test('el código de Yape nace oculto, se muestra y se oculta con un botón accesible por teclado, en claro y oscuro, y vuelve a ocultarse al pagar (AC-PAG-48, PAG-56)', async ({ page }) => {
+    // El SDK falso rechaza el código: la pantalla no navega y se puede comprobar el campo después de pulsar «Pagar con Yape».
+    await prepararElSdk(page, 'falso', ['__mpFallaYape']);
+    await montarElPago(page);
+    await page.getByRole('radiogroup', { name: 'Medio de pago' }).locator('label', { hasText: /Yape/i }).click();
+
+    const celular = page.getByLabel('Celular con el que usas Yape');
+    const otp = page.getByLabel('Código de aprobación de Yape');
+    const ver = page.getByRole('button', { name: /^(Mostrar|Ocultar) el código de aprobación de Yape$/ });
+    // Oculto como una contraseña; el celular sigue a la vista; el control existe y dice, con texto, qué hará.
+    await expect(otp).toHaveAttribute('type', 'password');
+    await expect(otp).toHaveAttribute('autocomplete', 'off');
+    await expect(celular).toHaveAttribute('type', 'text');
+    await expect(ver).toBeVisible();
+    await expect(ver).toContainText('Mostrar');
+    await expect(ver).toHaveAttribute('aria-controls', 'bh-yape-otp');
+
+    for (const tema of ['babelhub', 'babelhub-dark']) {
+      await page.context().addCookies([{ name: 'bh-tema', value: tema, url: page.url() }]);
+      await page.reload();
+      await page.getByRole('radiogroup', { name: 'Medio de pago' }).locator('label', { hasText: /Yape/i }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', tema);
+      await otp.fill(OTP_DE_YAPE);
+
+      // Con el teclado: se llega al botón con Tab desde el campo, tiene foco visible y Enter o Espacio alternan el estado.
+      await otp.focus();
+      await page.keyboard.press('Tab');
+      await expect(ver).toBeFocused();
+      expect(await ver.evaluate((e) => getComputedStyle(e).outlineStyle), `${tema}: foco visible`).not.toBe('none');
+      await page.keyboard.press('Enter');
+      await expect(otp, `${tema}: se muestra`).toHaveAttribute('type', 'text');
+      await expect(otp).toHaveValue(OTP_DE_YAPE);
+      await expect(ver).toContainText('Ocultar');
+      await expect(page.getByRole('button', { name: 'Ocultar el código de aprobación de Yape' })).toBeVisible();
+      await sinViolacionesDeAccesibilidad(page);
+      await page.keyboard.press('Space');
+      await expect(otp, `${tema}: se oculta`).toHaveAttribute('type', 'password');
+      await expect(ver).toContainText('Mostrar');
+      await expect(otp, 'el valor no cambia al alternar').toHaveValue(OTP_DE_YAPE);
+      await sinViolacionesDeAccesibilidad(page);
+    }
+
+    // Mostrado, un clic en «Pagar con Yape» lo vuelve a ocultar antes de que el guion del pago lo lea, y cambiar de medio también.
+    await celular.fill(CELULAR_DE_YAPE);
+    await otp.fill(OTP_DE_YAPE);
+    await ver.click();
+    await expect(otp).toHaveAttribute('type', 'text');
+    await page.getByRole('radiogroup', { name: 'Medio de pago' }).locator('label', { hasText: /Tarjeta/i }).click();
+    await expect(otp, 'al cambiar de medio').toHaveAttribute('type', 'password');
+    await expect(otp, 'al cambiar de medio el código se borra').toHaveValue('');
+    await page.getByRole('radiogroup', { name: 'Medio de pago' }).locator('label', { hasText: /Yape/i }).click();
+    await otp.fill(OTP_DE_YAPE);
+    await ver.click();
+    await expect(otp).toHaveAttribute('type', 'text');
+    await page.getByRole('button', { name: /^Pagar con Yape/ }).click();
+    await expect(otp, 'al pagar').toHaveAttribute('type', 'password');
+    await expect(page.locator('#bh-mp-error')).toContainText('No pudimos validar tu código de Yape');
+    await expect(otp, 'el código se borra y el campo queda oculto').toHaveValue('');
+
+    // Nada queda en ningún almacenamiento.
+    expect(await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, sesion: { ...sessionStorage }, cookies: document.cookie, direccion: location.href }))).not.toContain(OTP_DE_YAPE);
+  });
+
   test('el pago con tarjeta envía solo el token, el documento y la marca por el formulario oculto con su protección antifalsificación (AC-PAG-01, AC-PAG-47)', async ({ page }) => {
     await prepararElSdk(page);
     await montarElPago(page);
