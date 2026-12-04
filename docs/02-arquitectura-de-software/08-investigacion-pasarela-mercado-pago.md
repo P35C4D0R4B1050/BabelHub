@@ -91,7 +91,7 @@ Yape [F9] (OTP `123456`): `111111111` aprobado (`processed`/`accredited`); `…1
 ### 4.4 Webhooks [F10] (variante de pagos; la de Orders [F24] no se leyó)
 
 - Cuerpo: `id`, `live_mode`, `type` (p. ej. `payment`), `date_created`, `user_id`, `api_version`, `action`, `data.id`.
-- Cabecera `x-signature`: `ts=…` (milisegundos) y `v1=…`. Manifiesto: `id:[data.id de la URL];request-id:[x-request-id];ts:[ts];` (`data.id` en minúsculas; se quita la parte ausente). `v1` = HMAC-SHA256 en hexadecimal con la clave secreta del panel (no vence; se puede renovar). Comparar en tiempo constante.
+- Cabecera `x-signature`: `ts=…` y `v1=…` (**el `ts` real viene en segundos**, 10 dígitos: observado el 2026-12-04 con la sandbox; la documentación lo da por milisegundos). Manifiesto: `id:[data.id de la URL];request-id:[x-request-id];ts:[ts];` (`data.id` en minúsculas; se quita la parte ausente). `v1` = HMAC-SHA256 en hexadecimal con la clave secreta del panel (no vence; se puede renovar). Comparar en tiempo constante.
 - Responder 200 o 201 en **22 s**; si no, reintenta cada 15 min y tras el tercero espacia más.
 - **Los pagos de prueba no envían avisos**; se prueba con el simulador del panel. IPs de origen: **sin confirmar**.
 - **(Inferencia)** El cuerpo no entra en la firma: solo vale `data.id`, y siempre se consulta el estado (ya lo exige PAG-19).

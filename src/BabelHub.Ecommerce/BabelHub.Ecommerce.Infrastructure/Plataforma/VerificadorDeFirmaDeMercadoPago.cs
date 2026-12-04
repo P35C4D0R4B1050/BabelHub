@@ -18,9 +18,15 @@ public sealed class VerificadorDeFirmaDeMercadoPago(OpcionesDeFirmaDeIntegracion
 {
     public const string Proveedor = "mercadopago";
 
-    /// <summary>La marca en segundos que espera <c>Plataforma</c> a partir del <c>ts</c> en milisegundos de la cabecera <c>x-signature</c>; <c>null</c> si no es un número.</summary>
-    public static string? MarcaEnSegundos(string? tsEnMilisegundos) =>
-        long.TryParse(tsEnMilisegundos, NumberStyles.None, CultureInfo.InvariantCulture, out var ms) ? (ms / 1000).ToString(CultureInfo.InvariantCulture) : null;
+    /// <summary>
+    /// La marca en segundos que espera <c>Plataforma</c> a partir del <c>ts</c> de la cabecera <c>x-signature</c>; <c>null</c> si no es un número. <b>El aviso real de Mercado Pago trae el <c>ts</c> en segundos</b> (10 dígitos; observado el 2026-12-04 con la sandbox, aunque se suponía
+    /// en milisegundos): un valor de 12 dígitos o más se toma como milisegundos y se divide, por si la pasarela cambia de unidad. El manifiesto firmado usa el <c>ts</c> tal como llegó.
+    /// </summary>
+    public static string? MarcaEnSegundos(string? ts) =>
+        long.TryParse(ts, NumberStyles.None, CultureInfo.InvariantCulture, out var valor) ? (valor >= UmbralDeMilisegundos ? valor / 1000 : valor).ToString(CultureInfo.InvariantCulture) : null;
+
+    /// <summary>Un <c>ts</c> desde aquí (10^11) no puede ser segundos (sería el año 5138): es milisegundos.</summary>
+    private const long UmbralDeMilisegundos = 100_000_000_000L;
 
     /// <summary>Empaqueta lo que firmó la pasarela para pasarlo por la entrada genérica.</summary>
     public static string Empaquetar(string tsEnMilisegundos, string? requestId, string? dataId, string v1) =>
