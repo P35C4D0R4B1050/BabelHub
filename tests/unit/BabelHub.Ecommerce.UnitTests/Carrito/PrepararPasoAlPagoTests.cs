@@ -404,6 +404,29 @@ public sealed class PrepararPasoAlPagoTests
     }
 
     [Fact]
+    public async Task Tras_el_rechazo_por_un_cambio_de_precio_el_checkout_guarda_el_precio_nuevo_para_que_la_persona_lo_vea_y_lo_confirme_sin_crear_nada()
+    {
+        // Sin esto la pantalla seguía mostrando el total anterior, reenviaba el mismo «total visto» y el 409 se repetía sin salida.
+        var s = await Listo();
+        s.Entorno.Catalogo.Poner(s.Impreso, FormatoDeEdicion.Impresa, 40m, "Impreso");
+        var guardadosAntes = s.Entorno.Checkouts.Guardados.Count;
+
+        var rechazado = await Preparar(s);
+
+        Assert.Equal(ClavesDelCarrito.TotalCambio, rechazado.Error!.Clave);
+        Assert.Contains(new ErrorDeCampo("total", "120.00"), rechazado.Error.Errores);
+        Assert.True(s.Entorno.Checkouts.Guardados.Count > guardadosAntes, "el precio nuevo se guarda aunque se rechace el paso");
+        Assert.Equal(40m, s.Checkout.Lineas.Single().PrecioUnitario);
+        SinEfectos(s);
+
+        // Confirma el total nuevo que ya ve: pasa al pago con ese precio.
+        var confirmado = await Preparar(s, total: 120m);
+
+        Assert.True(confirmado.EsExito);
+        Assert.Equal(120m, s.Checkout.TotalCongelado);
+    }
+
+    [Fact]
     public async Task Con_el_total_correcto_con_el_precio_nuevo_se_congela_ese_precio()
     {
         var s = await Listo();

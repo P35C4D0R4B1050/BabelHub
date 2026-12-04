@@ -160,20 +160,27 @@ internal sealed class PrepararPasoAlPago(ServiciosDelCheckout servicios) : ICaso
         // 4. La transacción corta: la marca de cancelación con bloqueo primero (D10), después el checkout y el carrito, sin red.
         var vigentes = textos.Vigentes;
         var nombres = await carrito.NombresDeSucursales(cancelacion).ConfigureAwait(false);
-        PasoAlPagoPreparado preparado;
+        PasoAlPagoPreparado? preparado;
+        // El rechazo por un total distinto que se confirma (se guarda lo sincronizado, no se lanza): ver «EnLaTransaccion».
+        ErrorDeAplicacion? totalCambio = null;
         try
         {
-            preparado = await carrito.Unidad.Ejecutar(token => EnLaTransaccion(cuenta, vigentes, ediciones, lineasVigentes.Select(l => l.LineaDeCarritoId!.Value).ToHashSet(), nombres, puerta, conRetiro, entrada, token), cancelacion).ConfigureAwait(false);
+            preparado = await carrito.Unidad.Ejecutar(token => EnLaTransaccion(cuenta, vigentes, ediciones, lineasVigentes.Select(l => l.LineaDeCarritoId!.Value).ToHashSet(), nombres, puerta, conRetiro, entrada, rechazo => totalCambio = rechazo, token), cancelacion).ConfigureAwait(false);
         }
         catch (RechazoDePasarAlPagoException rechazo)
         {
             return Resultado<PasoAlPagoPreparado>.Fallo(rechazo.Error);
         }
 
-        return Resultado<PasoAlPagoPreparado>.Exito(preparado);
+        return preparado is null ? Resultado<PasoAlPagoPreparado>.Fallo(totalCambio!) : Resultado<PasoAlPagoPreparado>.Exito(preparado);
     }
 
-    private async Task<PasoAlPagoPreparado> EnLaTransaccion(
+    /// <summary>
+    /// La transacción corta del paso al pago. Devuelve <see langword="null"/> (con el rechazo en <paramref name="alRechazarElTotal"/>) cuando, <b>en edición</b>, el total que la persona vio ya no es el vigente: se rechaza <b>sin crear nada</b> (ni reserva ni intención,
+    /// CAR-49), pero las líneas ya sincronizadas con los precios vigentes <b>se guardan</b> para que la pantalla muestre el total nuevo y la persona lo confirme; si se revirtieran, el checkout seguiría mostrando el precio anterior, la persona reenviaría el mismo total
+    /// visto y el rechazo se repetiría sin salida.
+    /// </summary>
+    private async Task<PasoAlPagoPreparado?> EnLaTransaccion(
         Guid cuenta,
         IReadOnlyDictionary<TextoLegal, string> vigentes,
         IReadOnlyDictionary<Guid, EdicionConsultada> ediciones,
@@ -182,6 +189,7 @@ internal sealed class PrepararPasoAlPago(ServiciosDelCheckout servicios) : ICaso
         PuertaDeEdicion puerta,
         bool conRetiro,
         PasarAlPagoEntrada entrada,
+        Action<ErrorDeAplicacion> alRechazarElTotal,
         CancellationToken cancelacion)
     {
         var carrito = servicios.Carrito;
@@ -257,7 +265,9 @@ internal sealed class PrepararPasoAlPago(ServiciosDelCheckout servicios) : ICaso
             envios = checkout.TipoDeEntrega == Tipo.Domicilio ? await servicios.DesgloseDelEnvio(checkout, cancelacion).ConfigureAwait(false) : [];
             if (ComprobarElTotal(checkout.CalcularTotal(envios).Total, entrada.TotalVisto) is { } cambio)
             {
-                throw new RechazoDePasarAlPagoException(cambio);
+                await GuardarTodo(cuenta, checkout, delCarrito, quitadas, cancelacion).ConfigureAwait(false);
+                alRechazarElTotal(cambio);
+                return null;
             }
         }
 
