@@ -979,7 +979,7 @@ sudo env BABELHUB_SECRETOS=/etc/babelhub/secretos IP_PRIVADA=10.0.0.10 IP_INVENT
 
 Cuando el adaptador de Mercado Pago pase sus pruebas y tengas las credenciales de producción de la aplicación:
 
-1. **El adaptador de Mercado Pago está hecho y probado con dobles, pero no contra la sandbox real.** Culqi ya se retiró del código. La pantalla de pago monta el Card Payment Brick y el formulario propio de Yape, y los cobros con importe o moneda distintos pasan a «por conciliar». La spike del 2026-12-02 (`specs/ecommerce-pagos/guia-del-spike-mercadopago.md`, resultados en `docs/02-arquitectura-de-software/08-investigacion-pasarela-mercado-pago.md`, §9) probó tarjeta y Yape contra la sandbox desde un arnés desechable. **No pases a `Production` hasta correr las pruebas de integración contra la sandbox** (`MercadoPagoRealTests`, con `BABELHUB_MP_PUBLIC_KEY_TEST` y `BABELHUB_MP_ACCESS_TOKEN_TEST`, T65): comprueban la idempotencia, el reembolso, la firma de avisos y que la cuenta de prueba tenga el `nickname` esperado. La entrada de avisos solo existe si configuras el secreto de webhooks (`BABELHUB__Integraciones__mercadopago__Secreto`); sin él rige solo la consulta de cada minuto.
+1. **El adaptador de Mercado Pago está hecho y probado con dobles y, desde el 2026-12-03 y 2026-12-04, también contra la sandbox real y con el Brick real bajo la CSP obligatoria (hecho en el equipo de la persona, con credenciales de prueba); sigue sin comprobarse el aviso real (S8) ni Safari real.** La actualización a `v0.1.6` y esta fase 2 están detalladas en §15.8. Culqi ya se retiró del código. La pantalla de pago monta el Card Payment Brick y el formulario propio de Yape, y los cobros con importe o moneda distintos pasan a «por conciliar». La spike del 2026-12-02 (`specs/ecommerce-pagos/guia-del-spike-mercadopago.md`, resultados en `docs/02-arquitectura-de-software/08-investigacion-pasarela-mercado-pago.md`, §9) probó tarjeta y Yape contra la sandbox desde un arnés desechable. **No pases a `Production` sin correr, sobre el código que vas a desplegar, las pruebas de integración contra la sandbox** (`MercadoPagoRealTests`, con `BABELHUB_MP_PUBLIC_KEY_TEST` y `BABELHUB_MP_ACCESS_TOKEN_TEST`, T65): comprueban la idempotencia, el reembolso y que la cuenta de prueba tenga el `nickname` esperado (la firma de avisos no, S8 sigue pendiente). La entrada de avisos solo existe si configuras el secreto de webhooks (`BABELHUB__Integraciones__mercadopago__Secreto`); sin él rige solo la consulta de cada minuto.
 1 bis. **Purga lo de prueba antes de abrir al público (`cuenta-de-prueba --purgar`, y retira las cuentas con `--retirar --todas`)** (es una credencial que conoce un tercero y las dos fases comparten base): en **[VM-VENTAS]**, el mismo comando de la fase 1 con `--purgar` (`… ecommerce cuenta-de-prueba --purgar`, con el servicio levantado para que la baja llegue al Inventario) y, si prefieres solo desactivar, con `--retirar --todas`. Se permiten en `Staging` y en `Production`, solo actúan sobre las cuentas de prueba (21 correos reservados y su nombre fijo) y lo dejan en la auditoría; repetirlos no cambia nada. Si alguien externo sigue revisando la tienda, **no la retires**. Además, antes de operar con clientes decide qué hacer con lo que se «compró» en `Staging` (pedidos, reservas y accesos digitales simulados: el simulador entrega lo que «cobra»).
 1 ter. **Lista de verificación de la puesta en producción (PAG-63, AC-PAG-55).** Antes de cobrar con la pasarela real comprueba que los textos legales vigentes **nombran a Mercado Pago** y los datos que se le envían (documento, celular de Yape, lo que recoge su SDK en el navegador y la transferencia internacional; `docs/05-seguridad/04-privacidad-y-datos-personales.md`), en una **versión nueva** que publicas tú y que las cuentas aceptan de nuevo (el texto de `prototype/ui-v2/tienda/legal.html` ya la nombra). Del lado de Mercado Pago, lo que su documentación pide para producción (**a confirmar en el panel**, no verificado aquí): activar las credenciales de producción de la aplicación, SSL, reportes de conciliación y la medición de calidad de la integración; si la cuenta personal sin RUC puede vender de forma habitual y las obligaciones tributarias también están **a confirmar** (consulta los términos vigentes y a un contador).
 2. **Pasar de `Staging` a `Production`** son **cinco líneas** en `ecommerce.env` (VM-VENTAS) y las mismas en `ecommerce-gestion.env` (VM-INVENTARIO), en **tu equipo** (carpeta `~/babelhub-secretos`) y copiadas a cada VM como en §10.3:
@@ -994,7 +994,7 @@ Cuando el adaptador de Mercado Pago pase sus pruebas y tengas las credenciales d
 
    (Con `scripts/generar-secretos.sh --entorno production` en una carpeta nueva obtendrás los mismos archivos con esas claves ya puestas, pero **no** vuelvas a generar todo: rotarías todos los secretos. Con `--entorno production` el generador deja `CAMBIAR` en `LlavePublica` y `LlavePrivada` (y el ambiente `produccion`) para que los completes tú; `desplegar.sh` con `Production` exige `Pasarela=mercadopago`, `LlavePublica`, `LlavePrivada` y `Ambiente=produccion`, y con `Staging` solo admite `ninguna` o `simulador`, sin credenciales ni `Ambiente`.)
 3. Vuelve a ejecutar `scripts/desplegar.sh ventas` y `scripts/desplegar.sh inventario` (con las mismas variables y opciones de §13.1, incluido `--sin evolution-api` mientras no haya WhatsApp, y de §11). `desplegar.sh` **se niega** si el entorno, la pasarela y el ambiente no son coherentes; y la aplicación se niega a arrancar si, aun así, algo no cuadra (falta una variable o el ambiente declarado no corresponde al entorno), y antes de cobrar comprueba la cuenta de las credenciales: si no es del ambiente declarado, cierra el cobro sin llamar a Orders; si no puede leerla, con `pruebas` no cobra y con `produccion` cobra y lo anota en el registro técnico (decisión de la persona, 2026-12-03). Con `Production` no aparece el aviso «Pagos simulados».
-4. **No registres todavía webhooks en el panel de Mercado Pago**: no se usan por ahora (exigen una URL pública HTTPS y la clave secreta del panel). Sin `BABELHUB__Integraciones__mercadopago__Secreto` la entrada `…/integraciones/pasarela/avisos` queda deshabilitada y el estado de un pago pendiente lo confirma la consulta de cada minuto por `external_reference` (PAG-60). Contrasta a mano los reembolsos y cobros dudosos, y los cobros «por conciliar» (PAG-67), con el panel (`docs/05-seguridad/07-operacion-segura.md` §3.2.1).
+4. **No registres todavía webhooks en el panel de Mercado Pago** (se activan después, en un despliegue aparte: §15.8, etapa B, «Avisos»; exigen una URL pública HTTPS y la clave secreta del panel). Sin `BABELHUB__Integraciones__mercadopago__Secreto` la entrada `…/integraciones/pasarela/avisos` queda deshabilitada y el estado de un pago pendiente lo confirma la consulta de cada minuto por `external_reference` (PAG-60). Contrasta a mano los reembolsos y cobros dudosos, y los cobros «por conciliar» (PAG-67), con el panel (`docs/05-seguridad/07-operacion-segura.md` §3.2.1).
 5. Las credenciales **de prueba** de Mercado Pago no valen en la VM: el ambiente `pruebas` solo se admite en `Development` y `Test` (se usan en la spike y en las pruebas de integración, en tu equipo). **No se distinguen por prefijo** (las de prueba de Perú también empiezan con `APP_USR-`): por eso el ambiente se declara. **Nunca** pegues una credencial en el chat ni en el repositorio; si se expone, renuévala en el panel.
 
 **Para volver atrás** (por ejemplo, si algo falla en `Production`): vuelve a poner las líneas de `Staging` (`ASPNETCORE_ENVIRONMENT="Staging"`, `BABELHUB__Pagos__Pasarela="ninguna"` y **borra** las líneas del ambiente y de las dos credenciales) y repite `desplegar.sh`. **Antes**, concilia en el panel de Mercado Pago los pagos pendientes, los cobros por conciliar y los reembolsos: sin pasarela nadie vuelve a consultarlos.
@@ -1219,6 +1219,110 @@ scp -r /mnt/d/Trabajo/BHPortadas babelhub-ventas:/tmp/portadas
 
 **Para volver atrás:** la versión anterior funciona con las columnas nuevas (las ignora); las obras cargadas y las bajas se quedan.
 
+
+### 15.8 Actualizar a `v0.1.6` (desde `v0.1.5`)
+
+Qué trae:
+
+- **Ficha con pestañas** por formato (libro físico y digital), con el estado en un punto de color y el nombre accesible, y la **portada real** del libro en cada línea del carrito.
+- **Dirección de entrega en cascada** (región → provincia → distrito, con **código postal**) en el checkout. El catálogo geográfico del Perú va **dentro de la imagen del E-commerce**: no consulta nada externo y no hay nada que cargar. La dirección completa llega al pedido, a la gestión y al envío.
+- **Mercado Pago en lugar de Culqi:** la pantalla de pago monta el Card Payment Brick y el formulario propio de Yape, y un cobro cuyo importe o moneda no coinciden pasa a **«por conciliar»** (pantalla de la administración central). **Solo cobra en `Production`**; mientras la tienda siga en `Staging` el pago continúa cerrado, como hoy.
+
+Qué cambia en el despliegue:
+
+| Qué | ¿Cambia? | Qué hacer |
+| :--- | :--- | :--- |
+| Bases de datos | **Sí, solo la del E-commerce** (la migra `desplegar.sh inventario`): columnas de provincia, distrito y código postal en `carrito.checkouts`, `pagos.intenciones` y `pedidos.pedidos`; en `pagos.intentos`, los estados `por_conciliar` y `cerrado_manualmente` y sus columnas. Todas las migraciones se pueden repetir (`IF NOT EXISTS` o restricción reconstruida). La base del Inventario no cambia. | Respaldo antes y **ninguna intención de pago pendiente** (paso 3). |
+| Secretos | **Ninguno es obligatorio** si sigues en `Staging` con `ninguna`. Con Mercado Pago real (etapa B) se añaden las variables de §15.8, etapa B. | Paso 5: solo comprobar. |
+| Nginx | No (`infra/nginx` no cambió) | **No** reiniciarlo. |
+| Política de privacidad | El código no cambia la versión (`2026-11-28-e353ce29`). Un texto que nombre a Mercado Pago es requisito **de la etapa B** (PAG-63). | Nada en la etapa A. |
+| Imágenes | Las tres (el Inventario cambió en dos archivos del catálogo de auditoría y de datos prohibidos) | Usa los tres digests de `v0.1.6` (§5). |
+
+Antes necesitas la etiqueta `v0.1.6` (la crea la persona responsable, §5.2) y sus tres digests. **No hay sandbox de Mercado Pago en la VM**: sus credenciales de prueba no valen en ella (el ambiente `pruebas` solo existe en `Development` y `Test`) y `Staging` nunca admite la pasarela real. Por eso la actualización va en **dos etapas**, y entre ellas decides tú:
+
+- **Etapa A: `v0.1.6` en `Staging`, sin cobrar** (recomendada primero). Estrena la ficha, la portada del carrito y la cascada con el pago aún cerrado: es la misma configuración que hoy.
+- **Etapa B: cobrar con Mercado Pago en `Production`.** El primer cobro con tarjeta o Yape es **dinero real**; solo se hace cuando se cumpla todo lo de la lista.
+
+#### Etapa A: `v0.1.6` en `Staging`, sin cobrar
+
+**1 a 3. Como en §15.5, pasos 1 a 3**, cambiando la etiqueta por `v0.1.6`: traer el código en **cada VM** (`sudo git fetch --tags && sudo git checkout v0.1.6`), respaldo bajo demanda y los tres ceros. Además, **[VM-INVENTARIO]** comprueba que no queden intenciones de pago sin resolver: la dirección de una intención ya abierta no se completaría con los campos nuevos (plan de Carrito, §12.6). La orden solo lee:
+
+```bash
+sudo docker exec babelhub-inventario-postgres-1 psql -U postgres -d ecommerce -Atc "select 'intenciones_pendientes=' || count(*) from pagos.intenciones where estado in ('abierta', 'con_cobro', 'aprobada')"
+```
+
+Debe decir `intenciones_pendientes=0`. Si no, las abiertas sin cobro vencen solas (unos 15 minutos): espera y repite; si sigue sin ser cero, **para y consulta**.
+
+**4. Detener la tienda y la gestión**, como en §15.5, paso 4.
+
+**5. Secretos: solo comprobar** que ninguna VM lleva todavía lo de Mercado Pago (la orden muestra el entorno, la pasarela y cuántas de las tres claves de Mercado Pago hay; no imprime ningún secreto). En **VM-VENTAS**:
+
+```bash
+sudo sh -c 'f=/etc/babelhub/secretos/ecommerce.env; test -f "$f" || { echo "PARA: esta no es VM-VENTAS"; exit 1; }; grep -E "^(ASPNETCORE_ENVIRONMENT|BABELHUB__Pagos__Pasarela)=" "$f"; grep -cE "^BABELHUB__Pagos__(LlavePublica|LlavePrivada|Ambiente)=" "$f" || true'
+```
+
+En **VM-INVENTARIO**:
+
+```bash
+sudo sh -c 'f=/etc/babelhub/secretos/ecommerce-gestion.env; test -f "$f" || { echo "PARA: esta no es VM-INVENTARIO"; exit 1; }; grep -E "^(ASPNETCORE_ENVIRONMENT|BABELHUB__Pagos__Pasarela)=" "$f"; grep -cE "^BABELHUB__Pagos__(LlavePublica|LlavePrivada|Ambiente)=" "$f" || true'
+```
+
+En las dos debe verse `Staging`, `ninguna` (o `simulador`) y `0`. Si no, para: `desplegar.sh` se negaría.
+
+**6. Desplegar con los digests de `v0.1.6`**, uno enseguida del otro: primero **VM-INVENTARIO** (comando de §11: migra las dos bases y levanta el Inventario y la gestión) y después **VM-VENTAS** (§13.1, con `--sin evolution-api` mientras no tengas el número de WhatsApp). No hace falta reiniciar Nginx.
+
+**7. [Cloudflare] Purgar la caché** (dominio → **Almacenamiento en caché** → **Configuración** → **Purgar todo**) cuando las dos VMs ya sirvan la versión nueva: cambian la hoja de estilos y los guiones y se añade el del pago. Después recarga con `Ctrl+F5`.
+
+**8. Comprobar** desde tu equipo:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://babel-hub.shop/
+```
+
+```bash
+curl -s https://babel-hub.shop/catalogo/obras/<id de una obra> | grep -c 'data-bh-pestana='
+```
+
+La primera debe dar `200` y la segunda un número mayor que `0` (las pestañas de la ficha). Con la cuenta de prueba (§15.1) y en el navegador: la ficha muestra las pestañas y «Detalles del libro»; el carrito muestra la **portada real** del libro (no el marcador); en `/checkout`, al elegir la región se cargan las provincias, luego los distritos y el **código postal** aparece al elegir el distrito, y el pedido conserva la dirección completa; el paso de pago sigue diciendo «El pago en línea estará disponible pronto», sin formulario. Confirma además `https://babel-hub.shop/` sin «Pagos simulados» (`curl -s https://babel-hub.shop/ | grep -c "data-bh-pagos-simulados"` da `0` con `ninguna`).
+
+**Para volver atrás:** la versión anterior debería ignorar las columnas nuevas (todas admiten vacío), pero **el regreso no se ha probado**; como no se puede comprar con `ninguna`, el respaldo del paso 2 sigue siendo la salida segura.
+
+#### Etapa B: cobrar con Mercado Pago (`Production`)
+
+Es la fase 2 de §15.1; esta sección fija lo que cambia con `v0.1.6`. **Antes** debe cumplirse todo esto (marca cada punto):
+
+1. Lo del recuadro ⛔ de §15.1, fase 2: respaldos activos y **restauración probada** (T01), vigilante externo, revisión de R2 y revisión legal.
+2. **Textos legales (PAG-63, AC-PAG-55):** una versión nueva de los textos que **nombre a Mercado Pago** y los datos que se le envían (documento, celular de Yape, lo que recoge su SDK, transferencia internacional; Ley N.° 29733), publicada por ti y aceptada de nuevo por las cuentas, como en §15.6, paso 7 (la versión sale de `versiones-de-referencia-de-textos.json` cuando el texto cambie). **La redacción final es decisión tuya.**
+3. **Credenciales de producción** de la aplicación de Mercado Pago (Public Key y Access Token). Las escribes **tú** en `~/babelhub-secretos` y las copias a cada VM (§10.3): **nunca** por el chat ni en el repositorio.
+4. **Verificación real hecha y lo que sigue sin hacer.** Con credenciales de prueba, en tu equipo, ya se comprobaron el cobro con tarjeta y con Yape, la idempotencia, el reembolso (total, parcial y repetido) y el Brick real con la CSP obligatoria (2026-12-03 y 2026-12-04; `specs/ecommerce-pagos/verificacion.md`, sección 3). **Sigue pendiente** el **aviso real** (S8: que `data.id` y `data.external_reference` lleguen como se supone) y **Safari real** (Mac o iPhone). Decide si cobrarás sin ellos: sin aviso rige la consulta de cada minuto.
+5. Las decisiones pendientes de `progress/hallazgos.md` que tocan producción (atribución del catálogo geográfico derivado en `NOTICE`, el pie de `/checkout` y el JSON: `NOTICE` no viaja en la imagen).
+
+**Variables** (solo nombres; los valores van en los dos archivos del E-commerce, `ecommerce.env` en VM-VENTAS y `ecommerce-gestion.env` en VM-INVENTARIO, que deben decir lo mismo):
+
+| Variable | Valor |
+| :--- | :--- |
+| `ASPNETCORE_ENVIRONMENT` | `Production` |
+| `BABELHUB__Pagos__Pasarela` | `mercadopago` |
+| `BABELHUB__Pagos__Ambiente` | `produccion` (en la VM `pruebas` no vale) |
+| `BABELHUB__Pagos__LlavePublica` | la Public Key de producción (es lo único que llega al navegador) |
+| `BABELHUB__Pagos__LlavePrivada` | el Access Token de producción |
+| `BABELHUB__Pagos__ClaveDeIntentos` | ya existe, no cambia |
+| `BABELHUB__Integraciones__mercadopago__Secreto` (y `…SecretoAnterior` para rotar) | **opcional**: la clave secreta de webhooks del panel; sin ella la entrada de avisos queda deshabilitada |
+
+`desplegar.sh` se niega si falta algo, si las credenciales aparecen en `Staging` o si el ambiente no es `produccion` en `Production`. **Los orígenes de la CSP de `/checkout/pago` son fijos en el código** (no se configuran): `BABELHUB__Web__OrigenesDeLaPasarela` no se usa con Mercado Pago, y Nginx no cambia. En la consola del navegador queda **un** aviso de la CSP por carga del SDK (un script en línea de Mercado Pago que la política bloquea: el pago funciona igual; D32).
+
+**Pasos:** cambia las cinco líneas obligatorias en los dos archivos, cópialos (§10.3) y repite el despliegue (pasos 2 a 6 de la etapa A, o solo `desplegar.sh` de las dos VMs si ya estás en `v0.1.6`) y **purga lo de prueba** (§15.1, paso 1 bis). Comprueba que `Production` no muestra «Pagos simulados» y que el pago monta tarjeta y Yape.
+
+**Primer cobro real (recomendado, decisión tuya):** una compra mínima hecha por ti con tu propia tarjeta; comprueba el pedido, el comprobante y el panel de Mercado Pago, y devuélvela desde la gestión («Reembolsos»). Tiene un costo real (la comisión de Mercado Pago, AD17 y RC04). Los cobros «por conciliar» aparecen en la gestión (administración central); contrástalos con el panel (`docs/05-seguridad/07-operacion-segura.md` §3.2.1).
+
+**Avisos (webhooks), opcionales y en un despliegue aparte**, solo después de cobrar bien con la consulta periódica:
+
+1. La dirección pública es `https://babel-hub.shop/api/ecommerce/v1/integraciones/pasarela/avisos` (el borde solo corta `n8n` e `inventario`). Rechaza cuerpos de más de 16 KiB y más de 120 por minuto.
+2. En el panel de Mercado Pago, en la aplicación, registra esa dirección para los eventos de órdenes y copia la clave secreta (la ruta exacta del panel está **a confirmar en vivo**). Escríbela **tú** en `BABELHUB__Integraciones__mercadopago__Secreto` de los dos archivos, copia, `desplegar.sh` de las dos VMs, y prueba con el **simulador del panel**.
+3. **Qué debes ver:** el simulador recibe `200` y el registro de la tienda no muestra errores de firma. Si el aviso no trae `data.external_reference`, la entrada responde `401` y rige solo la consulta de cada minuto: no rompe nada, pero no sirve. **No fijes el secreto en `Production` hasta haber probado el aviso** (idealmente antes, en tu equipo, con credenciales de prueba y un túnel público temporal).
+4. Si Cloudflare (Bot Fight Mode u otra regla) detiene a Mercado Pago, hace falta una regla de omisión **solo** para `POST` a esa dirección: es una decisión de seguridad tuya; antes de crearla, confirma que el simulador realmente no llega.
+
+**Para volver atrás:** como en §15.1, fase 2: líneas de `Staging` (`ASPNETCORE_ENVIRONMENT="Staging"`, `BABELHUB__Pagos__Pasarela="ninguna"`, **sin** las líneas de ambiente y de las dos credenciales) y repite `desplegar.sh`. **Antes**, concilia en el panel los cobros pendientes, los «por conciliar» y los reembolsos: sin pasarela nadie vuelve a consultarlos.
 
 ## 16. Si algo sale mal: tabla de rescate
 
