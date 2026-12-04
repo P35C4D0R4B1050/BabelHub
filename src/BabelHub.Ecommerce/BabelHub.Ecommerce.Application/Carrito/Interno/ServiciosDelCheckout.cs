@@ -216,7 +216,7 @@ internal sealed partial class ServiciosDelCheckout(
     private IReadOnlyList<string> RegionesDeDespacho() => [.. geografia.Regiones().Select(r => r.Codigo)];
 
 
-    /// <summary>Lo que la vista necesita además del checkout: los nombres de sus sucursales, a domicilio y en edición el desglose con las tarifas vigentes y, en edición con impresos, las regiones de despacho. <b>Fuera de una transacción</b>: los nombres y las regiones pueden consultar la lista del Inventario.</summary>
+    /// <summary>Lo que la vista necesita además del checkout: los nombres de sus sucursales, a domicilio y en edición el desglose con las tarifas vigentes y, en edición con impresos, las regiones de despacho. <b>Fuera de una transacción</b>: los nombres de las sucursales pueden consultar al Inventario.</summary>
     public async Task<DatosDeEnvio> LeerDatosDeEnvio(Checkout checkout, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(checkout);

@@ -2,6 +2,16 @@
 
 Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progress-log`. El detalle de cada sesión está en `log/`.
 
+## 2026-12-04 — Versión 0.1.6 integrada y verificada en la rama `claude/v016-integracion-49d62d` (sin publicar)
+
+### Cubierto
+- Integradas, en este orden, la dirección en cascada con código postal (incluye la lista de Región), la ficha con pestañas (con la excepción de accesibilidad de `AGENTS.md` §6, sin tocarla), la portada en el carrito y Mercado Pago en lugar de Culqi, más los tres commits de la guía de despliegue (retención de `almacen.sh`). Conflictos solo en bitácoras, en `ecommerce-pagos` (se conservó el texto aprobado por el carril de Mercado Pago, con sus huellas) y en `arrancar-host.sh`.
+- Compilación con `-warnaserror` sin avisos, `SpecCheck` 0/0, unitarias (E-commerce 6 458, Inventario 2 580, herramienta de geografía 9), 307 de arquitectura, integración 6 458 correctas, 8 omitidas y 2 fallos del Inventario que pasan solos. E2E en escritorio, teléfono y WebKit: cascada, compra, pago con el simulador y con Mercado Pago simulado, ficha y comprobantes.
+- Revisión de arquitectura y de seguridad del cambio integrado, sin Bloqueantes; se corrigió un AM54 duplicado en el modelo de amenazas (la cascada pasa a AM56) y comentarios obsoletos.
+
+### Pendiente
+- Detalle y trampas en `progress/relevos/v016-integracion.md`: aviso real de Mercado Pago (URL pública HTTPS y secreto de webhooks), Safari real, textos legales de PAG-63, `AGENTS.md` §8, RF04/RF15, licencia del catálogo derivado; `spec-verify` de las specs reabiertas; publicar y desplegar (la etiqueta `v0.1.6` la crea la persona).
+
 ## 2026-12-01 — Región de entrega en lista (rama `claude/region-lista-732946`)
 
 ### Cubierto

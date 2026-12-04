@@ -147,7 +147,7 @@ public sealed record ResultadoDeFusionDeCarrito(VistaDelCarrito Carrito, IReadOn
 [JsonConverter(typeof(ConversorDeContactoDeCompra))]
 public sealed class ContactoDeCompra : IEquatable<ContactoDeCompra>
 {
-    /// <summary>Los cuatro datos tal como llegan: la validación (obligatorio, formato, largo, región de la lista) es del caso de uso, que responde por campo sin repetir el valor; un dato ausente se guarda como texto vacío.</summary>
+    /// <summary>Los cuatro datos tal como llegan: la validación (obligatorio, formato, largo, región del catálogo geográfico) es del caso de uso, que responde por campo sin repetir el valor; un dato ausente se guarda como texto vacío.</summary>
     public ContactoDeCompra(string? nombre, string? telefono, string? direccion, string? region, string? provincia = null, string? distrito = null, string? codigoPostal = null)
     {
         Nombre = nombre ?? string.Empty;
@@ -270,7 +270,7 @@ public sealed record LineaDeRevision(
     string? CodigoDeSucursal = null,
     string? NombreDeSucursal = null);
 
-/// <summary>El checkout en curso tal como lo ve la persona. <see cref="PedidoId"/> solo viaja en <c>en_pago</c> y <c>pago_pendiente</c>, y en <c>en_pago</c> no cuando una línea tiene retiro pendiente (CAR-10, CAR-26). <see cref="RegionesDeDespacho"/> son las regiones que se pueden elegir a domicilio (las de las sucursales del Inventario): solo en edición y con impresos, y nulo sin lista (R05).</summary>
+/// <summary>El checkout en curso tal como lo ve la persona. <see cref="PedidoId"/> solo viaja en <c>en_pago</c> y <c>pago_pendiente</c>, y en <c>en_pago</c> no cuando una línea tiene retiro pendiente (CAR-10, CAR-26). <see cref="RegionesDeDespacho"/> son las regiones que se pueden elegir a domicilio (las 25 regiones del catálogo geográfico propio, CAR-55): solo en edición y con impresos.</summary>
 public sealed record VistaDelCheckout(
     EstadoVisibleDelCheckout Estado,
     int Paso,
