@@ -128,7 +128,9 @@ fi
 for herramienta in "${herramientas[@]}"; do
   command -v "$herramienta" >/dev/null || morir 2 "falta $herramienta en este equipo"
 done
-tar --version 2>/dev/null | head -n 1 | grep -q 'GNU tar' || morir 2 "se necesita GNU tar"
+# Sin tuberías con cierre temprano (`| head | grep -q`): con «pipefail» fallan al azar bajo carga (SIGPIPE al productor) y un guardia así se cae solo.
+version_de_tar="$(tar --version 2>/dev/null)"
+[[ "${version_de_tar%%$'\n'*}" == *'GNU tar'* ]] || morir 2 "se necesita GNU tar"
 if [[ "$MOTOR" == docker ]]; then
   "$DOCKER" info >/dev/null 2>&1 </dev/null || morir 2 "Docker no responde (¿está iniciado?)"
 fi
@@ -159,7 +161,10 @@ else
   identidad="$(cat)"
 fi
 [[ "$identidad" =~ AGE-SECRET-KEY-[0-9A-Z]{10,} ]] || morir 2 "lo que llegó como clave no es una clave privada de age"
-env | grep -q 'AGE-SECRET-KEY-' && morir 2 "hay una clave privada de age en el entorno: no se continúa"
+# (`env | grep -q … && morir` con «pipefail» fallaba ABIERTO si `grep -q` cerraba la tubería antes de que `env` terminara: se captura el entorno.)
+entorno_actual="$(env)"
+[[ "$entorno_actual" != *'AGE-SECRET-KEY-'* ]] || morir 2 "hay una clave privada de age en el entorno: no se continúa"
+unset entorno_actual
 printf '%s\n' "$identidad" | bash "$RAIZ/scripts/descifrar-respaldo.sh" --comprobar-clave --custodia "$CUSTODIA"
 codigo=$?
 if [[ $codigo -ne 0 ]]; then
@@ -429,7 +434,7 @@ fi
 CODIGO_AMCHECK=$?
 if [[ $CODIGO_AMCHECK -eq 0 ]]; then
   ESTADO_AMCHECK="ok"
-elif printf '%s' "$AMCHECK" | grep -qiE 'executable file not found|command not found'; then
+elif grep -qiE 'executable file not found|command not found' <<<"$AMCHECK"; then
   ESTADO_AMCHECK="no disponible"
   aviso "pg_amcheck no está disponible en la imagen: no se verificó la estructura de los índices"
 else

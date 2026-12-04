@@ -45,7 +45,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ -n "$DESTINO" ]] || uso
-"$TAR" --version 2>/dev/null | head -n 1 | grep -q 'GNU tar' || { echo "Error: se necesita GNU tar" >&2; exit 2; }
+# Con «pipefail», `tar --version | head | grep -q` falla al azar bajo carga (si `head` o `grep -q` cierran la tubería antes de que `tar` termine de
+# escribir, `tar` muere por SIGPIPE y la tubería entera cuenta como fallida): se captura la versión y se compara sin tubería.
+version_de_tar="$("$TAR" --version 2>/dev/null)"
+[[ "${version_de_tar%%$'\n'*}" == *'GNU tar'* ]] || { echo "Error: se necesita GNU tar" >&2; exit 2; }
 if [[ -e "$DESTINO" ]] && [[ -n "$(ls -A "$DESTINO" 2>/dev/null)" ]]; then
   echo "Error: $DESTINO ya existe y no está vacía: se extrae solo en una carpeta nueva" >&2
   exit 2

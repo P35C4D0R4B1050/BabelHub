@@ -2,6 +2,14 @@
 
 Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progress-log`. El detalle de cada sesión está en `log/`.
 
+## 2026-12-04 — Corrección: guardia «GNU tar» intermitente en los scripts de restauración (rama `fix/gnu-tar-check-pipefail-race`)
+
+### Cubierto
+- `tar --version | head -n 1 | grep -q 'GNU tar'` con `pipefail` fallaba al azar bajo carga (si `head` o `grep -q` cierran la tubería antes de que `tar` termine de escribir, `tar` muere por SIGPIPE y la tubería cuenta como fallida): `extraer-respaldo.sh` salía con 2 («se necesita GNU tar») en vez de 1 y la prueba `UnRespaldoComprimidoPeligrosoCortadoOExcesivo_SeRechazaEntero` (caso «enlace duro») falló en el flujo `lanzamiento`. Reproducido en el contenedor de la prueba bajo carga de CPU: 2 de 1500 corridas con el script anterior, 0 de 1500 con el corregido; el enlace duro se sigue rechazando entero (código 1, destino vacío). Los tres guardias equivalentes de `ensayo-de-restauracion.sh` (versión de tar, clave de age en el entorno —que fallaba abierto— y detección de `pg_amcheck` ausente) se pasaron a capturar la salida sin tubería.
+
+### Pendiente
+- `scripts/vm-aux/verificar-endurecimiento.sh` (línea del `ssh-agent`) tiene el mismo patrón `| grep -q` con `pipefail`: revisar en otra tarea.
+
 ## 2026-12-04 — Ensayo de restauración de respaldos preparado, spike T01 (rama `claude/sleepy-zhukovsky-772c86`, sin commit)
 
 ### Cubierto
