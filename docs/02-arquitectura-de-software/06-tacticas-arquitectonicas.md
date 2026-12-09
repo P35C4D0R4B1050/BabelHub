@@ -28,7 +28,7 @@ Una **táctica** es una decisión de diseño que mejora un atributo de calidad c
 | | Respaldo diario cifrado y archivado continuo de los cambios (WAL) en un almacén de objetos fuera de la VM de datos (Cloudflare R2 desde el 2026-11-25; sin segunda copia, B13); restauración probada | Datos | AD27, RNF24 |
 | **AC04 Seguridad y privacidad** | Autenticar, autorizar y limitar acceso por rol y sucursal, comprobado en la Aplicación y repetido en la base con seguridad por filas (RLS) en Inventario | Todos | AD22, RNF05, AD31 |
 | | Segundo factor obligatorio para el personal y opcional para el cliente; sesión web con inactividad de 30 min y tope absoluto | Identidad y Web | IDE-20, IDE-37, WEB-27 |
-| | Contexto de lectura de 5 minutos y de solo lectura para el asistente; clave de firma exclusiva del módulo Identidad con rotación | Identidad y Asistente | IDE-33, IDE-35, IDE-36 |
+| | Asistente de solo lectura sobre los contratos públicos, sin datos de cuenta ni de pedidos hacia el proveedor (el contexto de lectura de 5 minutos, IDE-33, queda sin consumidor desde la v0.1.8); clave de firma exclusiva del módulo Identidad con rotación | Identidad y Asistente | ASI-06, ASI-08, ASI-11, IDE-35, IDE-36 |
 | | Detectar: registro y alertas por sistema, con lista unificada y correo | Transversal | AUD-10, AUD-17, SEG-09 |
 | | Reaccionar: bloqueo temporal, rechazo con espera sugerida | Identidad y borde | IDE-03, SEG-05, SEG-06 |
 | | Reducir superficie: Inventario sin entrada pública, bases y paneles sin puertos publicados, un rol por esquema | Despliegue | RNF06, [despliegue](05-despliegue.md) §4 |

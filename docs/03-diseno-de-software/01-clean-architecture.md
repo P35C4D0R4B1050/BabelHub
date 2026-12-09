@@ -81,7 +81,7 @@ style Ent fill:#222,stroke:#fff,color:#fff
 | **Inventario** | *Stock vendible = stock físico − reservas activas*, y nunca negativo (RF13, RNF01). Una reserva pasa por *pendiente → confirmada* o *pendiente → liberada/expirada*. Un traslado pasa por *solicitado → aprobado → en tránsito → recibido* (o *rechazado*, o *cancelado* si su pedido se anula); uno no vinculado solo puede despacharse si el origen tiene stock vendible, y uno vinculado a un pedido mueve su reserva con las unidades y no puede rechazarse. Todo ajuste exige motivo y usuario. La merma y el daño solo descuentan, nunca más que el stock vendible; la corrección de conteo se expresa como conteo físico real y no puede quedar por debajo de las unidades reservadas. Ningún ajuste suma por merma o daño: el ingreso de mercadería llega por traslado o devolución. |
 | **E-commerce** | Un pedido agrupa líneas. Se confirma con pago aprobado y, para las líneas impresas, reserva confirmada; las líneas digitales pasan a *acceso concedido* al aprobarse el pago. El ISBN es único **por edición** (impresa o digital). Estados válidos del pedido y sus transiciones (RF06). Un pago se asocia a una clave de idempotencia (RF05). Un libro digital nunca genera reserva, selección de fuente ni traslado. Un libro digital no se vende con licencia vencida ni fuera de los territorios autorizados (RF24). El acceso digital es personal, intransferible y tiene un tope de descargas (RF23). |
 | **Identidad** | Un encargado de sucursal siempre tiene exactamente una sucursal asignada; el administrador central, ninguna restricción. Un cliente solo recibe avisos por WhatsApp si registró su número y dio su consentimiento. El personal siempre tiene segundo factor; el cliente solo si lo activó. Solo se registran mayores de 18 años y con el correo verificado se puede iniciar un pago. |
-| **Asistente** | La respuesta debe basarse en datos recibidos de las API; si no hay datos, el resultado debe indicar que no puede responder (RF08). |
+| **Asistente** | La respuesta debe basarse en datos recibidos del contrato público del Catálogo (con la disponibilidad) y de la versión publicada de su ayuda propia; si no hay datos, el resultado debe indicar que no puede responder (RF08). Un precio, monto, porcentaje, cantidad, plazo, dirección web o título que no esté en esos datos se descarta (ASI-17). |
 
 **Selección de fuente como estrategia.** El criterio (cercanía y disponibilidad) se modela como una interfaz del dominio con una implementación por defecto; cambiarlo a, por ejemplo, "menor costo de traslado" implica agregar una implementación, sin tocar controladores, base de datos ni el E-commerce (AC05, RNF09).
 
@@ -102,8 +102,8 @@ style Ent fill:#222,stroke:#fff,color:#fff
 | :--- | :--- | :--- |
 | Repositorio de fuentes, reservas, traslados y ajustes | Inventario | PostgreSQL (base `inventario`) |
 | Repositorio de libros, carritos, pedidos y pagos | E-commerce | PostgreSQL (base `ecommerce`) |
-| Cliente de inventario | E-commerce y Asistente | Llamadas REST al servicio de Inventario |
-| Cliente de catálogo y pedidos | Asistente | Llamadas REST al servicio de E-commerce |
+| Cliente de inventario | E-commerce | Llamadas REST al servicio de Inventario |
+| Fuentes del asistente (catálogo y ayuda) | Asistente | Contrato público del Catálogo, que incluye la disponibilidad, y versión publicada de la ayuda propia del asistente (nunca documentación interna) |
 | Pasarela de pago | E-commerce | Mercado Pago (Yape y tarjetas) |
 | Servicio de envío | E-commerce | Operador logístico |
 | Notificador | E-commerce e Inventario | Webhook de n8n, que envía por Evolution API (WhatsApp); si falla, deja el aviso pendiente y no interrumpe el caso de uso |
@@ -384,7 +384,7 @@ Este apartado **precisa** lo indicado en [organización interna, sección 3 (res
 | `ecommerce-envios` | E-commerce | Aplicación (puerto de envío, guías y seguimiento), Infraestructura (operador logístico). |
 | `ecommerce-devoluciones` | E-commerce | Dominio (devolución y su ciclo; política distinta para libros digitales), Aplicación (solicitar, reembolsar, reingresar stock de impresos, revocar acceso digital), Infraestructura (reembolso en Mercado Pago, cliente de Inventario). |
 | `ecommerce-libro-reclamaciones` | E-commerce | Dominio (la hoja inmutable, su plazo de respuesta y su conservación), Aplicación (registrar con constancia, consultar las hojas propias, administrar, responder y anonimizar), Infraestructura (persistencia con disparadores de inmutabilidad y la función de anonimización). El enlace permanente vive en `web-base`. |
-| `asistente-compra-ia` | E-commerce, módulo Asistente | Aplicación (consulta fundamentada), Infraestructura (LLM y contratos de otros módulos y cliente REST del Inventario). |
+| `asistente-compra-ia` | E-commerce, módulo Asistente | Aplicación (consulta fundamentada), Infraestructura (LLM, contrato público del Catálogo y ayuda publicada del asistente; sin cliente propio del Inventario). |
 | `identidad-seguridad` | E-commerce, módulo Identidad | Dominio (usuario, rol, sucursal, consentimiento), Infraestructura (emisión de JWT, esquema `identidad`), Presentación. |
 | `transversal-auditoria` | E-commerce e Inventario | Contrato único de registro inmutable (quién, qué, cuándo, detalle); lo implementa cada servicio en su propia base. |
 | `transversal-notificaciones` | E-commerce e Inventario | Puerto `Notificador`, plantillas de avisos, reintentos y contrato del webhook de n8n; no bloquea la operación. |

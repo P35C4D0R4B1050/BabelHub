@@ -98,7 +98,7 @@ Se manejan datos personales, pagos y contenido con licencia de terceros; los flu
 | ESC-AC04-02 | RNF14 | Entrega con URL firmada y almacén privado (AD19, AD20). | Pruebas de integración de descarga ajena y de enlace vencido. |
 | ESC-AC04-03 | RNF15, RNF17, RNF20 | Límites de uso en cuatro niveles y Turnstile (AD24, SEG-24, SEG-05, SEG-06, IDE-03). | Pruebas de integración y de carga con casos de abuso; ZAP baseline. |
 | ESC-AC04-04 | RNF07, RNF23 | Minimización, retención y anonimización (RNF23, AD27, SEG-25, IDE-34). | Pruebas de integración de la solicitud y de la depuración diaria; inspección documental. |
-| ESC-AC04-05 | RNF22 | Contexto de lectura de 5 minutos y solo lectura (IDE-33, IDE-35, IDE-36); límites del asistente. | Pruebas con casos de abuso (inyección de instrucciones). |
+| ESC-AC04-05 | RNF22 | Solo lectura por contratos públicos y sin datos de cuenta ni de pedidos (ASI-06, ASI-08, ASI-11); salida en texto plano y verificada contra los datos (ASI-12, ASI-15, ASI-17); límites, tope de gasto y apagado del asistente (ASI-09, ASI-20, ASI-24, ASI-25). | Pruebas con casos de abuso (inyección de instrucciones). |
 
 ## 7. AC05 Mantenibilidad y evolucionabilidad
 
