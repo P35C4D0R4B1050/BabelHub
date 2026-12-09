@@ -10,6 +10,15 @@ Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progres
 ### Pendiente
 - Aviso en el carrito cuando el precio vigente difiere del de un pago ya abierto; comprobar la portada en Production tras desplegar.
 
+## 2026-12-04 — Carrito: lo que sale del carrito se libera al instante (v0.1.8, rama `claude/nervous-khayyam-e28e03`, sin commit)
+
+### Cubierto
+- Quitar un libro (o vaciar el carrito) con el pago iniciado libera su reserva en el Inventario en la misma solicitud, sin tocar lo que sigue; lo que falla lo reintenta un trabajo cada minuto y nunca se libera con un cobro vivo ni un pedido confirmado (CAR-62 a CAR-66, SEL-48 a SEL-50, D24).
+- El primer «Ir al pago» con la reserva ya no vigente reserva con un pedido nuevo, sin el aviso «No pudimos reservar tus libros».
+
+### Pendiente
+- Aprobación delegada de las specs y confirmación de la persona para el commit; bajar una cantidad sigue sin liberar el exceso.
+
 ## 2026-12-04 — Corrección: guardia «GNU tar» intermitente en los scripts de restauración (rama `fix/gnu-tar-check-pipefail-race`)
 
 ### Cubierto

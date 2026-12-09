@@ -1,6 +1,6 @@
 ---
 spec: inventario-seleccion-fuente
-estado: Draft
+estado: Planned
 ---
 
 # Plan — Reservas y selección de fuente
@@ -190,3 +190,12 @@ Unitarias del Dominio (asignación acumulada, recojo sin cabecera) y de la Aplic
 | Catálogos de alertas (T45, carril del Carrito) | El motivo se agrega como alerta técnica a `MotivosDeAlertaDeAuditoria` de `Shared` y a los catálogos `AlertasDeAuditoria` de ambos servicios, y su texto a `PresentadorDeAuditoria`: «Muchas unidades de un libro apartadas en una sucursal en 15 minutos» (sin la cifra, que es configurable). T45 va después de T44 y agrega la constante que publica `Reservas` a `MotivosDeVolumenDeReservasTests`, que exige que esté catalogada. Mientras los dos carriles no estén integrados, el publicador lo registra como «motivo no catalogado». |
 
 El correo, su agrupación por motivo en 15 minutos y el tope de 24 al día son los de `transversal-auditoria` (AUD-29, AUD-42), sin cambios; sin esquema ni contratos HTTP nuevos. Pruebas: unitarias del contador y del decorador (100 y 101, una por ventana, ventana nueva, parejas separadas, reemplazo, repetición, rechazo, publicador que falla), de la configuración (ausente, válida e inválida) y de contrato de los catálogos; el puerto de registro (solo esos campos, y su fallo no altera la respuesta) y su adaptador. `ReservasPostgresTests` exige hoy el reintento como tipo más externo de reservar: pasa a exigir el decorador de concentración por fuera y, dentro de él, el reintento y la transacción, comprobando la cadena completa.
+
+## 12. Liberación de líneas sueltas (v0.1.8, 2026-12-04)
+
+La spec volvió a Draft para escribir SEL-48 a SEL-50 y AC-SEL-54 a AC-SEL-58, que `ecommerce-carrito-checkout` (D24, CAR-62 a CAR-66) usa al quitar libros con la compra en curso. **No cambia el código de producción del Inventario ni su contrato:** formaliza y prueba lo que ya hace.
+
+- **Dominio:** `ReglaDeLiberacion.Decidir` acota a las líneas pedidas (`lineaIds`): con `checkout-cancelado` libera solo las pendientes, rechaza por estado inválido si alguna está confirmada o cerrada y una repetición no cambia nada; `ReservaDePedido.TienePendienteVigente` hace que reservar de nuevo un pedido vencido, liberado o sin líneas pendientes se rechace (SEL-49); una pendiente vencida o liberada no cuenta para SEL-13.
+- **Aplicación:** `LiberarReservas` exige la integración `expiracion-de-reservas` antes de mirar nada (SEL-39), toma el bloqueo del pedido y después las líneas y las filas de stock en el orden de D01 y D07, rechaza entera una lista con una línea ajena (no encontrada), devuelve las unidades, audita cada línea en la misma transacción (SEL-32; sin auditoría no libera nada) y no toca la cabecera: ni la expiración ni la cuenta de reemplazos.
+- **Api:** `POST /reservas/{pedidoId}/liberar` con `motivo` y `lineaIds` opcional (§4), con las respuestas 409, 404 y 401 uniforme ya definidas.
+- **Pruebas (T46):** `LiberarLineasSueltasPostgresTests` sobre PostgreSQL real: la línea suelta y su repetición, la confirmada, la ajena, la credencial de otro alcance, la auditoría caída, reservar de nuevo (liberada y vencida), la carrera contra 20 reservas ajenas y contra la confirmación del mismo pedido, sin interbloqueos.

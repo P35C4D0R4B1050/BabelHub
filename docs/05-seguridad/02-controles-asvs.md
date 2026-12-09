@@ -13,7 +13,7 @@ Traduce el **OWASP Application Security Verification Standard 5.0** a controles 
 | **CTL-01** | Toda entrada se valida en el servidor (tipo, longitud, formato, rango). | L1 | SEG-01 | Pruebas unitarias y de integración | Especificado |
 | **CTL-02** | Toda salida se codifica según su contexto; el contenido de usuario nunca se interpreta como código. | L1 | SEG-02, ASI-12 | Pruebas E2E y revisión estática | Especificado |
 | **CTL-03** | Las consultas a la base de datos usan parámetros; no se arma SQL con texto del usuario. | L1 | Plan de cada servicio | Revisión estática y pruebas | Pendiente |
-| **CTL-04** | Los flujos de negocio sensibles (reservas, descargas, pagos) tienen límites y son idempotentes. | L2 | RF28, SEL-09, PAG-04, BIB-15, CAR-49, PED-45 | Pruebas de concurrencia y carga | Especificado |
+| **CTL-04** | Los flujos de negocio sensibles (reservas, descargas, pagos) tienen límites y son idempotentes. | L2 | RF28, SEL-09, SEL-48, PAG-04, BIB-15, CAR-49, CAR-62 a CAR-66, PED-45 | Pruebas de concurrencia y carga | Especificado |
 
 ## 2. Frontend web
 

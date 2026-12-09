@@ -1,11 +1,11 @@
 ---
 id: inventario-seleccion-fuente
 titulo: Reservas y selección de fuente
-estado: InProgress
+estado: Planned
 plan_aprobado_por: Claude (delegado por Diego Amiquero)
-plan_aprobado_en: 2026-11-27
+plan_aprobado_en: 2026-12-09
 aprobado_por: Claude (delegado por Diego Amiquero)
-aprobado_en: 2026-11-27
+aprobado_en: 2026-12-09
 servicio: Inventario
 prefijo: SEL
 origen: [RF04, RF12, RF14, RF15, RF27, RF28, NN02, NN06, NN07, NN18, RNF20]
@@ -61,7 +61,7 @@ Evitar la sobreventa. Antes de cobrar, el E-commerce pide reservar los impresos 
 | SEL-26 | No deseado | Si una línea sin sucursal declarada pierde la última unidad de una fuente pero otra fuente tiene stock vendible suficiente, entonces el sistema deberá reasignarla a esa fuente; y si ninguna lo tiene, rechazarla por falta de stock según SEL-05. | AC01, RF14 |
 | SEL-27 | Ubicuo | El sistema deberá excluir del stock vendible las reservas pendientes vencidas y liberar las vencidas de una edición, en la misma transacción, al reservar esa edición. | RF14, AC01 |
 | SEL-28 | No deseado | Si se intenta entregar, pasar a en reparto o despachar un pedido cuya reserva no está confirmada (liberada, expirada o cerrada por otra operación), entonces el sistema deberá rechazar la operación por estado inválido sin cambiar el stock. | RF14, AC01 |
-| SEL-29 | No deseado | Si dos operaciones compiten por la misma reserva (anulación, no recogido, entrega, reparto, despacho de traslado o expiración), entonces el sistema deberá aplicar la primera que confirma y rechazar las demás por estado inválido, sin efectos parciales. | AC01, RNF01 |
+| SEL-29 | No deseado | Si dos operaciones compiten por la misma reserva (anulación, no recogido, entrega, reparto, despacho de traslado, liberación de líneas sueltas o expiración), entonces el sistema deberá aplicar la primera que confirma y rechazar las demás por estado inválido, sin efectos parciales. | AC01, RNF01 |
 | SEL-30 | No deseado | Si el aviso de pago pendiente llega con la reserva ya vencida, confirmada o liberada, entonces el sistema deberá ignorarlo y mantener su estado. | RF14 |
 | SEL-31 | No deseado | Si se repite una clave de idempotencia con una carga distinta, entonces el sistema deberá rechazar la solicitud indicando el conflicto. | RF14, AC01 |
 | SEL-32 | Evento | Cuando una reserva se confirma o se libera, o se descuenta el físico por una entrega o un paso a en reparto, el sistema deberá registrarlo en la auditoría en la misma transacción. | RNF08, RF14 |
@@ -80,6 +80,9 @@ Evitar la sobreventa. Antes de cobrar, el E-commerce pide reservar los impresos 
 | SEL-45 | Estado | Mientras una reserva de recojo es por sucursal, el sistema deberá exigir al encargado que todas las líneas que pide entregar sean de su sucursal, rechazando el conjunto con la respuesta de SEL-39 si alguna es de otra o no existe, y permitirlo a la administración central. | RF14, RNF05 |
 | SEL-46 | Ubicuo | El sistema deberá contar como vendidas en cada sucursal las unidades de un pedido con la misma edición en varias, restando lo devuelto una sola vez por pedido y edición, con un reparto siempre igual para la cifra de una sucursal y la de la red, sin negativos. | RF12, RF15 |
 | SEL-47 | Evento | Cuando las reservas por sucursal nuevas apartan en 15 minutos más unidades de una edición en una sucursal que un máximo configurable, 100 por defecto, el sistema deberá generar una sola alerta técnica por edición, sucursal y ventana, sin datos personales y sin rechazar ni deshacer reservas, y anotar en su log la edición, la sucursal y las unidades. | RNF20, AC04 |
+| SEL-48 | Evento | Cuando el E-commerce pide liberar solo algunas líneas de un pedido, el sistema deberá liberar de forma atómica las pendientes entre ellas, devolver sus unidades al vendible y auditarlo en la misma transacción (SEL-32), sin tocar las demás ni su expiración, sin contar reservas ni reemplazos ni reiniciar su cuenta mientras le queden líneas pendientes, y dejar liberada la reserva que se quede sin líneas pendientes. | RF14, RF28, AC01 |
+| SEL-49 | No deseado | Si el E-commerce pide reservar de nuevo para un pedido cuya última reserva ya no está vigente (venció, se liberó o ya no tiene líneas pendientes), entonces el sistema deberá rechazarlo por estado inválido sin cambiar el stock, y esa reserva no deberá impedir que el cliente reserve con otro pedido (SEL-13). | RF14, RF28 |
+| SEL-50 | No deseado | Si la solicitud de liberar líneas sueltas incluye una línea confirmada o cerrada (409, estado inválido), una que no es del pedido (404, no encontrada), o llega con una credencial de otro alcance (401 uniforme, SEL-39) o con la auditoría caída, entonces el sistema deberá rechazarla entera sin cambiar nada; repetirla con líneas ya liberadas no cambia el stock. | RF14, AC01 |
 
 ## 4. Criterios de aceptación
 
@@ -138,6 +141,11 @@ Evitar la sobreventa. Antes de cobrar, el E-commerce pide reservar los impresos 
 | AC-SEL-51 | SEL-47 | **Dado** el máximo por defecto, **cuando** en 15 minutos las reservas por sucursal nuevas apartan 100 unidades de una edición en una sucursal, **entonces** no hay alerta; con una unidad más hay exactamente una, y la edición, la sucursal y las unidades quedan en el log sin datos personales; más unidades en la misma ventana no generan otra; otra sucursal u otra edición cuentan aparte; un reemplazo cuenta todo lo que aparta; una reserva rechazada o repetida con la misma clave no cuenta; y pasada la ventana se cuenta desde cero. |
 | AC-SEL-52 | SEL-47 | **Dado** un máximo configurado en 10, **cuando** una reserva aparta 11 unidades de una edición en una sucursal, **entonces** hay una alerta; y **dado** además que publicar la alerta falla, la reserva se acepta con la misma respuesta y se conserva. |
 | AC-SEL-53 | SEL-47 | **Dado** una alerta de concentración, **cuando** cada servicio la registra y la web describe su motivo, **entonces** el motivo consta en el catálogo de alertas técnicas de ambos servicios con su descripción en español y no figura como «motivo no catalogado». |
+| AC-SEL-54 | SEL-48, SEL-29 | **Dado** una reserva pendiente de dos líneas (6 y 4 unidades) y otro cliente que quiere esas 6, **cuando** el E-commerce libera la primera con el motivo de checkout cancelado, **entonces** el vendible sube en 6, la segunda sigue pendiente con su expiración, el otro cliente puede reservar las 6 y, con la liberación y 20 reservas ajenas de esas unidades a la vez, nunca se aparta más que el vendible; repetir la liberación no cambia el stock; **y** si compite con la confirmación del mismo pedido, gana una de las dos sin dejar la línea a medias. |
+| AC-SEL-55 | SEL-49 | **Dado** una reserva cuyas dos líneas se liberaron por separado, o una reserva vencida, **cuando** el E-commerce vuelve a reservar con el mismo pedido, **entonces** se rechaza por estado inválido sin cambiar el stock, y **cuando** reserva con otro pedido del mismo cliente, **entonces** se acepta y cuenta como una reserva iniciada (SEL-14). |
+| AC-SEL-56 | SEL-50 | **Dado** una reserva de dos líneas, **cuando** se pide liberar una línea confirmada, o una que no es del pedido junto a una válida, **entonces** se rechaza entera (409 y 404) sin cambiar el stock ni las líneas. |
+| AC-SEL-57 | SEL-50, SEL-39, SEL-32 | **Dado** una reserva de dos líneas, **cuando** se pide liberar una con una credencial de otro alcance o con la auditoría caída, **entonces** se rechaza entera (401 uniforme y sin cambios, respectivamente) y no se libera nada. |
+| AC-SEL-58 | SEL-48, SEL-32 | **Dado** una reserva de dos líneas, **cuando** se libera una, **entonces** queda un registro de auditoría por línea liberada sin datos del cliente, la cuenta de reemplazos no cambia y la reserva que se queda sin líneas pendientes queda liberada. |
 
 ## 5. Reglas e invariantes
 
