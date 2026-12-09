@@ -484,7 +484,7 @@ public sealed class CheckoutTests
         Assert.Equal(EfectoDeTransicion.NoAplica, checkout.AbortarPasoAlPago(EstadoDelCheckout.EnPago, Guid.NewGuid(), generacion, carrito, Ahora).Efecto);
         Assert.Equal(EfectoDeTransicion.NoAplica, checkout.AbortarPasoAlPago(EstadoDelCheckout.EnPago, pedido, generacion + 1, carrito, Ahora).Efecto);
         Assert.Equal((EstadoDelCheckout.EnPago, (Guid?)pedido), (checkout.Estado, checkout.PedidoId));
-        Assert.Throws<ArgumentException>(() => checkout.AbortarPasoAlPago(EstadoDelCheckout.EnEdicion, pedido, generacion, carrito, Ahora));
+        Assert.Throws<ArgumentException>(() => checkout.AbortarPasoAlPago(EstadoDelCheckout.PagoPendiente, pedido, generacion, carrito, Ahora));
     }
 
     [Fact]

@@ -125,6 +125,7 @@ public static class ComposicionDelCarrito
         servicios.TryAddScoped<PurgarContactoYCheckoutsVencidos>();
         servicios.TryAddScoped<RecuperarCheckoutsReservando>();
         servicios.TryAddScoped<LiberarReservasPendientes>();
+        servicios.TryAddScoped<LiberarLineasQuitadas>();
         servicios.TryAddScoped<RevisarCheckoutsPendientes>();
 
         // ---------- Lo que otros módulos aún no entregan, con su guarda de producción ----------

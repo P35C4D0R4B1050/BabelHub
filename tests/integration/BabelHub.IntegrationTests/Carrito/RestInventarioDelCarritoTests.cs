@@ -453,6 +453,25 @@ public sealed class RestInventarioDelCarritoTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-CAR-56")]
+    public async Task Liberar_lineas_dice_si_a_la_reserva_le_queda_alguna_pendiente()
+    {
+        var (adaptador, cliente, _) = Crear();
+        var pedido = Guid.NewGuid();
+        var lineas = new[] { Pedida(), Pedida(1) };
+        var reserva = ReservaPendiente(pedido, lineas);
+
+        cliente.Liberacion = (_, _) => ResultadoDelInventario<ReservaDelInventario>.ConValor(reserva with { Lineas = [reserva.Lineas[0] with { Estado = "liberada" }, reserva.Lineas[1]] });
+        var quedaUna = await adaptador.LiberarLineas(pedido, [lineas[0].LineaId]);
+        cliente.Liberacion = (_, _) => ResultadoDelInventario<ReservaDelInventario>.ConValor(reserva with { Estado = "liberada", Lineas = [.. reserva.Lineas.Select(l => l with { Estado = "liberada" })] });
+        var ninguna = await adaptador.LiberarLineas(pedido, [lineas[1].LineaId]);
+
+        Assert.Equal(ResultadoDeLiberar.Liberada, quedaUna);
+        Assert.Equal(ResultadoDeLiberar.LiberadaSinPendientes, ninguna);
+        Assert.All(cliente.Liberaciones, l => Assert.Equal("checkout-cancelado", l.Motivo));
+    }
+
+    [Fact]
     public async Task Liberar_sin_respuesta_con_limite_con_otro_rechazo_o_con_una_excepcion_es_no_se_pudo()
     {
         var (adaptador, cliente, _) = Crear();

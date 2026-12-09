@@ -399,6 +399,15 @@ internal sealed class RepositorioDeCheckoutsEnMemoria(BitacoraDeBloqueos bitacor
     public Task<int> ContarConElPagoPendienteDesdeAntesDe(DateTimeOffset antesDe, CancellationToken cancelacion = default) =>
         Task.FromResult(_checkouts.Count(c => c.Estado == EstadoDelCheckout.PagoPendiente && c.PagoPendienteDesde < antesDe));
 
+    /// <summary>Cómo halla el carrito de un checkout (lo pone el entorno): la consulta real compara las líneas de las dos tablas.</summary>
+    public Func<Guid, CarritoDeDominio?>? CarritoDe { get; set; }
+
+    public Task<IReadOnlyList<Guid>> CuentasConLineasPorLiberar(DateTimeOffset ahora, int maximo, CancellationToken cancelacion = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>([.. _checkouts
+            .Where(c => CarritoDe?.Invoke(c.CarritoId) is { } carrito && c.LineasQueSalieronDelCarrito(carrito, ahora).Count > 0)
+            .Take(maximo)
+            .Select(c => c.CuentaId)]);
+
     public Task<IReadOnlyList<PedidoPorLiberar>> ConLiberacionPendiente(int maximo, CancellationToken cancelacion = default) =>
         Task.FromResult<IReadOnlyList<PedidoPorLiberar>>([.. _checkouts.Where(c => c.ReservaALiberarDesde is not null && c.PedidoALiberar is not null).Take(maximo).Select(c => new PedidoPorLiberar(c.Id, c.PedidoALiberar!.Value))]);
 
@@ -520,7 +529,7 @@ internal sealed class EntornoDelCarrito
         Reloj = new RelojFijo(Inicio);
         Bitacora = new BitacoraDeBloqueos();
         Carritos = new RepositorioDeCarritosEnMemoria(Bitacora);
-        Checkouts = new RepositorioDeCheckoutsEnMemoria(Bitacora);
+        Checkouts = new RepositorioDeCheckoutsEnMemoria(Bitacora) { CarritoDe = id => Carritos.Todos.FirstOrDefault(c => c.Id == id) };
         Pagos = new PagosFalso(Bitacora);
         Marca = new MarcaDeCancelacionFalsa(Bitacora);
     }
@@ -746,11 +755,21 @@ internal sealed class InventarioDelCarritoFalso : IInventarioDelCarrito
 
     public ResultadoDeReservar AlReservar { get; set; } = ResultadoDeReservar.De(TipoDeResultadoDeReservar.NoDisponible);
 
+    /// <summary>Respuestas de <c>Reservar</c> en orden, una por llamada; sin ninguna, responde <see cref="AlReservar"/>.</summary>
+    public Queue<ResultadoDeReservar> RespuestasDeReservar { get; } = new();
+
     public ResultadoDeLiberar AlLiberar { get; set; } = ResultadoDeLiberar.Liberada;
 
     public List<(Guid PedidoId, int Generacion, IReadOnlyList<LineaParaElInventario> Lineas)> Reservas { get; } = [];
 
     public List<(Guid PedidoId, string Motivo)> Liberaciones { get; } = [];
+
+    /// <summary>Lo que responde <c>LiberarLineas</c> (la liberación de líneas sueltas, CAR-62) y las llamadas que recibió.</summary>
+    public ResultadoDeLiberar AlLiberarLineas { get; set; } = ResultadoDeLiberar.Liberada;
+
+    public List<(Guid PedidoId, IReadOnlyList<Guid> LineaIds)> LiberacionesDeLineas { get; } = [];
+
+    public bool LanzarAlLiberarLineas { get; set; }
 
     public ListaDeSucursales? Sucursales { get; set; } = new([new("sede-central", "Sede central", "ayacucho"), new("cusco", "Cusco", "cusco")], EntornoDelCarrito.Inicio, false);
 
@@ -818,13 +837,19 @@ internal sealed class InventarioDelCarritoFalso : IInventarioDelCarrito
     public Task<ResultadoDeReservar> Reservar(Guid pedidoId, int generacionDeReserva, EntregaParaElInventario entrega, IReadOnlyList<LineaParaElInventario> lineas, CancellationToken cancelacion = default)
     {
         Reservas.Add((pedidoId, generacionDeReserva, lineas));
-        return Task.FromResult(AlReservar);
+        return Task.FromResult(RespuestasDeReservar.Count > 0 ? RespuestasDeReservar.Dequeue() : AlReservar);
     }
 
     public Task<ResultadoDeLiberar> Liberar(Guid pedidoId, string motivo, CancellationToken cancelacion = default)
     {
         Liberaciones.Add((pedidoId, motivo));
         return Task.FromResult(AlLiberar);
+    }
+
+    public Task<ResultadoDeLiberar> LiberarLineas(Guid pedidoId, IReadOnlyCollection<Guid> lineaIds, CancellationToken cancelacion = default)
+    {
+        LiberacionesDeLineas.Add((pedidoId, [.. lineaIds]));
+        return LanzarAlLiberarLineas ? throw new InvalidOperationException("El Inventario falló.") : Task.FromResult(AlLiberarLineas);
     }
 }
 

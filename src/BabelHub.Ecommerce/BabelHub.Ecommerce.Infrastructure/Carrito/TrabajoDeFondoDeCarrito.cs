@@ -23,6 +23,8 @@ public static class TrabajosDeFondoDelCarrito
 
     public const string LiberacionDeReservas = "carrito-liberacion-de-reservas";
 
+    public const string LiberacionDeLineasQuitadas = "carrito-liberacion-de-lineas-quitadas";
+
     public const string RevisionDePagosPendientes = "carrito-revision-de-pagos-pendientes";
 
     /// <summary>Sin una corrida exitosa en 24 horas se publica una alerta técnica (AUD-31).</summary>
@@ -66,6 +68,7 @@ public static class TrabajosDeFondoDelCarrito
             Crear<PurgarContactoYCheckoutsVencidos>(ContactoYCheckoutsVencidos, PorHora, async (caso, ct) => ExigirExito(await caso.Ejecutar(new TrabajoDelCarritoEntrada(), ct).ConfigureAwait(false))),
             Crear<RecuperarCheckoutsReservando>(RecuperacionDeReservando, CadaMinuto, async (caso, ct) => ExigirExito(await caso.Ejecutar(new TrabajoDelCarritoEntrada(), ct).ConfigureAwait(false))),
             Crear<LiberarReservasPendientes>(LiberacionDeReservas, CadaMinuto, async (caso, ct) => ExigirExito(await caso.Ejecutar(new LiberarReservasPendientesEntrada(), ct).ConfigureAwait(false))),
+            Crear<LiberarLineasQuitadas>(LiberacionDeLineasQuitadas, CadaMinuto, async (caso, ct) => ExigirExito(await caso.Ejecutar(new LiberarLineasQuitadasEntrada(), ct).ConfigureAwait(false))),
             Crear<RevisarCheckoutsPendientes>(RevisionDePagosPendientes, CadaCincoMinutos, async (caso, ct) => ExigirExito(await caso.Ejecutar(new TrabajoDelCarritoEntrada(), ct).ConfigureAwait(false))),
         ];
     }

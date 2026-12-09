@@ -262,6 +262,47 @@ public sealed class InventarioSimuladoDelCarrito(IReloj reloj) : IInventarioDelC
         }
     }
 
+    /// <summary>
+    /// <c>liberar</c> con <c>lineaIds</c> y el motivo <c>checkout-cancelado</c> (CAR-62, SEL-48): solo las líneas dadas, idempotente (repetir una ya liberada no cambia nada), <c>INV-NO-ENCONTRADO</c> si alguna nunca fue de la reserva y
+    /// <c>INV-RESERVA-ESTADO-INVALIDO</c> si el pedido está confirmado; sin líneas pendientes la reserva queda liberada. No cuenta un reemplazo.
+    /// </summary>
+    public Task<ResultadoDeLiberar> LiberarLineas(Guid pedidoId, IReadOnlyCollection<Guid> lineaIds, CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(lineaIds);
+        if (Caido)
+        {
+            return Task.FromResult(ResultadoDeLiberar.NoSePudo);
+        }
+
+        lock (_candado)
+        {
+            if (!_reservas.TryGetValue(pedidoId, out var reserva))
+            {
+                return Task.FromResult(ResultadoDeLiberar.NoExistia);
+            }
+
+            if (reserva.Estado == EstadoSimulado.Confirmada)
+            {
+                return Task.FromResult(ResultadoDeLiberar.PedidoConfirmado);
+            }
+
+            if (lineaIds.Any(id => reserva.Lineas.All(l => l.LineaId != id) && !reserva.LineasLiberadas.Contains(id)))
+            {
+                return Task.FromResult(ResultadoDeLiberar.NoExistia);
+            }
+
+            reserva.Lineas = [.. reserva.Lineas.Where(l => !lineaIds.Contains(l.LineaId))];
+            reserva.Selecciones = [.. reserva.Selecciones.Where(l => !lineaIds.Contains(l.LineaId))];
+            reserva.LineasLiberadas.UnionWith(lineaIds);
+            if (reserva.Lineas.Count == 0 && reserva.Estado == EstadoSimulado.Pendiente)
+            {
+                reserva.Estado = EstadoSimulado.Liberada;
+            }
+
+            return Task.FromResult(reserva.Lineas.Count == 0 ? ResultadoDeLiberar.LiberadaSinPendientes : ResultadoDeLiberar.Liberada);
+        }
+    }
+
     private static bool EntregaValida(EntregaParaElInventario entrega) => entrega.Tipo switch
     {
         TipoDeEntrega.Recojo => entrega.RegionDeEntrega is null,
@@ -334,6 +375,9 @@ public sealed class InventarioSimuladoDelCarrito(IReloj reloj) : IInventarioDelC
         public IReadOnlyList<SeleccionDeLinea> Selecciones { get; set; } = [];
 
         public Dictionary<string, string> Claves { get; } = [];
+
+        /// <summary>Las líneas que ya se liberaron por separado (<c>lineaIds</c>): repetirlas no cambia nada.</summary>
+        public HashSet<Guid> LineasLiberadas { get; } = [];
 
         /// <summary>La reserva original de una clave ya usada: la misma, aunque haya expirado (repetir la clave no revisa la expiración).</summary>
         public ReservaObtenida Original(Guid pedidoId) => new(pedidoId, ExpiraEn, Selecciones, EsRepeticion: true);

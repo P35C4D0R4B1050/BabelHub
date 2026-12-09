@@ -6,7 +6,7 @@ namespace BabelHub.Ecommerce.Application.Carrito.Interno;
 /// <see cref="ICarritoDelCliente"/> (T26b): cada operación del contrato público es el caso de uso de su nombre, sin lógica propia; cada caso de uso valida su entrada, comprueba el alcance y maneja sus propias transacciones cortas (la red va fuera de
 /// ellas, D19). Se registra por alcance de solicitud.
 /// </summary>
-internal sealed class CarritoDelCliente(ServiciosDelCarrito servicios) : ICarritoDelCliente
+internal sealed class CarritoDelCliente(ServiciosDelCarrito servicios, ServiciosDelCheckout checkout) : ICarritoDelCliente
 {
     public Task<Resultado<ResultadoDeCarrito>> Obtener(SolicitudSobreElCarrito solicitud, CancellationToken cancelacion = default) =>
         new ObtenerCarrito(servicios).Ejecutar(solicitud, cancelacion);
@@ -18,7 +18,7 @@ internal sealed class CarritoDelCliente(ServiciosDelCarrito servicios) : ICarrit
         new ModificarLinea(servicios).Ejecutar(entrada, cancelacion);
 
     public Task<Resultado<ResultadoDeCarrito>> EliminarLinea(EliminarLineaEntrada entrada, CancellationToken cancelacion = default) =>
-        new EliminarLinea(servicios).Ejecutar(entrada, cancelacion);
+        new EliminarLinea(servicios, new LiberadorDeLineasQuitadas(checkout)).Ejecutar(entrada, cancelacion);
 
     public Task<Resultado<ResultadoDeFusionDeCarrito>> FusionarCarritoDeVisitante(string cookieDelVisitante, CancellationToken cancelacion = default) =>
         new FusionarCarritoDeVisitante(servicios).Ejecutar(new FusionarCarritoEntrada(cookieDelVisitante), cancelacion);

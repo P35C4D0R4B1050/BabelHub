@@ -229,6 +229,36 @@ public sealed class RepositorioDeCheckoutsPostgres(AccesoAlEsquemaDelCarrito acc
             },
             cancelacion);
 
+    public Task<IReadOnlyList<Guid>> CuentasConLineasPorLiberar(DateTimeOffset ahora, int maximo, CancellationToken cancelacion = default) =>
+        acceso.Ejecutar<IReadOnlyList<Guid>>(
+            async (conexion, transaccion, token) =>
+            {
+                var cuentas = new List<Guid>();
+                // Una línea impresa del checkout (con su línea de carrito, que las anteriores a la venta por sucursal no tienen) que el carrito ya no tiene (CAR-63).
+                await using var comando = new NpgsqlCommand(
+                    """
+                    SELECT c.cuenta_id FROM carrito.checkouts c
+                    WHERE c.estado = 'en_edicion' AND c.pedido_id IS NOT NULL AND c.reserva_expira_en > @ahora
+                      AND EXISTS (
+                        SELECT 1 FROM carrito.lineas_del_checkout l
+                        WHERE l.checkout_id = c.id AND NOT l.es_digital AND l.linea_de_carrito_id IS NOT NULL
+                          AND NOT EXISTS (SELECT 1 FROM carrito.lineas_de_carrito lc WHERE lc.carrito_id = c.carrito_id AND lc.linea_id = l.linea_de_carrito_id))
+                    ORDER BY c.modificado_en, c.id LIMIT @maximo
+                    """,
+                    conexion,
+                    transaccion);
+                comando.Parameters.AddWithValue("ahora", NpgsqlDbType.TimestampTz, ahora.UtcDateTime);
+                comando.Parameters.AddWithValue("maximo", maximo);
+                await using var filas = await comando.ExecuteReaderAsync(token).ConfigureAwait(false);
+                while (await filas.ReadAsync(token).ConfigureAwait(false))
+                {
+                    cuentas.Add(filas.GetGuid(0));
+                }
+
+                return cuentas;
+            },
+            cancelacion);
+
     public Task<IReadOnlyList<CheckoutPorRecuperar>> ReservandoDesdeAntesDe(DateTimeOffset antesDe, int maximo, CancellationToken cancelacion = default) =>
         acceso.Ejecutar<IReadOnlyList<CheckoutPorRecuperar>>(
             async (conexion, transaccion, token) =>

@@ -182,6 +182,8 @@ public static class DefinicionDelCarrito
         CREATE INDEX IF NOT EXISTS checkouts_por_liberacion ON carrito.checkouts (reserva_a_liberar_desde) WHERE reserva_a_liberar_desde IS NOT NULL;
         CREATE INDEX IF NOT EXISTS checkouts_por_pedido_a_liberar ON carrito.checkouts (pedido_a_liberar) WHERE pedido_a_liberar IS NOT NULL;
         CREATE INDEX IF NOT EXISTS checkouts_reservando ON carrito.checkouts (reservando_desde) WHERE estado = 'reservando';
+        -- Lo que reintenta LiberarLineasQuitadas (CAR-63): los checkouts en edición que conservan un pedido.
+        CREATE INDEX IF NOT EXISTS checkouts_en_edicion_con_pedido ON carrito.checkouts (modificado_en) WHERE estado = 'en_edicion' AND pedido_id IS NOT NULL;
         CREATE INDEX IF NOT EXISTS checkouts_pago_pendiente ON carrito.checkouts (pago_pendiente_desde) WHERE estado = 'pago_pendiente';
 
         -- Las líneas se reconstruyen al volver a en_edicion conservando el linea_id de las líneas del carrito que siguen. Sin datos personales.

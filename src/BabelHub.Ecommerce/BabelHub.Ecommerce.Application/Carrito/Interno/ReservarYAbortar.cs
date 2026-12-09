@@ -63,7 +63,7 @@ internal sealed class ReservarImpresos(ServiciosDelCheckout servicios)
                 // La clave está mal derivada: es un defecto, no un estado de la compra (alerta técnica en T26b); se aborta y se informa como servicio no disponible.
                 return await AbortarPorClaveEnConflicto(cancelacion).ConfigureAwait(false);
             case TipoDeResultadoDeReservar.EstadoInvalido:
-                return Abortar("reserva-expirada", Rechazo([new ErrorDeCampo("motivo", "reserva-expirada")]));
+                return Abortar(MotivosDelAbortoDelPaso.ReservaExpirada, Rechazo([new ErrorDeCampo("motivo", "reserva-expirada")]));
             case TipoDeResultadoDeReservar.LimiteExcedido:
                 return new ResultadoDelPasoDeReserva(
                     TipoDeResultadoDelPaso.VolverALaRevisionPorLimite,
@@ -98,7 +98,7 @@ internal sealed class ReservarImpresos(ServiciosDelCheckout servicios)
     {
         if (reserva.ExpiraEn <= ahora)
         {
-            return Abortar("reserva-expirada", Rechazo([new ErrorDeCampo("motivo", "reserva-expirada")]));
+            return Abortar(MotivosDelAbortoDelPaso.ReservaExpirada, Rechazo([new ErrorDeCampo("motivo", "reserva-expirada")]));
         }
 
         // Una línea nunca se atiende desde otra sucursal que la elegida (CAR-41): una fuente distinta es una falla del Inventario y aborta.
@@ -272,4 +272,11 @@ internal sealed class AbortarElPasoAlPago(ServiciosDelCheckout servicios)
         return true;
     }
 
+}
+
+/// <summary>Los motivos de aborto del paso al pago que otros pasos reconocen.</summary>
+internal static class MotivosDelAbortoDelPaso
+{
+    /// <summary>La reserva que se reutilizaba ya no está vigente (venció o quedó sin líneas pendientes): <c>PasarAlPago</c> repite el paso una vez con un pedido nuevo (CAR-64).</summary>
+    public const string ReservaExpirada = "reserva-expirada";
 }

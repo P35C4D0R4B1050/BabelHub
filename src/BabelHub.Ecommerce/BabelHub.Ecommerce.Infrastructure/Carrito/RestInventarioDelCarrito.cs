@@ -1,6 +1,7 @@
 using BabelHub.Ecommerce.Application.Carrito.Interno;
 using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Domain.Carrito;
+using BabelHub.Shared.Contratos.Inventario;
 
 namespace BabelHub.Ecommerce.Infrastructure.Carrito;
 
@@ -219,6 +220,31 @@ public sealed class RestInventarioDelCarrito(IClienteDelInventario cliente, IRel
         return resultado.Estado switch
         {
             EstadoDeLlamadaAlInventario.Exitosa => ResultadoDeLiberar.Liberada,
+            EstadoDeLlamadaAlInventario.Rechazada when resultado.Codigo == CodigosDelInventario.NoEncontrado => ResultadoDeLiberar.NoExistia,
+            EstadoDeLlamadaAlInventario.Rechazada when resultado.Codigo == CodigosDelInventario.ReservaEstadoInvalido => ResultadoDeLiberar.PedidoConfirmado,
+            _ => ResultadoDeLiberar.NoSePudo,
+        };
+    }
+
+    public async Task<ResultadoDeLiberar> LiberarLineas(Guid pedidoId, IReadOnlyCollection<Guid> lineaIds, CancellationToken cancelacion = default)
+    {
+        ArgumentNullException.ThrowIfNull(lineaIds);
+        ResultadoDelInventario<ReservaDelInventario> resultado;
+        try
+        {
+            resultado = await cliente.Liberar(pedidoId, "checkout-cancelado", [.. lineaIds], cancelacion).ConfigureAwait(false);
+        }
+        catch (Exception excepcion) when (excepcion is not OperationCanceledException)
+        {
+            return ResultadoDeLiberar.NoSePudo;
+        }
+
+        return resultado.Estado switch
+        {
+            // La respuesta trae la reserva del pedido: si no le queda ninguna línea pendiente, ninguna otra línea del checkout estaba reservada.
+            EstadoDeLlamadaAlInventario.Exitosa => resultado.Valor is { Lineas: { } lineas } && !lineas.Any(l => l.Estado == EstadosDeReserva.Pendiente)
+                ? ResultadoDeLiberar.LiberadaSinPendientes
+                : ResultadoDeLiberar.Liberada,
             EstadoDeLlamadaAlInventario.Rechazada when resultado.Codigo == CodigosDelInventario.NoEncontrado => ResultadoDeLiberar.NoExistia,
             EstadoDeLlamadaAlInventario.Rechazada when resultado.Codigo == CodigosDelInventario.ReservaEstadoInvalido => ResultadoDeLiberar.PedidoConfirmado,
             _ => ResultadoDeLiberar.NoSePudo,

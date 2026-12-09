@@ -157,6 +157,9 @@ internal sealed class PrepararPasoAlPago(ServiciosDelCheckout servicios) : ICaso
             puerta = decidida.Valor;
         }
 
+        // Antes de sincronizar las líneas se intenta liberar lo que salió del carrito (CAR-63, D24), como al abrir el checkout: si el total ya no es el visto, lo sincronizado se guarda sin reemplazar la reserva y lo pendiente se perdería. No rompe nada.
+        await new LiberadorDeLineasQuitadas(servicios).ProcesarSinFallar(cuenta, cancelacion).ConfigureAwait(false);
+
         // 4. La transacción corta: la marca de cancelación con bloqueo primero (D10), después el checkout y el carrito, sin red.
         var vigentes = textos.Vigentes;
         var nombres = await carrito.NombresDeSucursales(cancelacion).ConfigureAwait(false);

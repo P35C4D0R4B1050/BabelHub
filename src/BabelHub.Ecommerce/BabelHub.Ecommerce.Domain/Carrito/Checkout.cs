@@ -627,6 +627,45 @@ public sealed class Checkout
         };
     }
 
+    /// <summary>
+    /// Las líneas impresas del checkout que el carrito ya no tiene y que siguen reservadas (CAR-62): los <c>lineaId</c> que hay que liberar en el Inventario. Solo con el checkout <c>en_edicion</c>, con su <c>pedidoId</c> y con la reserva sin vencer: es la única
+    /// anotación de lo que falta liberar y se deduce de lo que hay, de modo que ninguna otra transición tiene que limpiarla.
+    /// </summary>
+    public IReadOnlyList<Guid> LineasQueSalieronDelCarrito(Carrito carrito, DateTimeOffset ahora)
+    {
+        ArgumentNullException.ThrowIfNull(carrito);
+        if (Estado != EstadoDelCheckout.EnEdicion || PedidoId is null || ReservaExpiraEn is not { } expira || ahora >= expira)
+        {
+            return [];
+        }
+
+        var delCarrito = carrito.Lineas.Select(l => l.LineaId).ToHashSet();
+        return [.. _lineas.Where(l => !l.EsDigital && l.LineaDeCarritoId is { } deCarrito && !delCarrito.Contains(deCarrito)).Select(l => l.LineaId)];
+    }
+
+    /// <summary>
+    /// Quita del checkout las líneas ya liberadas en el Inventario (o que ya no existían allí), condicional al <c>pedidoId</c> y a que siga <c>en_edicion</c>; nunca deja el checkout sin líneas. Devuelve si cambió algo.
+    /// </summary>
+    public bool QuitarLineasLiberadas(Guid pedidoId, IReadOnlyCollection<Guid> lineaIds)
+    {
+        ArgumentNullException.ThrowIfNull(lineaIds);
+        if (Estado != EstadoDelCheckout.EnEdicion || PedidoId != pedidoId)
+        {
+            return false;
+        }
+
+        var quedan = _lineas.Where(l => !lineaIds.Contains(l.LineaId)).ToList();
+        if (quedan.Count == _lineas.Count || quedan.Count == 0)
+        {
+            return false;
+        }
+
+        _lineas.Clear();
+        _lineas.AddRange(quedan);
+        Cambiar(porLaPersona: false);
+        return true;
+    }
+
     /// <summary>«Volver al carrito» (CAR-19, CAR-26): de <c>en_edicion</c> o <c>en_pago</c> a <c>cancelado</c>, quitando los retiros pendientes y anotando la reserva que liberar; con el pago pendiente o <c>reservando</c> se rechaza.</summary>
     public ResultadoDeCheckout Volver(Carrito carrito, DateTimeOffset ahora) => Terminar(EstadoDelCheckout.Cancelado, carrito, ahora, porLaPersona: true);
 
@@ -643,9 +682,9 @@ public sealed class Checkout
     public ResultadoDeCheckout AbortarPasoAlPago(EstadoDelCheckout desde, Guid pedidoId, int generacionDeReserva, Carrito carrito, DateTimeOffset ahora)
     {
         ExigirCarritoPropio(carrito);
-        if (desde is not (EstadoDelCheckout.Reservando or EstadoDelCheckout.EnPago))
+        if (desde is not (EstadoDelCheckout.Reservando or EstadoDelCheckout.EnPago or EstadoDelCheckout.EnEdicion))
         {
-            throw new ArgumentException("Solo se aborta desde reservando o en_pago.", nameof(desde));
+            throw new ArgumentException("Solo se aborta desde reservando, en_pago o en_edicion (CAR-65).", nameof(desde));
         }
 
         if (Estado != desde || PedidoId != pedidoId || GeneracionDeReserva != generacionDeReserva)

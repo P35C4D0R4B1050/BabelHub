@@ -133,6 +133,9 @@ public enum ResultadoDeLiberar
     /// <summary>Liberada, o ya liberada o expirada: éxito sin cambios (AC-SEL-07).</summary>
     Liberada,
 
+    /// <summary>Solo de <c>LiberarLineas</c>: liberadas las líneas pedidas y a la reserva del pedido no le queda ninguna pendiente, aunque el checkout tenga otras líneas que nunca se reservaron (CAR-65).</summary>
+    LiberadaSinPendientes,
+
     /// <summary><c>INV-NO-ENCONTRADO</c>: la reserva nunca existió; se trata como liberada.</summary>
     NoExistia,
 
@@ -170,6 +173,9 @@ public interface IInventarioDelCarrito
 
     /// <summary><c>reservas.liberar</c> de todo el pedido; direcciona por el <c>pedidoId</c> (el vigente o el descartado).</summary>
     Task<ResultadoDeLiberar> Liberar(Guid pedidoId, string motivo, CancellationToken cancelacion = default);
+
+    /// <summary><c>reservas.liberar</c> solo de las líneas dadas (<c>lineaIds</c>) con el motivo <c>checkout-cancelado</c> (CAR-62, SEL-48): solo libera pendientes, rechaza un pedido confirmado y no toca las demás líneas.</summary>
+    Task<ResultadoDeLiberar> LiberarLineas(Guid pedidoId, IReadOnlyCollection<Guid> lineaIds, CancellationToken cancelacion = default);
 }
 
 // ---------- Persistencia ----------
@@ -254,6 +260,9 @@ public interface IRepositorioDeCheckouts
 
     /// <summary>Los checkouts con una reserva por liberar (<c>reserva_a_liberar_desde</c> con valor), sin bloqueo y como mucho <paramref name="maximo"/>: lo que reintenta <c>LiberarReservasPendientes</c>.</summary>
     Task<IReadOnlyList<PedidoPorLiberar>> ConLiberacionPendiente(int maximo, CancellationToken cancelacion = default);
+
+    /// <summary>Las cuentas con el checkout <c>en_edicion</c>, con su <c>pedidoId</c> y su reserva sin vencer, que tienen una línea impresa que el carrito ya no tiene (CAR-63): lo que reintenta <c>LiberarLineasQuitadas</c>. Sin bloqueo.</summary>
+    Task<IReadOnlyList<Guid>> CuentasConLineasPorLiberar(DateTimeOffset ahora, int maximo, CancellationToken cancelacion = default);
 
     /// <summary>Los checkouts <c>reservando</c> desde <paramref name="antesDe"/> o antes (2 minutos, inclusive; atascados por un corte entre los pasos), sin bloqueo: lo que recoge <c>RecuperarCheckoutsReservando</c>.</summary>
     Task<IReadOnlyList<CheckoutPorRecuperar>> ReservandoDesdeAntesDe(DateTimeOffset antesDe, int maximo, CancellationToken cancelacion = default);

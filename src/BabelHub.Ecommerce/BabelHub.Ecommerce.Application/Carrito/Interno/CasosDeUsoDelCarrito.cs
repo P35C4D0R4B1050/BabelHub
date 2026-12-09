@@ -311,6 +311,9 @@ internal abstract class EdicionDeLineaDelCarrito<TEntrada>(ServiciosDelCarrito s
     /// <summary>Lo que se puede rechazar con lo ya obtenido (el máximo del stock) <b>antes</b> de reabrir la intención de Pagos: así un rechazo no deja la compra reabierta. Aplicar lo revalida al bloquear.</summary>
     protected virtual ErrorDeAplicacion? Prevalidar(TEntrada entrada, CarritoDeDominio? existente, TerrenoDeLaEdicion terreno) => null;
 
+    /// <summary>Lo que va fuera de la transacción y después de confirmarla (la red, D19): por omisión nada. Nunca puede romper la edición ya guardada.</summary>
+    protected virtual Task DespuesDeConfirmar(SolicitanteDelCarrito solicitante, CancellationToken cancelacion) => Task.CompletedTask;
+
     protected sealed record ContextoDeEdicion(TEntrada Entrada, CarritoDeDominio Carrito, TerrenoDeLaEdicion Terreno, DateTimeOffset Ahora);
 
     public async Task<Resultado<ResultadoDeCarrito>> Ejecutar(TEntrada entrada, CancellationToken cancelacion = default)
@@ -407,7 +410,8 @@ internal abstract class EdicionDeLineaDelCarrito<TEntrada>(ServiciosDelCarrito s
             return Resultado<ResultadoDeCarrito>.Fallo(resultado.Error!);
         }
 
-        // 4. La vista, fuera de la transacción.
+        // 4. Lo que haya que hacer fuera de la transacción y después de confirmar (D19), y la vista.
+        await DespuesDeConfirmar(solicitante, cancelacion).ConfigureAwait(false);
         var vista = await servicios.ConstruirVista(resultado.Valor, solicitante.CuentaId, preparado.Terreno.Ediciones, cancelacion).ConfigureAwait(false);
         return Resultado<ResultadoDeCarrito>.Exito(new ResultadoDeCarrito(vista, cookieNueva, BorrarLaCookie: false));
     }
@@ -734,8 +738,17 @@ internal sealed class ModificarLinea(ServiciosDelCarrito servicios) : EdicionDeL
 /// <summary>
 /// <c>EliminarLinea</c> (CAR-02): quita una línea del carrito de quien pide; una que no está en él es «no encontrada». Es la operación que se permite sobre una línea con retiro pendiente o sin sucursal.
 /// </summary>
-internal sealed class EliminarLinea(ServiciosDelCarrito servicios) : EdicionDeLineaDelCarrito<EliminarLineaEntrada>(servicios)
+internal sealed class EliminarLinea(ServiciosDelCarrito servicios, LiberadorDeLineasQuitadas? liberador = null) : EdicionDeLineaDelCarrito<EliminarLineaEntrada>(servicios)
 {
+    /// <summary>Lo que sale del carrito se libera al instante (CAR-62, CAR-65; D24): después de confirmar, con un plazo corto y sin romper la edición; lo que falle lo reintenta el trabajo (CAR-63). Un visitante no tiene compra en curso.</summary>
+    protected override async Task DespuesDeConfirmar(SolicitanteDelCarrito solicitante, CancellationToken cancelacion)
+    {
+        if (liberador is not null && solicitante.Tipo == TipoDeSolicitante.Cuenta)
+        {
+            await liberador.ProcesarSinFallar(solicitante.CuentaId!.Value, cancelacion).ConfigureAwait(false);
+        }
+    }
+
     protected override bool PuedeCrearElCarrito => false;
 
     protected override string? Cookie(EliminarLineaEntrada entrada) => entrada.CookieDelVisitante;

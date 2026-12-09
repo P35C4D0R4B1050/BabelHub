@@ -13,7 +13,14 @@ namespace BabelHub.Ecommerce.Application.Carrito.Interno;
 /// </summary>
 internal sealed class PasarAlPago(ServiciosDelCheckout servicios) : ICasoDeUso<PasarAlPagoEntrada, ResultadoDePasarAlPago>
 {
-    public async Task<Resultado<ResultadoDePasarAlPago>> Ejecutar(PasarAlPagoEntrada entrada, CancellationToken cancelacion = default)
+    /// <summary>
+    /// Pasa al pago (CAR-64): si el Inventario responde que la reserva que la compra reutilizaba ya no está vigente (venció o quedó sin líneas pendientes, <c>reserva-expirada</c>), el aborto de D21 descarta ese pedido y anota su liberación y
+    /// <b>se repite una sola vez</b> con un pedido nuevo en el mismo intento, en lugar de rechazar a la persona y pedirle que repita el paso.
+    /// </summary>
+    public Task<Resultado<ResultadoDePasarAlPago>> Ejecutar(PasarAlPagoEntrada entrada, CancellationToken cancelacion = default) =>
+        EjecutarUnaVez(entrada, puedeReintentar: true, cancelacion);
+
+    private async Task<Resultado<ResultadoDePasarAlPago>> EjecutarUnaVez(PasarAlPagoEntrada entrada, bool puedeReintentar, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(entrada);
 
@@ -32,12 +39,12 @@ internal sealed class PasarAlPago(ServiciosDelCheckout servicios) : ICasoDeUso<P
 
         return preparado.EstadoDelCheckout == EstadoDelCheckout.EnPago
             ? await RepetirDesdeEnPago(preparado, cancelacion).ConfigureAwait(false)
-            : await DesdeReservando(preparado, cancelacion).ConfigureAwait(false);
+            : await DesdeReservando(preparado, entrada, puedeReintentar, cancelacion).ConfigureAwait(false);
     }
 
     // ---------- Desde reservando: los pasos 2, 3a y 3b ----------
 
-    private async Task<Resultado<ResultadoDePasarAlPago>> DesdeReservando(PasoAlPagoPreparado preparado, CancellationToken cancelacion)
+    private async Task<Resultado<ResultadoDePasarAlPago>> DesdeReservando(PasoAlPagoPreparado preparado, PasarAlPagoEntrada entrada, bool puedeReintentar, CancellationToken cancelacion)
     {
         // 2. Reservar (solo los impresos).
         var paso = await new ReservarImpresos(servicios).Ejecutar(preparado, cancelacion).ConfigureAwait(false);
@@ -45,6 +52,12 @@ internal sealed class PasarAlPago(ServiciosDelCheckout servicios) : ICasoDeUso<P
         {
             case TipoDeResultadoDelPaso.Abortar:
                 await Abortar(preparado, EstadoDelCheckout.Reservando, false, paso.MotivoDelAborto!, paso.NuevoInformado, cancelacion).ConfigureAwait(false);
+                if (puedeReintentar && paso.MotivoDelAborto == MotivosDelAbortoDelPaso.ReservaExpirada)
+                {
+                    // El pedido vencido ya se descartó y su liberación quedó anotada: el pedido vivo del actor pasa a ser uno nuevo (la pestaña trae el vencido, por eso sin <c>PedidoId</c>).
+                    return await EjecutarUnaVez(entrada with { PedidoId = null }, puedeReintentar: false, cancelacion).ConfigureAwait(false);
+                }
+
                 return Resultado<ResultadoDePasarAlPago>.Fallo(paso.Error!);
             case TipoDeResultadoDelPaso.NoAbortar:
                 return Resultado<ResultadoDePasarAlPago>.Fallo(paso.Error!);

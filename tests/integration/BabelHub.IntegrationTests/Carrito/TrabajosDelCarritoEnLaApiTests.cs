@@ -89,7 +89,7 @@ public sealed class TrabajosDelCarritoEnLaApiTests
 
         Assert.Contains(proveedorNormal.GetServices<IHostedService>(), s => s is ServicioDeTrabajosDelCarrito);
         Assert.DoesNotContain(proveedorRestauracion.GetServices<IHostedService>(), s => s is ServicioDeTrabajosDelCarrito);
-        Assert.Equal(6, proveedorRestauracion.GetRequiredService<IReadOnlyList<TrabajoDeFondoDeCarrito>>().Count);
+        Assert.Equal(7, proveedorRestauracion.GetRequiredService<IReadOnlyList<TrabajoDeFondoDeCarrito>>().Count);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class TrabajosDelCarritoEnLaApiTests
         }
 
         // Las dependencias son dobles que lanzan: la corrida falla cerrada (se registra como fallo y no cae el servicio), pero el actor «sistema» fue aceptado (sin denegaciones) y se limpió.
-        Assert.Equal(6, registro.Corridas.Count);
+        Assert.Equal(7, registro.Corridas.Count);
         Assert.All(registro.Corridas, c => Assert.Equal(ResultadoDeTrabajo.Fallo, c.Resultado));
         Assert.Equal(0, denegaciones.Registradas);
         Assert.Null(actor.Actual);

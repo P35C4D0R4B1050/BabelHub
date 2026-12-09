@@ -275,6 +275,8 @@ public class DoblesProvisionalesDelCarritoTests
         public Task<ResultadoDeReservar> Reservar(Guid pedidoId, int generacionDeReserva, EntregaParaElInventario entrega, IReadOnlyList<LineaParaElInventario> lineas, CancellationToken cancelacion = default) => throw new NotSupportedException();
 
         public Task<ResultadoDeLiberar> Liberar(Guid pedidoId, string motivo, CancellationToken cancelacion = default) => throw new NotSupportedException();
+
+        public Task<ResultadoDeLiberar> LiberarLineas(Guid pedidoId, IReadOnlyCollection<Guid> lineaIds, CancellationToken cancelacion = default) => throw new NotSupportedException();
     }
 
     private sealed class LimitadorReal : ILimitadorDelCarrito

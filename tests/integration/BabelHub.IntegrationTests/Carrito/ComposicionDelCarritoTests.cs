@@ -134,7 +134,7 @@ public sealed class ComposicionDelCarritoTests
     }
 
     [Fact]
-    public void Los_trabajos_de_fondo_se_registran_aparte_con_el_alcance_de_sistema_del_anfitrion_y_son_seis_con_nombres_estables()
+    public void Los_trabajos_de_fondo_se_registran_aparte_con_el_alcance_de_sistema_del_anfitrion_y_son_siete_con_nombres_estables()
     {
         var servicios = ConDependenciasDeOtrosModulos();
         servicios.AgregarCarrito(Costo, esProduccion: false);
@@ -150,6 +150,7 @@ public sealed class ComposicionDelCarritoTests
                 "carrito-contacto-y-checkouts-vencidos",
                 "carrito-recuperacion-de-reservando",
                 "carrito-liberacion-de-reservas",
+                "carrito-liberacion-de-lineas-quitadas",
                 "carrito-revision-de-pagos-pendientes",
             ],
             trabajos.Select(t => t.Nombre));

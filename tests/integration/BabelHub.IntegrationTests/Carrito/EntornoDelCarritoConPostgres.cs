@@ -475,6 +475,10 @@ public sealed class InventarioDeLasPruebas(IInventarioDelCarrito real) : IInvent
 
     public Func<ResultadoDeLiberar>? RespuestaDeLiberar { get; set; }
 
+    public Func<ResultadoDeLiberar>? RespuestaDeLiberarLineas { get; set; }
+
+    public List<IReadOnlyList<Guid>> LiberacionesDeLineas { get; } = [];
+
     public int Reservas { get; private set; }
 
     public int Liberaciones { get; private set; }
@@ -497,5 +501,11 @@ public sealed class InventarioDeLasPruebas(IInventarioDelCarrito real) : IInvent
     {
         Liberaciones++;
         return RespuestaDeLiberar is { } r ? Task.FromResult(r()) : real.Liberar(pedidoId, motivo, cancelacion);
+    }
+
+    public Task<ResultadoDeLiberar> LiberarLineas(Guid pedidoId, IReadOnlyCollection<Guid> lineaIds, CancellationToken cancelacion = default)
+    {
+        LiberacionesDeLineas.Add([.. lineaIds]);
+        return RespuestaDeLiberarLineas is { } r ? Task.FromResult(r()) : real.LiberarLineas(pedidoId, lineaIds, cancelacion);
     }
 }

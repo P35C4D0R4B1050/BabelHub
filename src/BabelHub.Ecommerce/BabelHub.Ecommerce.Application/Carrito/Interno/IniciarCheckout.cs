@@ -110,6 +110,9 @@ internal sealed class IniciarCheckout(ServiciosDelCheckout servicios) : ICasoDeU
             porLineaDelCarrito = previa.Informacion;
         }
 
+        // Antes de sincronizar las líneas se intenta liberar lo que salió del carrito, para no perder lo pendiente (CAR-63, D24); no rompe nada.
+        await new LiberadorDeLineasQuitadas(servicios).ProcesarSinFallar(cuenta.Valor, cancelacion).ConfigureAwait(false);
+
         // 3. La transacción: el checkout primero y el carrito después (D10), sin red.
         (Resultado<Checkout> Resultado, CarritoDeDominio? Carrito) transaccion;
         try

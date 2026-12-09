@@ -413,6 +413,46 @@ public sealed class PasarAlPagoTests
         Assert.Empty(s.Entorno.Inventario.Liberaciones);
     }
 
+    [Fact]
+    [Trait("Criterio", "AC-CAR-55")]
+    public async Task Si_el_inventario_responde_que_la_reserva_reutilizada_ya_no_esta_vigente_se_reserva_con_un_pedido_nuevo_en_el_mismo_intento()
+    {
+        var s = await Listo();
+        ReservaCorrecta(s);
+        await Pagar(s);
+        var vencido = s.Checkout.PedidoId!.Value;
+        s.Checkout.Editar(s.Entorno.Carritos.Todos.Single(), Inicio.AddMinutes(1));
+        var buena = ResultadoDeReservar.Reservada(new ReservaObtenida(Guid.Empty, Inicio.AddMinutes(16), [new SeleccionDeLinea(s.Checkout.Lineas.Single().LineaId, s.Impreso, true, "sede-central", false, null, 10)], false));
+        s.Entorno.Inventario.RespuestasDeReservar.Enqueue(ResultadoDeReservar.De(TipoDeResultadoDeReservar.EstadoInvalido, "INV-RESERVA-ESTADO-INVALIDO"));
+        s.Entorno.Inventario.RespuestasDeReservar.Enqueue(buena);
+
+        var resultado = await Pagar(s);
+
+        Assert.True(resultado.EsExito, resultado.Error?.Clave);
+        Assert.Equal(EstadoDelCheckout.EnPago, s.Checkout.Estado);
+        Assert.NotEqual(vencido, s.Checkout.PedidoId);
+        Assert.Equal(vencido, s.Checkout.PedidoDescartado);
+        Assert.Contains((vencido, "checkout-cancelado"), s.Entorno.Inventario.Liberaciones);
+        Assert.Equal([vencido, vencido, s.Checkout.PedidoId!.Value], s.Entorno.Inventario.Reservas.Select(r => r.PedidoId));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-CAR-55")]
+    public async Task El_reintento_por_la_reserva_ya_no_vigente_es_uno_solo_y_un_segundo_rechazo_se_devuelve()
+    {
+        var s = await Listo();
+        ReservaCorrecta(s);
+        await Pagar(s);
+        s.Checkout.Editar(s.Entorno.Carritos.Todos.Single(), Inicio.AddMinutes(1));
+        s.Entorno.Inventario.AlReservar = ResultadoDeReservar.De(TipoDeResultadoDeReservar.EstadoInvalido, "INV-RESERVA-ESTADO-INVALIDO");
+
+        var resultado = await Pagar(s);
+
+        Assert.Equal(ClavesDelCarrito.ReservaRechazada, resultado.Error!.Clave);
+        Assert.Equal(3, s.Entorno.Inventario.Reservas.Count);
+        Assert.Equal(EstadoDelCheckout.EnEdicion, s.Checkout.Estado);
+    }
+
     // ---------- Con un retiro pendiente en pago ----------
 
     [Fact]
