@@ -198,6 +198,12 @@ public static class MotivosDeAlerta
 
     /// <summary>La portada no confirmó a tiempo la disponibilidad de alguna impresa (MUE-10, MUE-17).</summary>
     public const string PortadaSinDisponibilidad = "portada-sin-disponibilidad";
+
+    /// <summary>El gasto estimado del día en el proveedor del asistente alcanzó el tope (asistente-compra-ia ASI-24, D08): una por día.</summary>
+    public const string AsistenteTopeDeGastoAlcanzado = "asistente-tope-de-gasto-alcanzado";
+
+    /// <summary>El catálogo compacto del asistente pasó su tope y se recortó (asistente-compra-ia D02).</summary>
+    public const string AsistenteCatalogoRecortado = "asistente-catalogo-recortado";
 }
 
 /// <summary>El catálogo cerrado de motivos de alerta de los dos servicios (D06). Otros módulos publican por <see cref="IAlertas"/> con estos códigos.</summary>
@@ -280,6 +286,8 @@ public static class CatalogoDeAlertasDeAuditoria
         new(MotivosDeAlerta.CarritoLiberacionDeUnPedidoConfirmado, ClaseDeAlerta.Tecnica),
         new(MotivosDeAlerta.PortadaSinCatalogo, ClaseDeAlerta.Tecnica),
         new(MotivosDeAlerta.PortadaSinDisponibilidad, ClaseDeAlerta.Tecnica),
+        new(MotivosDeAlerta.AsistenteTopeDeGastoAlcanzado, ClaseDeAlerta.Tecnica),
+        new(MotivosDeAlerta.AsistenteCatalogoRecortado, ClaseDeAlerta.Tecnica),
     ]);
 }
 

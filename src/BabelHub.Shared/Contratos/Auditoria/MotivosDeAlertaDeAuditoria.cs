@@ -183,6 +183,12 @@ public static class MotivosDeAlertaDeAuditoria
     /// <summary>La portada no confirmó a tiempo la disponibilidad de alguna impresa (MUE-10, MUE-17).</summary>
     public const string PortadaSinDisponibilidad = "portada-sin-disponibilidad";
 
+    /// <summary>El gasto estimado del día en el proveedor del asistente alcanzó el tope (asistente-compra-ia ASI-24, D08): una por día.</summary>
+    public const string AsistenteTopeDeGastoAlcanzado = "asistente-tope-de-gasto-alcanzado";
+
+    /// <summary>El catálogo compacto del asistente pasó su tope y se recortó (asistente-compra-ia D02).</summary>
+    public const string AsistenteCatalogoRecortado = "asistente-catalogo-recortado";
+
     /// <summary>Muchas unidades de un libro apartadas en una sucursal en 15 minutos (SEL-47): solo avisa, la reserva no se rechaza.</summary>
     public const string ConcentracionDeReservas = "concentracion-de-reservas";
 
@@ -262,6 +268,8 @@ public static class MotivosDeAlertaDeAuditoria
         CarritoLiberacionDeUnPedidoConfirmado,
         PortadaSinCatalogo,
         PortadaSinDisponibilidad,
+        AsistenteTopeDeGastoAlcanzado,
+        AsistenteCatalogoRecortado,
         ConcentracionDeReservas,
     ];
 }
