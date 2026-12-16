@@ -13,7 +13,7 @@ n8n_env="${BABELHUB_SECRETOS:?Falta BABELHUB_SECRETOS (la carpeta con n8n.env)}/
 clave="$(grep -E '^BABELHUB_FIRMA_DE_AVISOS=' "$n8n_env" | head -n 1 | cut -d= -f2- | tr -d '"')"
 [[ ${#clave} -ge 32 ]] || { echo "BABELHUB_FIRMA_DE_AVISOS falta o es muy corta en n8n.env" >&2; exit 1; }
 
-read -r -p "Tu número de prueba con código de país (por ejemplo +51987654321): " numero
+read -r -p "Tu número de prueba con código de país (por ejemplo +51999000000): " numero
 [[ "$numero" =~ ^\+[1-9][0-9]{7,14}$ ]] || { echo "Formato no válido: usa +, el código de país y solo dígitos." >&2; exit 1; }
 
 ruta="/webhook/babelhub-avisos"
