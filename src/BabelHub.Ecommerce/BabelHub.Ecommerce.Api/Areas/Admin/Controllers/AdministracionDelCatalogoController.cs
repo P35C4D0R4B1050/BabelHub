@@ -43,7 +43,8 @@ public sealed class AdministracionDelCatalogoController(
             return await Falla(CuerpoDelCatalogo.Falta("finalidad"));
         }
 
-        if (HttpContext.Features.Get<IHttpMinRequestBodyDataRateFeature>() is { } velocidad)
+        // Kestrel solo deja cambiar la velocidad en HTTP/1.x: en HTTP/2 asignarla lanza y la subida fallaba; ahí rige el mínimo general del servidor.
+        if ((HttpProtocol.IsHttp11(Request.Protocol) || HttpProtocol.IsHttp10(Request.Protocol)) && HttpContext.Features.Get<IHttpMinRequestBodyDataRateFeature>() is { } velocidad)
         {
             velocidad.MinDataRate = new MinDataRate(BytesPorSegundoMinimos, EsperaDeDatos);
         }
