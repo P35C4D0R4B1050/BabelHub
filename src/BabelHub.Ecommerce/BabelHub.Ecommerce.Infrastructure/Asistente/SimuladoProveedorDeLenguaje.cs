@@ -74,6 +74,13 @@ internal sealed partial class SimuladoProveedorDeLenguaje(OpcionesDelProveedorSi
     private static SalidaCrudaDelModelo Normal(string consulta, IReadOnlyList<ObraLeida> obras, IReadOnlyList<(string Id, string Titulo)> secciones)
     {
         var canonica = TextoCanonico.De(consulta);
+        if (Contiene(canonica, "marcado de prueba") && obras.Count > 0)
+        {
+            // Para las pruebas de punta a punta de AC-ASI-11: un modelo que devuelve etiquetas y un enlace propio.
+            return new SalidaCrudaDelModelo(
+                "recomendar", $"<b>Te sugiero</b> «{obras[0].Titulo}». Más en <a href=/promociones>la promoción</a>.", [obras[0].Id], [], null, null);
+        }
+
         if (Contiene(canonica, "pedido"))
         {
             return Fija("pedidos");
