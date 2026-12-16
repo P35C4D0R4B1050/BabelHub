@@ -121,6 +121,8 @@ public static class PresentadorDeAuditoria
         ["carrito-liberacion-de-un-pedido-confirmado"] = "Carrito intentó liberar la reserva de un pedido ya confirmado",
         ["portada-sin-catalogo"] = "La portada no pudo leer el catálogo a tiempo y se mostró sin libros",
         ["portada-sin-disponibilidad"] = "La portada no confirmó a tiempo la disponibilidad de alguna impresa",
+        ["asistente-tope-de-gasto-alcanzado"] = "El asistente de compra alcanzó su tope de gasto del día",
+        ["asistente-catalogo-recortado"] = "El catálogo del asistente de compra superó su tope y se recortó",
         ["anonimizacion-de-hojas-sin-correr"] = "La anonimización de hojas de reclamación no corrió en 24 horas",
         ["vinculacion-inicial-de-hojas-sin-completar"] = "La vinculación inicial de las hojas de reclamación con las cuentas no se completó en 7 días",
         ["compra-aprobada-sin-pedido-a-los-30-dias"] = "Una compra aprobada sigue sin pedido a los 30 días",

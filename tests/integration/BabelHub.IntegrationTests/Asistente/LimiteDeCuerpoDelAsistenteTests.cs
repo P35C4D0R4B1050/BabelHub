@@ -3,6 +3,7 @@ using System.Text.Json;
 using BabelHub.Ecommerce.Api.Asistente;
 using BabelHub.Ecommerce.Api.Plataforma;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 
 namespace BabelHub.IntegrationTests.Asistente;
 
@@ -62,5 +63,33 @@ public sealed class LimiteDeCuerpoDelAsistenteTests
         var (_, siguio) = await Invocar(metodo, ruta, 100, tipo);
 
         Assert.True(siguio);
+    }
+}
+
+/// <summary>La comprobación de arranque de la lista cerrada de enlaces (ASI-12).</summary>
+public sealed class RutasDelAsistenteTests
+{
+    private static RouteEndpoint Pantalla(string plantilla, string metodo = "GET") => new(
+        _ => Task.CompletedTask,
+        Microsoft.AspNetCore.Routing.Patterns.RoutePatternFactory.Parse(plantilla),
+        0,
+        new EndpointMetadataCollection(new Microsoft.AspNetCore.Routing.HttpMethodMetadata([metodo])),
+        plantilla);
+
+    [Fact]
+    public void SinLaAccionDelAsistenteMapeada_NoComprueba()
+    {
+        RutasDelAsistente.Validar([Pantalla("/catalogo")], ["/carrito"]);
+    }
+
+    [Fact]
+    public void ConElAsistente_UnaRutaQueNoEsPantalla_ImpideArrancar()
+    {
+        var endpoints = new[] { Pantalla("/asistente/consultas", "POST"), Pantalla("/catalogo/obras/{id:guid}"), Pantalla("/legal/{texto}") };
+
+        RutasDelAsistente.Validar(endpoints, ["/catalogo/obras/00000000-0000-0000-0000-000000000000", "/legal/privacidad"]);
+        var error = Assert.Throws<InvalidOperationException>(() => RutasDelAsistente.Validar(endpoints, ["/administracion"]));
+
+        Assert.Contains("/administracion", error.Message, StringComparison.Ordinal);
     }
 }

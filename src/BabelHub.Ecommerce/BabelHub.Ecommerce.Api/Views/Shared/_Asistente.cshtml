@@ -1,13 +1,14 @@
 @using BabelHub.Ecommerce.Api.Asistente
 @model ModeloBaseDePagina
-@inject PanelDelAsistenteWeb Panel
 @*
     El botón flotante y el panel del asistente en la tienda (asistente-compra-ia T16, ASI-26): no en checkout, pago, ingreso, aceptación de textos ni contacto, ni en la gestión;
     en /asistente la página dibuja el panel completo. No tapa precios ni acciones: abajo a la derecha, y el pie deja libre esa franja.
 *@
 @{
-    var estado = Panel.Estado(Context, Model);
-    var mostrar = estado != EstadoDelPanel.Oculto && !PanelDelAsistenteWeb.OcultaElBoton(Context.Request.Path);
+    // Sin el asistente compuesto (un anfitrión que no lo registra) el layout no dibuja nada.
+    var panel = Context.RequestServices.GetService(typeof(PanelDelAsistenteWeb)) as PanelDelAsistenteWeb;
+    var estado = panel?.Estado(Context, Model) ?? EstadoDelPanel.Oculto;
+    var mostrar = panel is not null && estado != EstadoDelPanel.Oculto && !PanelDelAsistenteWeb.OcultaElBoton(Context.Request.Path);
 }
 @if (mostrar)
 {
@@ -15,6 +16,6 @@
             aria-label="Abrir el asistente de compra" aria-expanded="false" aria-controls="asi-panel">
         <bh-icono nombre="conversacion" clase="size-6" />
     </button>
-    <partial name="_PanelDelAsistente" model="new PanelDelAsistenteVista(estado, estado == EstadoDelPanel.Cliente ? Panel.Marca(Context) : null, APaginaCompleta: false)" />
+    <partial name="_PanelDelAsistente" model="new PanelDelAsistenteVista(estado, estado == EstadoDelPanel.Cliente ? panel!.Marca(Context) : null, APaginaCompleta: false)" />
     <script src="/js/asistente.js" asp-append-version="true" defer></script>
 }

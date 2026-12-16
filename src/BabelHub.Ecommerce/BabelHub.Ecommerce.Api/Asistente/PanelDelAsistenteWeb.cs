@@ -106,13 +106,24 @@ public sealed record PanelDelAsistenteVista(EstadoDelPanel Estado, string? Marca
 /// <summary>La comprobación de arranque de la lista cerrada de enlaces del asistente (ASI-12, plan §6): cada ruta debe coincidir con una pantalla <c>GET</c> mapeada.</summary>
 public static class RutasDelAsistente
 {
+    /// <summary>La ruta de la consulta: si está mapeada, la tienda sirve el asistente.</summary>
+    public const string Ruta = "/asistente/consultas";
+
     public static void Validar(IEnumerable<Endpoint> endpoints) => Validar(endpoints, Application.Asistente.PantallasDelAsistente.Rutas);
 
     public static void Validar(IEnumerable<Endpoint> endpoints, IEnumerable<string> rutas)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
         ArgumentNullException.ThrowIfNull(rutas);
-        var plantillas = endpoints.OfType<RouteEndpoint>()
+        var mapeados = endpoints.OfType<RouteEndpoint>().ToList();
+
+        // Solo donde la tienda mapea el asistente: un anfitrión sin sus pantallas (la gestión, un anfitrión de prueba) no tiene enlaces que comprobar.
+        if (!mapeados.Any(e => string.Equals("/" + (e.RoutePattern.RawText ?? string.Empty).TrimStart('/'), Ruta, StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
+        var plantillas = mapeados
             .Where(e => e.Metadata.GetMetadata<IHttpMethodMetadata>() is { } metodos && metodos.HttpMethods.Contains(HttpMethods.Get, StringComparer.OrdinalIgnoreCase))
             .Select(e => "/" + (e.RoutePattern.RawText ?? string.Empty).TrimStart('/'))
             .ToList();
