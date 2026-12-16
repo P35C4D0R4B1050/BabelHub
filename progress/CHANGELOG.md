@@ -26,6 +26,13 @@ Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progres
 
 ### Pendiente
 - `scripts/vm-aux/verificar-endurecimiento.sh` (línea del `ssh-agent`) tiene el mismo patrón `| grep -q` con `pipefail`: revisar en otra tarea.
+## 2026-12-04 — `v0.1.6` y `v0.1.7` desplegadas en `Staging`, sin cobrar
+
+### Cubierto
+- Las dos VMs en `v0.1.7` (`2c65f595`) con la pasarela `ninguna`: ficha con pestañas, portada del carrito, dirección en cascada, correo de verificación real, **textos legales nuevos que nombran a Mercado Pago** (versiones `2026-12-04-…`) con nueva aceptación y purga de lo de prueba. Guía §15.8 y §15.9.
+
+### Pendiente
+- Pasar a `Production` con Mercado Pago (guía §15.9, etapa B): ensayo T01, vigilante externo, revisión de R2, revisión legal y las credenciales de producción, que escribe la persona. Detalle en `log/2026-12-04-despliegue-v016-y-v017-en-staging.md`.
 
 ## 2026-12-04 — Ensayo de restauración de respaldos preparado, spike T01 (rama `claude/sleepy-zhukovsky-772c86`, sin commit)
 

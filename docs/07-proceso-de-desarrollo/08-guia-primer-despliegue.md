@@ -1432,19 +1432,22 @@ sudo docker exec babelhub-inventario-postgres-1 psql -U postgres -d ecommerce -A
 
 a. **[VM-INVENTARIO]** `scripts/desplegar.sh inventario` con los **tres** digests de `v0.1.7` (comando de §11). Termina con `VM inventario desplegada y sana.`
 
-b. **[VM-INVENTARIO] Publicar la versión nueva de los textos legales.** Lee las versiones de referencia del código que acabas de traer (la orden no escribe):
+b. **[VM-INVENTARIO] Publicar la versión nueva de los textos legales.** La orden lee las tres versiones del archivo de referencia del código que acabas de traer (`versiones-de-referencia-de-textos.json`), valida que tengan la forma `AAAA-MM-DD-<8 hex>`, las muestra y las publica: no hay nada que copiar a mano. Se niega si no estás en VM-INVENTARIO. Obliga a todas las cuentas a aceptar de nuevo, así que anota quién y cuándo en la bitácora de despliegue:
 
 ```bash
-sudo cat /opt/babelhub/tests/integration/BabelHub.IntegrationTests/Web/versiones-de-referencia-de-textos.json
+sudo bash <<'EOS'
+set -eu
+[ "$(hostname)" = vnic-inventario ] || { echo "PARA: esta no es VM-INVENTARIO"; exit 1; }
+j=/opt/babelhub/tests/integration/BabelHub.IntegrationTests/Web/versiones-de-referencia-de-textos.json
+v() { sed -n "s/.*\"$1\": *\"\([^\"]*\)\".*/\1/p" "$j"; }
+t=$(v terminos); p=$(v privacidad); r=$(v reembolso)
+for x in "$t" "$p" "$r"; do echo "$x" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9a-f]{8}$' || { echo "PARA: versión inválida: $x"; exit 1; }; done
+echo "terminos=$t privacidad=$p reembolso=$r"
+docker exec babelhub-inventario-postgres-1 psql -v ON_ERROR_STOP=1 -U postgres -d ecommerce -c "update identidad.versiones_de_textos set terminos = '$t', privacidad = '$p', reembolso = '$r', vigente_desde = current_date where id = 1" -c "select terminos, privacidad, reembolso, vigente_desde from identidad.versiones_de_textos"
+EOS
 ```
 
-Pégamelas (no son secretas) y te armo la orden con tus tres valores. Tiene esta forma (los valores salen del archivo; **no** inventes ninguno) y obliga a todas las cuentas a aceptar de nuevo, así que anota quién y cuándo en la bitácora de despliegue:
-
-```bash
-[ "$(hostname)" = vnic-inventario ] && sudo docker exec babelhub-inventario-postgres-1 psql -v ON_ERROR_STOP=1 -U postgres -d ecommerce -c "update identidad.versiones_de_textos set terminos = '<terminos>', privacidad = '<privacidad>', reembolso = '<reembolso>', vigente_desde = current_date where id = 1" -c "select terminos, privacidad, reembolso, vigente_desde from identidad.versiones_de_textos"
-```
-
-Debe decir `UPDATE 1` y mostrar una fila con esas tres versiones. Se publican **antes** de levantar la tienda: así no hay una ventana con el cuerpo nuevo y la versión vieja (COM-15).
+Debe decir `UPDATE 1` y mostrar una fila con esas tres versiones y la fecha de hoy. Se publican **antes** de levantar la tienda: así no hay una ventana con el cuerpo nuevo y la versión vieja (COM-15).
 
 c. **[VM-VENTAS]** `scripts/desplegar.sh ventas --sin evolution-api` con el digest del E-commerce de `v0.1.7` (comando de §13.1).
 
