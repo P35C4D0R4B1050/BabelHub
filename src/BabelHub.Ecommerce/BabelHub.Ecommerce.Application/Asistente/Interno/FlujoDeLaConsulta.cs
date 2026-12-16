@@ -17,7 +17,7 @@ internal sealed record ConsultaEnCurso(Guid Id, ConsultaRedactada Consulta, Cata
 /// ASI-13, ASI-17, ASI-35) y la política de salida (ASI-12, ASI-16). Si el texto del modelo se descarta, el cliente ve el texto fijo de «sin información» y las fichas con
 /// sus datos reales (AC-ASI-15).
 /// </summary>
-internal sealed class FlujoDeLaConsulta(
+internal sealed partial class FlujoDeLaConsulta(
     IProveedorDeLenguaje proveedor,
     IDependenciasExternas dependencias,
     IContadorDeGastoDelAsistente gasto,
@@ -131,7 +131,10 @@ internal sealed class FlujoDeLaConsulta(
             origen.Add(OrigenDeLaRespuesta.Ayuda);
         }
 
-        var aclaracion = salida.TituloExterno is not null ? TextosFijosDelAsistente.TituloExterno : null;
+        // ASI-31 aclara solo si el título nombrado de verdad no está en el catálogo: el servidor lo comprueba, no se fía de lo que diga el modelo.
+        var aclaracion = salida.TituloExterno is { } externo && !TituloDelCatalogo(externo, enCurso.Catalogo.Obras.Values.Select(o => o.Titulo))
+            ? TextosFijosDelAsistente.TituloExterno
+            : null;
 
         // Las obras elegidas ya no se ofrecen y no hay ayuda: no hay datos (ASI-03, ASI-10).
         if (armadas.Count == 0 && secciones.Count == 0 && salida.Obras.Count > 0)
@@ -148,7 +151,7 @@ internal sealed class FlujoDeLaConsulta(
             armadas.Select(a => a.Ficha.Titulo).ToList(),
             pregunta,
             enCurso.Catalogo.Obras.Values.Select(o => o.Titulo).ToList(),
-            [.. EnlacesDelAsistente.Pantallas.Values.Select(e => e.Texto), .. enCurso.Ayuda.Secciones.Select(s => s.Titulo)]);
+            [.. EnlacesDelAsistente.Pantallas.Values.Select(e => e.Texto), .. enCurso.Ayuda.Secciones.Select(s => s.Titulo), .. EtiquetasCitadas(textosDeAyuda)]);
         var detector = new DetectorDeFiltracion(enCurso.Armada.Solicitud.Instrucciones, [enCurso.Catalogo.Delimitador, enCurso.Armada.DelimitadorDeLaConsulta]);
         var verificacion = Verificador.Verificar(salida.Texto, fuentes);
         var clave = "respondida";
@@ -209,6 +212,19 @@ internal sealed class FlujoDeLaConsulta(
 
     private static RegistroDeConsultaAlAsistente Registro(ConsultaEnCurso enCurso, string clave, IntencionDeConsulta? intencion, ConsumoDelModelo? consumo, CostoDeConsulta? costo) =>
         new(enCurso.Id, clave, intencion, default, consumo, costo);
+
+    private static bool TituloDelCatalogo(string titulo, IEnumerable<string> titulos)
+    {
+        var buscado = TextoCanonico.De(titulo);
+        return buscado.Length > 0 && titulos.Any(t => string.Equals(TextoCanonico.De(t), buscado, StringComparison.Ordinal));
+    }
+
+    /// <summary>Las etiquetas que la ayuda enviada en esta consulta pone entre comillas («Descargar», «Mis devoluciones»): son de la ayuda publicada, no títulos de obras.</summary>
+    private static IEnumerable<string> EtiquetasCitadas(IEnumerable<string> textosDeAyuda) =>
+        textosDeAyuda.SelectMany(t => EntreComillasDeLaAyuda().Matches(t).Select(m => m.Groups[1].Value.Trim())).Where(e => e.Length > 0);
+
+    [System.Text.RegularExpressions.GeneratedRegex("[«“]([^»”\\n]{1,80})[»”]", System.Text.RegularExpressions.RegexOptions.None, 1000)]
+    private static partial System.Text.RegularExpressions.Regex EntreComillasDeLaAyuda();
 
     private static string Clave(MotivoDeDescarte motivo) => motivo switch
     {
