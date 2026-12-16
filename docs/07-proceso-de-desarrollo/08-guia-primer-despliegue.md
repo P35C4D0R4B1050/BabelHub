@@ -1548,7 +1548,7 @@ Lo observado en la prueba con la sandbox (2026-12-04): el aviso trae `ts` en seg
 
 ### 15.10 Actualizar a `v0.1.8` (desde `v0.1.7` en `Production`)
 
-> **Estado de esta sección.** Escrita el 2026-12-16 sobre `main` (`a8484b44`), **sin etiqueta `v0.1.8` todavía y con el asistente aún implementándose**. Lo marcado con **⚠️ Por confirmar** depende de la versión integrada: revísalo contra el código, `infra/secretos-requeridos.txt` y `desplegar.sh` de la etiqueta **antes** de usarlo. La nueva política de privacidad tampoco está integrada aún.
+> **Estado de esta sección.** Escrita el 2026-12-16 sobre `main` (`a8484b44`), **sin etiqueta `v0.1.8` todavía y con el asistente aún implementándose**. Lo marcado con **⚠️ Por confirmar** depende de la versión integrada: revísalo contra el código, `infra/secretos-requeridos.txt` y `desplegar.sh` de la etiqueta **antes** de usarlo. **Los textos legales nuevos tampoco están commiteados todavía: esperan la aprobación de la persona responsable.** Sin ellos en la etiqueta no se publica nada ni se pasa a las fases 2 y 3.
 
 Qué trae:
 
@@ -1556,7 +1556,7 @@ Qué trae:
 - **Ajustes de pago y portada:** el código de aprobación de Yape se oculta como una contraseña (con botón para verlo); la portada de la obra se ve también en la gestión, con vista previa al reemplazarla; se corrige el «El total cambió» que se repetía sin salida tras un cambio de precio; y **se retira el aviso «Los envíos son simulados»** (PAG-42, D36: decisión de la persona con riesgo aceptado, Ley N.° 29571).
 - **WhatsApp:** flujo de n8n importable, `infra/n8n/probar-aviso.sh` y Evolution deja de guardar los números consultados (cambio en `docker-compose.ventas.yml`).
 - **⚠️ Asistente de compra con IA** (spec `asistente-compra-ia`): solo lee, no compra ni modifica nada; **nace apagado** y no se activa por el solo hecho de desplegar.
-- **⚠️ Nueva política de privacidad** (una sola versión para el asistente, que envía datos a Anthropic, y WhatsApp, a Meta mediante Evolution API; corrige el apartado 5). Todas las cuentas la aceptan de nuevo.
+- **⚠️ Textos legales nuevos** (condición: aprobados por la persona e incluidos en la etiqueta). La **política de privacidad** agrega el asistente (Anthropic) y los avisos por WhatsApp (Meta, mediante Evolution API) como transferencias fuera del Perú y corrige el apartado 5 (los avisos de pago no llevan importe ni enlace). Los **términos** y «Cambios y devoluciones» solo cambian de formato, pero los **tres estrenan versión**: todas las cuentas aceptan de nuevo, una sola vez, y hasta hacerlo no pagan, no usan el asistente ni hacen cambios sensibles.
 
 | Qué | ¿Cambia? | Qué hacer |
 | :--- | :--- | :--- |
@@ -1573,7 +1573,7 @@ Cada fase se puede detener sin romper la anterior. **Fase 1:** desplegar `v0.1.8
 
 #### Fase 1: desplegar `v0.1.8`
 
-**Antes de empezar:** etiqueta `v0.1.8` creada (la crea la persona responsable) y sus tres digests; `CHANGELOG` de la etiqueta leído; y la nueva privacidad aprobada por la persona e incluida en la etiqueta. Si no está, **no** hagas las fases 2 ni 3.
+**Antes de empezar:** etiqueta `v0.1.8` creada (la crea la persona responsable) y sus tres digests; `CHANGELOG` de la etiqueta leído; y **los textos legales nuevos aprobados por la persona e incluidos en la etiqueta**. Si no están, **no** publiques versiones ni hagas las fases 2 ni 3. Antes de publicar, resuelve la revisión legal y las decisiones pendientes de `progress/hallazgos.md` (filas del 2026-12-16 de `asistente-compra-ia`). Publicar los textos **no** activa el asistente ni los avisos: cada uno tiene su compuerta.
 
 > **⚠️ De dónde salen la etiqueta y las imágenes.** El 2026-12-16 la persona responsable decidió no publicar de momento en el repositorio actual (sin minutos de Actions) y replicar la publicación en el de otra de sus cuentas. Si `v0.1.8` sale de allí, las VMs no la verán con `git fetch` (hay que apuntar `origin` al repositorio nuevo con `git remote set-url`, y darles acceso si es privado) y las imágenes tendrán **otro propietario** en `ghcr.io`, que las VMs deben poder descargar (§5.3). Resuélvelo y anótalo aquí **antes** del paso 1.
 
@@ -1600,7 +1600,13 @@ sudo docker exec babelhub-inventario-postgres-1 psql -U postgres -d ecommerce -A
 
 **5. [VM-INVENTARIO]** `scripts/desplegar.sh inventario` con los **tres** digests de `v0.1.8` (comando de §11).
 
-**6. [VM-INVENTARIO] Publicar la privacidad nueva**, con la orden de §15.9, etapa A, paso 6b (lee las tres versiones del archivo de la etiqueta y las publica). Antes comprueba que `privacidad` **cambió** respecto a `2026-12-04-24859938`; si no cambió, la etiqueta no trae el texto nuevo: **no sigas con las fases 2 y 3**.
+**6. [VM-INVENTARIO] Publicar los textos nuevos, antes de levantar la tienda.** Primero, ningún texto del repositorio puede llevar una marca de borrador; debe imprimir `0` en los tres archivos (solo lee):
+
+```bash
+cd /opt/babelhub && grep -c -E '\[(DECISIÓN DE LA PERSONA|REVISIÓN LEGAL)' src/BabelHub.Ecommerce/BabelHub.Ecommerce.Infrastructure/Web/Textos/*.txt
+```
+
+Después publica con la orden de §15.9, etapa A, paso 6b, que lee las tres versiones del archivo de la etiqueta. Debe decir `UPDATE 1` y mostrar `terminos` `2026-12-16-d8526627`, `privacidad` `2026-12-16-3c72e111` y `reembolso` `2026-12-16-07e34888`. ⚠️ Esos valores son los de los textos **aún sin commitear**: si la persona aprueba otros cuerpos, valen los del archivo de la etiqueta. Si muestra las versiones `2026-12-04-…`, la etiqueta no trae los textos nuevos: **no sigas con las fases 2 y 3**. Anota quién y cuándo en la bitácora de despliegue.
 
 **7. [VM-VENTAS]** `scripts/desplegar.sh ventas --sin evolution-api` (comando de §13.1) con el digest del E-commerce. **Se mantiene `--sin evolution-api` en esta fase.** Después comprueba que la tienda sigue en su entorno:
 
@@ -1610,15 +1616,15 @@ sudo docker exec babelhub-ventas-ecommerce-1 printenv ASPNETCORE_ENVIRONMENT BAB
 
 **8. [Cloudflare] Purgar todo** y recargar con `Ctrl+F5`.
 
-**9. Comprobar.** La portada da `200`; la privacidad nombra al proveedor del asistente y no queda el aviso de envíos:
+**9. Comprobar.** La portada da `200`; la privacidad trae el apartado del asistente y no queda el aviso de envíos:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' https://babel-hub.shop/
-curl -s https://babel-hub.shop/legal/privacidad | grep -ci "anthropic"
+curl -s https://babel-hub.shop/legal/privacidad | grep -c "El asistente de compra"
 curl -s https://babel-hub.shop/ | grep -ciE "env(í|&#xED;)os son simulados"
 ```
 
-Deben dar `200`, un número mayor que `0` (⚠️ si la versión integrada no nombra al proveedor así, ajusta la palabra) y `0`. En el navegador, con tu cuenta: te **pide aceptar** los textos; `/checkout/pago` monta tarjeta y Yape (el código de Yape sale oculto); en `/checkout`, al quitar un libro impreso del carrito con el pago iniciado, su stock vuelve a la ficha; en la gestión se ve la portada de una obra. **No hace falta cobrar**; si cobras, es dinero real.
+Deben dar `200`, un número mayor que `0` (⚠️ si el texto aprobado cambia ese título, ajusta la frase) y `0`. En el navegador, con tu cuenta: te **pide aceptar** los textos; `/checkout/pago` monta tarjeta y Yape (el código de Yape sale oculto); en `/checkout`, al quitar un libro impreso del carrito con el pago iniciado, su stock vuelve a la ficha; en la gestión se ve la portada de una obra. **No hace falta cobrar**; si cobras, es dinero real.
 
 #### Fase 2: WhatsApp (solo con la privacidad nueva publicada y aceptada)
 
