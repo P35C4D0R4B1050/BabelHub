@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using BabelHub.IntegrationTests.Imagenes;
 using BabelHub.Ecommerce.Application.Auditoria.Interno;
 using BabelHub.Ecommerce.Domain.Auditoria;
 using BabelHub.Ecommerce.Infrastructure.Auditoria;
@@ -9,7 +10,9 @@ namespace BabelHub.IntegrationTests.Auditoria;
 /// La carga del acumulado de límites (T30; AC-AUD-25; AUD-04, AUD-41): un origen que rota miles de huellas en una sola ventana de 5 minutos, con solicitudes simultáneas, no satura la base: la ventana nunca pasa de 1000 filas, lo que
 /// no cabe se agrupa en la fila «otros» sin perder ningún rechazo, y el conjunto termina en un tiempo acotado. La variante con k6 contra los servicios compuestos queda para cuando exista un servicio compuesto (ver
 /// <c>progress/hallazgos.md</c>): hoy ninguno de los dos <c>Program.cs</c> compone los límites ni la auditoría.
+/// Corre sola: la escritura espera como mucho 1 s por el bloqueo de la ventana (así es en producción) y, con otras pruebas quitándole CPU a la base, las ocho simultáneas lo agotaban («55P03: lock timeout»).
 /// </summary>
+[Collection(ProcesosPesadosCollection.Nombre)]
 public sealed class CargaDelAcumuladoTests(PostgresDeAuditoriaFixture bd) : IClassFixture<PostgresDeAuditoriaFixture>
 {
     private const int Origenes = 3000;

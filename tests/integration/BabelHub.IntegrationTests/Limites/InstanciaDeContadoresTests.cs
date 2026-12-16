@@ -188,11 +188,15 @@ public sealed class InstanciaDeContadoresTests(RedisDeContadoresFixture redis)
 
         var claves = (await redis.TodasLasClaves()).Where(k => k.StartsWith("lim:", StringComparison.Ordinal) || k.StartsWith("blq:", StringComparison.Ordinal)
             || k.StartsWith("idem:", StringComparison.Ordinal) || k.StartsWith("rech:", StringComparison.Ordinal) || k.StartsWith("rsv:", StringComparison.Ordinal)).ToList();
-        Assert.NotEmpty(claves);
+        // Las de esta prueba duran una hora: tienen que estar.
+        Assert.Contains(claves, k => k.Contains(politica.Nombre, StringComparison.Ordinal));
         foreach (var clave in claves)
         {
-            var ttl = await redis.Bd.KeyTimeToLiveAsync(clave);
-            Assert.True(ttl is { } t && t > TimeSpan.Zero && t <= TimeSpan.FromHours(24), $"{clave} debe expirar en 24 horas o menos (TTL: {ttl}).");
+            // PTTL: -1 es «no vence nunca» (lo que se rechaza) y -2 «ya no existe», es decir, venció entre listarla y medirla (otras pruebas de la clase comparten la instancia y dejan claves de pocos segundos).
+            var milisegundos = (long)await redis.Bd.ExecuteAsync("PTTL", clave);
+            Assert.True(
+                milisegundos == -2 || (milisegundos >= 0 && milisegundos <= (long)TimeSpan.FromHours(24).TotalMilliseconds),
+                $"{clave} debe expirar en 24 horas o menos (PTTL: {milisegundos}).");
         }
     }
 

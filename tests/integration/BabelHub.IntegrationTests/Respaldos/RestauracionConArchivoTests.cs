@@ -26,7 +26,7 @@ public sealed class RestauracionConArchivoTests(RespaldosFixture entorno) : IAsy
 
     public async Task InitializeAsync()
     {
-        var builder = new ContainerBuilder(entorno.Etiqueta)
+        var builder = new ContainerBuilder(entorno.EtiquetaConGnuTar)
             .WithNetwork(entorno.Red)
             .WithEntrypoint("sleep", "3600")
             .WithCreateParameterModifier(p => p.User = "root")
@@ -49,7 +49,7 @@ public sealed class RestauracionConArchivoTests(RespaldosFixture entorno) : IAsy
 
         _destino = builder.Build();
         await _destino.StartAsync();
-        await Exigir("apk add --no-cache tar >/dev/null 2>&1; chmod 0644 /tmp/custodia.md /tmp/identidad.txt /tmp/hba.conf && mkdir -p /tmp/config && echo 'services: {}' > /tmp/config/docker-compose.yml && chmod -R a+rX /tmp/config /opt/scripts && tar --version | head -n 1 | grep -q 'GNU tar'");
+        await Exigir("chmod 0644 /tmp/custodia.md /tmp/identidad.txt /tmp/hba.conf && mkdir -p /tmp/config && echo 'services: {}' > /tmp/config/docker-compose.yml && chmod -R a+rX /tmp/config /opt/scripts && tar --version | head -n 1 | grep -q 'GNU tar'");
     }
 
     public async Task DisposeAsync() => await _destino.DisposeAsync();

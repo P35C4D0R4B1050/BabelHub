@@ -36,7 +36,7 @@ public sealed class EnsayoDeRestauracionTests(RespaldosFixture entorno) : IAsync
             .AppendLine($"export RCLONE_CONFIG_LECTOR_SECRET_ACCESS_KEY=\"{entorno.ClaveSecretaDelAlmacen}\"")
             .ToString();
         var raiz = EntornoDeVmAux.RaizDelRepositorio();
-        var builder = new ContainerBuilder(entorno.Etiqueta)
+        var builder = new ContainerBuilder(entorno.EtiquetaConGnuTar)
             .WithNetwork(entorno.Red)
             .WithEntrypoint("sleep", "3600")
             .WithCreateParameterModifier(p => p.User = "root")
@@ -53,7 +53,7 @@ public sealed class EnsayoDeRestauracionTests(RespaldosFixture entorno) : IAsync
         _maquina = builder.Build();
         await _maquina.StartAsync();
         // La clave de la copia fuera de línea y las credenciales: solo del usuario que ensaya, como exige el script (permisos 600).
-        await Exigir("apk add --no-cache tar >/dev/null 2>&1; chown postgres:postgres /tmp/identidad.txt /tmp/lector.env && chmod 600 /tmp/identidad.txt /tmp/lector.env && chmod 0644 /tmp/custodia.md && chmod -R a+rX /opt && tar --version | head -n 1 | grep -q 'GNU tar' && age-keygen 2>/dev/null | grep AGE-SECRET-KEY > /tmp/otra-clave.txt && chown postgres:postgres /tmp/otra-clave.txt && chmod 600 /tmp/otra-clave.txt");
+        await Exigir("chown postgres:postgres /tmp/identidad.txt /tmp/lector.env && chmod 600 /tmp/identidad.txt /tmp/lector.env && chmod 0644 /tmp/custodia.md && chmod -R a+rX /opt && tar --version | head -n 1 | grep -q 'GNU tar' && age-keygen 2>/dev/null | grep AGE-SECRET-KEY > /tmp/otra-clave.txt && chown postgres:postgres /tmp/otra-clave.txt && chmod 600 /tmp/otra-clave.txt");
     }
 
     public async Task DisposeAsync() => await _maquina.DisposeAsync();

@@ -37,7 +37,8 @@ internal sealed partial class IndicadoresDeLaWeb(
     IAlcanceDeCalculo alcance,
     OpcionesDeIndicadores opciones,
     IReloj reloj,
-    IAuditoria auditoria) : IIndicadores
+    IAuditoria auditoria,
+    TimeProvider? temporizador = null) : IIndicadores
 {
     private const int ConsultasALaVez = 8;
     private const int EdicionesPorConsulta = 50;
@@ -132,18 +133,33 @@ internal sealed partial class IndicadoresDeLaWeb(
     private static ErrorDeAplicacion Invalido(string campo) =>
         new(CategoriaDeError.Validacion, "validacion-fallida", [new ErrorDeCampo(campo, ConstructorDeValidacion.FormatoInvalido)]);
 
-    /// <summary>El plazo único de la consulta o la descarga, que empieza antes de pedir la lista.</summary>
-    private CancellationTokenSource PlazoDeLaPagina(CancellationToken cancelacion)
+    /// <summary>Un plazo que cuenta con <see cref="TimeProvider"/> (en las pruebas, un reloj manual) y que también corta la cancelación de quien pidió.</summary>
+    private sealed class PlazoConReloj : IDisposable
     {
-        var plazo = CancellationTokenSource.CreateLinkedTokenSource(cancelacion);
-        plazo.CancelAfter(opciones.PlazoPorGrupo);
-        return plazo;
+        private readonly CancellationTokenSource _vencimiento;
+        private readonly CancellationTokenSource _enlazado;
+
+        public PlazoConReloj(TimeSpan duracion, TimeProvider temporizador, CancellationToken cancelacion)
+        {
+            _vencimiento = new CancellationTokenSource(duracion, temporizador);
+            _enlazado = CancellationTokenSource.CreateLinkedTokenSource(cancelacion, _vencimiento.Token);
+        }
+
+        public CancellationToken Token => _enlazado.Token;
+
+        public void Dispose()
+        {
+            _enlazado.Dispose();
+            _vencimiento.Dispose();
+        }
     }
+
+    /// <summary>El plazo único de la consulta o la descarga, que empieza antes de pedir la lista.</summary>
+    private PlazoConReloj PlazoDeLaPagina(CancellationToken cancelacion) => new(opciones.PlazoPorGrupo, temporizador ?? TimeProvider.System, cancelacion);
 
     private async Task<IReadOnlyList<SucursalPublica>?> ListaDeSucursales(CancellationToken pagina, CancellationToken cancelacion)
     {
-        using var plazo = CancellationTokenSource.CreateLinkedTokenSource(pagina);
-        plazo.CancelAfter(opciones.PlazoPorGrupo / ParteDelPlazoParaLaLista);
+        using var plazo = new PlazoConReloj(opciones.PlazoPorGrupo / ParteDelPlazoParaLaLista, temporizador ?? TimeProvider.System, pagina);
         try
         {
             var lista = await sucursales.ListarSucursales(plazo.Token).WaitAsync(plazo.Token).ConfigureAwait(false);

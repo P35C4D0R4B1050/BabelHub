@@ -53,6 +53,18 @@ internal sealed class CifrasDeVentasFalsas : ICifrasDeVentas
 
     public List<string> Llamadas { get; } = [];
 
+    /// <summary>Cuántas llamadas van, legible mientras otro hilo anota.</summary>
+    public int Anotadas
+    {
+        get
+        {
+            lock (Llamadas)
+            {
+                return Llamadas.Count;
+            }
+        }
+    }
+
     public List<int> Lotes { get; } = [];
 
     private void Anotar(string llamada)
@@ -122,7 +134,9 @@ internal sealed class CatalogoDeLosIndicadores : IConsultaDeCatalogo
     public Task<Resultado<ResumenDeObra>> ObtenerObra(Guid obraId, CancellationToken cancelacion = default) => throw new NotSupportedException();
 }
 
-/// <summary>El cálculo en el mismo objeto: las pruebas del alcance real están en las de integración.</summary>
+/// <summary>
+/// El cálculo en el mismo objeto y en el hilo de quien lo pide (sin repartirlo al grupo de hilos, para que el orden no dependa de la carga del equipo): las pruebas del alcance real están en las de integración.
+/// </summary>
 internal sealed class AlcanceDirecto(Func<object> servicio) : IAlcanceDeCalculo
 {
     public int Calculos { get; private set; }
@@ -131,7 +145,7 @@ internal sealed class AlcanceDirecto(Func<object> servicio) : IAlcanceDeCalculo
         where TServicio : notnull
     {
         Calculos++;
-        return Task.Run(() => calculo((TServicio)servicio(), cancelacion), cancelacion);
+        return calculo((TServicio)servicio(), cancelacion);
     }
 }
 
@@ -151,5 +165,68 @@ internal sealed class AuditoriaDeLosIndicadores : IAuditoria
 
         Registros.Add(solicitud);
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>Temporizadores que solo vencen cuando la prueba avanza el tiempo; al vencer corren en el hilo que lo avanza.</summary>
+internal sealed class TemporizadorManual : TimeProvider
+{
+    private readonly object _cerrojo = new();
+    private readonly List<Cita> _pendientes = [];
+    private TimeSpan _transcurrido;
+
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+    {
+        var cita = new Cita(this, callback, state);
+        cita.Change(dueTime, period);
+        return cita;
+    }
+
+    public void Avanzar(TimeSpan tiempo)
+    {
+        List<Cita> vencidas;
+        lock (_cerrojo)
+        {
+            _transcurrido += tiempo;
+            vencidas = [.. _pendientes.Where(c => c.Vence <= _transcurrido).OrderBy(c => c.Vence)];
+            _pendientes.RemoveAll(vencidas.Contains);
+        }
+
+        vencidas.ForEach(c => c.Disparar());
+    }
+
+    private sealed class Cita(TemporizadorManual dueno, TimerCallback callback, object? estado) : ITimer
+    {
+        public TimeSpan Vence { get; private set; }
+
+        public void Disparar() => callback(estado);
+
+        public bool Change(TimeSpan dueTime, TimeSpan period)
+        {
+            if (period != Timeout.InfiniteTimeSpan && period != TimeSpan.Zero)
+            {
+                throw new NotSupportedException("Este temporizador no repite.");
+            }
+
+            lock (dueno._cerrojo)
+            {
+                dueno._pendientes.Remove(this);
+                if (dueTime != Timeout.InfiniteTimeSpan)
+                {
+                    Vence = dueno._transcurrido + dueTime;
+                    dueno._pendientes.Add(this);
+                }
+            }
+
+            return true;
+        }
+
+        public void Dispose() => Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+
+        public ValueTask DisposeAsync()
+        {
+            Dispose();
+            return ValueTask.CompletedTask;
+        }
     }
 }

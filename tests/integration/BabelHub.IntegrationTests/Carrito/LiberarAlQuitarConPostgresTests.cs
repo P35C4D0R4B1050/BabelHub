@@ -41,11 +41,10 @@ public sealed class LiberarAlQuitarConPostgresTests(PostgresDelCarritoFixture bd
         return (cuenta, a, b);
     }
 
-    private async Task<Resultado<ResultadoDeCarrito>> Quitar(Guid cuenta, Guid edicion)
-    {
-        var linea = await _e.LineaDe(cuenta, edicion);
-        return await _e.Como(cuenta, sp => sp.GetRequiredService<ICarritoDelCliente>().EliminarLinea(new EliminarLineaEntrada(linea)));
-    }
+    private async Task<Resultado<ResultadoDeCarrito>> Quitar(Guid cuenta, Guid edicion) => await QuitarLinea(cuenta, await _e.LineaDe(cuenta, edicion));
+
+    private Task<Resultado<ResultadoDeCarrito>> QuitarLinea(Guid cuenta, Guid linea) =>
+        _e.Como(cuenta, sp => sp.GetRequiredService<ICarritoDelCliente>().EliminarLinea(new EliminarLineaEntrada(linea)));
 
     private Task<string?> Estado(Guid cuenta) => bd.Consultar<string>($"SELECT estado FROM carrito.checkouts WHERE cuenta_id = '{cuenta}' ORDER BY creado_en DESC LIMIT 1");
 
@@ -252,7 +251,10 @@ public sealed class LiberarAlQuitarConPostgresTests(PostgresDelCarritoFixture bd
     {
         var (cuenta, a, b) = await EnPagoConDos();
 
-        var resultados = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => Quitar(cuenta, b))));
+        // La línea se busca una vez antes: buscándola en cada intento, el que llegaba tarde ya no la encontraba y la prueba caía antes de eliminar nada.
+        var linea = await _e.LineaDe(cuenta, b);
+
+        var resultados = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => QuitarLinea(cuenta, linea))));
 
         Assert.Contains(resultados, r => r.EsExito);
         Assert.Equal((2, 0), (_e.Inventario.Reservado(a), _e.Inventario.Reservado(b)));

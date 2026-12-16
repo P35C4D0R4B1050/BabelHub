@@ -78,11 +78,11 @@ public sealed class ApiDeBusquedaDeTrasladosTests(PostgresDeReservasFixture bd) 
 
     [Theory]
     [Trait("Criterio", "AC-BUS-15")]
-    [InlineData("/traslados?edicionId=abc", "edicionId")]
+    [InlineData("/traslados?edicionId=no-es-un-guid", "edicionId")]
     [InlineData("/traslados?numero=", "numero")]
     [InlineData("/traslados?numero=a&numero=b", "numero")]
     [InlineData("/traslados?sucursalCoincidente=Con%20espacio", "sucursalCoincidente")]
-    [InlineData("/ajustes?codigoDeFuente=lima&edicionId=abc", "edicionId")]
+    [InlineData("/ajustes?codigoDeFuente=lima&edicionId=no-es-un-guid", "edicionId")]
     [InlineData("/traslados/sugerencias?numero=TR", "numero")]
     [InlineData("/traslados/sugerencias", "numero")]
     [InlineData("/traslados/sugerencias?numero=TR-0&numero=TR-1", "numero")]
@@ -93,7 +93,8 @@ public sealed class ApiDeBusquedaDeTrasladosTests(PostgresDeReservasFixture bd) 
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         Assert.Contains($"\"{campo}\"", texto, StringComparison.Ordinal);
-        Assert.DoesNotContain("abc", texto, StringComparison.Ordinal);
+        // El valor no puede parecerse a un hexadecimal: la respuesta lleva un «traceId» al azar y con «abc» coincidía de vez en cuando.
+        Assert.DoesNotContain("no-es-un-guid", texto, StringComparison.Ordinal);
         Assert.DoesNotContain("Con espacio", texto, StringComparison.Ordinal);
     }
 
@@ -113,14 +114,19 @@ public sealed class ApiDeBusquedaDeTrasladosTests(PostgresDeReservasFixture bd) 
         Assert.Contains("INV-LIMITE-EXCEDIDO", await sobrante.Content.ReadAsStringAsync(), StringComparison.Ordinal);
         Assert.True(sobrante.Headers.RetryAfter?.Delta > TimeSpan.Zero);
         Assert.Contains(_api.Eventos.Eventos, e => e.Limite == "sugerencias-por-usuario");
-        // El cupo general (100 por minuto) sigue entero: ni las 20 ni la rechazada le restaron.
-        for (var i = 0; i < 100; i++)
-        {
-            Assert.Equal(HttpStatusCode.OK, (await Pedir("/traslados", RolesDeUsuario.AdministradorCentral, usuario: persona)).StatusCode);
-        }
-
+        // El cupo general (100 por minuto) sigue entero: ni las 20 ni la rechazada le restaron. El primer conteo confirma la forma de la clave con la que se busca.
+        Assert.Equal(20L, await Anotadas("sugerencias-por-usuario", persona));
+        Assert.Equal(0L, await Anotadas("solicitudes-por-usuario", persona));
+        // En vez de gastar las 100 solicitudes una a una (en un equipo cargado tardaban más que la ventana de un minuto y la 101.ª pasaba), se anotan 99 de ahora mismo: la 100.ª pasa y la 101.ª no.
+        await bd.Ejecutar(
+            "INSERT INTO plataforma.eventos_limite (id, clave, instante) "
+            + $"SELECT gen_random_uuid(), 'solicitudes-por-usuario|u:s:{persona:D}', clock_timestamp() FROM generate_series(1, 99)");
+        Assert.Equal(HttpStatusCode.OK, (await Pedir("/traslados", RolesDeUsuario.AdministradorCentral, usuario: persona)).StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await Pedir("/traslados", RolesDeUsuario.AdministradorCentral, usuario: persona)).StatusCode);
     }
+
+    private Task<long> Anotadas(string politica, Guid persona) =>
+        bd.Consultar<long>($"SELECT count(*) FROM plataforma.eventos_limite WHERE clave = '{politica}|u:s:{persona:D}'");
 
     [Fact]
     [Trait("Criterio", "AC-BUS-23")]
