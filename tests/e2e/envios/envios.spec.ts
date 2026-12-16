@@ -17,6 +17,9 @@ test.describe.configure({ mode: 'serial' });
 
 const idDe = (ruta: string) => ruta.split('/').pop()!;
 
+// Recorrido de dos roles y muchos pasos: con el equipo cargado pasa de los 30 s por omisión (medido: 17 a 31 s).
+test.setTimeout(90_000);
+
 test.describe('Envíos', () => {
   test.skip(!clave, 'Falta BABELHUB__Sembrador__Clave (entorno E2E local con el sembrador de sesiones)');
 

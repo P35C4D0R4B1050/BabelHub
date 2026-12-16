@@ -31,6 +31,9 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/portadas/**', (ruta) => ruta.abort());
 });
 
+// Siembra, varias páginas y sugerencias: con el equipo cargado algunos recorridos pasan de los 30 s por omisión.
+test.setTimeout(90_000);
+
 const resultados = (page: Page) => page.locator('#resultados');
 const conteo = (page: Page) => page.locator('#resumen');
 
