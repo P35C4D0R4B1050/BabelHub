@@ -13,9 +13,11 @@ async function cambiarPrecio(page: Page, precio: number) {
   await page.goto(`${urlDeLaGestion}/administracion/obras/${OBRA}`);
   await page.locator('#i-precio').fill(precio.toFixed(2));
   const guardado = page.waitForResponse((r) => r.request().method() !== 'GET' && r.url().includes('/administracion/') && r.ok());
+  // Al guardar, la pantalla se vuelve a cargar: se espera esa carga (la de la página ya abierta estaba cumplida) o el siguiente «goto» la pisaba.
+  const recargada = page.waitForEvent('load');
   await page.getByRole('button', { name: 'Guardar precio' }).click();
   await guardado;
-  await page.waitForLoadState('load');
+  await recargada;
 }
 
 const textoDe = async (page: Page, ruta: string) => {
