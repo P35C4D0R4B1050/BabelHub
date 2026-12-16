@@ -1,0 +1,15 @@
+@using BabelHub.Ecommerce.Api.Asistente
+@using BabelHub.Ecommerce.Api.Areas.Tienda.Controllers
+@model AsistenteVista
+@*
+    La página del asistente (asistente-compra-ia T15 y T16, ASI-33): el mismo panel a página completa, con la conversación de la pestaña y la verificación de persona, que solo
+    se carga aquí (WEB-40). asistente.js reinicia el desafío tras cada consulta (el token es de un solo uso).
+*@
+<div class="mx-auto max-w-2xl space-y-4">
+    <h1 class="bh-titulo font-display text-3xl">Asistente de compra</h1>
+    <p class="max-w-prose opacity-80">Pide recomendaciones del catálogo, busca por tema o por tramas parecidas, consulta dónde hay stock y resuelve dudas sobre cómo funciona la tienda. Tu conversación se conserva solo en esta pestaña del navegador y se borra al cerrarla o al cerrar sesión.</p>
+    <partial name="_PanelDelAsistente" model="new PanelDelAsistenteVista(Model.Panel, Model.Marca, APaginaCompleta: true)" />
+</div>
+@section Scripts {
+    <script src="/js/asistente.js" asp-append-version="true" defer></script>
+}

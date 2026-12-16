@@ -1,0 +1,84 @@
+@using BabelHub.Ecommerce.Api.Asistente
+@model PanelDelAsistenteVista
+@*
+    El panel del asistente (asistente-compra-ia T16, D13; maqueta aprobada prototype/ui-v2/tienda/asistente.html): flotante en la tienda o a página completa en /asistente.
+    El aviso de ASI-28 va siempre antes del campo. Sin código en línea: asistente.js lo mejora (envío, estados por código, conversación de la pestaña, teclado y foco).
+*@
+@{
+    var flotante = !Model.APaginaCompleta;
+    var sugerencias = new[] { "Recomiéndame una novela corta", "¿Tienen libros de ciencia ficción?", "Algo parecido a Cien años de soledad", "¿Cómo funcionan los libros digitales?" };
+}
+<section id="asi-panel"
+         class="@(flotante ? "bh-asi-panel shadow-2xl sm:rounded-box sm:border" : "bh-asi-pagina rounded-box border") flex-col overflow-hidden border-[var(--bh-linea)] bg-base-100"
+         role="@(flotante ? "dialog" : "region")" aria-modal="@(flotante ? "false" : null)"
+         aria-labelledby="asi-titulo" aria-describedby="asi-aviso"
+         data-estado="@Model.Estado.ToString().ToLowerInvariant()"
+         data-marca="@Model.Marca"
+         data-pagina="@(Model.APaginaCompleta ? "1" : "0")">
+    <header class="flex items-center gap-2 border-b border-[var(--bh-linea)] px-4 py-3">
+        <div class="flex-1">
+            <h2 id="asi-titulo" class="font-display text-xl leading-tight">Asistente de compra</h2>
+            <p class="text-xs opacity-70">Usa solo datos reales del catálogo, del stock y de la ayuda.</p>
+        </div>
+        @if (flotante)
+        {
+            <button id="asi-cerrar" type="button" class="btn btn-circle btn-ghost btn-sm" aria-label="Cerrar el asistente"><bh-icono nombre="cerrar" clase="size-4" /></button>
+        }
+    </header>
+    <p id="asi-aviso" class="mx-3 mt-3 flex gap-2 rounded-box bg-base-200 p-2 text-xs">
+        <bh-icono nombre="escudo" clase="size-4 shrink-0" />
+        <span>Tus preguntas se envían a un proveedor de inteligencia artificial fuera del Perú para responderte. BabelHub no las guarda; el proveedor las trata como indica la <a class="link" href="/legal/privacidad">política de privacidad</a>. No escribas datos personales.</span>
+    </p>
+    <div id="asi-log" class="flex-1 space-y-3 overflow-y-auto p-3" aria-live="polite" aria-relevant="additions">
+        @switch (Model.Estado)
+        {
+            case EstadoDelPanel.Visitante:
+                <div class="space-y-3 p-2 text-sm">
+                    <p>El asistente es para clientes con cuenta. Ingresa con tu cuenta de cliente para pedir recomendaciones, buscar por tema o por tramas parecidas y resolver dudas sobre la tienda.</p>
+                    <div class="flex gap-2"><a class="btn btn-primary btn-sm" href="/ingreso">Ingresar</a><a class="btn btn-ghost btn-sm" href="/registro">Crear cuenta</a></div>
+                </div>
+                break;
+            case EstadoDelPanel.Personal:
+                <div class="space-y-3 p-2 text-sm"><p>El asistente es para clientes de la tienda. Tu cuenta es del personal: ingresa con una cuenta de cliente para usarlo.</p></div>
+                break;
+            case EstadoDelPanel.TextosPendientes:
+                <div class="space-y-3 p-2 text-sm">
+                    <p>Actualizamos la política de privacidad: ahora explica cómo se tratan las consultas al asistente. Acéptala para seguir usándolo.</p>
+                    <a class="btn btn-primary btn-sm" href="/textos/aceptar">Revisar y aceptar</a>
+                </div>
+                break;
+            case EstadoDelPanel.Apagado:
+                <div role="status" class="alert alert-info alert-soft items-start text-sm">
+                    <bh-icono nombre="aviso" clase="size-5 shrink-0" />
+                    <div><p class="font-semibold">El asistente no está disponible</p><p>Lo reactivaremos pronto. Puedes buscar libros con el buscador de la tienda.</p></div>
+                </div>
+                break;
+            default:
+                <div id="asi-saludo" class="chat chat-start">
+                    <div class="chat-bubble bg-base-200 text-sm text-base-content">¡Hola! Puedo recomendarte libros del catálogo, buscar por tema o por tramas parecidas, decirte dónde hay stock y explicarte cómo funciona la tienda.</div>
+                </div>
+                <div id="asi-sugerencias" class="flex flex-wrap gap-2" role="group" aria-label="Sugerencias">
+                    @foreach (var sugerencia in sugerencias)
+                    {
+                        <button type="button" class="btn btn-ghost btn-sm border border-[var(--bh-linea)] font-normal" data-asi-sugerencia="@sugerencia">@sugerencia</button>
+                    }
+                </div>
+                break;
+        }
+    </div>
+    @if (Model.Estado == EstadoDelPanel.Cliente)
+    {
+        <form id="asi-form" class="space-y-1 border-t border-[var(--bh-linea)] p-3" action="/asistente/consultas" method="post" novalidate>
+            <label for="asi-texto" class="sr-only">Tu pregunta</label>
+            <div class="flex items-end gap-2">
+                <textarea id="asi-texto" name="consulta" rows="2" maxlength="500" class="textarea flex-1 resize-none text-sm" placeholder="Pregunta por un libro, un tema o cómo funciona la tienda" aria-describedby="asi-cuenta"></textarea>
+                <button id="asi-enviar" type="submit" class="btn btn-primary">Enviar</button>
+            </div>
+            @if (Model.APaginaCompleta)
+            {
+                <verificacion-de-persona />
+            }
+            <p class="flex justify-between text-xs opacity-70"><span>Enter envía · Mayús+Enter salta de línea</span><span id="asi-cuenta">0/500</span></p>
+        </form>
+    }
+</section>

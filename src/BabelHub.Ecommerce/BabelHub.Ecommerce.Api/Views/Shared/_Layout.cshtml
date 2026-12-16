@@ -63,6 +63,11 @@ else
     @* PAG-33: con la pasarela simulada, el aviso va justo encima del pie de toda página (no dibuja nada con la pasarela real). *@
     <vc:bh-aviso-de-pagos-simulados />
     @await Html.PartialAsync("_Pie", Model)
+    @* El asistente de compra (asistente-compra-ia T16): solo en el área de la tienda; el parcial decide si se muestra. *@
+    @if (Model.Area == AreaDeLaPagina.Tienda && !Model.EnLaGestion)
+    {
+        <partial name="_Asistente" model="Model" />
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

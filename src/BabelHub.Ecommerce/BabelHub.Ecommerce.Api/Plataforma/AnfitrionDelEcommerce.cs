@@ -9,6 +9,7 @@ using BabelHub.Ecommerce.Api.Notificaciones;
 using BabelHub.Ecommerce.Api.Pedidos;
 using BabelHub.Ecommerce.Api.Pagos;
 using BabelHub.Ecommerce.Api.Reclamaciones;
+using BabelHub.Ecommerce.Api.Asistente;
 using BabelHub.Ecommerce.Api.Web;
 using BabelHub.Ecommerce.Api.Web.Acceso;
 using BabelHub.Ecommerce.Api.Web.Contacto;
@@ -193,6 +194,7 @@ public sealed class OpcionesDelAnfitrionDelEcommerce
             OpcionesDeNotificaciones.RutaDeLaClaveDeHuella,
             OpcionesDeNotificaciones.RutaDeLaClaveDeHuellaAnterior,
             OpcionesDeNotificaciones.RutaDeLaClaveSaliente,
+            ComposicionDelAsistente.RutaDeLaLlave,
         };
         foreach (var ruta in rutasDeSecretos)
         {
@@ -460,6 +462,13 @@ public static class AnfitrionDelEcommerce
         servicios.AgregarCatalogo(new OpcionesDelCatalogo(ClienteDelAlmacenDeObjetos.Crear(opciones.AlmacenDelCatalogo), opciones.ClaveDeIngresos));
         servicios.AgregarTrabajosDelCatalogo(soloEnModoNormal);
 
+        // ---------- Asistente de compra (asistente-compra-ia T14, D11) ----------
+        // Nulo por omisión y siempre en el ensayo y al restaurar; el panel y el descriptor salen de lo mismo con que se compuso.
+        var asistente = servicios.AgregarAsistente(builder.Configuration, builder.Environment.EnvironmentName, sinLlamadasReales: !soloEnModoNormal, conAlmacenDeContadores: opciones.Redis is not null);
+        servicios.AddSingleton<IAdaptadorSaliente>(new AdaptadorSalienteDeLaInstancia("asistente", esNulo: asistente.EsNulo, esHaciaProveedor: !(asistente.EsNulo && soloEnModoNormal)));
+        servicios.AddSingleton(new ConfiguracionDelPanelDelAsistente(asistente.Activo));
+        servicios.AddSingleton<PanelDelAsistenteWeb>();
+
         // ---------- La web: textos legales, sesión, Carrito y verificación de persona ----------
         servicios.AgregarInterfazWeb();
         servicios.AgregarIngresoWeb();
@@ -593,6 +602,9 @@ public static class AnfitrionDelEcommerce
         ConsultasAutomaticas.Validar(fuente.Endpoints);
         PoliticaDeTextosPendientes.Validar(fuente.Endpoints);
         RutasConContenidoDeTerceros.Validar(fuente.Endpoints);
+
+        // La lista cerrada de enlaces del asistente (ASI-12): cada ruta debe ser una pantalla GET mapeada.
+        RutasDelAsistente.Validar(fuente.Endpoints);
     }
 
     private static Func<IServiceProvider, Infrastructure.Identidad.AlcanceDeSistemaDeIdentidad> AlcanceDelSistemaDeIdentidad =>

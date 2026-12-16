@@ -1481,3 +1481,66 @@ body {
 .bh-pestana-caja.bh-leyenda-oculta:focus-within .bh-leyenda {
   visibility: hidden;
 }
+
+/* El asistente de compra (asistente-compra-ia D13, maqueta aprobada tienda/asistente.html): una ventana flotante no modal abajo a la derecha en escritorio y una hoja a
+   pantalla completa en teléfonos; sin animación si la persona pide reducir el movimiento (ASI-27). */
+.bh-asi-panel {
+  position: fixed;
+  z-index: 45;
+  display: none;
+}
+
+.bh-asi-panel[data-abierto] {
+  display: flex;
+}
+
+@media (min-width: 640px) {
+  .bh-asi-panel {
+    right: 1rem;
+    bottom: 5.5rem;
+    width: 24rem;
+    height: min(38rem, calc(100vh - 7rem));
+  }
+}
+
+@media (max-width: 639px) {
+  .bh-asi-panel {
+    inset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bh-asi-panel[data-abierto] {
+    animation: bh-asi-entrar 0.15s ease-out;
+  }
+}
+
+@keyframes bh-asi-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bh-asi-giro {
+    animation: none !important;
+  }
+}
+
+/* A página completa (/asistente) el panel ocupa su lugar en el flujo. */
+.bh-asi-pagina {
+  display: flex;
+  min-height: 36rem;
+  height: calc(100vh - 14rem);
+}
+
+/* El botón flotante deja libre la franja inferior: el pie y los botones de la página no quedan debajo (ASI-26). */
+body:has(#asi-boton) > footer {
+  padding-bottom: 5rem;
+}

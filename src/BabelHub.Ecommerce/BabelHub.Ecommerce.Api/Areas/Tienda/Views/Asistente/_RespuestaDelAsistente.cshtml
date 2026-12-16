@@ -1,0 +1,92 @@
+@using BabelHub.Ecommerce.Api.Areas.Tienda.Controllers
+@using BabelHub.Ecommerce.Api.Web.Formato
+@using BabelHub.Ecommerce.Application.Asistente
+@model RespuestaDelAsistenteVista
+@*
+    Una respuesta del asistente (asistente-compra-ia T15, ASI-12): todo lo que sale del modelo se codifica como texto (nunca Html.Raw); las fichas, los enlaces (lista cerrada) y la
+    disponibilidad los pone el servidor, con texto e icono (AGENTS §6). data-pregunta lleva la pregunta ya redactada y data-obras las obras mostradas: es lo único que el navegador
+    guarda en la conversación de la pestaña (ASI-30, D13).
+*@
+@{
+    var r = Model.Respuesta;
+}
+<div class="chat chat-start" data-asi-respuesta data-pregunta="@r.PreguntaRedactada" data-obras="@string.Join(",", r.Fichas.Select(f => f.ObraId.ToString("D")))">
+    <div class="chat-bubble max-w-[95%] space-y-2 bg-base-200 text-sm text-base-content">
+        <p class="whitespace-pre-wrap">@r.Texto</p>
+        @if (r.Fichas.Count > 0)
+        {
+            <ul class="space-y-2" aria-label="Libros sugeridos">
+                @foreach (var ficha in r.Fichas)
+                {
+                    <li class="flex gap-3 rounded-box border border-[var(--bh-linea)] bg-base-100 p-2">
+                        <div class="w-12 shrink-0">
+                            @if (ficha.PortadaHuella is { } huella)
+                            {
+                                <img class="aspect-[2/3] w-12 rounded object-cover" src="/portadas/@huella" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="aspect-[2/3] w-12 rounded bg-base-300" aria-hidden="true"></div>
+                            }
+                        </div>
+                        <div class="min-w-0 space-y-1 text-xs">
+                            <a class="link text-sm font-semibold" href="@ficha.Ruta">@ficha.Titulo</a>
+                            <p class="bh-sub">@ficha.Autor</p>
+                            @foreach (var edicion in ficha.Ediciones)
+                            {
+                                var formato = edicion.Formato == FormatoEnLaFicha.Impreso ? "Impreso" : "Digital";
+                                <p class="flex items-start gap-1">
+                                    @switch (edicion.Disponibilidad)
+                                    {
+                                        case DisponibilidadEnLaFicha.Disponible:
+                                            <bh-icono nombre="exito" clase="mt-0.5 size-3.5 shrink-0 text-success" />
+                                            <span class="min-w-0">@formato · @FormatoPeruano.Soles(edicion.Precio):
+                                                @(edicion.PorSucursal.Count > 0 ? string.Join(", ", edicion.PorSucursal.Select(s => $"{s.Sucursal} ({s.Unidades})")) : "disponible")</span>
+                                            break;
+                                        case DisponibilidadEnLaFicha.Agotado:
+                                            <bh-icono nombre="agotado" clase="mt-0.5 size-3.5 shrink-0 text-error" />
+                                            <span class="min-w-0">@formato agotado · @FormatoPeruano.Soles(edicion.Precio)</span>
+                                            break;
+                                        case DisponibilidadEnLaFicha.DisponibleAlInstante:
+                                            <bh-icono nombre="rayo" clase="mt-0.5 size-3.5 shrink-0 text-success" />
+                                            <span class="min-w-0">@formato · @FormatoPeruano.Soles(edicion.Precio): al instante</span>
+                                            break;
+                                        default:
+                                            <bh-icono nombre="aviso" clase="mt-0.5 size-3.5 shrink-0 text-warning" />
+                                            <span class="min-w-0">@formato · @FormatoPeruano.Soles(edicion.Precio): no se puede confirmar la disponibilidad</span>
+                                            break;
+                                    }
+                                    @if (edicion.Frescura == FrescuraEnLaFicha.PuedeEstarDesactualizada)
+                                    {
+                                        <span class="opacity-70">(puede estar desactualizada)</span>
+                                    }
+                                </p>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        <p class="flex flex-wrap items-center gap-2">
+            @foreach (var enlace in r.Enlaces)
+            {
+                <a class="btn btn-outline btn-xs" href="@enlace.Ruta">@enlace.Texto <bh-icono nombre="flecha" clase="size-3" /></a>
+            }
+            @foreach (var origen in r.Origen)
+            {
+                switch (origen)
+                {
+                    case OrigenDeLaRespuesta.Catalogo:
+                        <span class="badge badge-ghost badge-sm gap-1"><bh-icono nombre="libro" clase="size-3" />Del catálogo</span>
+                        break;
+                    case OrigenDeLaRespuesta.Ayuda:
+                        <span class="badge badge-ghost badge-sm gap-1"><bh-icono nombre="documento" clase="size-3" />De la ayuda</span>
+                        break;
+                    default:
+                        <span class="badge badge-ghost badge-sm gap-1"><bh-icono nombre="info" clase="size-3" />De la tienda</span>
+                        break;
+                }
+            }
+        </p>
+    </div>
+</div>
