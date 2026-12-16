@@ -71,7 +71,7 @@ MENV --> MPED
 MDEV --> MPED
 MPED --> MBIB
 MASI --> MCAT
-MASI --> MPED
+MASI --> MIDE
 MCAR -->|"REST + credencial de servicio"| MSEL
 MCAT -->|"REST"| MFUE
 WEB -->|"REST - gestión de sucursal"| MFUE
@@ -144,8 +144,8 @@ La vista de despliegue sobre las VMs de Oracle está en [despliegue](05-desplieg
 | :--- | :--- | :--- |
 | **Servicio E-commerce** | Todo lo que ve el cliente y la administración de la venta: catálogo (impresos y digitales), carrito, checkout, pagos, pedidos, envíos, devoluciones, biblioteca digital, Libro de Reclamaciones, identidad y asistente, con la interfaz web de Tienda, Sucursal y Admin. Único sistema con el que interactúa el cliente final. | AD01, AD02, AD15 |
 | **Interfaz web** | Capa de presentación del E-commerce (MVC con Razor y htmx): tres áreas por rol. La Presentación no contiene reglas de negocio; las de la sesión web (plazos, renovación, cierre, borrador y área por rol) son del módulo `Web`. Llama a los módulos en el mismo proceso y al Inventario por REST, solo desde el servidor. Se sirve en dos hosts: la tienda y la gestión del personal. | RC01, RC03, AD15 |
-| **Módulo Identidad** | Autentica usuarios (con segundo factor para el personal), emite credenciales con rol y sucursal, firma con una clave propia que rota, y emite el contexto de lectura del asistente. Su esquema tiene un rol aparte. | AD05, AD18, AD22 |
-| **Módulo Asistente** | Recomienda libros y responde dudas con datos de los otros módulos y del Inventario y un LLM externo. Solo lectura; su caída no afecta la compra. | AD07, AD28 |
+| **Módulo Identidad** | Autentica usuarios (con segundo factor para el personal), emite credenciales con rol y sucursal, firma con una clave propia que rota, y emite el contexto de lectura del asistente (sin consumidor en esta versión: el estado de pedidos del asistente queda diferido). Su esquema tiene un rol aparte. | AD05, AD18, AD22 |
+| **Módulo Asistente** | Recomienda libros y responde dudas de clientes con sesión con datos del catálogo (que incluye la disponibilidad del Inventario), de su ayuda propia publicada y un LLM externo. Solo lectura; su caída no afecta la compra. | AD07, AD28 |
 | **Servicio Inventario** | Fuentes por sucursal, stock vendible (físico − reservas), reservas, selección de fuente, traslados, ajustes, ingreso de mercadería y unidades vendidas. Sin entrada pública. | AD01, AD08 |
 | **Bases `ecommerce` e `inventario`** | Una base por servicio, con un esquema por módulo y un rol por esquema; Identidad queda aislada por rol. No hay llaves foráneas ni consultas entre bases. | AD03, AD12, AD18 |
 | **Cloudflare y Nginx** | Cloudflare protege, cifra y limita el acceso; Nginx enruta por host (tienda y gestión). | AD13, AD14 |
@@ -170,7 +170,7 @@ Cada módulo es una carpeta dentro de las capas del servicio (no un proyecto apa
 | **Biblioteca digital** | Acceso del titular a sus libros digitales y descargas con URL firmada de corta duración y límite por compra. Nunca consulta al Inventario. | `ecommerce-biblioteca-digital` | Catálogo, Carrito y checkout, Pagos, Identidad |
 | **Libro de Reclamaciones** | Hoja de reclamación, su respuesta y su conservación. | `ecommerce-libro-reclamaciones` | Identidad |
 | **Identidad** | Registro, sesión, segundo factor, usuarios y roles, derechos ARCO y firma de las credenciales; esquema aislado por rol. | `identidad-seguridad` | Ninguno (todos usan su contexto de actor) |
-| **Asistente** | Recomendaciones y consulta del estado de pedidos con un LLM externo; solo lectura. | `asistente-compra-ia` | Catálogo, Pedidos, Identidad, cliente del Inventario |
+| **Asistente** | Recomendaciones, disponibilidad y respuestas de su ayuda propia con un LLM externo, solo para clientes con sesión; solo lectura. El estado de pedidos queda diferido a una versión posterior (enlaza «Mis pedidos»). | `asistente-compra-ia` | Catálogo, Identidad |
 | **Interfaz web** | Áreas Tienda, Sucursal y Admin, sesión del servidor (módulo `Web`), estados estándar e índice infinito; la Presentación sin reglas de negocio y el módulo `Web` con las reglas de la sesión y el generador puro del índice infinito (`Web/Indice`, sin estado ni base de datos; contrato público `IIndiceInfinito`). | `web-base`, `web-indice-infinito` | Todos los módulos, cliente del Inventario |
 
 **Servicio Inventario (4 módulos)**
@@ -193,7 +193,7 @@ Cada módulo es una carpeta dentro de las capas del servicio (no un proyecto apa
 | Módulos del E-commerce | Otros módulos del E-commerce | Llamada en el mismo proceso, por el contrato público del módulo | Orquestar la compra y consultar datos; nunca el interior de otro módulo ni su esquema. |
 | E-commerce | Inventario | REST síncrono (red privada), con credencial de servicio y la identidad del actor | Consultar disponibilidad real, reservar, confirmar y liberar; gestión de sucursal. |
 | Inventario | E-commerce | REST (aviso) | Informar que un traslado vinculado a un pedido fue recibido. |
-| Asistente | Catálogo, Pedidos e Inventario | Contrato público y REST de solo lectura | Obtener datos, sin acceder a las bases; los pedidos con el contexto de lectura del propio cliente. |
+| Asistente | Catálogo e Identidad | Contrato público de solo lectura | Obtener las obras y su disponibilidad (el Catálogo consulta al Inventario) y el estado de la cuenta, sin acceder a las bases; no usa Pedidos ni el contexto de lectura del cliente en esta versión. |
 | Inventario | Módulo Identidad | Clave pública de verificación | Validar credenciales sin consultar en cada solicitud. |
 | Servicios | Proveedor de correo | API externa | Códigos de seguridad, respuestas a reclamos, alertas y avisos de pago pendiente. |
 | E-commerce e Inventario | Su base | SQL | Persistir; el E-commerce además usa Redis. |

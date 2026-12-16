@@ -240,46 +240,44 @@ class API,REG,SES,REC,MFA,USU,CTA,CLA,AUD,PR,PM,PA,PT,DB,COR n
 
 ## 4. Módulo Asistente (dentro del E-commerce)
 
-Módulo de versión reducida y de solo lectura (AD28). Corre en el proceso del E-commerce con un cliente HTTP propio y un límite de concurrencia, para que su falla no afecte la compra.
+Módulo de versión reducida y de solo lectura (AD28), solo para clientes con sesión (ASI-19). Corre en el proceso del E-commerce con un cliente HTTP propio hacia el LLM, un límite de 5 consultas simultáneas y 30 segundos por llamada (ASI-20), para que su falla no afecte la compra.
 
 ```mermaid
 flowchart TD
-API["Api<br/>consulta del cliente"]
+API["Api<br/>consulta del cliente con sesión"]
 
 subgraph APL["Aplicación"]
-CON["Consulta<br/>valida tamaño, límites y alcance<br/>ASI-09, ASI-14"]
-REC["Recomendación y disponibilidad<br/>ASI-01, ASI-02, ASI-10"]
-PEDM["Estado de pedidos<br/>ASI-04, ASI-19"]
-GUA["Guardas de salida<br/>texto plano, fundamento en datos, tope<br/>ASI-12, ASI-16, ASI-17"]
+CON["Consulta<br/>valida sesión de cliente, textos aceptados, tamaño,<br/>límites, tope de gasto y apagado<br/>ASI-09, ASI-14, ASI-19, ASI-24, ASI-25, ASI-32"]
+REC["Recomendación y disponibilidad<br/>ASI-01, ASI-02, ASI-10, ASI-31"]
+AYU["Respuestas de la ayuda y enlace a «Mis pedidos»<br/>ASI-04, ASI-21, ASI-22"]
+GUA["Guardas de salida<br/>texto plano, enlaces del servidor, fundamento en datos, tope<br/>ASI-12, ASI-16, ASI-17"]
 end
 
 subgraph PUE["Puertos"]
-PC(["Cliente de catálogo e inventario<br/>credencial de servicio de solo lectura"])
-PP(["Cliente de pedidos<br/>credencial del cliente, 5 min, solo lectura"])
+PC(["Catálogo y disponibilidad<br/>contrato público, solo lectura"])
+PA(["Ayuda publicada del asistente<br/>versión aprobada"])
 PL(["Proveedor de LLM"])
 end
 
-ECO["Contratos públicos de Catálogo y Pedidos<br/>(mismo proceso)"]
-INV["Servicio de Inventario<br/>(REST de solo lectura)"]
+ECO["Contratos públicos de Catálogo e Identidad<br/>(mismo proceso)"]
 LLM["Proveedor de LLM"]
 
 API --> CON
 CON --> REC
-CON --> PEDM
+CON --> AYU
 CON --> GUA
+CON --> ECO
 REC --> PC
-PEDM --> PP
+AYU --> PA
 CON --> PL
 PC --> ECO
-PC --> INV
-PP --> ECO
 PL --> LLM
 
 classDef n fill:#222,stroke:#fff,color:#fff
-class API,CON,REC,PEDM,GUA,PC,PP,PL,ECO,INV,LLM n
+class API,CON,REC,AYU,GUA,PC,PA,PL,ECO,LLM n
 ```
 
-El asistente no tiene acceso a ninguna base de datos ni herramientas de escritura. El filtro de los pedidos lo aplica el módulo de pedidos con el contexto de lectura del cliente.
+El asistente no tiene acceso a ninguna base de datos ni herramientas de escritura, ni un cliente propio del Inventario: la disponibilidad le llega por el contrato público del Catálogo. El componente de estado de pedidos y su puerto (cliente de pedidos con el contexto de lectura de 5 minutos del cliente, IDE-33) quedan diferidos a una versión posterior; por ahora el asistente solo enlaza «Mis pedidos» (ASI-04).
 
 ## 5. Interfaz web (presentación del E-commerce)
 

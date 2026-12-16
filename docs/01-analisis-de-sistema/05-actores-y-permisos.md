@@ -44,7 +44,7 @@ Soporte (ayudas del cliente) lo cubre hoy el administrador central. Un rol de so
 | Aprobar, rechazar y despachar traslados | — | — | ◐ (solo origen) | — | ● | `inventario-traslados` |
 | Recibir traslados | — | — | ◐ (solo destino) | — | ● | `inventario-traslados` |
 | Seguir traslados | — | — | ◐ | ● | ● | `inventario-traslados` |
-| Usar el asistente de compra | ◐ (solo catálogo) | ● | ● | ● | ● | `asistente-compra-ia` |
+| Usar el asistente de compra (los demás ven la invitación a ingresar con una cuenta de cliente) | — | ● | — | — | — | `asistente-compra-ia` |
 | Gestionar usuarios, roles y sucursales | — | — | — | — | ● | `identidad-seguridad` |
 | Gestionar mi cuenta, consentimientos y solicitudes ARCO | — | ◐ | — | — | — | `identidad-seguridad` |
 | Corregir mi nombre y cambiar mi correo (con contraseña y verificación del correo nuevo) | — | ● | ● | ● | ● | `identidad-seguridad` |

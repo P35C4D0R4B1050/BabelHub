@@ -138,7 +138,7 @@ Cambios aditivos y repetibles que prevalecen sobre las tablas anteriores donde d
 
 ## 4.1 Asistente (sin tablas propias)
 
-El Asistente no tiene datos de negocio (los obtiene de los contratos de otros módulos y del Inventario, ASI-06) y **no guarda el texto de las consultas ni las respuestas** (ASI-18). Sus eventos de seguridad (acceso denegado, límite excedido) se guardan en la auditoría del E-commerce; el contador de límites de ASI-09 vive en Redis (o, si el plan lo decide, en una tabla `eventos_limite` como la de Inventario).
+El Asistente no tiene datos de negocio (los obtiene de los contratos públicos de otros módulos, incluida la disponibilidad a través del Catálogo, ASI-06) y **no guarda el texto de las consultas ni las respuestas** (ASI-18). Sus eventos de seguridad (acceso denegado, límite excedido) se guardan en la auditoría del E-commerce; el contador de límites de ASI-09 vive en Redis (o, si el plan lo decide, en una tabla `eventos_limite` como la de Inventario), y el gasto estimado del día de ASI-24 se conserva tras reiniciar donde lo fije el plan.
 
 ## 5. Índices y rendimiento
 

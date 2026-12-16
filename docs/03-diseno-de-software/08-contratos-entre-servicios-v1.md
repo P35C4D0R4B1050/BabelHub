@@ -23,7 +23,7 @@ Congela los contratos REST entre el E-commerce y el Inventario (bloque ECO-0, 20
 
 ## 2. Disponibilidad y ediciones
 
-Alcance de lectura para el catálogo y el asistente; el registro de una edición lo hace la administración con su token. El E-commerce guarda la última disponibilidad conocida 10 minutos (CAT-12).
+Alcance de lectura para el catálogo (el asistente obtiene la disponibilidad a través del Catálogo); el registro de una edición lo hace la administración con su token. El E-commerce guarda la última disponibilidad conocida 10 minutos (CAT-12).
 
 | Operación | Método y ruta | Alcance | Token | Clave | Éxito | Solicitud | Respuesta | Errores |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- | :--- | :--- |

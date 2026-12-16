@@ -1002,7 +1002,7 @@ Cuando el adaptador de Mercado Pago pase sus pruebas y tengas las credenciales d
 
 ### 15.2 LLM del asistente (B06)
 
-Tienes una API key de Anthropic. El asistente (ECO-12) está **diferido** y su variable de entorno aún no existe: `specs/asistente-compra-ia/decisions.md` D07 fija la compuerta (alta en `NombresDeSecretos` y en el redactor, `docs/05-seguridad/06-seguridad-del-asistente.md`, base legal de la transferencia fuera del país). **Hasta entonces no la escribas en ningún archivo.** Cuando exista: va **solo** en `ventas/ecommerce.env` de VM-VENTAS (nunca en `ecommerce-gestion.env` ni en otra VM), con permisos 600, y se rota si hay sospecha (Anthropic Console → API keys → revocar y crear).
+Tienes una API key de Anthropic. El asistente (ECO-12) llega en la v0.1.8 y su variable de entorno aún no existe: el plan de `asistente-compra-ia` fija la compuerta (la anterior, D07 y D17, está en `progress/borradores-de-plan/asistente-compra-ia-2026-12-03/decisions.md`) (alta en `NombresDeSecretos` y en el redactor, `docs/05-seguridad/06-seguridad-del-asistente.md`, base legal de la transferencia fuera del país). **Hasta entonces no la escribas en ningún archivo.** Cuando exista: va **solo** en `ventas/ecommerce.env` de VM-VENTAS (nunca en `ecommerce-gestion.env` ni en otra VM), con permisos 600, y se rota si hay sospecha (Anthropic Console → API keys → revocar y crear).
 
 ### 15.3 WhatsApp (B07)
 

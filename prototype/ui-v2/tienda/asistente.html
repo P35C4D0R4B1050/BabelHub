@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es-PE" data-theme="babelhub">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Asistente de compra (maqueta) · BabelHub</title>
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<link rel="stylesheet" href="../assets/theme.css">
+<script src="../assets/data.js"></script>
+<script src="../assets/app.js"></script>
+<style>
+  /* El panel: en escritorio, una ventana flotante no modal abajo a la derecha; en teléfonos, una hoja a pantalla completa. */
+  #asi-panel { position: fixed; z-index: 45; display: none; }
+  #asi-panel[data-abierto] { display: flex; }
+  @media (min-width: 640px) { #asi-panel { right: 1rem; bottom: 5.5rem; width: 24rem; height: min(38rem, calc(100vh - 7rem)); } }
+  @media (max-width: 639px) { #asi-panel { inset: 0; } }
+  @media (prefers-reduced-motion: no-preference) { #asi-panel[data-abierto] { animation: asi-entrar .15s ease-out; } }
+  @keyframes asi-entrar { from { opacity: 0; transform: translateY(.5rem); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .asi-giro { animation: none !important; } }
+</style>
+</head>
+<body data-area="tienda" data-page="catalogo" data-estados="normal,vacio,cargando,visitante,personal,textos-pendientes,verificacion,ocupado,no-disponible,tope,apagado,limite,demasiado-larga">
+<div id="page-content" hidden>
+  <div class="max-w-5xl mx-auto px-4 py-8 space-y-4" id="raiz">
+    <h1 class="font-display text-3xl">Maqueta del asistente de compra</h1>
+    <p class="max-w-prose opacity-80">Página del prototipo para aprobar el diseño del botón flotante y del panel (spec <code>asistente-compra-ia</code>, v0.1.8). Usa la barra inferior izquierda para ver cada estado. El botón aparece en toda la tienda salvo checkout, pago, ingreso y contacto. La conversación se conserva solo en esta pestaña del navegador y se borra al cerrarla o al cerrar sesión.</p>
+    <div id="vitrina" class="grid gap-4 grid-cols-2 sm:grid-cols-4"></div>
+  </div>
+</div>
+
+<script>
+BH.ready(() => {
+  // La vitrina de fondo muestra que el botón no tapa precios ni acciones.
+  document.getElementById('vitrina').innerHTML = BH.obras.slice(0, 8).map((o) => `
+    <a class="card bg-base-100 border border-[var(--bh-linea)] hover:shadow" href="libro.html?id=${o.id}">${BH.cover(o)}<div class="card-body p-3 gap-1"><h2 class="font-semibold text-sm line-clamp-2">${o.titulo}</h2><p class="bh-sub text-xs">${o.autor}</p><p class="font-display text-lg">${BH.money(BH.desde(o))}</p></div></a>`).join('');
+
+  // Se retira el chat simulado del prototipo y se pone el del diseño nuevo.
+  document.getElementById('fab-chat')?.remove();
+  document.getElementById('dlg-chat')?.remove();
+
+  const estado = BH.estado;
+  const cliente = BH.logueado();
+  const ej = BH.obras.slice(0, 3);
+  const disp = (o) => {
+    const partes = [];
+    if (o.impreso) {
+      const s = BH.conStock(o);
+      partes.push(s.length
+        ? `<span class="inline-flex items-center gap-1">${BH.icon('check', 'size-3.5 text-success')}Impreso: ${s.slice(0, 3).map((x) => `${x.nombre} (${BH.vendible(o, x.id)})`).join(', ')}${s.length > 3 ? ` y ${s.length - 3} más` : ''}</span>`
+        : `<span class="inline-flex items-center gap-1">${BH.icon('x', 'size-3.5 text-error')}Impreso agotado</span>`);
+    }
+    if (o.digital) partes.push(BH.digitalEstado(o).ok
+      ? `<span class="inline-flex items-center gap-1">${BH.icon('bolt', 'size-3.5 text-success')}Digital: al instante</span>`
+      : `<span class="inline-flex items-center gap-1">${BH.icon('x', 'size-3.5 text-error')}Digital no disponible</span>`);
+    return partes.join('<br>');
+  };
+  const ficha = (o, motivo) => `
+    <li class="flex gap-3 p-2 rounded-box border border-[var(--bh-linea)] bg-base-100">
+      <div class="w-12 shrink-0">${BH.cover(o, 'w-12 aspect-[2/3]')}</div>
+      <div class="min-w-0 text-xs space-y-1">
+        <a class="link font-semibold text-sm" href="libro.html?id=${o.id}">${o.titulo}</a>
+        <p class="bh-sub">${o.autor} · desde ${BH.money(BH.desde(o))}</p>
+        <p class="italic opacity-80">${motivo}</p>
+        <p>${disp(o)}</p>
+      </div>
+    </li>`;
+  const origen = (txt, icono) => `<span class="badge badge-ghost badge-sm gap-1">${BH.icon(icono, 'size-3')}${txt}</span>`;
+  const yo = (t) => `<div class="chat chat-end"><div class="chat-bubble chat-bubble-primary text-sm whitespace-pre-wrap">${t}</div></div>`;
+  const bot = (html) => `<div class="chat chat-start"><div class="chat-bubble bg-base-200 text-base-content text-sm space-y-2 max-w-[95%]">${html}</div></div>`;
+  const aviso = (tipo, icono, titulo, texto) => `<div role="status" class="alert alert-${tipo} alert-soft text-sm items-start">${BH.icon(icono, 'size-5 shrink-0')}<div><p class="font-semibold">${titulo}</p><p>${texto}</p></div></div>`;
+
+  const conversacion = `
+    ${yo('Quiero algo con una trama parecida a ' + ej[0].titulo)}
+    ${bot(`<p>Te sugiero estas obras del catálogo; comparten una saga familiar con un tono mágico.</p>
+      <ul class="space-y-2">${ficha(ej[1], 'Saga de una familia a lo largo de varias generaciones.')}${ficha(ej[2], 'Realismo mágico en un pueblo aislado.')}</ul>
+      <p class="flex flex-wrap gap-1">${origen('Del catálogo', 'book')}</p>`)}
+    ${yo('¿Cómo devuelvo un libro digital?')}
+    ${bot(`<p>Puedes pedir el reembolso si todavía no lo descargaste o si el archivo está defectuoso. Se pide desde «Mis pedidos», en el pedido correspondiente.</p>
+      <p class="flex flex-wrap gap-2"><a class="btn btn-xs btn-outline" href="pedidos.html">Ir a Mis pedidos ${BH.icon('arrow', 'size-3')}</a>${origen('De la ayuda', 'doc')}</p>`)}`;
+
+  const sugerencias = ['Recomiéndame una novela corta', '¿Tienen libros de ciencia ficción?', 'Algo parecido a ' + ej[0].titulo, '¿Cómo funcionan los libros digitales?'];
+  const vacio = `
+    ${bot('<p>¡Hola! Puedo recomendarte libros del catálogo, buscar por tema o por tramas parecidas, decirte dónde hay stock y explicarte cómo funciona la tienda.</p>')}
+    <div class="flex flex-wrap gap-2" aria-label="Sugerencias">${sugerencias.map((s) => `<button type="button" class="btn btn-sm btn-ghost border border-[var(--bh-linea)] font-normal">${s}</button>`).join('')}</div>`;
+
+  let cuerpo = conversacion, puedeEscribir = true, pie = '';
+  if (estado === 'personal') {
+    cuerpo = '<div class="p-2 space-y-3 text-sm"><p>El asistente es para clientes de la tienda. Tu cuenta es del personal: ingresa con una cuenta de cliente para usarlo.</p></div>';
+    puedeEscribir = false;
+  } else if (estado === 'textos-pendientes') {
+    cuerpo = '<div class="p-2 space-y-3 text-sm"><p>Actualizamos la política de privacidad: ahora explica cómo se tratan las consultas al asistente. Acéptala para seguir usándolo.</p><a class="btn btn-primary btn-sm" href="legal.html?doc=privacidad">Revisar y aceptar</a></div>';
+    puedeEscribir = false;
+  } else if (estado === 'verificacion') {
+    pie = aviso('warning', 'shield', 'Confirma que eres una persona', 'Para seguir, completa una verificación rápida en la página del asistente; tu conversación sigue en esta pestaña.') + '<a class="btn btn-sm btn-outline" href="#">Ir a verificar</a>';
+  } else if (!cliente || estado === 'visitante') {
+    cuerpo = `<div class="p-2 space-y-3 text-sm"><p>El asistente es para clientes con cuenta. Ingresa con tu cuenta de cliente para pedir recomendaciones, buscar por tema o por tramas parecidas y resolver dudas sobre la tienda.</p>
+      <div class="flex gap-2"><a class="btn btn-primary btn-sm" href="login.html">Ingresar</a><a class="btn btn-ghost btn-sm" href="login.html#registro">Crear cuenta</a></div></div>`;
+    puedeEscribir = false;
+  } else if (estado === 'vacio') cuerpo = vacio;
+  else if (estado === 'cargando') cuerpo = conversacion + yo('¿Hay ' + ej[0].titulo + ' en Cusco?') + `<div class="chat chat-start" role="status"><div class="chat-bubble bg-base-200 text-base-content text-sm inline-flex items-center gap-2"><span class="loading loading-dots loading-sm asi-giro" aria-hidden="true"></span>Buscando en el catálogo…</div></div>`;
+  else if (estado === 'ocupado') pie = aviso('warning', 'clock', 'El asistente está ocupado', 'Hay muchas consultas en este momento. Inténtalo de nuevo en unos segundos.');
+  else if (estado === 'no-disponible') pie = aviso('error', 'warn', 'El asistente no está disponible', 'Puedes seguir comprando con normalidad. Vuelve a intentarlo más tarde.');
+  else if (estado === 'tope') { cuerpo = vacio.split('<div class="flex flex-wrap gap-2"')[0]; pie = aviso('info', 'clock', 'Disponible otra vez mañana', 'El asistente alcanzó su límite de uso de hoy. La tienda funciona con normalidad.'); puedeEscribir = false; }
+  else if (estado === 'apagado') { cuerpo = ''; pie = aviso('info', 'warn', 'El asistente no está disponible', 'Lo reactivaremos pronto. Puedes buscar libros con el buscador de la tienda.'); puedeEscribir = false; }
+  else if (estado === 'limite') pie = aviso('warning', 'clock', 'Hiciste muchas consultas seguidas', 'Espera 40 segundos antes de volver a preguntar.');
+  else if (estado === 'demasiado-larga') pie = aviso('error', 'warn', 'Tu consulta es demasiado larga', 'Escribe 500 caracteres como máximo.');
+
+  document.body.insertAdjacentHTML('beforeend', `
+    <button id="asi-boton" type="button" class="btn btn-primary btn-circle fixed bottom-4 right-4 z-40 shadow-lg size-14"
+      aria-label="Abrir el asistente de compra" aria-expanded="false" aria-controls="asi-panel">${BH.icon('chat', 'size-6')}</button>
+    <section id="asi-panel" role="dialog" aria-labelledby="asi-titulo" aria-describedby="asi-aviso"
+      class="flex-col bg-base-100 sm:rounded-box sm:border border-[var(--bh-linea)] shadow-2xl overflow-hidden">
+      <header class="px-4 py-3 border-b border-[var(--bh-linea)] flex items-center gap-2">
+        <div class="flex-1"><h2 id="asi-titulo" class="font-display text-xl leading-tight">Asistente de compra</h2>
+          <p class="text-xs opacity-70">Usa solo datos reales del catálogo, del stock y de la ayuda.</p></div>
+        <button id="asi-cerrar" type="button" class="btn btn-sm btn-circle btn-ghost" aria-label="Cerrar el asistente">${BH.icon('x', 'size-4')}</button>
+      </header>
+      <p id="asi-aviso" class="mx-3 mt-3 text-xs rounded-box bg-base-200 p-2 flex gap-2">${BH.icon('shield', 'size-4 shrink-0')}
+        <span>Tus preguntas se envían a un proveedor de inteligencia artificial fuera del Perú para responderte. BabelHub no las guarda; el proveedor las trata como indica la <a class="link" href="legal.html?doc=privacidad">política de privacidad</a>. No escribas datos personales.</span></p>
+      <div id="asi-log" class="flex-1 overflow-y-auto p-3 space-y-3" aria-live="polite" aria-relevant="additions">${cuerpo}${pie}</div>
+      ${puedeEscribir ? `
+      <form id="asi-form" class="p-3 border-t border-[var(--bh-linea)] space-y-1">
+        <label for="asi-texto" class="sr-only">Tu pregunta</label>
+        <div class="flex gap-2 items-end">
+          <textarea id="asi-texto" rows="2" maxlength="500" class="textarea flex-1 resize-none text-sm" placeholder="Pregunta por un libro, un tema o cómo funciona la tienda" aria-describedby="asi-cuenta"></textarea>
+          <button class="btn btn-primary" ${estado === 'cargando' ? 'disabled' : ''}>Enviar</button>
+        </div>
+        <p class="flex justify-between text-xs opacity-70"><span>Enter envía · Mayús+Enter salta de línea</span><span id="asi-cuenta">0/500</span></p>
+      </form>` : ''}
+    </section>`);
+
+  const boton = document.getElementById('asi-boton'), panel = document.getElementById('asi-panel');
+  const abrir = () => { panel.setAttribute('data-abierto', ''); boton.setAttribute('aria-expanded', 'true'); (document.getElementById('asi-texto') || document.getElementById('asi-cerrar')).focus(); };
+  const cerrar = () => { panel.removeAttribute('data-abierto'); boton.setAttribute('aria-expanded', 'false'); boton.focus(); };
+  boton.addEventListener('click', () => (panel.hasAttribute('data-abierto') ? cerrar() : abrir()));
+  document.getElementById('asi-cerrar').addEventListener('click', cerrar);
+  panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
+  const t = document.getElementById('asi-texto');
+  if (t) t.addEventListener('input', () => { document.getElementById('asi-cuenta').textContent = `${t.value.length}/500`; });
+  if (BH.param('abierto') !== '0') abrir();
+});
+</script>
+</body>
+</html>

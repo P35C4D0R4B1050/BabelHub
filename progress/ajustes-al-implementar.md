@@ -148,6 +148,8 @@ Los planes no se pueden editar sin perder la aprobación: lo que cambió al impl
 ## 11. `asistente-compra-ia` (plan del 2026-11-19): lo que exige a otros planes
 
 > El plan del Asistente (ECO-12) necesita piezas de planes ya aprobados que ese plan no incluye. Quien implemente cada plan debe hacerlas **antes** de T18 y T20 de `asistente-compra-ia`.
+>
+> **Obsoleto desde el 2026-12-08:** la spec `asistente-compra-ia` se reabrió para la v0.1.8 sin el estado de pedidos (ASI-04 enlaza «Mis pedidos») y sin el contexto de lectura de pedidos. **No implementar** `IPedidosParaElAsistente` por esta sección; las políticas de límite y la llave del asistente las define el plan nuevo.
 
 - [ ] **`ecommerce-pedidos` (ECO-6):** implementar `IPedidosParaElAsistente.Consultar(contexto: ValorSecreto, numeroDePedido?)` (hoy T07 solo lo declara): verifica el contexto con la verificación de Identidad, filtra **siempre** por el cliente del contexto, busca por número o devuelve los 5 pedidos más recientes, devuelve solo número, fecha, estado, tipo de entrega y título y estado por línea (incluido «en tránsito entre sucursales»), responde uniforme a un pedido ajeno o inexistente y deja un solo `AccesoDenegado` por `IDenegacionDeAcceso`; con prueba de pedido ajeno con contexto del asistente (AC-ASI-18).
 - [x] **`identidad-seguridad` (T26, bloque IDE-6):** `IContextoDeLectura` solo tiene `Emitir`; añadir `Verificar(ValorSecreto)` → cliente o inválido (firma, vigencia de 5 minutos, `aud=pedidos`, `typ=lectura-asistente`, sin renovación) utilizable en proceso por Pedidos, y la implementación real de `Emitir`.

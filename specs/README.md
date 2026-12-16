@@ -55,7 +55,7 @@ dotnet run --project tools/SpecCheck -- --write-matrix  # regenera TRACEABILITY.
 | `ecommerce-envios` | E-commerce | ENV | `ecommerce-pedidos`, `inventario-seleccion-fuente`, `identidad-seguridad`, `transversal-notificaciones`, `transversal-auditoria`, `transversal-seguridad` |
 | `ecommerce-devoluciones` | E-commerce | DEV | `ecommerce-pedidos`, `ecommerce-pagos`, `ecommerce-biblioteca-digital`, `inventario-ajustes`, `transversal-auditoria`, `transversal-notificaciones`, `identidad-seguridad` |
 | `ecommerce-libro-reclamaciones` | E-commerce | REC | `identidad-seguridad`, `transversal-notificaciones`, `transversal-auditoria`, `transversal-seguridad` |
-| `asistente-compra-ia` | E-commerce | ASI | `ecommerce-catalogo`, `ecommerce-pedidos`, `identidad-seguridad`, `transversal-seguridad` |
+| `asistente-compra-ia` | E-commerce | ASI | `ecommerce-catalogo`, `identidad-seguridad`, `transversal-seguridad` |
 | `web-base` | E-commerce | WEB | `identidad-seguridad`, `ecommerce-libro-reclamaciones`, `ecommerce-catalogo`, `ecommerce-carrito-checkout`, `ecommerce-biblioteca-digital`, `transversal-auditoria`, `transversal-seguridad` |
 | `web-indice-infinito` *(opcional)* | E-commerce | IND | `web-base`, `transversal-seguridad` |
 | `web-paneles-de-gestion` (0.1.4) | Transversal | PNL | `web-base`, `inventario-fuentes`, `inventario-ajustes`, `inventario-traslados`, `ecommerce-catalogo`, `ecommerce-pedidos` |

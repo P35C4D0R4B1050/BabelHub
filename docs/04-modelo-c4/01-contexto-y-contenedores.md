@@ -6,8 +6,8 @@ BabelHub es un sistema de software formado por dos servicios (E-commerce e Inven
 
 ```mermaid
 flowchart LR
-CLI["Cliente<br/>compra libros impresos y digitales"]
-VIS["Visitante<br/>navega, usa el asistente y registra reclamos"]
+CLI["Cliente<br/>compra libros impresos y digitales y usa el asistente"]
+VIS["Visitante<br/>navega y registra reclamos"]
 ENC["Encargado de sucursal<br/>gestiona el stock y los pedidos de su sucursal"]
 LOG["Personal de logística<br/>traslados y guías de envío"]
 ADM["Administrador central<br/>catálogo, usuarios, auditoría y reclamos"]
@@ -44,11 +44,11 @@ class BH s
 
 | Actor o sistema | Relación | Fuente |
 | :--- | :--- | :--- |
-| Cliente y visitante | Compran, consultan pedidos y biblioteca, usan el asistente y registran reclamos. | `docs/01-analisis-de-sistema/05-actores-y-permisos.md` |
+| Cliente y visitante | Compran, consultan pedidos y biblioteca y registran reclamos; solo el cliente con sesión usa el asistente (el visitante ve la invitación a ingresar). | `docs/01-analisis-de-sistema/05-actores-y-permisos.md` |
 | Encargado, logística y administración | Operan el inventario, los traslados, los envíos, el catálogo y la auditoría según su rol y alcance. | Ídem |
 | Mercado Pago | Cobra y reembolsa; su estado se consulta por la referencia del intento (los avisos firmados quedan deshabilitados sin secreto). | AD17, RC04 |
 | Operador logístico | Genera guías de envío. | RC05 |
-| Proveedor de LLM | Genera las respuestas del asistente; recibe solo datos mínimos. | RC10, RC17 |
+| Proveedor de LLM | Genera las respuestas del asistente; está fuera del país y recibe solo datos mínimos, sin datos de cuenta ni de pedidos. | RC10, RC17 |
 | WhatsApp (n8n + Evolution API) | Avisos de pedidos y traslados con consentimiento. | AD16, RC12 |
 | Proveedor de correo | Códigos de seguridad, respuestas a reclamos y alertas a la administración. | AD30, RC18 |
 | Almacén de archivos | Guarda los EPUB y PDF (Oracle); entrega con URL firmada. | AD19 |
