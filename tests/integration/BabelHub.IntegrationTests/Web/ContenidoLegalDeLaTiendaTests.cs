@@ -93,6 +93,24 @@ public sealed class ContenidoLegalDeLaTiendaTests
     }
 
     [Theory]
+    [InlineData(TipoDeTextoLegal.Terminos)]
+    [InlineData(TipoDeTextoLegal.Privacidad)]
+    [InlineData(TipoDeTextoLegal.Reembolso)]
+    [Trait("Criterio", "AC-COM-12")]
+    public async Task Ningun_parrafo_arrastra_el_titulo_de_otra_seccion_ni_pega_dos_oraciones(TipoDeTextoLegal tipo)
+    {
+        // Hasta la v0.1.7 algunos títulos («## 2. …») quedaban pegados al párrafo anterior y la página los mostraba como texto corrido.
+        var cuerpo = await new ContenidoDeTextosEmbebido().Obtener(tipo);
+        Assert.NotNull(cuerpo);
+
+        Assert.All(cuerpo.Secciones, s => Assert.All(s.Parrafos, p =>
+        {
+            Assert.DoesNotContain("## ", p, StringComparison.Ordinal);
+            Assert.DoesNotMatch(@"[a-záéíóú]\.[A-ZÁÉÍÓÚ][a-záéíóú]", p);
+        }));
+    }
+
+    [Theory]
     [InlineData(TipoDeTextoLegal.Terminos, "terminos")]
     [InlineData(TipoDeTextoLegal.Privacidad, "privacidad")]
     [InlineData(TipoDeTextoLegal.Reembolso, "reembolso")]

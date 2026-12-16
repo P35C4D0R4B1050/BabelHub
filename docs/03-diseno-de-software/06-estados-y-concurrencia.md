@@ -19,7 +19,7 @@ liberada --> [*]
 expirada --> [*]
 ```
 
-Una reserva pendiente reduce el vendible; el físico solo baja al entregar un pedido de recojo, al pasar a en reparto un envío a domicilio o al despachar el traslado vinculado (que recrea la reserva en el destino al recibirlo). Confirmar una reserva expirada se rechaza.
+Una reserva pendiente reduce el vendible; el físico solo baja al entregar un pedido de recojo, al pasar a en reparto un envío a domicilio o al despachar el traslado vinculado (que recrea la reserva en el destino al recibirlo). Confirmar una reserva expirada se rechaza. Con el pago iniciado, quitar un libro del carrito libera en la misma solicitud solo sus líneas pendientes y la reserva queda liberada cuando no le quedan líneas pendientes (CAR-62, CAR-65, SEL-48); lo que falla se reintenta cada minuto y nunca se libera con un cobro vivo ni un pedido confirmado (CAR-63, CAR-66; D24 de `ecommerce-carrito-checkout`).
 
 ### 1.2 Traslado
 

@@ -21,7 +21,7 @@ end
 subgraph PUE["Puertos"]
 PR(["Repositorio de inventario"])
 PC(["Caché"])
-PN(["Notificador"])
+PN(["Buzón de avisos de traslado<br/>D10 de transversal-notificaciones"])
 PA(["Registro de auditoría"])
 PT(["Reloj y usuario actual"])
 end
@@ -29,7 +29,7 @@ end
 subgraph INF["Infraestructura"]
 DB[("PostgreSQL<br/>base inventario")]
 RE[("Redis")]
-N8["n8n"]
+N8["Api del E-commerce<br/>REST, solicitar-aviso"]
 end
 
 API --> FUE
@@ -250,17 +250,19 @@ subgraph APL["Aplicación"]
 CON["Consulta<br/>valida sesión de cliente, textos aceptados, tamaño,<br/>límites, tope de gasto y apagado<br/>ASI-09, ASI-14, ASI-19, ASI-24, ASI-25, ASI-32"]
 REC["Recomendación y disponibilidad<br/>ASI-01, ASI-02, ASI-10, ASI-31"]
 AYU["Respuestas de la ayuda y enlace a «Mis pedidos»<br/>ASI-04, ASI-21, ASI-22"]
-GUA["Guardas de salida<br/>texto plano, enlaces del servidor, fundamento en datos, tope<br/>ASI-12, ASI-16, ASI-17"]
+GUA["Guardas de salida<br/>texto plano, enlaces del servidor, cifras y títulos<br/>fundados en los datos, tope<br/>ASI-12, ASI-16, ASI-17, ASI-35"]
 end
 
 subgraph PUE["Puertos"]
-PC(["Catálogo y disponibilidad<br/>contrato público, solo lectura"])
+PC(["Catálogo y disponibilidad<br/>contratos públicos, solo lectura"])
 PA(["Ayuda publicada del asistente<br/>versión aprobada"])
 PL(["Proveedor de LLM"])
+PG(["Contador de gasto del día<br/>ASI-24"])
 end
 
 ECO["Contratos públicos de Catálogo e Identidad<br/>(mismo proceso)"]
 LLM["Proveedor de LLM"]
+RE[("Redis<br/>almacén de contadores<br/>lim:asistente-gasto:")]
 
 API --> CON
 CON --> REC
@@ -270,14 +272,16 @@ CON --> ECO
 REC --> PC
 AYU --> PA
 CON --> PL
+CON --> PG
 PC --> ECO
 PL --> LLM
+PG --> RE
 
 classDef n fill:#222,stroke:#fff,color:#fff
-class API,CON,REC,AYU,GUA,PC,PA,PL,ECO,LLM n
+class API,CON,REC,AYU,GUA,PC,PA,PL,PG,ECO,LLM,RE n
 ```
 
-El asistente no tiene acceso a ninguna base de datos ni herramientas de escritura, ni un cliente propio del Inventario: la disponibilidad le llega por el contrato público del Catálogo. El componente de estado de pedidos y su puerto (cliente de pedidos con el contexto de lectura de 5 minutos del cliente, IDE-33) quedan diferidos a una versión posterior; por ahora el asistente solo enlaza «Mis pedidos» (ASI-04).
+El asistente no tiene acceso a ninguna base de datos ni herramientas de escritura, ni un cliente propio del Inventario: la disponibilidad le llega por el contrato público del Catálogo. Del Catálogo usa dos lecturas: `IObrasParaElAsistente.ListarOfrecidas` (el catálogo compacto, sin precio ni disponibilidad, que guarda en memoria a lo más 10 minutos) e `IConsultaDeCatalogo.ObtenerObra` (vigencia, precio y disponibilidad de las obras elegidas, leídos al responder). Su único estado fuera del proceso es el contador de gasto del día en el almacén de contadores de límites (Redis), con la clave `lim:asistente-gasto:{AAAAMMDD}` dentro del permiso actual del usuario `limites`; si el almacén no responde o niega el permiso, el asistente informa que no está disponible (decisión D08 de `asistente-compra-ia`). El componente de estado de pedidos y su puerto (cliente de pedidos con el contexto de lectura de 5 minutos del cliente, IDE-33) quedan diferidos a una versión posterior; por ahora el asistente solo enlaza «Mis pedidos» (ASI-04).
 
 ## 5. Interfaz web (presentación del E-commerce)
 

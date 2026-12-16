@@ -131,6 +131,8 @@ services:
       Kestrel__Certificates__Default__Path: /run/secrets/tls-cert.pem
       Kestrel__Certificates__Default__KeyPath: /run/secrets/tls-key.pem
       SSL_CERT_FILE: /run/secrets/ca-bundle.pem
+    # Asistente (asistente-compra-ia, D11): la réplica de gestión queda siempre con el adaptador nulo; ecommerce-gestion.env nunca lleva la llave
+    # BABELHUB__Asistente__Credencial__Llave, que va solo en ecommerce.env de VM-VENTAS.
     env_file:
       - "${BABELHUB_SECRETOS:?}/ecommerce-gestion.env"
     ports:

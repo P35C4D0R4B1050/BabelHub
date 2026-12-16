@@ -88,6 +88,9 @@ services:
       Kestrel__Certificates__Default__Path: /run/secrets/tls-cert.pem
       Kestrel__Certificates__Default__KeyPath: /run/secrets/tls-key.pem
       SSL_CERT_FILE: /run/secrets/ca-bundle.pem
+    # Asistente (asistente-compra-ia, D11 y D12): nada se fija aquí. La llave BABELHUB__Asistente__Credencial__Llave es OPCIONAL y va solo en ecommerce.env de esta VM
+    # (sin ella, adaptador nulo y el panel dice «no disponible»); BABELHUB__Asistente__Adaptador=Claude y BABELHUB__Asistente__TransferenciaAutorizada=true, solo tras la
+    # compuerta de D12. Apagado de emergencia: BABELHUB__Asistente__Activo=false en ecommerce.env y volver a ejecutar desplegar.sh ventas, que recrea este servicio.
     env_file:
       - "${BABELHUB_SECRETOS:?Define BABELHUB_SECRETOS con la carpeta de los secretos de esta VM}/ecommerce.env"
     # Solo el HTTPS entre servicios se publica (el Inventario pide avisos). El 8080 no: Nginx entra por la red `entrada` y n8n por la general.

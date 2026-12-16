@@ -81,7 +81,8 @@ Todos llegan por variables de entorno con el prefijo `BABELHUB__` (el doble guio
 | `BABELHUB__Pagos__Ambiente` | E-commerce | `pruebas` o `produccion`: `pruebas` solo en `Development` y `Test` (nunca en `Staging`) y `produccion` solo en `Production` (PAG-34, PAG-62). No es un secreto. Obligatoria con `mercadopago`. |
 | `BABELHUB__Integraciones__mercadopago__Secreto` (y `…SecretoAnterior`) | E-commerce | La clave secreta de los avisos (`x-signature`) del panel de Mercado Pago. **Opcional por ahora: sin ella la entrada de avisos queda deshabilitada** y el estado de un pago lo confirma la consulta periódica (PAG-60); la longitud mínima que exige el código frente a la que entrega la pasarela está **a confirmar**. Es un secreto de la VM-VENTAS y de nadie más. |
 | `BABELHUB__Pagos__ClaveDeIntentos` y `…ClaveDeIntentosAnterior` | E-commerce | Clave HMAC (al menos 32 bytes, distinta de toda otra) que firma la clave de cada intento de cobro; con la anterior, las claves ya emitidas siguen valiendo hasta que vencen. Sin ella el servicio no arranca (la guarda de arranque de Pagos ya lo exige y está probada; **se conecta al anfitrión con COMP-1**, junto con la comparación contra las demás claves en `RepeticionDeSecretos`). |
-| Llave del proveedor del modelo del asistente (Anthropic; el nombre de la variable lo fija el plan de `asistente-compra-ia`) | E-commerce | Secreto que va **solo en una variable de entorno** del archivo de secretos de la VM (nunca en el repositorio, el registro, la auditoría ni el chat). **Opcional:** sin ella el asistente arranca apagado y responde que no está disponible, sin afectar la compra (ASI-07, ASI-25). Se rota como los demás secretos; antes de activarla se cumple la compuerta de B06 (retención y no entrenamiento verificados, nueva política de privacidad y límite mensual en la consola del proveedor). |
+| `BABELHUB__Asistente__Credencial__Llave` | E-commerce, **solo `ecommerce.env` de VM-VENTAS** (nunca `ecommerce-gestion.env`) | La llave del proveedor del modelo del asistente (Anthropic). Secreto que va **solo en esta variable de entorno** del archivo de secretos de la VM (nunca en el repositorio, el registro, la auditoría ni el chat). **Opcional:** sin ella el asistente arranca con el adaptador nulo y el panel dice que no está disponible, sin afectar la compra (ASI-07, ASI-25); por eso no está en la tabla de `infra/secretos-requeridos.txt`, que la anota como comentario. Se rota como los demás secretos (en la consola del proveedor: revocar y crear). **No se escribe hasta cumplir la compuerta de D12 de `asistente-compra-ia` (B06):** base legal de la transferencia fuera del país firmada, nueva política de privacidad publicada (retención y no entrenamiento verificados), precios contrastados con la página oficial y la llave creada en un espacio de trabajo propio con su límite de gasto mensual. |
+| `BABELHUB__Asistente__Adaptador`, `BABELHUB__Asistente__TransferenciaAutorizada` y `BABELHUB__Asistente__Activo` | E-commerce, `ecommerce.env` de VM-VENTAS | **No son secretos** (D11 de `asistente-compra-ia`). `Adaptador`: `Nulo` (por defecto), `Simulado` (solo `Development` y `Test`) o `Claude`; en los modos `Restauracion` y `Ensayo` se fuerza `Nulo`, y la réplica de gestión queda siempre con el nulo. `Claude` exige la llave, `TransferenciaAutorizada=true` (que se pone solo tras la compuerta de D12) y el host constante `https://api.anthropic.com`; si falta algo, el servicio no arranca y nombra la variable, nunca su valor. `Activo` (por defecto verdadero): `false` apaga el asistente y rige al reiniciar (ASI-25, §6.2). |
 | `BABELHUB__Restauracion__SecretoDeLaMarca` | Ambos | El secreto del HMAC de la marca de un solo uso que `restaurar.sh` emite para arrancar `Restauracion` o `Ensayo` en producción; solo lo conocen el script y el servicio. |
 | `BABELHUB__Ensayo__ProhibidosSha256` | Ambos (solo en el ensayo) | No es un secreto: las huellas SHA-256 de las credenciales de producción, para que el ensayo se niegue a arrancar si alguna variable de secreto coincide con una. |
 | `BABELHUB__Seguridad__ClaveDeRedisDeLimites` | E-commerce y réplica de gestión | Contraseña del usuario `limites` del Redis de contadores. |
@@ -170,16 +171,30 @@ Contactos y responsabilidades: la persona responsable del proyecto decide; el eq
 
 ### 6.1 Purgar una portada ilícita del borde (Catálogo)
 
-Las portadas se sirven en `/portadas/{huella}` con una URL por portada (la huella va en minúsculas y la llave de caché de Cloudflare ignora la cadena de consulta), así que una portada ilícita ya cacheada se purga por su URL exacta.
+Las portadas se sirven en `/portadas/{huella}` con una URL por portada (la huella va en minúsculas y la llave de caché de Cloudflare ignora la cadena de consulta), así que una portada ilícita ya cacheada se purga por su URL exacta. Desde el 2026-12-04 la misma ruta existe también en el host de gestión, donde el formulario de la obra muestra la portada actual (T18 de `specs/ecommerce-catalogo/decisiones-de-implementacion.md`): la URL se purga en los dos hosts.
 
 | Paso | Qué se hace |
 | :--- | :--- |
 | 1 | **Antes de cambiar nada**, se copia la URL de la portada ilícita (la de la imagen en la ficha pública de la obra: `https://<host-de-la-tienda>/portadas/<huella de 64 hexadecimales>`). La auditoría guarda solo los primeros 16 caracteres de la huella, así que después de reemplazar la portada la URL completa ya no se ve en la interfaz. |
 | 2 | La administración central reemplaza la portada (o da de baja la obra) en la interfaz del Catálogo; la portada nueva tiene otra huella y otra URL. |
-| 3 | En Cloudflare, *Caching → Configuration → Purge Cache → Custom purge*, se pega la URL completa copiada en el paso 1 y se purga. |
+| 3 | En Cloudflare, *Caching → Configuration → Purge Cache → Custom purge*, se pega la URL completa copiada en el paso 1, y la misma ruta en el host de gestión, y se purga. |
 | 4 | Si el objeto ya no debe existir, se borra del contenedor `portadas` con la credencial de administración del almacén (no la `catalogo-archivos`, que solo lo hace por el caso de uso) y se deja el hallazgo en `progress/`. |
 
 Reglas del contenedor: el ciclo de vida (`infra/almacen/ciclo-de-vida.json`) aborta las subidas multipart incompletas; los libros y las portadas nunca son públicos, y los libros solo se entregan con URL firmada de corta duración.
+
+### 6.2 Apagado de emergencia del asistente (ASI-25)
+
+Ante un abuso, un gasto inesperado, un comportamiento extraño del modelo o una sospecha sobre la llave, el asistente se apaga sin tocar el resto de la tienda. El cambio rige **al reiniciar** el E-commerce de la tienda (D11 de `asistente-compra-ia`); no hay interruptor en la administración.
+
+| Paso | Qué se hace |
+| :--- | :--- |
+| 1 | En el archivo de secretos de **VM-VENTAS** (`ventas/ecommerce.env` en la carpeta de secretos de tu equipo, o `/etc/babelhub/secretos/ecommerce.env` en la VM) se pone `BABELHUB__Asistente__Activo="false"`. Si la llave puede estar expuesta, además se revoca en la consola del proveedor y se borra la línea de `BABELHUB__Asistente__Credencial__Llave` (sin llave, el asistente queda con el adaptador nulo). |
+| 2 | Si se editó en tu equipo, se copia el archivo a VM-VENTAS como en la guía del primer despliegue §10.3. |
+| 3 | Se reinicia **solo la tienda**: en VM-VENTAS se vuelve a ejecutar `scripts/desplegar.sh ventas` con las mismas variables y opciones de la guía §13.1; Compose recrea el servicio que cambió (el E-commerce) y deja igual los demás. VM-INVENTARIO no se toca: la réplica de gestión ya corre con el adaptador nulo. |
+| 4 | Se comprueba con una cuenta de cliente que el panel dice que el asistente no está disponible (motivo `apagado`) y que la compra sigue. |
+| 5 | Se registra el incidente (§6) y, para volver a encenderlo, se quita la línea o se pone `"true"` y se repiten los pasos 2 y 3; con la llave revocada, antes se crea otra con su límite mensual. |
+
+Mientras el asistente está apagado no se consulta al proveedor (AC-ASI-25). Otras situaciones lo dejan sin servicio sin intervención: el tope de gasto del día (hasta el día siguiente, hora de Lima) y el almacén de contadores que no responde o niega el permiso (motivo `gasto-no-medible`); en esos casos no hace falta apagarlo.
 
 ## 7. Gestión de cambios y vulnerabilidades
 

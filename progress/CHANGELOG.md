@@ -2,6 +2,21 @@
 
 Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progress-log`. El detalle de cada sesión está en `log/`.
 
+## 2026-12-16 — Versión 0.1.8: contenido y estado (textos, documentación y avisos)
+
+Resumen de lo que trae la `v0.1.8` hasta hoy. El detalle de cada pieza está en su entrada y en `log/`.
+
+### Cubierto
+- **Compra:** lo que sale del carrito libera su reserva al instante (CAR-62 a CAR-66, SEL-48 a SEL-50); el 409 «El total cambió» ya no se repite tras un cambio de precio; el código de Yape se oculta como contraseña con botón accesible; las portadas se sirven también en la gestión, con vista previa al reemplazarlas; se retiró el aviso «Los envíos son simulados» (PAG-42, D36).
+- **WhatsApp (en `main`, `a8484b44`):** el flujo de n8n se importa sin editarlo y Evolution ya no guarda los números consultados; los avisos no llevan importe, enlace ni datos de pago.
+- **Asistente de compra (`asistente-compra-ia`, spec y plan aprobados el 2026-12-08):** la ayuda del asistente (T17) y la documentación (T23: ASI-35 para títulos, precio y disponibilidad nunca al proveedor, contador de gasto `lim:asistente-gasto:`, apagado de emergencia en `docs/05-seguridad/07` §6.2, la llave opcional solo en `ecommerce.env` de VM-VENTAS).
+- **Textos legales (T18, D15):** una sola versión nueva de la política de privacidad (`2026-12-16-3c72e111`) con el asistente (Anthropic, Estados Unidos; sin entrenamiento y borrado en 30 días, verificado el 2026-12-16) y WhatsApp (Meta) como transferencias fuera del Perú, y el apartado 5 corregido (los avisos de pago no llevan importe ni enlace). Términos y «Cambios y devoluciones» cambian solo de formato (títulos pegados al párrafo anterior). Pruebas de AC-ASI-29 y AC-COM-12. Relevo en `relevos/textos-asistente-v018.md`.
+
+### Pendiente
+- **Aprobación de la persona** de la ayuda del asistente y de la política (rama `claude/ecstatic-goodall-1ac191`, sin commit) y su **revisión legal** (`hallazgos.md`, filas del 2026-12-16).
+- El código del asistente (núcleo, adaptadores, Api y panel) sigue en sus carriles; el adaptador real solo tras la compuerta de D12 (B06).
+- La publicación de los tres textos en la base, en la guía de despliegue (carril de despliegue).
+
 ## 2026-12-04 — Ajustes tras la v0.1.7 (rama `claude/ajustes-v018`, sin commit)
 
 ### Cubierto

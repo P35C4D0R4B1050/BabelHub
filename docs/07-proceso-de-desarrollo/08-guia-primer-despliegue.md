@@ -1002,7 +1002,17 @@ Cuando el adaptador de Mercado Pago pase sus pruebas y tengas las credenciales d
 
 ### 15.2 LLM del asistente (B06)
 
-Tienes una API key de Anthropic. El asistente (ECO-12) llega en la v0.1.8 y su variable de entorno aún no existe: el plan de `asistente-compra-ia` fija la compuerta (la anterior, D07 y D17, está en `progress/borradores-de-plan/asistente-compra-ia-2026-12-03/decisions.md`) (alta en `NombresDeSecretos` y en el redactor, `docs/05-seguridad/06-seguridad-del-asistente.md`, base legal de la transferencia fuera del país). **Hasta entonces no la escribas en ningún archivo.** Cuando exista: va **solo** en `ventas/ecommerce.env` de VM-VENTAS (nunca en `ecommerce-gestion.env` ni en otra VM), con permisos 600, y se rota si hay sospecha (Anthropic Console → API keys → revocar y crear).
+Tienes una API key de Anthropic. El asistente (ECO-12) llega en la v0.1.8 y arranca **sin proveedor**: con el adaptador nulo (el de defecto) el panel dice «no disponible» y la tienda vende igual. Las variables (D11 de `specs/asistente-compra-ia/decisions.md`; detalle en `docs/05-seguridad/07-operacion-segura.md` §3.2) van **solo** en `ventas/ecommerce.env` de VM-VENTAS, nunca en `ecommerce-gestion.env` ni en otra VM (la réplica de gestión queda siempre con el nulo):
+
+```
+BABELHUB__Asistente__Adaptador="Claude"                   # por defecto Nulo; Simulado solo en Development y Test
+BABELHUB__Asistente__TransferenciaAutorizada="true"       # la compuerta de D12: sin ella Claude no arranca
+BABELHUB__Asistente__Credencial__Llave="…"                # la API key: solo en este archivo, con permisos 600
+```
+
+**No escribas ninguna de las tres hasta pasar la compuerta de D12** (B06): la base legal de la transferencia fuera del país firmada, la nueva política de privacidad publicada (con el proveedor, su país, la finalidad, los datos, la retención y si entrena o no, verificados con fecha), los precios de D08 contrastados con la página oficial de Anthropic y la llave creada en un **espacio de trabajo propio con su límite de gasto mensual** (Anthropic Console). Si falta algo con `Claude`, el E-commerce no arranca y `sudo docker logs --tail 50 babelhub-ventas-ecommerce-1` nombra la variable (nunca su valor). Para aplicarlas, vuelve a ejecutar `scripts/desplegar.sh ventas` como en §13.1. La llave se rota si hay sospecha (Anthropic Console → API keys → revocar y crear). El tope de US$ 2 al día lo lleva la tienda; el límite mensual de la consola es el respaldo.
+
+**Apagado de emergencia** (abuso, gasto inesperado o sospecha sobre la llave): pon `BABELHUB__Asistente__Activo="false"` en `ventas/ecommerce.env`, cópialo a VM-VENTAS como en §10.3 y vuelve a ejecutar `scripts/desplegar.sh ventas` con las mismas variables y opciones de §13.1 (Compose recrea solo el E-commerce de la tienda; VM-INVENTARIO no se toca). Si sospechas de la llave, además revócala en la consola y borra su línea. Comprueba con una cuenta de cliente que el panel dice «no disponible». Para volver a encenderlo, quita la línea (o pon `"true"`) y repite. Procedimiento completo en `docs/05-seguridad/07-operacion-segura.md` §6.2.
 
 ### 15.3 WhatsApp (B07)
 

@@ -93,13 +93,12 @@ NGX -->|"tienda"| ECO
 NGX -->|"gestión"| GES
 ECO -->|"REST"| INV
 GES -->|"REST"| INV
-INV -.->|"aviso: traslado recibido"| ECO
+INV -.->|"aviso: traslado recibido<br/>y avisos de traslado (D10)"| ECO
 ECO --> BDE
 GES --> BDE
 INV --> BDI
 ECO --> RED
 ECO -->|"webhook"| N8N
-INV -->|"webhook"| N8N
 N8N --> WA
 ECO --> PAG
 ECO --> ENV
