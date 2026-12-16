@@ -1006,14 +1006,33 @@ Tienes una API key de Anthropic. El asistente (ECO-12) llega en la v0.1.8 y su v
 
 ### 15.3 WhatsApp (B07)
 
-Necesitas un **número dedicado y descartable** (no el personal). Pasos (detalle en `infra/n8n/README.md`):
+Necesitas un **número dedicado y descartable** (no el personal): Evolution API no es un canal oficial y WhatsApp puede bloquearlo. El código ya está desplegado; falta encender Evolution, vincular el número e importar el flujo.
+
+**Antes de enviar un aviso real:**
+
+- [ ] **Política de privacidad.** La publicada no nombra a WhatsApp (Meta) entre los proveedores ni en la transferencia internacional (Ley N.° 29733), y su apartado 5 dice que los avisos por WhatsApp llevan «importe y un enlace», que las plantillas no llevan. **No se activan avisos reales en `Production` hasta que la nueva versión (una sola para la `v0.1.8`, decidida por la persona responsable) esté publicada y aceptada.**
+- [ ] **Contactos de sucursal** (Administración → Sucursales, campo opcional): deja vacío o pon solo números de personas que aceptaron recibir avisos; un número de relleno escribiría a un desconocido.
+- [ ] **Consentimiento de clientes:** ya existe (Mi cuenta → «Avisos por WhatsApp», y la casilla del checkout). Sin él no se envía nada.
+
+**Secretos** (solo nombres; `generar-secretos.sh` ya los genera y `desplegar.sh` los exige, no hay nada que escribir a mano):
+
+| Archivo | Claves |
+| :--- | :--- |
+| `ecommerce.env`, `ecommerce-gestion.env` | `BABELHUB__Notificaciones__Envio` (`n8n`), `BABELHUB__Notificaciones__N8n__Webhook`, `BABELHUB__Notificaciones__N8n__ClaveSaliente`, `BABELHUB__Notificaciones__ClaveDeHuellaDeNumero`, `BABELHUB__Integraciones__n8n__Secreto` |
+| `n8n.env` | `N8N_ENCRYPTION_KEY`, `BABELHUB_FIRMA_DE_AVISOS`, `BABELHUB_FIRMA_DE_ESTADOS`, `ECOMMERCE_URL`, `EVOLUTION_URL`, `EVOLUTION_INSTANCIA` |
+| `evolution.env` | `AUTHENTICATION_API_KEY`, `DATABASE_CONNECTION_URI`, `SERVER_URL`, `DATABASE_PROVIDER`, `CACHE_REDIS_ENABLED`, `CACHE_REDIS_URI`, `CACHE_LOCAL_ENABLED` |
+
+**Recursos de VM-VENTAS** (1 OCPU, 6 GB): Evolution suma un tope de 600 MB; los topes de todos los contenedores quedan en unos 2,2 GB. Medido en un equipo amd64 con los mismos topes, en reposo y sin número vinculado: Evolution 295 MB de 600 y n8n 441 MB de 600 (n8n tiene poco margen: mira `sudo docker stats --no-stream` tras activarlo). Las dos imágenes tienen variante ARM64; **no se han medido en ARM ni con un número vinculado**.
+
+**Pasos** (detalle en `infra/n8n/README.md`):
 
 1. Crea la base técnica de Evolution **una vez** en VM-INVENTARIO, **sin escribir la contraseña en la línea de órdenes** (quedaría en el historial y en el registro de `sudo`): abre `sudo docker exec -it babelhub-inventario-postgres-1 psql -U postgres` y escribe, una por una: `CREATE ROLE evolution LOGIN;`, `\password evolution` (pega la contraseña de `DATABASE_CONNECTION_URI` de `ventas/evolution.env` cuando la pida), `CREATE DATABASE evolution OWNER evolution;`, `REVOKE CONNECT ON DATABASE evolution FROM PUBLIC;`, `GRANT CONNECT ON DATABASE evolution TO evolution;` y `\q`. Entra por el socket local del contenedor, que no usa la red; Evolution, desde VM-VENTAS, llega por TLS verificado con la CA de `tls-ca.pem`.
-2. Despliega VM-VENTAS **sin** `--sin evolution-api`.
-3. Por túnel SSH (`ssh -L 8081:127.0.0.1:8081 babelhub-ventas`) abre <http://localhost:8081> y empareja el número (QR).
-4. Por otro túnel (`-L 5678:127.0.0.1:5678`) importa `infra/n8n/flujo-de-avisos.json` en n8n, crea la credencial `Evolution API (apikey)` (la de `evolution.env`) y activa el flujo.
-5. **Obligatorio antes de activar avisos en producción:** la prueba de humo de `infra/n8n/README.md` («Importar y probar», paso 2).
-6. Los avisos por WhatsApp exigen consentimiento (Ley N.° 29733).
+2. Despliega VM-VENTAS **sin** `--sin evolution-api`, y **no vuelvas a usar esa opción** en las actualizaciones siguientes (las secciones de versiones anteriores la nombran).
+3. Por túnel SSH (`ssh -L 8081:127.0.0.1:8081 babelhub-ventas`) abre <http://localhost:8081/manager>, entra con la llave global de `evolution.env`, **crea la instancia `babelhub`** (el nombre de `EVOLUTION_INSTANCIA`; sin instancia todo envío falla) y escanea el QR con el número dedicado. Antes de escanear, en ese WhatsApp pon los **mensajes temporales en 7 días** (Ajustes → Privacidad → duración predeterminada de los mensajes): el teléfono del número conserva los chats enviados, con los números de los clientes. Evolution envía desde un dispositivo vinculado y **no está comprobado** que sus mensajes hereden ese plazo: mira en la prueba de humo si el mensaje llega como temporal y, si no, borra esos chats cada 7 días.
+4. Importa y activa `infra/n8n/flujo-de-avisos.json` y crea la credencial `Evolution API (apikey)` (`infra/n8n/README.md`, paso 2).
+5. **Obligatorio antes de activar avisos en producción:** la prueba de humo de `infra/n8n/README.md` («Importar y probar», pasos 3 a 5; el paso 3 es `infra/n8n/probar-aviso.sh` con tu número de prueba).
+
+Mientras el flujo no esté activo, los avisos reintentan y terminan `fallido` sin afectar compras; al activarlo solo salen los que aún sigan pendientes.
 
 ### 15.4 Spikes opcionales T01–T05 (`specs/transversal-plataforma/tasks.md`)
 
