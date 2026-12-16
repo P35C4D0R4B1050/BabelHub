@@ -138,7 +138,9 @@ else
 fi
 
 # ---------- 3. Sin agente ----------
-if "$PS" -eo comm= 2>/dev/null | grep -qx 'ssh-agent'; then
+# Sin tubería hacia «grep -q»: con «pipefail», si grep corta antes de que ps termine, ps muere por SIGPIPE y el control daba «ningún agente» (fallaba abierto).
+procesos="$("$PS" -eo comm= 2>/dev/null || true)"
+if grep -qx 'ssh-agent' <<<"$procesos"; then
   alerta "hay un ssh-agent corriendo en VM-AUX"
 else
   ok "ningún agente SSH corriendo"

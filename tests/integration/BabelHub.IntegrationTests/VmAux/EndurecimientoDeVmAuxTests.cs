@@ -275,6 +275,19 @@ public sealed class EndurecimientoDeVmAuxTests : IDisposable
         Assert.Contains("ALERTA hay un ssh-agent corriendo en VM-AUX", salida, StringComparison.Ordinal);
     }
 
+    /// <summary>La salida de <c>ps</c> no cabe en la tubería: si se la pasa a <c>grep -q</c> con «pipefail», al encontrar el agente corta, <c>ps</c> muere por SIGPIPE y el control daba «ningún agente».</summary>
+    [Fact]
+    [Trait("Criterio", "AC-PLA-20")]
+    public void UnAgenteSshAntesDeMuchosProcesos_HaceFallarIgual()
+    {
+        File.WriteAllText(_procesos, "ssh-agent\n" + string.Concat(Enumerable.Repeat("kworker/0:1\n", 50_000)));
+
+        var (codigo, salida, _) = Verificar();
+
+        Assert.Equal(1, codigo);
+        Assert.Contains("ALERTA hay un ssh-agent corriendo en VM-AUX", salida, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("ForwardAgent yes")]
     [InlineData("  forwardagent   YES")]
