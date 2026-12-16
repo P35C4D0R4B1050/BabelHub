@@ -129,12 +129,18 @@ public static class PoliticasDeLimite
 
     public static ClaveDePolitica SugerenciasPorOrigen { get; } = new("sugerencias-por-origen");
 
+    /// <summary>Las consultas al asistente de compra: 10 por cliente y minuto (ASI-09); el sujeto es el cliente.</summary>
+    public static ClaveDePolitica AsistentePorClienteMinuto { get; } = new("asistente-por-cliente-minuto");
+
+    /// <summary>Las consultas al asistente de compra: 100 por cliente en 24 horas deslizantes (ASI-09); el sujeto es el cliente.</summary>
+    public static ClaveDePolitica AsistentePorClienteDia { get; } = new("asistente-por-cliente-dia");
+
     /// <summary>Los límites generales de uso (con respaldo local), aparte de las políticas críticas de <see cref="Todas"/>.</summary>
     public static IReadOnlyList<ClaveDePolitica> Generales { get; } =
         [SolicitudesPreviasPorOrigen, SolicitudesDelOrigenDesconocido, SolicitudesSinSesionPorOrigen, SolicitudesPorUsuario, SolicitudesPorHuellaDirecta, HojasPorOrigen, ConsultasDeHojasPorUsuario,
          CarritosDeVisitantePorOrigen, EdicionDeLineasPorCuenta, EdicionDeLineasPorOrigen, RevisionDelCheckoutPorCuenta, VolverOReiniciarPorCuenta,
          ConsultasDeEnviosPorUsuario, OperacionesDeEnviosPorUsuario, GuiasAlOperador, AvisosDeLaPasarelaPorOrigen, ConsultasDePedidosPorUsuario, GestionDePedidosPorUsuario,
-         ConsultasDeDevolucionesPorUsuario, OperacionesDeDevolucionesPorUsuario, SugerenciasPorUsuario, SugerenciasPorOrigen];
+         ConsultasDeDevolucionesPorUsuario, OperacionesDeDevolucionesPorUsuario, SugerenciasPorUsuario, SugerenciasPorOrigen, AsistentePorClienteMinuto, AsistentePorClienteDia];
 
     public static IReadOnlyList<ClaveDePolitica> Todas { get; } =
     [

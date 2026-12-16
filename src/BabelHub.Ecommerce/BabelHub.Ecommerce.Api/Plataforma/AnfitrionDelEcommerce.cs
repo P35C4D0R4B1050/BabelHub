@@ -91,6 +91,9 @@ public sealed class OpcionesDelAnfitrionDelEcommerce
 
     internal OpcionesDelRedisDeLimites? Redis { get; private init; }
 
+    /// <summary>Los límites por cliente del asistente de compra (<c>Asistente:Limites:</c>, <c>asistente-compra-ia</c> D09): opcionales, con los valores de la spec por defecto.</summary>
+    internal OpcionesDeLimitesDelAsistente LimitesDelAsistente { get; private init; } = new();
+
     internal OpcionesDeIdentidad Identidad { get; private init; } = null!;
 
     internal OpcionesDeNotificaciones Notificaciones { get; private init; } = null!;
@@ -230,6 +233,7 @@ public sealed class OpcionesDelAnfitrionDelEcommerce
         }
 
         var costo = Capturar(extra, () => AppSettingsOpcionesDeEnvio.Cargar(configuracion));
+        var limitesDelAsistente = Capturar(extra, () => OpcionesDeLimitesDelAsistente.Leer(configuracion));
         var smtp = LeerSmtp(configuracion, esProduccion, extra);
         // Los problemas del contacto salen por el lector (nombran la variable, nunca el valor).
         var contacto = DatosDeContacto.Leer(lector, permitirContactoDeEjemplo);
@@ -251,6 +255,7 @@ public sealed class OpcionesDelAnfitrionDelEcommerce
             Inventario = inventario!,
             Configuracion = comun!,
             Redis = redis,
+            LimitesDelAsistente = limitesDelAsistente!,
             Identidad = identidad!,
             Notificaciones = notificaciones!,
             ClaveDeIngresos = claveDeIngresos!,
@@ -411,7 +416,7 @@ public static class AnfitrionDelEcommerce
             (new OperacionDeServicio(EndpointsDeNotificaciones.OperacionDeLasSolicitudesDelInventario), AlcanceDeServicio.SolicitarAviso),
             (new OperacionDeServicio(EndpointsDePedidos.OperacionDeLosEstadosDeTraslado), AlcanceDeServicio.SolicitarAviso),
         ];
-        servicios.AgregarPlataformaDelEcommerce(aplicacion, opciones.Configuracion.Seguridad, opciones.Configuracion.Turnstile, soloEnModoNormal, declaraciones, opciones.Redis);
+        servicios.AgregarPlataformaDelEcommerce(aplicacion, opciones.Configuracion.Seguridad, opciones.Configuracion.Turnstile, soloEnModoNormal, declaraciones, opciones.Redis, opciones.LimitesDelAsistente);
         servicios.AddSingleton<IAdaptadorSaliente>(new AdaptadorSalienteDelProveedor("turnstile", esNulo: !soloEnModoNormal));
         if (soloEnModoNormal)
         {

@@ -33,6 +33,7 @@ public class ContratoPublicoDeCatalogoTests
         "IArchivosDelCatalogo",
         "IIngresosDeMercaderia",
         "IEdicionesParaLaGestion",
+        "IObrasParaElAsistente",
     ];
 
     private static Assembly Aplicacion => typeof(IConsultaDeCatalogo).Assembly;
@@ -119,6 +120,31 @@ public class ContratoPublicoDeCatalogoTests
         Infraestructura.AgregarRetiroNuloDeCarritos(conReal);
         using var proveedorConReal = conReal.BuildServiceProvider();
         Assert.IsType<RetiroReal>(proveedorConReal.GetRequiredService<IRetiroDeEdicionDeCarritos>());
+    }
+
+    /// <summary>El catálogo compacto del asistente (<c>asistente-compra-ia</c> D03) no lleva disponibilidad: su lectura no depende de nada que consulte al Inventario (ASI-10, regla 12).</summary>
+    [Fact]
+    [Trait("Criterio", "AC-ASI-01")]
+    public void La_lectura_de_obras_para_el_asistente_no_depende_de_nada_que_consulte_al_Inventario()
+    {
+        var implementaciones = Aplicacion.GetTypes()
+            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IObrasParaElAsistente).IsAssignableFrom(t))
+            .ToList();
+        var delInventario = new[]
+        {
+            "BabelHub.Ecommerce.Application.Catalogo.Interno.IInventarioDelCatalogo",
+            "BabelHub.Ecommerce.Application.Catalogo.Interno.ResolutorDeDisponibilidad",
+            "BabelHub.Ecommerce.Application.Catalogo.Interno.IMemoriaDeDisponibilidad",
+            "BabelHub.Ecommerce.Application.Catalogo.IDisponibilidadDeEdiciones",
+            "BabelHub.Ecommerce.Application.Plataforma.IClienteDelInventario",
+        };
+
+        Assert.Equal(["ObrasParaElAsistenteDeLaAplicacion"], implementaciones.Select(t => t.Name));
+        var resultado = Types.InAssembly(Aplicacion)
+            .That().HaveName(implementaciones[0].Name)
+            .ShouldNot().HaveDependencyOnAny(delInventario)
+            .GetResult();
+        Assert.True(resultado.IsSuccessful, $"La lectura de obras para el asistente depende de la disponibilidad o del Inventario: {string.Join(", ", resultado.FailingTypeNames ?? [])}.");
     }
 
     [Fact]

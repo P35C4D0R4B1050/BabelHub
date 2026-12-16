@@ -46,6 +46,7 @@ public static partial class RedactorDeDatosProhibidos
         "x-verificacion-de-persona",
         "x-origen-reenviado",
         "cf-turnstile-response",
+        "asistente:credencial:llave",
     };
 
     /// <summary>Devuelve el texto con los datos prohibidos reemplazados por «[redactado]».</summary>
@@ -62,6 +63,7 @@ public static partial class RedactorDeDatosProhibidos
             resultado = Bearer().Replace(resultado, "Bearer " + ValorSecreto.Redactado);
             resultado = Jwt().Replace(resultado, ValorSecreto.Redactado);
             resultado = CredencialDeLaPasarela().Replace(resultado, ValorSecreto.Redactado);
+            resultado = LlaveDelProveedorDelAsistente().Replace(resultado, ValorSecreto.Redactado);
             resultado = CuerpoDeBorrador().Replace(resultado, evaluador => $"{evaluador.Groups["clave"].Value}{evaluador.Groups["sep"].Value}{ValorSecreto.Redactado}");
             resultado = HashDeSesion().Replace(resultado, ValorSecreto.Redactado);
             return PosibleTarjeta().Replace(resultado, evaluador => EsTarjeta(evaluador.Value) ? ValorSecreto.Redactado : evaluador.Value);
@@ -146,6 +148,10 @@ public static partial class RedactorDeDatosProhibidos
     // Las credenciales de Mercado Pago (Access Token y Public Key: APP_USR-… o TEST-…) y la firma «v1=…» de un aviso se redactan aunque nadie las nombre.
     [GeneratedRegex(@"\b(?:(?:APP_USR|TEST)-[0-9A-Za-z-]{16,}|v1=[0-9A-Fa-f]{16,})", RegexOptions.CultureInvariant, 250)]
     private static partial Regex CredencialDeLaPasarela();
+
+    // La llave del proveedor del modelo de lenguaje del asistente (Anthropic: «sk-ant-…»; asistente-compra-ia T01) se redacta aunque nadie la nombre.
+    [GeneratedRegex(@"\bsk-ant-[0-9A-Za-z_-]{8,}", RegexOptions.CultureInvariant, 250)]
+    private static partial Regex LlaveDelProveedorDelAsistente();
 
     [GeneratedRegex(@"(?<![\d])(?:\d[ -]?){12,18}\d(?![\d])", RegexOptions.CultureInvariant, 250)]
     private static partial Regex PosibleTarjeta();
