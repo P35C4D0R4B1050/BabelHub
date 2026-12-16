@@ -206,6 +206,14 @@ public sealed class ConsultasAlAsistenteHttpTests(InstanciaParaMigrar postgres, 
             configuracion[ruta] = valor;
         }
 
+        // Todas las pruebas de la clase llegan desde 127.0.0.1 y comparten el almacén de contadores: cada anfitrión empieza sin los contadores de las anteriores
+        // (el límite de solicitudes sin sesión por origen, los del asistente y el gasto, que cada prueba fija después si lo necesita).
+        var servidor = redis.Administracion.GetServer(redis.Administracion.GetEndPoints()[0]);
+        await foreach (var clave in servidor.KeysAsync(pattern: "lim:*"))
+        {
+            await redis.Bd.KeyDeleteAsync(clave);
+        }
+
         var registro = new RegistroEnMemoria();
         _ultimoRegistro = registro;
         var builder = AnfitrionDelEcommerceTests.Constructor(configuracion, "Development");
