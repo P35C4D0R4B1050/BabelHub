@@ -1546,6 +1546,155 @@ Es **opcional**: el cobro funciona sin aviso porque la tienda consulta cada minu
 
 Lo observado en la prueba con la sandbox (2026-12-04): el aviso trae `ts` en segundos, `data.id` como texto igual al de la URL y `data.external_reference`; repetirlo da `200` sin efectos; con la firma, el `data.id` o el cuerpo alterados, sin firma o con una marca vieja da `401`.
 
+### 15.10 Actualizar a `v0.1.8` (desde `v0.1.7` en `Production`)
+
+> **Estado de esta sección.** Escrita el 2026-12-16 sobre `main` (`a8484b44`), **sin etiqueta `v0.1.8` todavía y con el asistente aún implementándose**. Lo marcado con **⚠️ Por confirmar** depende de la versión integrada: revísalo contra el código, `infra/secretos-requeridos.txt` y `desplegar.sh` de la etiqueta **antes** de usarlo. **Los textos legales nuevos tampoco están commiteados todavía: esperan la aprobación de la persona responsable.** Sin ellos en la etiqueta no se publica nada ni se pasa a las fases 2 y 3.
+
+Qué trae:
+
+- **El stock se libera al instante** cuando quitas un libro (o vacías el carrito) con el pago iniciado; si falla, un trabajo lo reintenta cada minuto y nunca se libera con un cobro vivo ni un pedido confirmado (CAR-62 a CAR-66). Bajar solo la cantidad **sigue sin** liberar el exceso.
+- **Ajustes de pago y portada:** el código de aprobación de Yape se oculta como una contraseña (con botón para verlo); la portada de la obra se ve también en la gestión, con vista previa al reemplazarla; se corrige el «El total cambió» que se repetía sin salida tras un cambio de precio; y **se retira el aviso «Los envíos son simulados»** (PAG-42, D36: decisión de la persona con riesgo aceptado, Ley N.° 29571).
+- **WhatsApp:** flujo de n8n importable, `infra/n8n/probar-aviso.sh` y Evolution deja de guardar los números consultados (cambio en `docker-compose.ventas.yml`).
+- **⚠️ Asistente de compra con IA** (spec `asistente-compra-ia`): solo lee, no compra ni modifica nada; **nace apagado** y no se activa por el solo hecho de desplegar.
+- **⚠️ Textos legales nuevos** (condición: aprobados por la persona e incluidos en la etiqueta). La **política de privacidad** agrega el asistente (Anthropic) y los avisos por WhatsApp (Meta, mediante Evolution API) como transferencias fuera del Perú y corrige el apartado 5 (los avisos de pago no llevan importe ni enlace). Los **términos** y «Cambios y devoluciones» solo cambian de formato, pero los **tres estrenan versión**: todas las cuentas aceptan de nuevo, una sola vez, y hasta hacerlo no pagan, no usan el asistente ni hacen cambios sensibles.
+
+| Qué | ¿Cambia? | Qué hacer |
+| :--- | :--- | :--- |
+| Base del E-commerce | Un índice nuevo en `carrito.checkouts` (se puede repetir). ⚠️ Confirma que el asistente y los textos no traigan otra migración | La migra `desplegar.sh inventario` |
+| Base del Inventario | No | Nada |
+| Base `evolution` | Solo si activas WhatsApp | Fase 2 |
+| Secretos | WhatsApp: ya los genera `generar-secretos.sh` (comprobar que están). Asistente: **la llave es nueva** y opcional | Fases 2 y 3 |
+| Nginx | No, a `a8484b44`. ⚠️ Confirma que el asistente no cambió `infra/nginx` | Si cambió, reiniciarlo como diga la sección de la etiqueta |
+| Imágenes | Las tres | Los tres digests de `v0.1.8` (§5) |
+
+#### Por qué tres fases
+
+Cada fase se puede detener sin romper la anterior. **Fase 1:** desplegar `v0.1.8` con WhatsApp y el asistente apagados y publicar la privacidad. **Fase 2:** WhatsApp, **solo** con la privacidad nueva ya publicada y aceptada. **Fase 3:** el asistente, tras su compuerta. La tienda cobra dinero real: elige un momento sin compras en curso y avisa a quien la use.
+
+#### Fase 1: desplegar `v0.1.8`
+
+**Antes de empezar:** etiqueta `v0.1.8` creada (la crea la persona responsable) y sus tres digests; `CHANGELOG` de la etiqueta leído; y **los textos legales nuevos aprobados por la persona e incluidos en la etiqueta**. Si no están, **no** publiques versiones ni hagas las fases 2 ni 3. Antes de publicar, resuelve la revisión legal y las decisiones pendientes de `progress/hallazgos.md` (filas del 2026-12-16 de `asistente-compra-ia`). Publicar los textos **no** activa el asistente ni los avisos: cada uno tiene su compuerta.
+
+> **⚠️ De dónde salen la etiqueta y las imágenes.** El 2026-12-16 la persona responsable decidió no publicar de momento en el repositorio actual (sin minutos de Actions) y replicar la publicación en el de otra de sus cuentas. Si `v0.1.8` sale de allí, las VMs no la verán con `git fetch` (hay que apuntar `origin` al repositorio nuevo con `git remote set-url`, y darles acceso si es privado) y las imágenes tendrán **otro propietario** en `ghcr.io`, que las VMs deben poder descargar (§5.3). Resuélvelo y anótalo aquí **antes** del paso 1.
+
+**1. [Cada VM]** Mira `hostname`, comprueba que no haya cambios a mano y trae la etiqueta:
+
+```bash
+cd /opt/babelhub && sudo git status --short
+sudo git fetch --tags && sudo git checkout v0.1.8 && sudo git log -1 --format='%h %s'
+```
+
+**2. [VM-INVENTARIO] Respaldo bajo demanda** (debe decir `respaldos: subido …` dos veces):
+
+```bash
+sudo docker exec babelhub-inventario-postgres-1 /opt/babelhub/respaldar.sh --bajo-demanda
+```
+
+**3. [VM-INVENTARIO] Que no haya cobros en curso** (solo lee). Con la pasarela real puede haber pagos de verdad: `intenciones_pendientes` debe ser `0`; los `por_conciliar` se resuelven en la gestión y contra el panel de Mercado Pago **antes** de actualizar.
+
+```bash
+sudo docker exec babelhub-inventario-postgres-1 psql -U postgres -d ecommerce -Atc "select 'intenciones_pendientes=' || (select count(*) from pagos.intenciones where estado in ('abierta', 'con_cobro', 'aprobada')) || ' por_conciliar=' || (select count(*) from pagos.intentos where estado = 'por_conciliar')"
+```
+
+**4. Detener la tienda y la gestión** (§15.8, etapa A, paso 4).
+
+**5. [VM-INVENTARIO]** `scripts/desplegar.sh inventario` con los **tres** digests de `v0.1.8` (comando de §11).
+
+**6. [VM-INVENTARIO] Publicar los textos nuevos, antes de levantar la tienda.** Primero, ningún texto del repositorio puede llevar una marca de borrador; debe imprimir `0` en los tres archivos (solo lee):
+
+```bash
+cd /opt/babelhub && grep -c -E '\[(DECISIÓN DE LA PERSONA|REVISIÓN LEGAL)' src/BabelHub.Ecommerce/BabelHub.Ecommerce.Infrastructure/Web/Textos/*.txt
+```
+
+Después publica con la orden de §15.9, etapa A, paso 6b, que lee las tres versiones del archivo de la etiqueta. Debe decir `UPDATE 1` y mostrar `terminos` `2026-12-16-d8526627`, `privacidad` `2026-12-16-3c72e111` y `reembolso` `2026-12-16-07e34888`. ⚠️ Esos valores son los de los textos **aún sin commitear**: si la persona aprueba otros cuerpos, valen los del archivo de la etiqueta. Si muestra las versiones `2026-12-04-…`, la etiqueta no trae los textos nuevos: **no sigas con las fases 2 y 3**. Anota quién y cuándo en la bitácora de despliegue.
+
+**7. [VM-VENTAS]** `scripts/desplegar.sh ventas --sin evolution-api` (comando de §13.1) con el digest del E-commerce. **Se mantiene `--sin evolution-api` en esta fase.** Después comprueba que la tienda sigue en su entorno:
+
+```bash
+sudo docker exec babelhub-ventas-ecommerce-1 printenv ASPNETCORE_ENVIRONMENT BABELHUB__Pagos__Pasarela BABELHUB__Pagos__Ambiente
+```
+
+**8. [Cloudflare] Purgar todo** y recargar con `Ctrl+F5`.
+
+**9. Comprobar.** La portada da `200`; la privacidad trae el apartado del asistente y no queda el aviso de envíos:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://babel-hub.shop/
+curl -s https://babel-hub.shop/legal/privacidad | grep -c "El asistente de compra"
+curl -s https://babel-hub.shop/ | grep -ciE "env(í|&#xED;)os son simulados"
+```
+
+Deben dar `200`, un número mayor que `0` (⚠️ si el texto aprobado cambia ese título, ajusta la frase) y `0`. En el navegador, con tu cuenta: te **pide aceptar** los textos; `/checkout/pago` monta tarjeta y Yape (el código de Yape sale oculto); en `/checkout`, al quitar un libro impreso del carrito con el pago iniciado, su stock vuelve a la ficha; en la gestión se ve la portada de una obra. **No hace falta cobrar**; si cobras, es dinero real.
+
+#### Fase 2: WhatsApp (solo con la privacidad nueva publicada y aceptada)
+
+Sigue §15.3 (número **dedicado y descartable**, consentimiento, contactos de sucursal) y `infra/n8n/README.md`. Orden:
+
+1. **Comprobar que los secretos existen**, sin mostrar valores. En **VM-VENTAS** (imprime `archivo:NOMBRE`; deben salir 13 líneas):
+
+   ```bash
+   sudo sh -c '[ "$(hostname)" = vnic-ventas ] || { echo "PARA: esta no es VM-VENTAS"; exit 1; }; cd /etc/babelhub/secretos && grep -oE "^(BABELHUB__Notificaciones__(Envio|N8n__Webhook|N8n__ClaveSaliente|ClaveDeHuellaDeNumero)|BABELHUB__Integraciones__n8n__Secreto|N8N_ENCRYPTION_KEY|BABELHUB_FIRMA_DE_AVISOS|BABELHUB_FIRMA_DE_ESTADOS|ECOMMERCE_URL|EVOLUTION_URL|EVOLUTION_INSTANCIA|AUTHENTICATION_API_KEY|DATABASE_CONNECTION_URI)=" ecommerce.env n8n.env evolution.env | sed "s/=\$//"'
+   ```
+
+   Si falta alguno (una carpeta de secretos anterior a WhatsApp), **para**: no vuelvas a generar todos los secretos (rotarías las claves); se completan solo los que faltan.
+2. **Base técnica de Evolution**, una vez, en VM-INVENTARIO (§15.3, paso 1: con `\password`, sin escribir la contraseña en la línea de órdenes).
+3. **Desplegar VM-VENTAS sin `--sin evolution-api`** (§13.1) y **no vuelvas a usar esa opción** en adelante.
+4. **Vincular el número, importar y activar el flujo** (§15.3, pasos 3 y 4).
+5. **Prueba de humo obligatoria** (`infra/n8n/probar-aviso.sh` con tu número, y los pasos 4 y 5 de `infra/n8n/README.md`). Mira `sudo docker stats --no-stream`: n8n y Evolution tienen 600 MB cada uno y no se han medido en ARM con un número vinculado.
+
+**Para apagarlo:** `sudo docker stop babelhub-ventas-evolution-api-1` (volver a desplegar con `--sin evolution-api` no detiene un contenedor que ya corre) y desvincula el dispositivo desde el teléfono. Los avisos reintentan y terminan `fallido` sin afectar las compras.
+
+#### Fase 3: el asistente (⚠️ Por confirmar con la versión integrada)
+
+**Compuerta (D12), antes de poner la llave.** Marca cada punto; no es código, es decisión tuya:
+
+1. Base legal de la transferencia fuera del país firmada por ti.
+2. Privacidad publicada (fase 1) con el proveedor, su país, la finalidad, los datos, la retención y si entrena o no, verificados con fecha; y RC17 completado en `docs/05-seguridad/04`.
+3. Precios contrastados con la página oficial (el tope es de US$ 2 al día).
+4. Llave creada en un espacio de trabajo propio de la consola de Anthropic, **con su límite de gasto mensual**.
+5. El nombre de la variable anotado en el inventario de secretos (`docs/05-seguridad/07`).
+
+**Variables** (solo nombres). Van en el archivo del E-commerce de la tienda, `ecommerce.env` (VM-VENTAS). **⚠️ Confirma** los nombres exactos, si la gestión (`ecommerce-gestion.env`) también las necesita y si `desplegar.sh` las valida:
+
+| Variable | Valor |
+| :--- | :--- |
+| `BABELHUB__Asistente__Credencial__Llave` | la llave del proveedor. La escribes **tú**, nunca en el chat ni en el repositorio |
+| ⚠️ `BABELHUB__Asistente__Adaptador` | `Claude` (sin ella, `Nulo`: el asistente dice que no está disponible) |
+| ⚠️ `BABELHUB__Asistente__TransferenciaAutorizada` | `true`, **solo** con la compuerta cumplida |
+| `BABELHUB__Asistente__Activo` (opcional) | `false` lo apaga sin quitar la llave; rige al reiniciar |
+
+Si falta algo, el arranque se rechaza nombrando la variable (nunca su valor). **Escribir la llave** sin que se vea ni quede en el historial (**VM-VENTAS**):
+
+```bash
+sudo bash <<'EOS'
+set -eu
+F=/etc/babelhub/secretos/ecommerce.env
+[ "$(hostname)" = vnic-ventas ] && [ -f "$F" ] || { echo "PARA: esta no es VM-VENTAS"; exit 1; }
+read -rsp "Llave del asistente (no se muestra): " LL </dev/tty; echo
+[[ "$LL" =~ ^[A-Za-z0-9_-]{20,}$ ]] || { echo "PARA: vacía, corta o con caracteres raros. No se tocó nada."; exit 1; }
+cp -p "$F" /root/ecommerce.env.antes-del-asistente
+T=$(mktemp)
+grep -vE '^BABELHUB__Asistente__(Credencial__Llave|Adaptador|TransferenciaAutorizada)=' "$F" > "$T"
+{
+  echo "BABELHUB__Asistente__Credencial__Llave=\"$LL\""
+  echo 'BABELHUB__Asistente__Adaptador="Claude"'
+  echo 'BABELHUB__Asistente__TransferenciaAutorizada="true"'
+} >> "$T"
+install -m 600 -o root -g root "$T" "$F"; rm -f "$T"
+echo "Listo: $F actualizado (la copia anterior quedó en /root)."
+EOS
+```
+
+Después repite `desplegar.sh ventas` (**sin** `--sin evolution-api` si hiciste la fase 2; con él si no) y comprueba, con tu cuenta, que el asistente responde a una consulta de catálogo, que **no** devuelve datos personales ni de otras cuentas, y que la tienda sigue comprando con el asistente apagado. ⚠️ Las rutas (`/asistente`) y los textos se confirman con la versión integrada.
+
+**Para apagarlo:** borra la llave y las líneas del asistente del archivo (o pon `BABELHUB__Asistente__Activo="false"`), repite `desplegar.sh ventas` y, si la llave se expuso, **revócala** en la consola del proveedor.
+
+#### Vuelta atrás de `v0.1.8`
+
+Apaga primero el asistente y WhatsApp. Después `sudo git checkout v0.1.7` en las dos VMs y repite `desplegar.sh` con los digests de `v0.1.7` (§15.9). El índice nuevo no estorba. **Los textos vuelven con el código:** con `v0.1.7` ya traído, repite la orden de §15.9, paso 6b, para que la base publique las versiones que corresponden a ese cuerpo (quien ya aceptó la nueva puede tener que aceptar otra vez). El regreso **no se ha probado**: el respaldo del paso 2 es la salida segura, y restaurarlo perdería los cobros hechos después.
+
+> Las copias `/root/*.antes-de-*` contienen secretos (solo las lee `root`). Cuando todo funcione, bórralas.
+
 ## 16. Si algo sale mal: tabla de rescate
 
 | Síntoma | Causa probable | Qué hacer |
