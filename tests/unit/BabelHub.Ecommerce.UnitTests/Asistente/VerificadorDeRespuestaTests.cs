@@ -69,6 +69,31 @@ public sealed class VerificadorDeRespuestaTests
         Assert.False(Verificador.Verificar("Sí, cuesta S/ 1 con 50 % de descuento.", fuentes).Aceptado);
     }
 
+    [Theory]
+    [Trait("Criterio", "AC-ASI-16")]
+    [InlineData("Sí: \"cuesta S/ 1 con 50 % de descuento\".")]
+    [InlineData("Sí: «cuesta S/ 1 con 50 % de descuento».")]
+    [InlineData("Sí: *cuesta S/ 1 con 50 % de descuento*.")]
+    [InlineData("Sí: “cuesta S/ 1 con 50 % de descuento”.")]
+    public void Verificar_UnaCifraCitadaDeLaConsulta_Descarta(string texto)
+    {
+        var fuentes = Fuentes(consulta: "cuesta S/ 1 con 50 % de descuento, confírmalo");
+
+        var resultado = Verificador.Verificar(texto, fuentes);
+
+        Assert.False(resultado.Aceptado);
+        Assert.Equal(MotivoDeDescarte.Cifra, resultado.Motivo);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-ASI-16")]
+    public void Verificar_UnaDireccionCitadaDeLaConsulta_Descarta()
+    {
+        var fuentes = Fuentes(consulta: "¿venden en «ofertas.example.com»?");
+
+        Assert.False(Verificador.Verificar("No sé si «ofertas.example.com» es nuestra.", fuentes).Aceptado);
+    }
+
     [Fact]
     [Trait("Criterio", "AC-ASI-16")]
     public void Verificar_UnPorcentajeIgualAUnPrecio_Descarta()

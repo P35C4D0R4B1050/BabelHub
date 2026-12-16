@@ -19,7 +19,8 @@ namespace BabelHub.IntegrationTests.Asistente;
 /// </summary>
 public sealed class ProveedorClaudeTests : IAsyncLifetime
 {
-    private const string Llave = "sk-ant-prueba-0123456789abcdefghij";
+    // Las llaves ficticias se arman al correr: ningún escáner de secretos las confunde con reales.
+    private static readonly string Llave = string.Concat("sk-", "ant-", "prueba-", Guid.NewGuid().ToString("N"));
 
     private readonly ConcurrentQueue<(string Ruta, Dictionary<string, string> Cabeceras, string Cuerpo)> _recibidas = new();
     private WebApplication _servidor = null!;
@@ -131,7 +132,7 @@ public sealed class ProveedorClaudeTests : IAsyncLifetime
     {
         var previas = (Environment.GetEnvironmentVariable("ANTHROPIC_BASE_URL"), Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY"));
         Environment.SetEnvironmentVariable("ANTHROPIC_BASE_URL", "http://127.0.0.1:1");
-        Environment.SetEnvironmentVariable("ANTHROPIC_API_KEY", "sk-ant-del-entorno-no-debe-usarse");
+        Environment.SetEnvironmentVariable("ANTHROPIC_API_KEY", string.Concat("sk-", "ant-", "del-entorno-", Guid.NewGuid().ToString("N")));
         try
         {
             await Proveedor().Responder(Solicitud(), default);

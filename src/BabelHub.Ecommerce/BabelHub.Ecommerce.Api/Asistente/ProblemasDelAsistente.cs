@@ -87,3 +87,41 @@ public static class ProblemasDelAsistente
     public static Task Escribir(HttpContext contexto, OpcionesDeErrores opciones, CategoriaDeError categoria, string clave) =>
         Escribir(contexto, opciones, new ErrorDeAplicacion(categoria, clave));
 }
+
+/// <summary>
+/// El tope del cuerpo de <c>POST /asistente/consultas</c> (plan §4): 16 KiB y solo <c>application/x-www-form-urlencoded</c>, <b>antes</b> de que el filtro global de antifalsificación
+/// lea el formulario. Un <c>Content-Length</c> mayor es <c>ECO-ASI-CUERPO-DEMASIADO-GRANDE</c> (413) y un cuerpo sin longitud queda con ese tope en el servidor.
+/// </summary>
+public sealed class LimiteDeCuerpoDelAsistente(RequestDelegate siguiente, OpcionesDeErrores errores)
+{
+    public const string Ruta = "/asistente/consultas";
+
+    public async Task InvokeAsync(HttpContext contexto)
+    {
+        var solicitud = contexto.Request;
+        if (!HttpMethods.IsPost(solicitud.Method) || !solicitud.Path.Equals(Ruta, StringComparison.OrdinalIgnoreCase))
+        {
+            await siguiente(contexto);
+            return;
+        }
+
+        if (solicitud.ContentLength is { } longitud && longitud > Areas.Tienda.Controllers.AsistenteController.MaximoDelCuerpo)
+        {
+            await ProblemasDelAsistente.Escribir(contexto, errores, CategoriaDeError.Validacion, "cuerpo-demasiado-grande");
+            return;
+        }
+
+        if (!(solicitud.ContentType?.StartsWith("application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase) ?? false))
+        {
+            await ProblemasDelAsistente.Escribir(contexto, errores, CategoriaDeError.Validacion, ClavesDelAsistente.ValidacionInvalida);
+            return;
+        }
+
+        if (contexto.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } tope)
+        {
+            tope.MaxRequestBodySize = Areas.Tienda.Controllers.AsistenteController.MaximoDelCuerpo;
+        }
+
+        await siguiente(contexto);
+    }
+}

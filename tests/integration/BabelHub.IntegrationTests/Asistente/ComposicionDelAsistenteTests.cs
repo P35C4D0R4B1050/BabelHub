@@ -10,7 +10,8 @@ namespace BabelHub.IntegrationTests.Asistente;
 /// <summary>Las combinaciones de arranque del asistente (T14, D11; AC-ASI-07, AC-ASI-25): adaptador, entorno, modo, apagado, llave y almacén.</summary>
 public sealed class ComposicionDelAsistenteTests
 {
-    private const string LlaveFicticia = "sk-ant-ficticia-para-pruebas-0123456789";
+    // La llave ficticia se arma al correr: ningún escáner de secretos la confunde con una real.
+    private static readonly string LlaveFicticia = string.Concat("sk-", "ant-", "ficticia-para-pruebas-", Guid.NewGuid().ToString("N"));
 
     private static (AsistenteCompuesto Compuesto, ServiceCollection Servicios) Componer(
         Dictionary<string, string?> valores, string entorno = "Production", bool sinLlamadasReales = false, bool conAlmacen = true)

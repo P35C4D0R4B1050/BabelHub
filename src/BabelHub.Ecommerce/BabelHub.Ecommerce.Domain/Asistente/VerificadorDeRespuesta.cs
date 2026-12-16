@@ -110,7 +110,6 @@ public sealed class VerificadorDeRespuesta
         permitidos.UnionWith(fuentes.NombresPermitidos.Select(TextoCanonico.De).Where(t => t.Length > 0));
 
         // 1. Lo que está entre comillas o en cursiva debe ser un título de ficha, un nombre permitido o un texto literal de la consulta.
-        var citados = new List<string>();
         foreach (Match m in _entreComillas.Matches(canonico))
         {
             var citado = m.Groups["t"].Value.Trim();
@@ -124,12 +123,12 @@ public sealed class VerificadorDeRespuesta
                 return ResultadoDeVerificacion.Descartada(MotivoDeDescarte.TituloAjeno);
             }
 
-            citados.Add(citado);
         }
 
-        // 2. Se quitan los títulos y nombres válidos: sus palabras y cifras no cuentan como datos.
+        // 2. Se quitan solo los títulos de las fichas y los nombres permitidos: sus cifras no cuentan como datos. Un texto citado que se aceptó solo porque está en
+        //    la consulta sigue en el texto y pasa por los pasos 4 a 6: la consulta nunca valida una cifra ni una dirección (ASI-17, AC-ASI-16).
         var restante = canonico;
-        foreach (var valido in permitidos.Concat(citados).Distinct(StringComparer.Ordinal).OrderByDescending(t => t.Length))
+        foreach (var valido in permitidos.OrderByDescending(t => t.Length))
         {
             restante = restante.Replace(valido, " ", StringComparison.Ordinal);
         }

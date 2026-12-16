@@ -558,6 +558,8 @@ public static class AnfitrionDelEcommerce
         app.UsarContextoDeUsuarioDeServicio();
         app.UsarLimitesGeneralesDelEcommerce();
         app.UsarLimiteDeCuerpoDelCarrito();
+        // El tope del cuerpo del asistente (asistente-compra-ia plan §4), también antes del antifalsificación.
+        app.UseMiddleware<LimiteDeCuerpoDelAsistente>();
         app.UsarPoliticaDeTextosPendientes();
         app.MapearSalud();
         // La entrada de avisos de la pasarela solo se mapea si el proveedor «mercadopago» está en la lista blanca, es decir, si se configuró su secreto de avisos (PAG-60): sin él responde 404 y rige solo la consulta de cada minuto.
