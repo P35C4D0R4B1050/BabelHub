@@ -65,15 +65,27 @@ async function preguntar(page: Page, panel: ReturnType<Page['getByRole']>, pregu
   return { respuesta: respuestas.nth(antes), cuerpo: new URLSearchParams(enviada.postData() ?? '') };
 }
 
-// WebKit avisa a veces, con línea 0 y sin elemento al que atribuirlo, que no aplica una hoja de estilos (también en páginas sin el asistente, como el catálogo con su
-// `<select>`): ese aviso del motor queda fuera (progress/hallazgos.md). Cualquier otro, y cualquiera en Chromium o Firefox, hace fallar la prueba.
-function sinViolacionesDeCsp(page: Page) {
+// Las violaciones de la política de contenido, por el evento `securitypolicyviolation` (directiva, elemento y muestra), en cada página que se abra.
+// WebKit informa `style-src-attr` sin muestra sobre todo `<select>` nativo (los estilos internos del control; pasa igual en una página mínima con solo un
+// `<select>` y la misma CSP): ese caso del motor queda fuera (progress/hallazgos.md). Cualquier otra violación, y cualquiera en Chromium, hace fallar la prueba.
+async function sinViolacionesDeCsp(page: Page) {
   const violaciones: string[] = [];
   const esWebkit = test.info().project.name === 'webkit';
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      const elemento = e.target instanceof Element ? e.target.tagName : '';
+      console.log(`bh-csp ${JSON.stringify({ directiva: e.violatedDirective, elemento, muestra: e.sample, origen: e.sourceFile, bloqueado: e.blockedURI })}`);
+    });
+  });
   page.on('console', (m) => {
-    const ruidoDelMotor = esWebkit && /^Refused to apply a stylesheet/.test(m.text()) && m.location().lineNumber === 0;
-    if (/Content Security Policy|Refused to/i.test(m.text()) && !ruidoDelMotor) {
-      violaciones.push(`${m.text()} (${m.location().url}:${m.location().lineNumber})`);
+    if (!m.text().startsWith('bh-csp ')) {
+      return;
+    }
+
+    const v = JSON.parse(m.text().slice(7));
+    const delMotor = esWebkit && v.directiva === 'style-src-attr' && v.elemento === 'SELECT' && !v.muestra;
+    if (!delMotor) {
+      violaciones.push(`${v.directiva} en <${v.elemento}> ${v.origen} ${v.bloqueado} ${v.muestra}`);
     }
   });
   return violaciones;
@@ -81,9 +93,8 @@ function sinViolacionesDeCsp(page: Page) {
 
 test.describe('el asistente de compra en la tienda', () => {
   test('un visitante ve el botón, el aviso y la invitación; Escape cierra y devuelve el foco (AC-ASI-26, AC-ASI-27, AC-ASI-28)', async ({ page }) => {
-    // En /carrito: el catálogo tiene en WebKit un aviso de CSP propio, ajeno al asistente (progress/hallazgos.md).
-    const csp = sinViolacionesDeCsp(page);
-    await page.goto('/carrito');
+    const csp = await sinViolacionesDeCsp(page);
+    await page.goto('/catalogo');
     const boton = page.getByRole('button', { name: 'Abrir el asistente de compra' });
     await expect(boton).toBeVisible();
 
@@ -100,6 +111,17 @@ test.describe('el asistente de compra en la tienda', () => {
     await expect(panel).toBeHidden();
     await expect(boton).toBeFocused();
     expect(csp, 'sin violaciones de la política de contenido').toEqual([]);
+  });
+
+  test('la comprobación de la política de contenido detecta un estilo en línea (sensibilidad)', async ({ page }) => {
+    const csp = await sinViolacionesDeCsp(page);
+    await page.goto('/catalogo');
+    await page.evaluate(() => {
+      const caja = document.createElement('div');
+      caja.innerHTML = '<p style="color: red">x</p>';
+      document.body.appendChild(caja);
+    });
+    await expect.poll(() => csp.length).toBeGreaterThan(0);
   });
 
   for (const ruta of ['/checkout', '/checkout/pago', '/ingreso', '/contacto', '/registro']) {
@@ -123,7 +145,7 @@ test.describe('el asistente de compra en la tienda', () => {
     test.skip(!clave, 'Falta BABELHUB__Sembrador__Clave (entorno E2E local con el sembrador de sesiones)');
 
     test('consulta, ve la ficha con disponibilidad, no envía dos veces y la conversación sigue al ir a otra página (AC-ASI-27, AC-ASI-30, AC-ASI-34)', async ({ page }) => {
-      const csp = sinViolacionesDeCsp(page);
+      const csp = await sinViolacionesDeCsp(page);
       await ingresarComoClienteNuevo(page);
       await page.goto('/carrito');
       await page.getByRole('button', { name: 'Abrir el asistente de compra' }).click();
