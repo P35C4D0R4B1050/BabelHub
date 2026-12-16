@@ -108,7 +108,7 @@ internal sealed class AyudaFija : IAyudaDelAsistente
         [
             new SeccionDeAyuda("devoluciones", "Devoluciones", "Puedes pedir la devolución de un impreso desde Mis pedidos. Los plazos están en la política de cambios y devoluciones.", "/legal/cambios-y-devoluciones"),
             new SeccionDeAyuda("pagos", "Pagos", "Pagas con tarjeta o Yape en el checkout.", "/carrito"),
-            new SeccionDeAyuda("biblioteca", "Biblioteca digital", "Tus libros digitales están en Mi biblioteca.", "/biblioteca"),
+            new SeccionDeAyuda("biblioteca", "Biblioteca digital", "Tus libros digitales están en «Mi biblioteca»: abre el libro y pulsa «Descargar».", "/biblioteca"),
         ]);
 }
 

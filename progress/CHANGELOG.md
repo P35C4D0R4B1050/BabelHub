@@ -2,6 +2,16 @@
 
 Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progress-log`. El detalle de cada sesión está en `log/`.
 
+## 2026-12-16 — Asistente de compra terminado (`asistente-compra-ia` → Done, rama `claude/vibrant-bhaskara-0da75e`)
+
+### Cubierto
+- T19–T22 y T24: integración HTTP del asistente y AC-ASI-19 con 50 consultas a la vez; E2E del panel en escritorio, teléfono y WebKit (60/60) con `ui-review`; evaluación de 20 preguntas contra la API real (`specs/asistente-compra-ia/evaluacion-manual.md`, 163 µUS$ por consulta); k6 del checkout con el asistente cargado (p95 168 ms frente a 125 ms sin él).
+- Tres defectos hallados con el modelo real corregidos (aclaración de ASI-31, etiquetas de la ayuda, frases de las instrucciones) y el caso del título incompleto cubierto.
+- `verificacion.md` con **Converge**; batería como la de `ci.yml` en verde sobre `4a4c9838`.
+
+### Pendiente
+- B06: activar el adaptador real en producción tras los pasos de la persona. Hallazgos Menores en `progress/hallazgos.md`.
+
 ## 2026-12-16 — Versión 0.1.8: contenido y estado (textos, documentación y avisos)
 
 Resumen de lo que trae la `v0.1.8` hasta hoy. El detalle de cada pieza está en su entrada y en `log/`.

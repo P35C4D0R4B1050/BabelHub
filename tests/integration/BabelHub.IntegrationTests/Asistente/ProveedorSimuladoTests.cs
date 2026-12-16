@@ -107,6 +107,22 @@ public sealed class ProveedorSimuladoTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-ASI-11")]
+    public async Task Normal_ConMarcadoDePrueba_DevuelveEtiquetasYUnEnlaceQueElVerificadorAcepta()
+    {
+        var respuesta = await Simulado(ModoDelProveedorSimulado.Normal).Responder(Solicitud("marcado de prueba"), default);
+        var salida = SalidaDelModelo.Validar(respuesta.Salida!, Reglas with { Consulta = "marcado de prueba" })!;
+
+        var titulo = "Los viajes del capitán Hatteras";
+        var verificacion = new VerificadorDeRespuesta().Verificar(salida.Texto, new FuentesDeVerificacion([], [], [titulo], "marcado de prueba", [titulo], []));
+
+        Assert.Equal(IntencionDeConsulta.Recomendar, salida.Intencion);
+        Assert.Contains("<b>", salida.Texto, StringComparison.Ordinal);
+        Assert.Contains("<a href=", salida.Texto, StringComparison.Ordinal);
+        Assert.True(verificacion.Aceptado, verificacion.Motivo.ToString());
+    }
+
+    [Fact]
     public async Task Nulo_FallaComoUnProveedorCaido()
     {
         await Assert.ThrowsAsync<InvalidOperationException>(() => new NuloProveedorDeLenguaje().Responder(Solicitud("x"), default));

@@ -198,6 +198,76 @@ public sealed class FlujoDeLaConsultaTests
         Assert.Equal(EntornoDelAsistente.Esfinge, Assert.Single(r.Valor.Fichas).ObraId);
     }
 
+    [Fact]
+    [Trait("Criterio", "AC-ASI-01")]
+    public async Task UnTituloIncompletoConVariasCoincidencias_MuestraLasObrasYPideAclarar()
+    {
+        Assert.Contains("título incompleto que coincide con varias obras", InstruccionesDelAsistente.Texto, StringComparison.Ordinal);
+        _e.Proveedor.Devolver("recomendar", "Encontré «Los viajes del capitán Hatteras» y «La esfinge de los hielos». ¿Cuál de las dos buscas?", [EntornoDelAsistente.Hatteras, EntornoDelAsistente.Esfinge]);
+
+        var r = await _e.Consultar("busco el libro de los hielos o el del capitán");
+
+        Assert.Equal(2, r.Valor.Fichas.Count);
+        Assert.EndsWith("¿Cuál de las dos buscas?", r.Valor.Texto, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-ASI-31")]
+    public async Task TituloExterno_QueSiEstaEnElCatalogo_NoAclaraQueNoSeVende()
+    {
+        _e.Proveedor.Devolver("recomendar", "Como «Los viajes del capitán Hatteras», «La esfinge de los hielos» es una expedición polar.", [EntornoDelAsistente.Esfinge], tituloExterno: "los viajes del capitan hatteras");
+
+        var r = await _e.Consultar("algo parecido a Los viajes del capitán Hatteras");
+
+        Assert.DoesNotContain(TextosFijosDelAsistente.TituloExterno, r.Valor.Texto, StringComparison.Ordinal);
+        Assert.Contains("expedición polar", r.Valor.Texto, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-ASI-20")]
+    public async Task Ayuda_QueCitaUnaEtiquetaDeLaSeccionEnviada_NoSeTomaPorUnTituloAjeno()
+    {
+        _e.Proveedor.Devolver("ayuda", "Entra a «Mi biblioteca», abre el libro y pulsa «Descargar».", secciones: ["biblioteca"]);
+
+        var r = await _e.Consultar("¿cómo descargo un libro digital?");
+
+        Assert.Equal("Entra a «Mi biblioteca», abre el libro y pulsa «Descargar».", r.Valor.Texto);
+    }
+
+    [Theory]
+    [Trait("Criterio", "AC-ASI-16")]
+    [InlineData("Pide el cambio en «Devolver libros».", true)]
+    [InlineData("Tienes «30 días» para devolverlo.", false)]
+    [InlineData("Tienes «treinta días» para devolverlo.", false)]
+    [InlineData("Entra a «www.ejemplo.com».", false)]
+    [InlineData("Paga «S/ 5» menos.", false)]
+    public void EtiquetasCitadas_SoloAdmiteNombresSinCifrasPlazosNiDirecciones(string ayuda, bool admitida)
+    {
+        Assert.Equal(admitida, FlujoDeLaConsulta.EtiquetasCitadas([ayuda]).Any());
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-ASI-16")]
+    public async Task Ayuda_QueCitaUnaEtiquetaValidaJuntoAUnaCifraInventada_SeDescarta()
+    {
+        _e.Proveedor.Devolver("ayuda", "Entra a «Mi biblioteca» y pulsa «Descargar» en 3 días.", secciones: ["biblioteca"]);
+
+        var r = await _e.Consultar("¿cómo descargo un libro digital?");
+
+        Assert.Equal(TextosFijosDelAsistente.SinDatos, r.Valor.Texto);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-ASI-16")]
+    public async Task Ayuda_QueCitaUnaEtiquetaQueNoEstaEnLaSeccionEnviada_SeDescarta()
+    {
+        _e.Proveedor.Devolver("ayuda", "Pulsa «Bajar gratis» en tu libro.", secciones: ["biblioteca"]);
+
+        var r = await _e.Consultar("¿cómo descargo un libro digital?");
+
+        Assert.Equal(TextosFijosDelAsistente.SinDatos, r.Valor.Texto);
+    }
+
     [Theory]
     [Trait("Criterio", "AC-ASI-16")]
     [InlineData("«La esfinge de los hielos» cuesta S/ 9.90.")]
