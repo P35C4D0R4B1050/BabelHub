@@ -1558,24 +1558,55 @@ Lo observado en la prueba con la sandbox (2026-12-04): el aviso trae `ts` en seg
 
 ### 15.10 Actualizar a `v0.1.8` (desde `v0.1.7` en `Production`)
 
-> **Estado de esta sección.** Revisada el 2026-12-16 contra `main` (`cba0e54e`), **sin etiqueta `v0.1.8` todavía**. Los textos legales y la ayuda del asistente están **aprobados por la persona responsable y en `main`**; la **revisión legal sigue pendiente** y va antes de publicarlos. Del asistente solo está integrada la **base** (consultas del catálogo, límites, cliente hacia el proveedor y variables), **sin adaptador del proveedor ni panel**: lo marcado con **⚠️ Por confirmar** se revisa contra la etiqueta antes de usarlo.
+> **Estado de esta sección.** Revisada el 2026-12-16 contra `main` (`4bbdeae6`), **sin etiqueta `v0.1.8` todavía**. El asistente está **integrado y verificado** (spec en `Done`); los textos legales, aprobados y en `main`, con la **revisión legal pendiente** antes de publicarlos.
+
+> **⛔ Urgente: `v0.1.7`, lo que hoy está desplegado, tiene un defecto grave.** La reserva no reenvía al Inventario la dirección del cliente, así que **toda la tienda comparte el tope de 10 reservas por hora** y, al agotarse, todos ven «Demasiados intentos» al pasar al pago. Corregido en `main` (`c360f0c7`); llega con `v0.1.8`. Si vas a mostrar la tienda antes de actualizar, ten en cuenta ese tope.
 
 Qué trae:
 
+- **Arreglo de las reservas** (arriba): cada cliente cuenta con su propio origen.
 - **El stock se libera al instante** cuando quitas un libro (o vacías el carrito) con el pago iniciado; si falla, un trabajo lo reintenta cada minuto y nunca se libera con un cobro vivo ni un pedido confirmado (CAR-62 a CAR-66). Bajar solo la cantidad **sigue sin** liberar el exceso.
 - **Ajustes de pago y portada:** el código de aprobación de Yape se oculta como una contraseña (con botón para verlo); la portada de la obra se ve también en la gestión, con vista previa al reemplazarla; se corrige el «El total cambió» que se repetía sin salida tras un cambio de precio; y **se retira el aviso «Los envíos son simulados»** (PAG-42, D36: decisión de la persona con riesgo aceptado, Ley N.° 29571).
 - **WhatsApp:** flujo de n8n importable, `infra/n8n/probar-aviso.sh` y Evolution deja de guardar los números consultados (cambio en `docker-compose.ventas.yml`).
-- **⚠️ Asistente de compra con IA** (spec `asistente-compra-ia`): solo lee, no compra ni modifica nada; **nace apagado** y no se activa por el solo hecho de desplegar.
+- **Asistente de compra con IA** (spec `asistente-compra-ia`, en `/asistente`): solo lee, no compra ni modifica nada; **nace sin proveedor** (dice «no disponible») y no se activa por el solo hecho de desplegar.
 - **Textos legales nuevos** (aprobados el 2026-12-16; revisión legal pendiente). La **política de privacidad** agrega el asistente (Anthropic) y los avisos por WhatsApp (Meta, mediante Evolution API) como transferencias fuera del Perú y corrige el apartado 5 (los avisos de pago no llevan importe ni enlace). Los **términos** y «Cambios y devoluciones» solo cambian de formato, pero los **tres estrenan versión**: todas las cuentas aceptan de nuevo, una sola vez, y hasta hacerlo no pagan, no usan el asistente ni hacen cambios sensibles.
 
 | Qué | ¿Cambia? | Qué hacer |
 | :--- | :--- | :--- |
-| Base del E-commerce | Un índice nuevo en `carrito.checkouts` (se puede repetir). ⚠️ Confirma que la etiqueta no traiga otra migración | La migra `desplegar.sh inventario` |
+| Base del E-commerce | Un índice nuevo en `carrito.checkouts` (se puede repetir); el asistente no tiene tablas | La migra `desplegar.sh inventario` |
 | Base del Inventario | No | Nada |
 | Base `evolution` | Solo si activas WhatsApp | Fase 2 |
 | Secretos | WhatsApp: ya los genera `generar-secretos.sh` (comprobar que están). Asistente: **la llave es nueva**, opcional y solo en `ecommerce.env` de VM-VENTAS | Fases 2 y 3 |
-| Nginx | No, a `cba0e54e`. ⚠️ Confirma que la etiqueta no cambió `infra/nginx` | Si cambió, reiniciarlo como diga la sección de la etiqueta |
-| Imágenes | Las tres | Los tres digests de `v0.1.8` (§5) |
+| Nginx | No | **No** reiniciarlo |
+| Imágenes | Las tres, **desde otro repositorio y otro propietario** | Ver «De dónde salen las imágenes y el código» |
+
+#### De dónde salen las imágenes y el código
+
+Las imágenes de `v0.1.8` las publica el repositorio público **`PescadoRenegado/BabelTemp`** (la cuenta original no tiene minutos de Actions), no el repositorio del que las VMs clonan el código.
+
+| Qué | De dónde |
+| :--- | :--- |
+| Imágenes | `ghcr.io/pescadorenegado/babelhub-ecommerce`, `…/babelhub-inventario` y `…/babelhub-postgres`, con los **digests del resumen del lanzamiento de BabelTemp** (§5.2). Los de `ghcr.io/p35c4d0r4b1050/…` son de versiones anteriores |
+| Código de las VMs | El repositorio original, el que ya clonan: allí deben estar `main` y la etiqueta `v0.1.8`, **apuntando al mismo commit** que la de BabelTemp. Si publicar la etiqueta en el original arranca su flujo de lanzamiento, ignóralo: no apruebes nada ni uses sus imágenes |
+
+**Antes del paso 1:**
+
+1. **Los paquetes nacen privados.** Elige una opción:
+   - **Hacerlos públicos** (§5.3): en la cuenta que publica → *Packages* → cada paquete → *Package settings → Change visibility → Public*. Es **irreversible**.
+   - **O dar acceso de solo lectura a las VMs:** crea un token (classic) con **solo** `read:packages` y caducidad corta, y en **cada VM** escríbelo sin que se vea (nunca en el chat ni en el repositorio):
+
+     ```bash
+     read -rsp "Token de solo lectura de GHCR (no se muestra): " TOKEN; echo; printf '%s' "$TOKEN" | sudo docker login ghcr.io -u <usuario del token> --password-stdin; unset TOKEN
+     ```
+
+     Debe decir `Login Succeeded`. Queda guardado para `root` en la VM: es un secreto más; revócalo cuando ya no haga falta (`sudo docker logout ghcr.io`).
+2. **Comprueba la procedencia** (§5.4) contra el repositorio nuevo, para las tres imágenes; debe decir `Verification succeeded`:
+
+   ```bash
+   gh attestation verify oci://ghcr.io/pescadorenegado/babelhub-ecommerce@sha256:<64> --repo PescadoRenegado/BabelTemp --source-ref refs/tags/v0.1.8
+   ```
+
+   Si los paquetes son privados, tu equipo también necesita haber iniciado sesión en `ghcr.io`. Si falla, **no despliegues** esa imagen.
 
 #### Por qué tres fases
 
@@ -1583,16 +1614,17 @@ Cada fase se puede detener sin romper la anterior. **Fase 1:** desplegar `v0.1.8
 
 #### Fase 1: desplegar `v0.1.8`
 
-**Antes de empezar:** etiqueta `v0.1.8` creada (la crea la persona responsable) y sus tres digests; `CHANGELOG` de la etiqueta leído; y los textos legales nuevos dentro de la etiqueta. **Pendiente antes de publicar:** la **revisión legal** y las decisiones abiertas de `progress/hallazgos.md` (filas del 2026-12-16 de `asistente-compra-ia`). Si decides publicar sin ella, es un riesgo que asumes tú; anótalo en la bitácora. Sin los textos publicados **no** hagas las fases 2 ni 3. Publicar los textos **no** activa el asistente ni los avisos: cada uno tiene su compuerta.
-
-> **⚠️ De dónde salen la etiqueta y las imágenes.** El 2026-12-16 la persona responsable decidió no publicar de momento en el repositorio actual (sin minutos de Actions) y replicar la publicación en el de otra de sus cuentas. Si `v0.1.8` sale de allí, las VMs no la verán con `git fetch` (hay que apuntar `origin` al repositorio nuevo con `git remote set-url`, y darles acceso si es privado) y las imágenes tendrán **otro propietario** en `ghcr.io`, que las VMs deben poder descargar (§5.3). Resuélvelo y anótalo aquí **antes** del paso 1.
+**Antes de empezar:** etiqueta `v0.1.8` creada (la crea la persona responsable) y sus tres digests (de BabelTemp); `CHANGELOG` de la etiqueta leído; y los textos legales nuevos dentro de la etiqueta. **Pendiente antes de publicar:** la **revisión legal** y las decisiones abiertas de `progress/hallazgos.md` (filas del 2026-12-16 de `asistente-compra-ia`). Si decides publicar sin ella, es un riesgo que asumes tú; anótalo en la bitácora. Sin los textos publicados **no** hagas las fases 2 ni 3. Publicar los textos **no** activa el asistente ni los avisos: cada uno tiene su compuerta.
 
 **1. [Cada VM]** Mira `hostname`, comprueba que no haya cambios a mano y trae la etiqueta:
 
 ```bash
 cd /opt/babelhub && sudo git status --short
 sudo git fetch --tags && sudo git checkout v0.1.8 && sudo git log -1 --format='%h %s'
+sudo git merge-base --is-ancestor c360f0c7 HEAD && echo "incluye el arreglo de reservas"
 ```
+
+El commit debe ser el **mismo** que publicó BabelTemp, y la segunda orden debe imprimir `incluye el arreglo de reservas`.
 
 **2. [VM-INVENTARIO] Respaldo bajo demanda** (debe decir `respaldos: subido …` dos veces):
 
@@ -1636,6 +1668,8 @@ curl -s https://babel-hub.shop/ | grep -ciE "env(í|&#xED;)os son simulados"
 
 Deben dar `200`, un número mayor que `0` (si el texto cambia antes de etiquetar, ajusta la frase) y `0`. En el navegador, con tu cuenta: te **pide aceptar** los textos; `/checkout/pago` monta tarjeta y Yape (el código de Yape sale oculto); en `/checkout`, al quitar un libro impreso del carrito con el pago iniciado, su stock vuelve a la ficha; en la gestión se ve la portada de una obra. **No hace falta cobrar**; si cobras, es dinero real.
 
+**10. Comprobar el defecto de las reservas.** Con **dos cuentas de cliente en dos redes distintas** (por ejemplo tu computadora y tu teléfono con datos móviles), lleva cada una un libro impreso hasta el paso de pago: las dos deben llegar, sin «Demasiados intentos». No pagues. No lo confundas con los topes propios, que siguen: cada **cuenta** puede reservar 5 veces por hora y cada **red** 10. La prueba concluyente es la automatizada del cambio; en la VM se confirma que la imagen lo incluye (paso 1 y digests de BabelTemp).
+
 #### Fase 2: WhatsApp (solo con la privacidad nueva publicada y aceptada)
 
 Sigue §15.3 (número **dedicado y descartable**, consentimiento, contactos de sucursal) y `infra/n8n/README.md`. Orden:
@@ -1654,9 +1688,9 @@ Sigue §15.3 (número **dedicado y descartable**, consentimiento, contactos de s
 
 **Para apagarlo:** `sudo docker stop babelhub-ventas-evolution-api-1` (volver a desplegar con `--sin evolution-api` no detiene un contenedor que ya corre) y desvincula el dispositivo desde el teléfono. Los avisos reintentan y terminan `fallido` sin afectar las compras.
 
-#### Fase 3: el asistente (⚠️ Por confirmar con la versión integrada)
+#### Fase 3: el asistente
 
-A `cba0e54e` la etiqueta todavía **no tendría** proveedor ni panel: no escribas la llave hasta que la versión desplegada los incluya.
+Ya está integrado: tras la fase 1 la tienda tiene el panel del asistente, que dice «no disponible» hasta completar esta fase.
 
 **Compuerta (D12), antes de poner la llave.** Marca cada punto; no es código, es decisión tuya:
 
@@ -1666,7 +1700,7 @@ A `cba0e54e` la etiqueta todavía **no tendría** proveedor ni panel: no escriba
 4. Llave creada en un espacio de trabajo propio de la consola de Anthropic, **con su límite de gasto mensual**.
 5. El nombre de la variable anotado en el inventario de secretos (`docs/05-seguridad/07`).
 
-**Variables** (solo nombres; D11 y `docs/05-seguridad/07-operacion-segura.md` §3.2). Van **solo** en `ecommerce.env` (VM-VENTAS), **nunca** en `ecommerce-gestion.env`: la réplica de gestión queda siempre con el adaptador nulo. `desplegar.sh` **no** las valida (a `cba0e54e`).
+**Variables** (solo nombres; D11 y `docs/05-seguridad/07-operacion-segura.md` §3.2). Van **solo** en `ecommerce.env` (VM-VENTAS), **nunca** en `ecommerce-gestion.env`: la réplica de gestión queda siempre con el adaptador nulo. `desplegar.sh` **no** las valida.
 
 | Variable | Valor |
 | :--- | :--- |
@@ -1697,13 +1731,13 @@ echo "Listo: $F actualizado (la copia anterior quedó en /root)."
 EOS
 ```
 
-Después repite `desplegar.sh ventas` (**sin** `--sin evolution-api` si hiciste la fase 2; con él si no) y comprueba, con tu cuenta, que el asistente responde a una consulta de catálogo, que **no** devuelve datos personales ni de otras cuentas, y que la tienda sigue comprando con el asistente apagado. ⚠️ Las rutas (`/asistente`) y los textos se confirman con la versión integrada.
+Después repite `desplegar.sh ventas` (**sin** `--sin evolution-api` si hiciste la fase 2; con él si no) y comprueba, con tu cuenta, que el asistente responde a una consulta de catálogo, que **no** devuelve datos personales ni de otras cuentas, y que la tienda sigue comprando con el asistente apagado. El asistente está en `/asistente`; un visitante o el personal ven una invitación a ingresar como cliente.
 
 **Para apagarlo:** borra la llave y las líneas del asistente del archivo (o pon `BABELHUB__Asistente__Activo="false"`), repite `desplegar.sh ventas` y, si la llave se expuso, **revócala** en la consola del proveedor.
 
 #### Vuelta atrás de `v0.1.8`
 
-Apaga primero el asistente y WhatsApp. Después `sudo git checkout v0.1.7` en las dos VMs y repite `desplegar.sh` con los digests de `v0.1.7` (§15.9). El índice nuevo no estorba. **Los textos vuelven con el código:** con `v0.1.7` ya traído, repite la orden de §15.9, paso 6b, para que la base publique las versiones que corresponden a ese cuerpo (quien ya aceptó la nueva puede tener que aceptar otra vez). El regreso **no se ha probado**: el respaldo del paso 2 es la salida segura, y restaurarlo perdería los cobros hechos después.
+Apaga primero el asistente y WhatsApp. Después `sudo git checkout v0.1.7` en las dos VMs y repite `desplegar.sh` con los digests de `v0.1.7` (§15.9, imágenes del propietario original). **Vuelve con ellas el defecto de las reservas.** El índice nuevo no estorba. **Los textos vuelven con el código:** con `v0.1.7` ya traído, repite la orden de §15.9, paso 6b, para que la base publique las versiones que corresponden a ese cuerpo (quien ya aceptó la nueva puede tener que aceptar otra vez). El regreso **no se ha probado**: el respaldo del paso 2 es la salida segura, y restaurarlo perdería los cobros hechos después.
 
 > Las copias `/root/*.antes-de-*` contienen secretos (solo las lee `root`). Cuando todo funcione, bórralas.
 
