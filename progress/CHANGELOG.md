@@ -2,6 +2,15 @@
 
 Qué se completó, cuándo y en qué feature. Se actualiza con la skill `progress-log`. El detalle de cada sesión está en `log/`.
 
+## 2026-12-16 — Pruebas intermitentes estabilizadas (rama `claude/nervous-wiles-4f83c9`)
+
+### Cubierto
+- Corregida la causa de las pruebas intermitentes conocidas sin debilitar lo que comprueban: plazo de la página de indicadores (reloj manual), filtros de la auditoría (rangos de tiempo que se pisaban), búsqueda de traslados (`traceId` al azar y límite de un minuto), acumulado de límites, almacén de objetos, caducidad de claves de Redis, ventana deslizante de 10 fallos y las restauraciones que descargaban `tar` en cada prueba.
+- Dos defectos reales hallados de paso: cerca de 3 de cada 1000 GUID se redactaban en la auditoría como si fueran una tarjeta, y `verificar-endurecimiento.sh` podía fallar abierto ante un `ssh-agent`. Detalle en `log/2026-12-16-pruebas-intermitentes.md`.
+
+### Pendiente
+- E2E: no se ejecutaron (instalar paquetes de npm requiere permiso); queda comprobar `correr-por-navegador.sh` contra el entorno real.
+
 ## 2026-12-04 — Ajustes tras la v0.1.7 (rama `claude/ajustes-v018`, sin commit)
 
 ### Cubierto
