@@ -18,7 +18,11 @@ public class ReglasDeDependenciasDeTiposTests
         "Microsoft.AspNetCore",
         "System.Net.Http",
         "Amazon",
-        "MercadoPago"
+        "MercadoPago",
+
+        // El SDK del proveedor del asistente (asistente-compra-ia D07): solo en Infrastructure/Asistente.
+        "Anthropic",
+        "Microsoft.Extensions.AI"
     ];
 
     public static TheoryData<string> NombresDeEnsamblados => new(

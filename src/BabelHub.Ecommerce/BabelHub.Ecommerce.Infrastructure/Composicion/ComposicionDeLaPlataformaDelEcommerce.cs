@@ -116,7 +116,13 @@ public static class ComposicionDeLaPlataformaDelEcommerce
             sp.GetRequiredService<ICalculadorDeHuella>(), sp.GetRequiredService<IPublicadorDeEventosDeSeguridad>(), sp.GetRequiredService<IReloj>()));
 
         var local = new MotorDeLimitesLocal();
-        servicios.AddSingleton<IMotorDeLimites>(sp => redis is null ? local : new MotorDeLimitesRedis(ConectarRedis(redis), new OpcionesDeMotorRedis()));
+        // Una sola conexión perezosa al almacén de contadores, compartida por el motor y el contador del gasto del asistente (asistente-compra-ia D08).
+        if (redis is not null)
+        {
+            servicios.AddSingleton(new ConexionDelAlmacenDeContadores(() => ConectarRedis(redis)));
+        }
+
+        servicios.AddSingleton<IMotorDeLimites>(sp => redis is null ? local : new MotorDeLimitesRedis(sp.GetRequiredService<ConexionDelAlmacenDeContadores>().Conexion, new OpcionesDeMotorRedis()));
         servicios.AddScoped<IControlDeLimites>(sp => new EvaluarLimite(
             sp.GetRequiredService<CatalogoDePoliticas>(), sp.GetRequiredService<IMotorDeLimites>(), local, sp.GetRequiredService<IOrigenDeSolicitud>(), sp.GetRequiredService<IPublicadorDeEventosDeSeguridad>(), sp.GetRequiredService<IReloj>()));
 
