@@ -30,7 +30,7 @@ El ciclo se repite por iteración: no se espera al final del proyecto para evalu
 | :--- | :--- | :--- |
 | **Visibilidad del estado del sistema** | Estados cargando, éxito, error; estado del pedido y del traslado; tiempo restante de reserva. | Revisión de los seis estados estándar. |
 | **Coincidencia con el mundo real** | Lenguaje del [glosario](../glossary.md) en español peruano; «recojo en sucursal», «biblioteca». | Revisión de textos. |
-| **Control y libertad del usuario** | Cancelar el checkout libera la reserva; quitar líneas; volver sin perder el carrito. | Recorridos de cancelación. |
+| **Control y libertad del usuario** | Cancelar el checkout libera la reserva; quitar líneas (con el pago iniciado, su reserva se libera al instante, CAR-62 y CAR-65); volver sin perder el carrito. | Recorridos de cancelación. |
 | **Consistencia y estándares** | Mismos componentes del sistema de diseño; íconos con texto. | Revisión visual contra el prototipo. |
 | **Prevención de errores** | Máximos de cantidad por stock; confirmación antes de acciones irreversibles (cancelar cuenta, anular pedido). | Pruebas de formularios. |
 | **Reconocer antes que recordar** | Sugerencias del buscador y filtros tras el botón de embudo, que indica cuántos hay aplicados. | Revisión del buscador. |

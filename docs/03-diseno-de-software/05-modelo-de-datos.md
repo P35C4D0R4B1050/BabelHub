@@ -138,7 +138,14 @@ Cambios aditivos y repetibles que prevalecen sobre las tablas anteriores donde d
 
 ## 4.1 Asistente (sin tablas propias)
 
-El Asistente no tiene datos de negocio (los obtiene de los contratos públicos de otros módulos, incluida la disponibilidad a través del Catálogo, ASI-06) y **no guarda el texto de las consultas ni las respuestas** (ASI-18). Sus eventos de seguridad (acceso denegado, límite excedido) se guardan en la auditoría del E-commerce; el contador de límites de ASI-09 vive en Redis (o, si el plan lo decide, en una tabla `eventos_limite` como la de Inventario), y el gasto estimado del día de ASI-24 se conserva tras reiniciar donde lo fije el plan.
+El Asistente no tiene datos de negocio (los obtiene de los contratos públicos de otros módulos, incluida la disponibilidad a través del Catálogo, ASI-06) y **no guarda el texto de las consultas ni las respuestas** (ASI-18). Sus eventos de seguridad (acceso denegado, límite excedido) se guardan en la auditoría del E-commerce, sin el texto de la consulta. Su único estado fuera del proceso está en el **almacén de contadores de límites** (Redis `noeviction` con AOF de VM-VENTAS, usuario `limites`), con las claves `lim:` de siempre (plan de `asistente-compra-ia`, D08 y D09):
+
+| Estado | Dónde | Contenido y vida |
+| :--- | :--- | :--- |
+| Límites por cliente (ASI-09) | Motor de límites de Plataforma: políticas `asistente-por-cliente-minuto` y `asistente-por-cliente-dia` | Contadores con la huella del sujeto, nunca el identificador de la cuenta ni el texto. |
+| **Contador de gasto del día** (ASI-24) | Clave `lim:asistente-gasto:{AAAAMMDD}` (fecha de Lima), dentro del permiso actual del usuario `limites` (la ACL no se amplía) | Gasto estimado del día en **microdólares**; vence a las 48 horas. Un guion Lua que solo usa `GET`, `SET … PX` y `PEXPIRE` reserva el costo máximo antes de llamar al proveedor (y rechaza si pasaría de US$ 2) y lo ajusta después con el consumo real sobre la misma clave. Sobrevive al reinicio del E-commerce y al del almacén (ASI-25). Si el almacén no responde o devuelve `NOPERM`, la consulta responde «no disponible» (motivo `gasto-no-medible`). Sin Redis solo se admite un contador en memoria en Desarrollo y Pruebas. Ninguna política de límite puede llamarse `asistente-gasto`, para que sus claves no choquen. |
+
+En memoria del proceso guarda el catálogo compacto (a lo más 10 minutos, ASI-23) y los turnos del limitador de consultas simultáneas; en el navegador, `sessionStorage` guarda hasta 2 preguntas ya redactadas y los identificadores de las obras mostradas, ligados a la sesión (ASI-30). No tiene tablas, migraciones ni cadena de conexión.
 
 ## 5. Índices y rendimiento
 

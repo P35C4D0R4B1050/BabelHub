@@ -10,8 +10,8 @@ namespace BabelHub.IntegrationTests.Asistente;
 /// </summary>
 internal static class VersionDeReferenciaDeLaAyuda
 {
-    /// <summary>Texto de prueba de T13, aún no aprobado (T17 lo reemplaza).</summary>
-    public const string Version = "2026-12-16-1db2cd62";
+    /// <summary>La ayuda aprobada por la persona el 2026-12-16 (T17).</summary>
+    public const string Version = "2026-12-16-6fb272b1";
 }
 
 public sealed class AyudaDelAsistenteTests

@@ -95,7 +95,7 @@ ECO --> RED
 MPAG -->|"pagos"| PAG
 MENV -->|"envíos"| ENV
 ECO -->|"avisos"| NOT
-INV -->|"avisos"| NOT
+MTRA -.->|"REST: solicitar aviso de traslado"| ECO
 MBIB -->|"archivos digitales"| ALM
 Nav -.->|"descarga con URL firmada"| ALM
 MASI -->|"consultas"| LLM
@@ -149,7 +149,7 @@ La vista de despliegue sobre las VMs de Oracle está en [despliegue](05-desplieg
 | **Servicio Inventario** | Fuentes por sucursal, stock vendible (físico − reservas), reservas, selección de fuente, traslados, ajustes, ingreso de mercadería y unidades vendidas. Sin entrada pública. | AD01, AD08 |
 | **Bases `ecommerce` e `inventario`** | Una base por servicio, con un esquema por módulo y un rol por esquema; Identidad queda aislada por rol. No hay llaves foráneas ni consultas entre bases. | AD03, AD12, AD18 |
 | **Cloudflare y Nginx** | Cloudflare protege, cifra y limita el acceso; Nginx enruta por host (tienda y gestión). | AD13, AD14 |
-| **Notificaciones (n8n + Evolution API)** | Reciben avisos por webhook de ambos servicios y los envían por WhatsApp; su falla no bloquea ninguna operación. | AD16 |
+| **Notificaciones (n8n + Evolution API)** | Reciben avisos por webhook del E-commerce (el Inventario le pide los suyos por REST, D10 de `transversal-notificaciones`) y los envían por WhatsApp; su falla no bloquea ninguna operación. | AD16 |
 | **Almacén de archivos** | Guarda los EPUB y PDF en un bucket privado (Oracle); el cliente descarga con URL firmada de corta duración. Los respaldos cifrados van a un almacén aparte (Cloudflare R2, desde el 2026-11-25). | AD19, AD20, AD27 |
 | **Caché Redis** | Disponibilidad (corta duración), catálogo (mayor duración) y contadores de límites; vive en la VM del E-commerce. | AD06 |
 
@@ -198,7 +198,7 @@ Cada módulo es una carpeta dentro de las capas del servicio (no un proyecto apa
 | Servicios | Proveedor de correo | API externa | Códigos de seguridad, respuestas a reclamos, alertas y avisos de pago pendiente. |
 | E-commerce e Inventario | Su base | SQL | Persistir; el E-commerce además usa Redis. |
 | E-commerce | Mercado Pago y operador logístico | API externa | Cobrar y gestionar entregas. |
-| E-commerce e Inventario | n8n | Webhook (asíncrono, tolerante a fallos) | Pedir el envío de un aviso por WhatsApp. |
+| E-commerce | n8n | Webhook (asíncrono, tolerante a fallos) | Pedir el envío de un aviso por WhatsApp (los del Inventario llegan antes al E-commerce por REST, D10 de `transversal-notificaciones`). |
 | n8n | Evolution API → WhatsApp | API interna y externa | Armar y enviar el mensaje. |
 | E-commerce | Almacén de archivos | API S3 (HTTPS) | Subir archivos digitales y firmar URLs de descarga (los respaldos los sube PostgreSQL a su almacén, no el E-commerce). |
 | Navegador | Almacén de archivos | HTTPS con URL firmada | Descargar el libro; el servicio no transporta el archivo. |
