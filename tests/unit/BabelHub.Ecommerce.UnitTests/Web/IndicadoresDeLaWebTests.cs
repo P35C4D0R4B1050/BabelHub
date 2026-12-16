@@ -24,6 +24,7 @@ public sealed class IndicadoresDeLaWebTests
     private readonly CatalogoDeLosIndicadores _catalogo = new();
     private readonly DenegacionesDelCatalogoEspia _denegaciones = new();
     private TimeSpan _plazo = TimeSpan.FromSeconds(10);
+    private readonly TemporizadorManual _temporizador = new();
     private readonly AuditoriaDeLosIndicadores _auditoria = new();
 
     public IndicadoresDeLaWebTests()
@@ -37,9 +38,12 @@ public sealed class IndicadoresDeLaWebTests
         IndicadoresDeLaWeb? caso = null;
         caso = new IndicadoresDeLaWeb(
             new AutorizadorDeLaGestion(actor ?? ActorDePrueba.DeAdministradorCentral(), _denegaciones), _sucursales, _inventario, _pagos, _pagos, _ventas, _catalogo,
-            new AlcanceDirecto(() => caso!), new OpcionesDeIndicadores(_plazo), new RelojFijo(Ahora), _auditoria);
+            new AlcanceDirecto(() => caso!), new OpcionesDeIndicadores(_plazo), new RelojFijo(Ahora), _auditoria, _temporizador);
         return caso;
     }
+
+    /// <summary>Solo evita que una prueba rota se quede colgada: el plazo que se comprueba lo mueve <see cref="TemporizadorManual"/>, no el reloj del equipo.</summary>
+    private static readonly TimeSpan MargenContraCuelgues = TimeSpan.FromSeconds(60);
 
     private static ActorDePrueba Encargado() => ActorDePrueba.DeEncargadoDe(Ayacucho);
 
@@ -266,12 +270,15 @@ public sealed class IndicadoresDeLaWebTests
     [Trait("Criterio", "AC-KPI-23")]
     public async Task UnGrupoQueNoRespondeVenceSuPlazo_UnLimiteSeVeConSuEspera_YLoDemasSeVe()
     {
-        _plazo = TimeSpan.FromMilliseconds(200);
         var nunca = new TaskCompletionSource();
         _ventas.RetenerVentas = nunca.Task;
         _inventario.ResumenDeTraslados = (_, _, _) => ResultadoDelInventario<IReadOnlyList<FilaDeResumenDeTraslados>>.Limitada("INV-LIMITE-EXCEDIDO") with { Limite = new RechazoPorLimiteDelInventario("por-usuario", 35, Ahora) };
 
-        var pantalla = await Red().WaitAsync(TimeSpan.FromSeconds(5));
+        var consulta = Red();
+        _temporizador.Avanzar(_plazo - TimeSpan.FromMilliseconds(1));
+        Assert.False(consulta.IsCompleted);
+        _temporizador.Avanzar(TimeSpan.FromMilliseconds(1));
+        var pantalla = await consulta.WaitAsync(MargenContraCuelgues);
         nunca.SetResult();
 
         Assert.Equal((EstadoDeBloque.NoDisponible, EstadoDeBloque.NoDisponible), (pantalla.Ventas.Estado, pantalla.Titulos.Estado));
@@ -283,17 +290,25 @@ public sealed class IndicadoresDeLaWebTests
     [Trait("Criterio", "AC-KPI-23")]
     public async Task LaEsperaDeLaListaCuentaDentroDelPlazoDeLaPagina()
     {
-        _plazo = TimeSpan.FromSeconds(3);
         var nunca = new TaskCompletionSource();
         _sucursales.Retener = nunca.Task;
         _ventas.RetenerVentas = nunca.Task;
-        var reloj = System.Diagnostics.Stopwatch.StartNew();
+        var parteDeLaLista = _plazo / 5;
 
-        var pantalla = await Red().WaitAsync(TimeSpan.FromSeconds(20));
-        var tardo = reloj.Elapsed;
+        var consulta = Red();
+        _temporizador.Avanzar(parteDeLaLista - TimeSpan.FromMilliseconds(1));
+        Assert.Empty(_ventas.Llamadas);
+        _temporizador.Avanzar(TimeSpan.FromMilliseconds(1));
+        // A la quinta parte del plazo se abandona la lista y empiezan los grupos.
+        Assert.True(SpinWait.SpinUntil(() => _ventas.Anotadas > 0, MargenContraCuelgues), "Los grupos no empezaron al vencer la espera de la lista.");
+
+        _temporizador.Avanzar(_plazo - parteDeLaLista - TimeSpan.FromMilliseconds(1));
+        Assert.False(consulta.IsCompleted);
+        _temporizador.Avanzar(TimeSpan.FromMilliseconds(1));
+        // Si el plazo de la página empezara después de la lista, aquí no habría vencido y la consulta seguiría esperando.
+        var pantalla = await consulta.WaitAsync(MargenContraCuelgues);
         nunca.SetResult();
 
-        Assert.True(tardo < TimeSpan.FromSeconds(3.5), $"La página tardó {tardo}.");
         Assert.True(pantalla.FaltanNombresOSucursales && pantalla.Pedidos.Disponible);
         Assert.Equal(EstadoDeBloque.NoDisponible, pantalla.Ventas.Estado);
     }

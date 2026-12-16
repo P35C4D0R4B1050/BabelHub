@@ -12,7 +12,7 @@ namespace BabelHub.Ecommerce.Infrastructure.Catalogo;
 /// y <c>\</c>; ningún carácter escrito vale como patrón, BUS-20) y todo valor como parámetro. Orden fijo por título e identificador, para una paginación estable. Una obra cumple si <b>alguna edición no dada de baja</b>
 /// cumple a la vez formato y precio. Cada lectura abre su propia transacción corta si no hay una en curso.
 /// </summary>
-public sealed class LecturasDelCatalogoPostgres(AccesoAlEsquemaDelCatalogo acceso) : ILecturasDelCatalogo, ILecturasDeLaPortada, ILecturasDeSugerenciasDelCatalogo
+public sealed class LecturasDelCatalogoPostgres(AccesoAlEsquemaDelCatalogo acceso) : ILecturasDelCatalogo, ILecturasDeLaPortada, ILecturasDeSugerenciasDelCatalogo, ILecturasParaElAsistente
 {
     private const string Orden = "ORDER BY o.titulo, o.id";
 
@@ -145,6 +145,28 @@ public sealed class LecturasDelCatalogoPostgres(AccesoAlEsquemaDelCatalogo acces
                     [new NpgsqlParameter("hoy", hoyEnLima), new NpgsqlParameter("cantidad", cantidad)],
                     token).ConfigureAwait(false);
                 return (IReadOnlyList<Obra>)await Cargar(conexion, transaccion, ids, token).ConfigureAwait(false);
+            },
+            cancelacion);
+
+    /// <summary>El catálogo compacto del asistente (<c>asistente-compra-ia</c> D03): solo las columnas que el asistente usa, de las obras ofrecibles hoy, por título sin tildes ni mayúsculas, con tope.</summary>
+    public Task<IReadOnlyList<ObraParaElAsistente>> ObrasOfrecidas(DateOnly hoyEnLima, int tope, CancellationToken cancelacion = default) =>
+        acceso.Ejecutar(
+            async (conexion, transaccion, token) =>
+            {
+                await using var comando = new NpgsqlCommand(
+                    $"SELECT o.id, o.titulo, o.autor, o.categoria, o.descripcion FROM catalogo.obras o WHERE {Ofrecible} ORDER BY catalogo.normalizar(o.titulo), o.titulo, o.id LIMIT @tope",
+                    conexion,
+                    transaccion);
+                comando.Parameters.AddWithValue("hoy", hoyEnLima);
+                comando.Parameters.AddWithValue("tope", tope);
+                var obras = new List<ObraParaElAsistente>();
+                await using var filas = await comando.ExecuteReaderAsync(token).ConfigureAwait(false);
+                while (await filas.ReadAsync(token).ConfigureAwait(false))
+                {
+                    obras.Add(new ObraParaElAsistente(filas.GetGuid(0), filas.GetString(1), filas.GetString(2), filas.GetString(3), await filas.IsDBNullAsync(4, token).ConfigureAwait(false) ? null : filas.GetString(4)));
+                }
+
+                return (IReadOnlyList<ObraParaElAsistente>)obras;
             },
             cancelacion);
 

@@ -37,6 +37,11 @@ public sealed partial class RespaldosFixture : IAsyncLifetime
     /// <summary>La etiqueta de la imagen de PostgreSQL construida para las pruebas y la red del almacén, para levantar otros contenedores iguales.</summary>
     public string Etiqueta => _etiqueta;
 
+    /// <summary>
+    /// La imagen de PostgreSQL con GNU tar encima, para la «otra máquina» de las restauraciones. Se construye una vez: instalarlo en cada contenedor pedía la red en cada prueba y, si fallaba, la prueba caía con «no hay GNU tar».
+    /// </summary>
+    public string EtiquetaConGnuTar => _etiqueta + "-tar";
+
     public INetwork Red => _red;
 
     public string ClaveDeAccesoDelAlmacen => ClaveDeAcceso;
@@ -131,7 +136,7 @@ public sealed partial class RespaldosFixture : IAsyncLifetime
             await _red.DeleteAsync();
         }
 
-        ComposeDeVms.Docker(TimeSpan.FromMinutes(1), null, "rmi", "-f", _etiqueta);
+        ComposeDeVms.Docker(TimeSpan.FromMinutes(1), null, "rmi", "-f", EtiquetaConGnuTar, _etiqueta);
         try
         {
             Directory.Delete(_carpetaDeConfiguracion, recursive: true);
@@ -148,6 +153,21 @@ public sealed partial class RespaldosFixture : IAsyncLifetime
         if (codigo != 0)
         {
             throw new InvalidOperationException("No se pudo construir la imagen de PostgreSQL: " + errores);
+        }
+
+        var carpeta = Directory.CreateTempSubdirectory("bh-respaldos-tar-");
+        try
+        {
+            File.WriteAllText(Path.Combine(carpeta.FullName, "Dockerfile"), $"FROM {_etiqueta}\nUSER root\nRUN apk add --no-cache tar\nUSER postgres\n");
+            (codigo, _, errores) = ComposeDeVms.Docker(TimeSpan.FromMinutes(5), null, "build", "-t", EtiquetaConGnuTar, carpeta.FullName);
+            if (codigo != 0)
+            {
+                throw new InvalidOperationException("No se pudo instalar GNU tar para las restauraciones: " + errores);
+            }
+        }
+        finally
+        {
+            carpeta.Delete(recursive: true);
         }
     }
 

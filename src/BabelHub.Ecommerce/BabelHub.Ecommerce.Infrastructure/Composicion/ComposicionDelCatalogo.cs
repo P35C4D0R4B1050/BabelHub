@@ -61,6 +61,7 @@ public static class ComposicionDelCatalogo
         servicios.TryAddScoped<ILecturasDelCatalogo, LecturasDelCatalogoPostgres>();
         servicios.TryAddScoped<ILecturasDeLaPortada, LecturasDelCatalogoPostgres>();
         servicios.TryAddScoped<ILecturasDeSugerenciasDelCatalogo, LecturasDelCatalogoPostgres>();
+        servicios.TryAddScoped<ILecturasParaElAsistente, LecturasDelCatalogoPostgres>();
         servicios.TryAddScoped<IInventarioDelCatalogo, ClienteDelInventarioDelCatalogo>();
 
         // ---------- Aplicación ----------
@@ -91,6 +92,8 @@ public static class ComposicionDelCatalogo
         servicios.TryAddScoped<IDisponibilidadDeEdiciones>(sp => sp.GetRequiredService<ConsultaDeCatalogoDeLaAplicacion>());
         servicios.TryAddScoped<IMuestrarioDeLaPortada>(sp => new MuestrarioDeLaPortadaDeLaAplicacion(
             sp.GetRequiredService<ILecturasDeLaPortada>(), sp.GetRequiredService<ResolutorDeDisponibilidad>(), sp.GetRequiredService<IRegistroDeFallasDeLaPortada>(), sp.GetRequiredService<IReloj>()));
+        // El catálogo compacto del asistente de compra (asistente-compra-ia D03): solo lectura, sin sesión y sin consultar al Inventario.
+        servicios.TryAddScoped<IObrasParaElAsistente>(sp => new ObrasParaElAsistenteDeLaAplicacion(sp.GetRequiredService<ILecturasParaElAsistente>(), sp.GetRequiredService<IReloj>()));
         // Las ediciones para las pantallas de gestión (web-paneles-de-gestion T11): solo personal.
         servicios.TryAddScoped<IEdicionesParaLaGestion>(sp => new EdicionesParaLaGestionDeLaAplicacion(sp.GetRequiredService<AutorizadorDelCatalogo>(), sp.GetRequiredService<ILecturasDelCatalogo>()));
         // Las sugerencias de las búsquedas (web-busqueda-en-listas T12): los valores del catálogo y el acceso a sus listas.

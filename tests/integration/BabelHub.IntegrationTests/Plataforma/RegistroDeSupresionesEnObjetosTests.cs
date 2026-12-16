@@ -169,14 +169,16 @@ public sealed class RegistroDeSupresionesEnObjetosTests(AlmacenDeObjetosFixture 
     {
         var registro = Registro();
         var prefijo = Guid.NewGuid().ToString("N");
-        // Más de mil objetos propios: el listado se parte en páginas y el registro debe recorrerlas todas.
-        await Task.WhenAll(Enumerable.Range(0, 1010).Select(i =>
-            almacen.Cliente.PutObjectAsync(new PutObjectRequest
-            {
-                BucketName = AlmacenDeObjetosFixture.Contenedor,
-                Key = $"entradas/{prefijo}-{i:D5}/cancelacion-intencion.json",
-                ContentBody = "{}",
-            })));
+        // Más de mil objetos propios: el listado se parte en páginas y el registro debe recorrerlas todas. Se suben de a pocos: 1010 a la vez saturaban el almacén de prueba («The service is unavailable»).
+        await Parallel.ForEachAsync(Enumerable.Range(0, 1010), new ParallelOptions { MaxDegreeOfParallelism = 16 }, async (i, cancelacion) =>
+            await almacen.Cliente.PutObjectAsync(
+                new PutObjectRequest
+                {
+                    BucketName = AlmacenDeObjetosFixture.Contenedor,
+                    Key = $"entradas/{prefijo}-{i:D5}/cancelacion-intencion.json",
+                    ContentBody = "{}",
+                },
+                cancelacion));
 
         var propias = (await registro.LeerConMetadatos()).Count(e => e.ClaveEnElAlmacen.StartsWith($"entradas/{prefijo}-", StringComparison.Ordinal));
 

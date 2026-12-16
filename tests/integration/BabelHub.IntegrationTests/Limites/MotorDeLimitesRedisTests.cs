@@ -154,9 +154,10 @@ public sealed class MotorDeLimitesRedisTests(RedisDeContadoresFixture redis)
     [Trait("Criterio", "AC-SEG-26")]
     public async Task Reservar_ConDiezFallosEnLaVentanaYUnIntentoAlTerminarElBloqueo_SigueRechazandoHastaQueExpireLaMasAntigua()
     {
-        // SEG-29 a escala: 10 por «hora» (3 s) con bloqueo de «15 minutos» (0,75 s); la ventana no se vacía al bloquear (D26).
+        // SEG-29 a escala: 10 por «hora» (6 s) con bloqueo de «15 minutos» (1,5 s); la ventana no se vacía al bloquear (D26). Entre el intento al terminar el bloqueo y el vencimiento de la primera
+        // quedan unos 2,8 s: con 0,65 s, una pausa del equipo hacía que la primera ya hubiera vencido.
         var motor = redis.Motor();
-        var politica = Politica(10, 3000, bloqueoMs: 750, liberable: true);
+        var politica = Politica(10, 6000, bloqueoMs: 1500, liberable: true);
         var contador = "u:s:cuenta";
         var reloj = Stopwatch.StartNew();
 
@@ -168,11 +169,12 @@ public sealed class MotorDeLimitesRedisTests(RedisDeContadoresFixture redis)
             Assert.True((await Reservar(motor, politica, contador)).EsPermitido);
         }
 
-        await Esperar(reloj, 2500 + 750 + 100);
+        // Se cuenta desde que respondió la décima (la que bloquea), no desde el inicio: si llegó tarde, el bloqueo termina igual de tarde.
+        await Task.Delay(1500 + 200);
         var alTerminarElBloqueo = await Reservar(motor, politica, contador);
 
         Assert.Equal(EstadoDeLimite.Excedido, alTerminarElBloqueo.Estado);
-        var expiraLaPrimera = primero.Reserva!.ReservadaEn + TimeSpan.FromMilliseconds(3000);
+        var expiraLaPrimera = primero.Reserva!.ReservadaEn + TimeSpan.FromMilliseconds(6000);
         Assert.InRange((alTerminarElBloqueo.DisponibleDesde!.Value - expiraLaPrimera).TotalMilliseconds, -5, 5);
         Assert.Equal(10, await redis.Bd.SortedSetLengthAsync($"lim:{politica.Nombre}:{contador}"));
         Assert.False(await redis.Bd.KeyExistsAsync($"blq:{politica.Nombre}:{contador}"));

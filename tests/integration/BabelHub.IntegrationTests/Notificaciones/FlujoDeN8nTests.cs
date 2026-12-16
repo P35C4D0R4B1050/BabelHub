@@ -58,6 +58,19 @@ public sealed partial class FlujoDeN8nTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-NOT-09")]
+    public void ElFlujo_LlevaIdentificadorYVersion_ParaQueSePuedaImportarPorLaLineaDeOrdenesDeN8n()
+    {
+        // Comprobado contra n8n 1.121.3: sin «id» y «versionId», `n8n import:workflow` falla con SQLITE_CONSTRAINT (workflow_entity.versionId NOT NULL)
+        // y la guía de despliegue no tendría cómo importar el flujo sin la interfaz.
+        using var documento = JsonDocument.Parse(Flujo());
+        var raiz = documento.RootElement;
+
+        Assert.Equal("babelhub-avisos", raiz.GetProperty("id").GetString());
+        Assert.True(Guid.TryParse(raiz.GetProperty("versionId").GetString(), out _));
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-NOT-06")]
     public void CadaTexto_UsaSoloMarcadoresDeSusCamposOLosDerivados_YNingunDatoQueNoDebeSalir()
     {
@@ -163,7 +176,7 @@ public sealed partial class FlujoDeN8nTests
     public void ElFlujo_NoIncrustaNingunSecreto_SoloLeeVariablesDeEntornoDeLaLista_YLaCredencialDeEvolutionVaPorNombre()
     {
         var texto = Flujo();
-        var sinIdentificadores = Regex.Replace(texto, "\"(id|webhookId)\": \"[^\"]*\"", string.Empty, RegexOptions.None, TimeSpan.FromSeconds(2));
+        var sinIdentificadores = Regex.Replace(texto, "\"(id|webhookId|versionId)\": \"[^\"]*\"", string.Empty, RegexOptions.None, TimeSpan.FromSeconds(2));
 
         // Ninguna cadena larga que parezca una clave, ni credenciales, llaves o números de teléfono.
         Assert.DoesNotMatch(@"""[A-Za-z0-9+/=_-]{32,}""|'[A-Za-z0-9+/=_-]{32,}'", sinIdentificadores);
@@ -202,5 +215,19 @@ public sealed partial class FlujoDeN8nTests
         }
 
         Assert.Contains("logging: *registro", evolution, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-NOT-06")]
+    public void ElCompose_EvolutionNoGuardaNiRegistraLosNumerosDeLosDestinatarios_NiEnviaTelemetria()
+    {
+        // La imagen trae un .env que, si el Compose no lo contradice, guarda cada número consultado en su base sin borrarlo (IsOnWhatsapp),
+        // lo escribe en los registros en modo VERBOSE y activa la telemetría (comprobado en el código de la imagen 2.3.7).
+        var compose = File.ReadAllText(Path.Combine(ComposeDeVms.Raiz(), "infra", "docker-compose.ventas.yml"));
+        var evolution = compose[compose.IndexOf("\n  evolution-api:", StringComparison.Ordinal)..compose.IndexOf("\n  cloudflared:", StringComparison.Ordinal)];
+
+        Assert.Contains("DATABASE_SAVE_IS_ON_WHATSAPP: \"false\"", evolution, StringComparison.Ordinal);
+        Assert.Contains("LOG_LEVEL: \"ERROR,WARN\"", evolution, StringComparison.Ordinal);
+        Assert.Contains("TELEMETRY_ENABLED: \"false\"", evolution, StringComparison.Ordinal);
     }
 }

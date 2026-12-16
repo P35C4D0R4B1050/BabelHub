@@ -77,6 +77,8 @@ public static partial class CatalogoDeAccionesDeAuditoria
         "operaciones-de-devoluciones-por-usuario",
         "sugerencias-por-usuario",
         "sugerencias-por-origen",
+        "asistente-por-cliente-minuto",
+        "asistente-por-cliente-dia",
         "lecturas-del-contacto-de-pedidos-por-persona",
         "avisos-por-numero-por-hora",
         "avisos-por-numero-en-24-horas",

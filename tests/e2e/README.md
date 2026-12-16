@@ -63,6 +63,8 @@ Los `storageState` (cookies de sesión) van en `tests/e2e/.auth/`, que Git ignor
 
 `pedidos/comprobantes.spec.ts` compra con boleta y con factura, revisa el documento (impresión, teclado, 375 px en el proyecto `telefono`, axe en claro y oscuro) y su verificación pública. Con `E2E_REGISTROS` (las salidas de los hosts, separadas por `;`) comprueba además que no lleven los datos del adquirente ni el código. Cada compra consume stock: `sembrar-datos.sh --limpiar` antes de cada archivo.
 
+Los proyectos de navegador de una misma corrida comparten el stock sembrado (8 unidades en Ayacucho) y las compras de uno pueden dejar sin stock a otro. `bash tests/e2e/entorno/correr-por-navegador.sh pagos pedidos` corre un navegador cada vez y siembra antes de cada uno.
+
 Para un entorno propio, sin tocar el `bhe2e` de otra sesión: `E2E_PROYECTO`, `E2E_ENV_FILE`, `E2E_POSTGRES_PORT`, `E2E_REDIS_PORT` y `E2E_REDIS_CONTADORES_PORT` antes de `preparar-entorno.sh` (los puertos de los hosts son fijos).
 
 ### Recorrido de compra y pedido (T36 del carrito y T41 de Pedidos)

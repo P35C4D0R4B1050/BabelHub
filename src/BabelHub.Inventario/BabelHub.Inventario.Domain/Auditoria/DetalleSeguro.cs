@@ -344,10 +344,13 @@ public sealed partial class DetalleSeguro
     /// <summary>
     /// Una tarjeta son grupos de dígitos separados por cualquier cosa que no sea una letra o un dígito (espacios, guiones, puntos, barras, espacios
     /// Unicode…), de 13 a 19 dígitos en total. Se prueba Luhn en <b>cada tramo de grupos consecutivos</b>, no solo en el más largo: «pedido 12 4111 1111
-    /// 1111 1111» contiene una tarjeta. Un número seguido de 20 o más dígitos (un identificador) no es una tarjeta.
+    /// 1111 1111» contiene una tarjeta. Un número seguido de 20 o más dígitos (un identificador) no es una tarjeta. Un GUID canónico con alguna letra es un
+    /// identificador de negocio y no se examina: sin esto, cerca de 3 de cada 1000 GUID al azar se redactaban porque sus últimos tramos de dígitos pasan Luhn.
     /// </summary>
     private static bool TieneFormaDeTarjeta(string valor)
     {
+        // La letra que queda en su lugar corta los grupos: lo que va antes y lo que va después no se juntan.
+        valor = GuidConLetras().Replace(valor, "x");
         var grupos = new List<string>();
         var actual = new StringBuilder();
 
@@ -455,6 +458,10 @@ public sealed partial class DetalleSeguro
 
         return false;
     }
+
+    /// <summary>Un GUID 8-4-4-4-12 suelto (no pegado a otras letras o dígitos) con al menos una letra: uno solo de dígitos se sigue examinando.</summary>
+    [GeneratedRegex(@"(?<![0-9A-Za-z])(?=[0-9-]{0,35}[A-Fa-f])[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}(?![0-9A-Za-z])", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
+    private static partial Regex GuidConLetras();
 
     [GeneratedRegex(@"[0-9A-Fa-f:.]{3,45}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 250)]
     private static partial Regex CandidatoDeDireccion();

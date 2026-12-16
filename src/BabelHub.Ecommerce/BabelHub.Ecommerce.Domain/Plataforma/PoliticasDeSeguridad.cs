@@ -175,12 +175,23 @@ public static class PoliticasDeSeguridad
     public static PoliticaDeLimite SolicitudesPorHuellaDirecta { get; } = new(
         "solicitudes-por-huella-directa", 120, TimeSpan.FromMinutes(1), TipoDeSujetoDeLimite.OrigenDirecto, respaldoLocal: true);
 
+    /// <summary>
+    /// Las consultas al asistente de compra: 10 por cliente y minuto (<c>asistente-compra-ia</c> ASI-09, D09), valor inicial ajustable por configuración. Con el almacén caído cae al límite local (SEG-26). Se reserva tras validar la
+    /// consulta (una rechazada por validación no cuenta) y no se libera (una rechazada por «ocupado» sí cuenta).
+    /// </summary>
+    public static PoliticaDeLimite AsistentePorClienteMinuto { get; } = new(
+        "asistente-por-cliente-minuto", 10, TimeSpan.FromMinutes(1), TipoDeSujetoDeLimite.Usuario, respaldoLocal: true);
+
+    /// <summary>Las consultas al asistente de compra: 100 por cliente en 24 horas deslizantes (ASI-09, D09); mismas reglas que <see cref="AsistentePorClienteMinuto"/>.</summary>
+    public static PoliticaDeLimite AsistentePorClienteDia { get; } = new(
+        "asistente-por-cliente-dia", 100, TimeSpan.FromHours(24), TipoDeSujetoDeLimite.Usuario, respaldoLocal: true);
+
     /// <summary>Límites generales de uso: con el almacén caído caen al límite local por instancia (SEG-26), a diferencia de los críticos de <see cref="Todas"/>.</summary>
     public static IReadOnlyList<PoliticaDeLimite> Generales { get; } =
         [SolicitudesPreviasPorOrigen, SolicitudesDelOrigenDesconocido, SolicitudesSinSesionPorOrigen, SolicitudesPorUsuario, SolicitudesPorHuellaDirecta, HojasPorOrigen, ConsultasDeHojasPorUsuario,
          CarritosDeVisitantePorOrigen, EdicionDeLineasPorCuenta, EdicionDeLineasPorOrigen, RevisionDelCheckoutPorCuenta, VolverOReiniciarPorCuenta,
          ConsultasDeEnviosPorUsuario, OperacionesDeEnviosPorUsuario, GuiasAlOperador, AvisosDeLaPasarelaPorOrigen, ConsultasDePedidosPorUsuario, GestionDePedidosPorUsuario,
-         ConsultasDeDevolucionesPorUsuario, OperacionesDeDevolucionesPorUsuario, SugerenciasPorUsuario, SugerenciasPorOrigen];
+         ConsultasDeDevolucionesPorUsuario, OperacionesDeDevolucionesPorUsuario, SugerenciasPorUsuario, SugerenciasPorOrigen, AsistentePorClienteMinuto, AsistentePorClienteDia];
 
     public static IReadOnlyList<PoliticaDeLimite> Todas { get; } =
     [

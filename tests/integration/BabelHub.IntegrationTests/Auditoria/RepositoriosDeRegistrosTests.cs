@@ -238,8 +238,13 @@ public sealed class RepositoriosDeRegistrosTests(PostgresDeAuditoriaFixture bd) 
 
     // ---------- Lista paginada con instantánea (AUD-07, AUD-09, AUD-30) ----------
 
-    /// <summary>Un instante lejano y propio de cada prueba: la base se comparte entre las pruebas de la clase y los rangos no se pisan.</summary>
-    private static DateTimeOffset Unico(int dias) => DateTimeOffset.UtcNow.AddDays(dias * 40).AddMinutes(-Random.Shared.Next(60, 500_000));
+    private static int _franjas;
+
+    /// <summary>
+    /// Un instante pasado y propio de cada llamada: la base se comparte entre las pruebas de la clase y cada una mira solo alrededor del suyo. Franjas fijas de 30 días (ninguna prueba se aleja más de 6 de su instante):
+    /// con un desplazamiento al azar las franjas se pisaban y los filtros por rango devolvían, de vez en cuando, registros de otra prueba.
+    /// </summary>
+    private static DateTimeOffset Unico() => DateTimeOffset.UtcNow.AddDays(-30 * Interlocked.Increment(ref _franjas));
 
     private static string Marca() => "m" + Guid.NewGuid().ToString("N")[..10];
 
@@ -262,7 +267,7 @@ public sealed class RepositoriosDeRegistrosTests(PostgresDeAuditoriaFixture bd) 
     public async Task LaListaPaginaDeVeinteEnVeinteEnElOrdenDeD05SinRepetirNiOmitir()
     {
         var e = new Entorno(bd);
-        var origen = Unico(-30);
+        var origen = Unico();
         var marca = Marca();
         var ids = await Sembrar(e, marca, 47, origen);
         // Mismo instante: se desempata por servicio, sucursal de origen (sin sucursal al final) e id.
@@ -302,7 +307,7 @@ public sealed class RepositoriosDeRegistrosTests(PostgresDeAuditoriaFixture bd) 
     public async Task VeinteRegistrosNuevosMientrasSeMiraLaPrimeraPaginaNoRepitenNiOmitenYAparecenAlVolverAAbrir()
     {
         var e = new Entorno(bd);
-        var origen = Unico(-20);
+        var origen = Unico();
         await Sembrar(e, Marca(), 45, origen);
         var filtro = new FiltroDeAuditoria { UsuarioId = e.UsuarioId, Desde = origen.AddMinutes(-1), Hasta = DateTimeOffset.UtcNow.AddDays(5) };
         var primera = await e.Consulta.Consultar(new ConsultaDeAuditoria(filtro));
@@ -331,7 +336,7 @@ public sealed class RepositoriosDeRegistrosTests(PostgresDeAuditoriaFixture bd) 
     public async Task UnaPaginaPedidaConSuCursorDeLaPaginaDevuelveLosMismosRegistrosSinAbrirOtraInstantanea()
     {
         var e = new Entorno(bd);
-        var origen = Unico(-15);
+        var origen = Unico();
         await Sembrar(e, Marca(), 30, origen);
         var filtro = new FiltroDeAuditoria { UsuarioId = e.UsuarioId, Desde = origen.AddMinutes(-1), Hasta = origen.AddMinutes(1) };
         var primera = await e.Consulta.Consultar(new ConsultaDeAuditoria(filtro));
@@ -348,7 +353,7 @@ public sealed class RepositoriosDeRegistrosTests(PostgresDeAuditoriaFixture bd) 
     public async Task LosFiltrosPorAccionUsuarioOrigenRangoYTextoDevuelvenSoloLosCoincidentes()
     {
         var e = new Entorno(bd);
-        var instante = Unico(-9);
+        var instante = Unico();
         var admin = Guid.NewGuid();
         e.Actores.Establecer(ActorActual.DeUsuario(admin, "administrador-central"));
         var anulacion = e.Crear("PedidoAnulado", instante: instante, detalle: new Dictionary<string, string?> { ["causa"] = "duplicado-100%_literal" });
@@ -362,7 +367,6 @@ public sealed class RepositoriosDeRegistrosTests(PostgresDeAuditoriaFixture bd) 
         }
 
         async Task<List<Guid>> Buscar(FiltroDeAuditoria f) => [.. (await e.Consulta.Consultar(new ConsultaDeAuditoria(f))).Registros.Select(r => r.Id)];
-        // Ventanas de un minuto: los instantes de las demás pruebas caen al azar en rangos que se solapan en días.
         var rango = new FiltroDeAuditoria { Desde = instante.AddMinutes(-1), Hasta = instante.AddMinutes(1) };
 
         Assert.Equal(new[] { anulacion.Id, otroUsuario.Id }.Order(), (await Buscar(rango with { Accion = "PedidoAnulado" })).Order());
@@ -382,7 +386,7 @@ public sealed class RepositoriosDeRegistrosTests(PostgresDeAuditoriaFixture bd) 
     public async Task LosComodinesDeLikeEnElTextoBuscadoSeTratanComoTextoLiteral(string texto)
     {
         var e = new Entorno(bd);
-        var instante = Unico(-8);
+        var instante = Unico();
         var literal = e.Crear("PedidoAnulado", instante: instante, detalle: new Dictionary<string, string?> { ["causa"] = "x" + texto + "y" });
         var parecido = e.Crear("PedidoAnulado", instante: instante, detalle: new Dictionary<string, string?> { ["causa"] = "xabcdy" });
         await e.Registros.Insertar(literal);
@@ -413,7 +417,7 @@ public sealed class RepositoriosDeRegistrosTests(PostgresDeAuditoriaFixture bd) 
     public async Task ElRegistroSeLeeTalComoSeEscribio_ConSuDetalleYSusClavesPersonales()
     {
         var e = new Entorno(bd);
-        var instante = Unico(-7);
+        var instante = Unico();
         var original = e.Crear("PedidoAnulado", instante: instante, motivo: null, detalle: new Dictionary<string, string?> { ["causa"] = "duplicado" });
         await e.Registros.Insertar(original);
 

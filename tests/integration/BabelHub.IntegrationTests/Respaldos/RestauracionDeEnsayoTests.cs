@@ -41,7 +41,7 @@ public sealed class RestauracionDeEnsayoTests(RespaldosFixture entorno) : IAsync
     public async Task InitializeAsync()
     {
         _custodia = CustodiaDePrueba(entorno.Destinatario);
-        var builder = new ContainerBuilder(entorno.Etiqueta)
+        var builder = new ContainerBuilder(entorno.EtiquetaConGnuTar)
             .WithEntrypoint("sleep", "3600")
             .WithCreateParameterModifier(p => p.User = "root")
             .WithResourceMapping(Encoding.UTF8.GetBytes(_custodia), "/tmp/custodia.md");
@@ -52,7 +52,7 @@ public sealed class RestauracionDeEnsayoTests(RespaldosFixture entorno) : IAsync
 
         _maquina = builder.Build();
         await _maquina.StartAsync();
-        var preparar = await _maquina.ExecAsync(["sh", "-c", "apk add --no-cache tar >/dev/null 2>&1; chmod 0755 /opt/scripts/*.sh; tar --version | head -n 1"]);
+        var preparar = await _maquina.ExecAsync(["sh", "-c", "chmod 0755 /opt/scripts/*.sh; tar --version | head -n 1"]);
         Assert.Contains("GNU tar", preparar.Stdout, StringComparison.Ordinal);
     }
 

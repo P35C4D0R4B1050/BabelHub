@@ -13,9 +13,18 @@ Resumen de lo que trae la `v0.1.8` hasta hoy. El detalle de cada pieza está en 
 - **Textos legales (T18, D15):** una sola versión nueva de la política de privacidad (`2026-12-16-3c72e111`) con el asistente (Anthropic, Estados Unidos; sin entrenamiento y borrado en 30 días, verificado el 2026-12-16) y WhatsApp (Meta) como transferencias fuera del Perú, y el apartado 5 corregido (los avisos de pago no llevan importe ni enlace). Términos y «Cambios y devoluciones» cambian solo de formato (títulos pegados al párrafo anterior). Pruebas de AC-ASI-29 y AC-COM-12. Relevo en `relevos/textos-asistente-v018.md`.
 
 ### Pendiente
-- **Aprobación de la persona** de la ayuda del asistente y de la política (rama `claude/ecstatic-goodall-1ac191`, sin commit) y su **revisión legal** (`hallazgos.md`, filas del 2026-12-16).
+- **Revisión legal** de la política (`hallazgos.md`, filas del 2026-12-16); la persona aprobó la ayuda y la política el 2026-12-16.
 - El código del asistente (núcleo, adaptadores, Api y panel) sigue en sus carriles; el adaptador real solo tras la compuerta de D12 (B06).
 - La publicación de los tres textos en la base, en la guía de despliegue (carril de despliegue).
+
+## 2026-12-16 — Pruebas intermitentes estabilizadas (rama `claude/nervous-wiles-4f83c9`)
+
+### Cubierto
+- Corregida la causa de las pruebas intermitentes conocidas sin debilitar lo que comprueban: plazo de la página de indicadores (reloj manual), filtros de la auditoría (rangos de tiempo que se pisaban), búsqueda de traslados (`traceId` al azar y límite de un minuto), acumulado de límites, almacén de objetos, caducidad de claves de Redis, ventana deslizante de 10 fallos y las restauraciones que descargaban `tar` en cada prueba.
+- Dos defectos reales hallados de paso: cerca de 3 de cada 1000 GUID se redactaban en la auditoría como si fueran una tarjeta, y `verificar-endurecimiento.sh` podía fallar abierto ante un `ssh-agent`. Detalle en `log/2026-12-16-pruebas-intermitentes.md`.
+
+### Pendiente
+- E2E: no se ejecutaron (instalar paquetes de npm requiere permiso); queda comprobar `correr-por-navegador.sh` contra el entorno real.
 
 ## 2026-12-04 — Ajustes tras la v0.1.7 (rama `claude/ajustes-v018`, sin commit)
 
@@ -41,6 +50,13 @@ Resumen de lo que trae la `v0.1.8` hasta hoy. El detalle de cada pieza está en 
 
 ### Pendiente
 - `scripts/vm-aux/verificar-endurecimiento.sh` (línea del `ssh-agent`) tiene el mismo patrón `| grep -q` con `pipefail`: revisar en otra tarea.
+## 2026-12-04 — `v0.1.6` y `v0.1.7` desplegadas en `Staging`, sin cobrar
+
+### Cubierto
+- Las dos VMs en `v0.1.7` (`2c65f595`) con la pasarela `ninguna`: ficha con pestañas, portada del carrito, dirección en cascada, correo de verificación real, **textos legales nuevos que nombran a Mercado Pago** (versiones `2026-12-04-…`) con nueva aceptación y purga de lo de prueba. Guía §15.8 y §15.9.
+
+### Pendiente
+- Pasar a `Production` con Mercado Pago (guía §15.9, etapa B): ensayo T01, vigilante externo, revisión de R2, revisión legal y las credenciales de producción, que escribe la persona. Detalle en `log/2026-12-04-despliegue-v016-y-v017-en-staging.md`.
 
 ## 2026-12-04 — Ensayo de restauración de respaldos preparado, spike T01 (rama `claude/sleepy-zhukovsky-772c86`, sin commit)
 

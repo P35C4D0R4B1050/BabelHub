@@ -476,8 +476,8 @@ public sealed class RestablecimientoDesdeLaConsolaTests(InstanciaParaMigrar inst
             Assert.True(cambiada.EsExito, cambiada.Error?.Clave);
             var desafio = cambiada.Valor.Desafio!.Identificador;
             var secreto = (await Con(s => s.GetRequiredService<IIngreso>().IniciarConfiguracionDelSegundoFactor(desafio))).Valor.SecretoBase32.Revelar();
-            // Se confirma con el código del paso anterior para que los pasos siguientes sigan disponibles en la prueba.
-            var confirmada = await Con(s => s.GetRequiredService<IIngreso>().ConfirmarElSegundoFactor(desafio, new ValorSecreto(CodigoTotp(secreto, pasos: -1))));
+            // Se confirma con el código del paso actual: los siguientes usan el paso de después. Con el del paso anterior, si el servidor cambiaba de paso antes de comprobarlo, ya no valía («codigo-invalido»).
+            var confirmada = await Con(s => s.GetRequiredService<IIngreso>().ConfirmarElSegundoFactor(desafio, new ValorSecreto(CodigoTotp(secreto))));
             Assert.True(confirmada.EsExito, confirmada.Error?.Clave);
             return new Admin(creado.UsuarioId, propia, secreto, [.. confirmada.Valor.CodigosDeRespaldo.Select(c => c.Revelar())], confirmada.Valor.Credencial!.Renovacion);
         }

@@ -275,6 +275,37 @@ public sealed class EndurecimientoDeVmAuxTests : IDisposable
         Assert.Contains("ALERTA hay un ssh-agent corriendo en VM-AUX", salida, StringComparison.Ordinal);
     }
 
+    /// <summary>La salida de <c>ps</c> no cabe en la tubería: si se la pasa a <c>grep -q</c> con «pipefail», al encontrar el agente corta, <c>ps</c> muere por SIGPIPE y el control daba «ningún agente».</summary>
+    [Fact]
+    [Trait("Criterio", "AC-PLA-20")]
+    public void UnAgenteSshAntesDeMuchosProcesos_HaceFallarIgual()
+    {
+        File.WriteAllText(_procesos, "ssh-agent\n" + string.Concat(Enumerable.Repeat("kworker/0:1\n", 50_000)));
+
+        var (codigo, salida, _) = Verificar();
+
+        Assert.Equal(1, codigo);
+        Assert.Contains("ALERTA hay un ssh-agent corriendo en VM-AUX", salida, StringComparison.Ordinal);
+    }
+
+    /// <summary>Sin la lista de procesos no se sabe si hay un agente: el control alerta en vez de darlo por bueno.</summary>
+    [Theory]
+    [InlineData("exit 1")]
+    [InlineData("exit 0")]
+    [InlineData("printf 'systemd\\nsshd\\n'; exit 1")]
+    [Trait("Criterio", "AC-PLA-20")]
+    public void SiNoSePuedenListarLosProcesos_HaceFallar(string cuerpoDePs)
+    {
+        var doble = Path.Combine(_raiz, "ps-que-falla.sh");
+        ArchivosDeDoble.Escribir(doble, "#!/usr/bin/env bash\n" + cuerpoDePs + "\n");
+
+        var (codigo, salida, _) = Verificar(e => e["PS"] = EntornoDeVmAux.EnLinux(doble));
+
+        Assert.Equal(1, codigo);
+        Assert.Contains("ALERTA no se pudo listar los procesos", salida, StringComparison.Ordinal);
+        Assert.DoesNotContain("ok ningún agente SSH corriendo", salida, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("ForwardAgent yes")]
     [InlineData("  forwardagent   YES")]
