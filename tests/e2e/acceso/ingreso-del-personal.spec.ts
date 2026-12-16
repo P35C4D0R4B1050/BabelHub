@@ -40,7 +40,20 @@ async function cookiesDeLaGestion(page: Page) {
 }
 
 // Cada sucursal admite un solo encargado activo: cada recorrido crea el suyo en una sucursal distinta y lo desactiva al terminar para poder repetir la corrida.
+// El sembrador de sesiones deja un encargado activo en cada sucursal que usó (otro recorrido pudo usar Lima) y solo cabe uno: se pide uno para esa sucursal, lo que retira al anterior de pruebas, y se desactiva.
+async function liberarLaSucursal(browser: Browser, sucursal: string) {
+  const contexto = await browser.newContext({ ignoreHTTPSErrors: true });
+  const pagina = await contexto.newPage();
+  await conOrigenPropio(pagina);
+  const respuesta = await pagina.request.post(`${urlDeLaGestion}/desarrollo/sesion`, { headers: { 'X-Sembrador-De-Desarrollo': clave! }, data: { rol: 'encargado', sucursal } });
+  expect(respuesta.ok(), 'el sembrador de sesiones de la gestión responde').toBeTruthy();
+  const usuarioId = respuesta.headers()['x-usuario-id'];
+  await contexto.close();
+  await desactivar(browser, usuarioId);
+}
+
 async function crearEncargado(browser: Browser, nombre: string, sucursal: string) {
+  await liberarLaSucursal(browser, sucursal);
   const correo = `e2e-encargado-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
   const contexto = await browser.newContext({ ignoreHTTPSErrors: true });
   const admin = await contexto.newPage();

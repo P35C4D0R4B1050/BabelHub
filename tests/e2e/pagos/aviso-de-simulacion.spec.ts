@@ -1,11 +1,14 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { conOrigenPropio } from '../pedidos/ayudas';
 
 // Aviso de simulación (ecommerce-pagos PAG-33 y PAG-42; AC-PAG-29 y AC-PAG-37): el entorno de revisión y el de desarrollo muestran, con texto e icono y encima del pie de
 // cada página, que no se cobra; ninguna página dice que los envíos son simulados (D36, decisión del 2026-12-04). Corre contra el host local del E-commerce (README, «Entorno local de punta a punta»):
 //   E2E_FORWARDED_PROTO=https   el host local escucha en HTTP y se le dice que el borde ya terminó el TLS.
 
 test.describe('Aviso de pagos simulados y ninguno de envíos', () => {
+  test.beforeEach(async ({ page }) => conOrigenPropio(page));
+
   test('AC-PAG-29: «Pagos simulados» con texto e icono, encima del pie, en la portada y en el catálogo', async ({ page }) => {
     for (const ruta of ['/', '/catalogo']) {
       await page.goto(ruta);

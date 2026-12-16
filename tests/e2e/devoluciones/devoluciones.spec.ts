@@ -30,11 +30,12 @@ test.describe('Devoluciones', () => {
     // El encargado de la sucursal entrega el pedido (prepara, marca lista y entrega).
     await ingresarComoPersonal(page, 'encargado', 'ayacucho');
     await page.goto(`${urlDeLaGestion}/sucursal/ayacucho/pedidos/${id}`);
-    for (const accion of ['Preparar', 'Marcar listas', 'Entregar']) {
+    // Cada acción se confirma antes de la siguiente: sin esperar, la casilla se marcaba a veces en la página anterior y la acción siguiente no llegaba.
+    for (const [accion, confirmacion] of [['Preparar', 'Las líneas pasaron a preparación.'], ['Marcar listas', 'Las líneas se marcaron como listas.'], ['Entregar', 'La entrega quedó registrada.']]) {
       await page.getByRole('checkbox', { name: /^Elegir / }).first().check();
       await page.getByRole('button', { name: accion }).click();
+      await expect(page.getByText(confirmacion)).toBeVisible();
     }
-    await expect(page.getByText('La entrega quedó registrada.')).toBeVisible();
 
     // El cliente pide la devolución desde el detalle del pedido.
     await page.goto(`/cuenta/pedidos/${id}`);

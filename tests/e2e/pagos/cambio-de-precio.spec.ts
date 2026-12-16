@@ -40,6 +40,8 @@ test('un cambio de precio sigue al carrito, se confirma en el checkout sin bucle
     // Pasar al pago con el total que vio antes: «El total cambió», y la pantalla ya muestra el total nuevo para confirmarlo (antes repetía el total viejo y el aviso sin salida).
     await page.goto('/checkout');
     await page.getByRole('button', { name: 'Elegir recojo' }).click();
+    // Se espera la página con el recojo elegido: sin esperar, las casillas se marcaban a veces en la página anterior y salía «Revisa los datos».
+    await expect(page.getByRole('heading', { name: 'Tus datos y aceptaciones' })).toBeVisible();
     for (const casilla of await page.getByRole('group', { name: 'Para continuar, acepta:' }).getByRole('checkbox').all()) {
       await casilla.check();
     }

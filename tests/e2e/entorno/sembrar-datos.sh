@@ -85,8 +85,9 @@ INSERT INTO fuentes.ediciones (edicion_id, formato) VALUES
 ON CONFLICT DO NOTHING;
 
 -- El zorro y el cóndor: stock en Ayacucho y en Lima; Cuentos del río Pampas: solo en Lima (se trae); el manual: agotado en toda la red.
+-- Ayacucho tiene 40: los tres navegadores de una corrida compran del mismo stock y con 8 el tercero se quedaba sin nada que comprar.
 INSERT INTO fuentes.stock (fuente_id, edicion_id, formato, fisico, reservado, version) VALUES
-  (pg_temp.guid_de_sucursal('ayacucho'), 'b0000000-0000-0000-0000-000000000011', 'impreso', 8, 0, 0),
+  (pg_temp.guid_de_sucursal('ayacucho'), 'b0000000-0000-0000-0000-000000000011', 'impreso', 40, 0, 0),
   (pg_temp.guid_de_sucursal('lima'),     'b0000000-0000-0000-0000-000000000011', 'impreso', 12, 0, 0),
   (pg_temp.guid_de_sucursal('lima'),     'b0000000-0000-0000-0000-000000000021', 'impreso', 6, 0, 0),
   (pg_temp.guid_de_sucursal('ayacucho'), 'b0000000-0000-0000-0000-000000000031', 'impreso', 0, 0, 0)

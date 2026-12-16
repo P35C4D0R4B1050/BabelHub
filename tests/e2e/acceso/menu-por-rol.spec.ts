@@ -43,8 +43,8 @@ test.describe('Menú por rol y alcance', () => {
     await ingresarComoPersonal(page, 'encargado', 'ayacucho');
     await page.goto(`${urlDeLaGestion}/sucursal/ayacucho/pedidos`);
     await expect(enlace(page, 'Pedidos de recojo').first()).toHaveAttribute('href', '/sucursal/ayacucho/pedidos');
-    await expect(enlace(page, 'Envíos').first()).toBeAttached();
-    for (const nombre of ['Catálogo nacional', 'Usuarios y roles', 'Auditoría', 'Alertas de seguridad', 'Pedidos a domicilio']) {
+    // Los envíos son de logística y de la administración: la Aplicación se los niega al encargado (AC-ENV-08) y su menú no los ofrece.
+    for (const nombre of ['Catálogo nacional', 'Usuarios y roles', 'Auditoría', 'Alertas de seguridad', 'Pedidos a domicilio', 'Envíos']) {
       await expect(enlace(page, nombre).first()).toHaveCount(0);
     }
 

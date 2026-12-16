@@ -147,6 +147,8 @@ test.describe('Cascada de la dirección de entrega', () => {
     await page.locator('#entrega-region').focus();
     await page.keyboard.type('Ayacucho');
     await page.keyboard.press('Tab');
+    // La lista cambia desde la primera letra (con «A» llega la de Amazonas): se espera la de Ayacucho antes de teclear en ella.
+    await expect(page.locator('#entrega-provincia option', { hasText: 'Huamanga' })).toHaveCount(1);
     await expect(page.locator('#entrega-provincia')).toBeEnabled();
     await expect(page.locator('.htmx-request, .htmx-swapping, .htmx-settling')).toHaveCount(0);
     await page.locator('#entrega-provincia').focus();

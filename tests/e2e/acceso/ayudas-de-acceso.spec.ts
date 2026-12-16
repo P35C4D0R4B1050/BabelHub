@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { conOrigenPropio } from '../pedidos/ayudas';
 
 // Las ayudas de contraseña y el código QR del segundo factor en un navegador real (spec web-acceso; AC-ACC-01, AC-ACC-03, AC-ACC-05, AC-ACC-07, AC-ACC-08, AC-ACC-14, AC-ACC-16).
 // Se ejecutan con los proyectos obligatorios contra el E-commerce local (README). Las pantallas del ingreso, el registro y la recuperación no necesitan datos.
@@ -25,8 +27,10 @@ async function elegirTema(page: Page, tema: 'babelhub' | 'babelhub-dark') {
 
 // La pantalla que define una contraseña nueva y la repite: la confirmación de la recuperación (responde igual exista o no la cuenta).
 async function abrirRecuperacion(page: Page) {
+  // Se permiten 3 códigos por hora por origen y por correo (SEG-19): cada vez un origen y un correo inexistente propios, o el segundo navegador de la corrida ya no llega a esta pantalla.
+  await conOrigenPropio(page);
   await page.goto('/recuperacion');
-  await page.getByLabel('Correo electrónico').fill('nadie-existe@correo.example');
+  await page.getByLabel('Correo electrónico').fill(`nadie-existe-${randomUUID()}@correo.example`);
   await page.getByRole('button', { name: 'Enviarme el código' }).click();
   await expect(page.locator('input[name="contrasenaNueva"]')).toBeVisible();
 }

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { abrirElMenuSiHaceFalta } from '../pedidos/ayudas';
 
 // Recorrido de la administración del catálogo (ecommerce-catalogo). Las pantallas de acceso las construye
 // `web-identidad`, así que la sesión de la administración central se aporta ya iniciada:
@@ -15,6 +16,7 @@ test.describe('Administración del catálogo', () => {
   test('la lista de obras sale en la ruta del catálogo nacional con sus estados', async ({ page }) => {
     await page.goto('/administracion/obras');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await abrirElMenuSiHaceFalta(page);
     await expect(page.getByRole('link', { name: 'Catálogo nacional' }).first()).toBeVisible();
   });
 

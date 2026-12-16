@@ -282,7 +282,7 @@ test.describe('Catálogo con guiones: sugerencias', () => {
 test.describe('Catálogo: teclado, accesibilidad y ancho', () => {
   test.skip(({ isMobile }) => !!isMobile, 'Los anchos se fijan aquí.');
 
-  test('AC-BUS-18: con el teclado se busca y se filtra, el foco se ve y el número de resultados se anuncia', async ({ page }) => {
+  test('AC-BUS-18: con el teclado se busca y se filtra, el foco se ve y el número de resultados se anuncia', async ({ page, browserName }) => {
     await page.goto('/catalogo');
     const campo = page.getByRole('combobox', { name: /^Buscar/ });
     // Se llega al campo recorriendo la página con el tabulador.
@@ -324,8 +324,11 @@ test.describe('Catálogo: teclado, accesibilidad y ancho', () => {
     await expect(resumenDelEmbudo(page)).toBeFocused();
     const ficha = page.getByRole('link', { name: /\(quitar\)$/ });
     await ficha.focus();
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Tab');
+    // Safari no lleva el foco a los enlaces con Tab salvo que se active la opción del sistema (I03 de decisiones-de-implementacion.md): en WebKit se comprueba el foco visible sin recorrer con Tab.
+    if (browserName !== 'webkit') {
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+    }
     await expect(ficha).toBeFocused();
     await elFocoSeVe(page, 'la ficha del filtro');
   });

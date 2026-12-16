@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 // Las ayudas comunes de los recorridos de compra y de gestión de pedidos (carrito, checkout, pago y pantallas del personal), contra el entorno local de `entorno/` con datos ficticios.
@@ -15,9 +15,10 @@ export const EDICION_DIGITAL_DEL_ZORRO = 'b0000000-0000-0000-0000-000000000012';
 
 // Cada recorrido llega desde su propio origen (el borde real pone X-Origen-Cliente): el Inventario limita las reservas a 10 por hora por origen (SEL-19) y todos los recorridos salen de esta máquina.
 // El host local confía en 127.0.0.1 como proxy (BABELHUB__Ecommerce__ProxiesConocidos del archivo de entorno); las direcciones son del rango de documentación (RFC 5737), públicas para el borde.
+// También lo necesita quien solo mira páginas: con un único origen, los tres navegadores de una corrida agotan el límite general («Estás yendo muy rápido»). Se conservan las cabeceras del proyecto (X-Forwarded-Proto en el modo HTTP).
 export async function conOrigenPropio(page: Page) {
   const ip = `${Math.random() < 0.5 ? '203.0.113' : '198.51.100'}.${1 + Math.floor(Math.random() * 253)}`;
-  await page.context().setExtraHTTPHeaders({ 'X-Origen-Cliente': ip });
+  await page.context().setExtraHTTPHeaders({ ...test.info().project.use.extraHTTPHeaders, 'X-Origen-Cliente': ip });
 }
 
 // Un cliente nuevo, creado por el camino real de ingreso; su cookie de sesión se pone en el contexto del navegador.
@@ -38,6 +39,12 @@ export async function ingresarComoPersonal(page: Page, rol: 'encargado' | 'logis
   });
   expect(respuesta.ok(), `el sembrador de sesiones de la gestión responde para ${rol}`).toBeTruthy();
   await page.context().addCookies((await respuesta.json()).cookies);
+}
+
+// En el teléfono las opciones de la cabecera (menú, «Mi cuenta», «Cerrar sesión») están dentro de un desplegable: se abre si está a la vista.
+export async function abrirElMenuSiHaceFalta(page: Page) {
+  const boton = page.locator('header summary[aria-label="Abrir el menú"]');
+  if (await boton.isVisible()) await boton.click();
 }
 
 // Las sucursales sembradas (`entorno/sembrar-datos.sh`): su código y el nombre que muestran las pantallas.

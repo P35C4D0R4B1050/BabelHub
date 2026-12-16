@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { clave, conOrigenPropio, ingresarComoClienteNuevo, ingresarComoPersonal, urlDeLaGestion } from '../pedidos/ayudas';
+import { abrirElMenuSiHaceFalta, clave, conOrigenPropio, ingresarComoClienteNuevo, ingresarComoPersonal, urlDeLaGestion } from '../pedidos/ayudas';
 
 // La sesión tras el ingreso real vista desde el navegador (web-base T35; AC-WEB-03, AC-WEB-22, AC-WEB-28, AC-WEB-34): el JWT y la renovación nunca llegan al navegador (ni en cookies legibles, ni en el almacenamiento, ni en el cuerpo de
 // ninguna respuesta), `localStorage` y `sessionStorage` quedan vacíos y «atrás» tras cerrar la sesión no muestra páginas de la persona anterior. Las sesiones salen del sembrador de desarrollo, que ingresa por el camino real.
@@ -86,6 +86,7 @@ test.describe('La sesión vista desde el navegador', () => {
     await page.goto('/cuenta/pedidos');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
+    await abrirElMenuSiHaceFalta(page);
     await page.getByRole('button', { name: 'Cerrar sesión' }).click();
     await page.waitForLoadState('networkidle');
     await expect.poll(async () => (await page.context().cookies()).some((c) => c.name === '__Host-bh-tienda'), { message: 'la cookie de sesión se borra', timeout: 10_000 }).toBe(false);

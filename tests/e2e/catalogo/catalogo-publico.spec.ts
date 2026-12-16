@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { conOrigenPropio } from '../pedidos/ayudas';
 
 // Recorrido del catálogo público (ecommerce-catalogo): búsqueda -> ficha con las dos ediciones -> agotado.
 // Los datos salen del entorno local sembrado; si no se indican las obras de prueba, los recorridos que las
@@ -18,6 +19,9 @@ async function abrirFicha(page: import('@playwright/test').Page, titulo: string)
 }
 
 test.describe('Catálogo público', () => {
+  // Un origen por prueba: con uno solo, los tres navegadores de una corrida agotan el límite general.
+  test.beforeEach(async ({ page }) => conOrigenPropio(page));
+
   test('AC-CAT-07: la ficha muestra las dos ediciones en pestañas, la disponibilidad por sucursal en el selector y «disponible al instante»', async ({ page }) => {
     test.skip(!obraDosEdiciones, 'Falta E2E_OBRA_DOS_EDICIONES');
     await abrirFicha(page, obraDosEdiciones!);
@@ -67,9 +71,11 @@ test.describe('Catálogo público', () => {
   });
 
   for (const tema of ['babelhub', 'babelhub-dark'] as const) {
-    test(`accesibilidad (${tema}): el catálogo no tiene violaciones de contraste ni de etiquetas`, async ({ page }) => {
+    test(`accesibilidad (${tema}): el catálogo no tiene violaciones de contraste ni de etiquetas`, async ({ page, baseURL }) => {
+      // El tema va en su cookie antes de cargar: cambiándolo en la página ya cargada, axe medía los colores a mitad de la transición (contraste falso, a veces).
+      await page.context().addCookies([{ name: 'bh-tema', value: tema, url: baseURL! }]);
       await page.goto('/catalogo');
-      await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), tema);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', tema);
       const resultado = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
         .analyze();
