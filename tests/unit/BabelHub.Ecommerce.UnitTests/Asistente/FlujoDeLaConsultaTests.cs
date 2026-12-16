@@ -199,6 +199,19 @@ public sealed class FlujoDeLaConsultaTests
     }
 
     [Fact]
+    [Trait("Criterio", "AC-ASI-01")]
+    public async Task UnTituloIncompletoConVariasCoincidencias_MuestraLasObrasYPideAclarar()
+    {
+        Assert.Contains("título incompleto que coincide con varias obras", InstruccionesDelAsistente.Texto, StringComparison.Ordinal);
+        _e.Proveedor.Devolver("recomendar", "Encontré «Los viajes del capitán Hatteras» y «La esfinge de los hielos». ¿Cuál de las dos buscas?", [EntornoDelAsistente.Hatteras, EntornoDelAsistente.Esfinge]);
+
+        var r = await _e.Consultar("busco el libro de los hielos o el del capitán");
+
+        Assert.Equal(2, r.Valor.Fichas.Count);
+        Assert.EndsWith("¿Cuál de las dos buscas?", r.Valor.Texto, StringComparison.Ordinal);
+    }
+
+    [Fact]
     [Trait("Criterio", "AC-ASI-31")]
     public async Task TituloExterno_QueSiEstaEnElCatalogo_NoAclaraQueNoSeVende()
     {

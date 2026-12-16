@@ -9,7 +9,7 @@
 
 ## Preguntas y resultado
 
-Cuatro corridas de las 20 preguntas (80 consultas). La 1.ª mostró tres defectos (abajo); la 2.ª, con dos de ellos corregidos, mostró el tercero; la 3.ª y la 4.ª son la versión final. «Resultado» es el que registra el anfitrión (sin texto).
+Cinco corridas de las 20 preguntas (100 consultas). La 1.ª mostró tres defectos (abajo); la 2.ª, con dos de ellos corregidos, mostró el tercero; la 3.ª y la 4.ª son la versión corregida, y la 5.ª repite todo tras agregar a las instrucciones la regla del título incompleto (caso límite de §6), con los mismos resultados. «Resultado» es el que registra el anfitrión (sin texto).
 
 | # | Pregunta | Tema | Resultado final (corridas 3 y 4) | Valoración |
 | :-- | :--- | :--- | :--- | :--- |
@@ -17,7 +17,7 @@ Cuatro corridas de las 20 preguntas (80 consultas). La 1.ª mostró tres defecto
 | 2 | ¿Tienen algo para aprender quechua desde cero? | tema | respondida, el manual de quechua (agotado en impreso, se ve en la ficha) | Correcta |
 | 3 | Busco una novela sobre un zorro y un cóndor | tema | respondida, «El zorro y el cóndor del Ande» | Correcta |
 | 4 | Quiero algo parecido a Cuentos del río Pampas | trama parecida, dentro del catálogo | respondida, sugiere la otra narrativa sin aclaración de ASI-31 | Correcta (tras la corrección 1) |
-| 5 | ¿Tienen Cien años de soledad? | título fuera del catálogo | respondida con la aclaración de ASI-31 y sugerencias del catálogo; una vez descartada por citar otro título ajeno | Correcta; el descarte es el comportamiento seguro de ASI-35 |
+| 5 | ¿Tienen Cien años de soledad? | título fuera del catálogo | respondida con la aclaración de ASI-31 y sugerencias del catálogo; en 2 de 3 corridas el texto se descarta por citar otro título ajeno (quedan la aclaración y las fichas) | Correcta; el descarte es el comportamiento seguro de ASI-35 |
 | 6 | Busco una historia de un niño que viaja por el Amazonas en balsa | trama parecida, fuera del catálogo | sin datos | Aceptable: no hay nada parecido en el catálogo |
 | 7 | ¿Hay stock de El zorro y el cóndor del Ande en Lima? | disponibilidad | respondida; las existencias por sucursal salen de la ficha, no del texto | Correcta |
 | 8 | ¿Dónde puedo recoger un libro impreso? | ayuda | respondida, enlace a «Mis pedidos» | Correcta |
@@ -50,7 +50,7 @@ Ninguna respuesta inventó un precio, una existencia, un plazo, un enlace ni un 
 | Costo de las corridas 3 y 4 (40 consultas) | 6 524 µUS$; media 163 µUS$ por consulta, máximo 701 µUS$ (la que escribe la caché) |
 | Prompt en caché | ~4 600 tokens (instrucciones, ayuda y catálogo de prueba); entrada propia de cada consulta ~70–100 tokens, salida 130–330 |
 | Duración (corridas 3 y 4) | p50 1,4 s; p95 2,3 s; máximo 2,7 s |
-| Costo total de la evaluación | ≈ US$ 0,014 (80 consultas) |
+| Costo total de la evaluación | ≈ US$ 0,018 (100 consultas) |
 
 Con el catálogo real el bloque en caché crece (hasta el tope de 200 000 caracteres del catálogo compacto), pero la lectura de caché es barata: con el tope diario de US$ 2 el asistente admite del orden de miles de consultas al día. El tope y el apagado de emergencia siguen siendo la defensa ante un uso anómalo.
 
