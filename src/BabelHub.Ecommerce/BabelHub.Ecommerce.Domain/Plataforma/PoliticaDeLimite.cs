@@ -88,6 +88,10 @@ public sealed class PoliticaDeLimite
 
     public bool RespaldoLocal { get; }
 
+    /// <summary>La misma política con otro máximo: el valor inicial de la spec ajustado por configuración (D04); la clave, la ventana y el comportamiento no cambian.</summary>
+    public PoliticaDeLimite ConMaximo(int maximo) =>
+        new(Nombre, maximo, Ventana, Tipo, DuracionDeBloqueo, Liberable, PublicarEvento, RespaldoLocal);
+
     /// <summary>
     /// Evalúa una solicitud en <paramref name="ahora"/> contra los instantes de las solicitudes ya contadas y el bloqueo
     /// vigente. Un rechazo no agrega entradas ni extiende ni recrea el bloqueo; aceptar la solicitud que alcanza el máximo

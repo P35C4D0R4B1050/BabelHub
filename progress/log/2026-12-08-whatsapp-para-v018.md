@@ -1,0 +1,19 @@
+# 2026-12-08 — WhatsApp para la `v0.1.8`: puesta al día y requisitos de `Production`
+
+- **Hecho:** trabajo del 3-dic llevado sobre `main` (`97e7ae89`) sin conflictos. Build `-warnaserror` sin advertencias, SpecCheck 0 avisos, Notificaciones 169 unitarias y 130 de integración, arquitectura 307.
+- **Comprobado con las restricciones del Compose (amd64):** Evolution 2.3.7 genera el QR; `docker cp` falla en n8n (solo lectura) y la importación por la entrada estándar funciona; en reposo Evolution usa 295 MB y n8n 441 MB de 600.
+- **Escrito:** guía §15.3 (lista para `Production`) e `infra/n8n/README.md`.
+- **Bloquea los avisos reales:** nueva versión de la política de privacidad (hallazgo 2026-12-08), número dedicado y QR, y revisar los contactos de sucursal.
+- **No comprobado:** envío real con número vinculado, nada en ARM ni en la VM, Evolution contra el PostgreSQL con TLS de la VM en este turno (lo cubre `scripts/ensayo-local.sh`, no ejecutado hoy), y la selección de la credencial en la interfaz de n8n.
+
+- **Corregido (8-dic):** la imagen de Evolution traía por defecto `DATABASE_SAVE_IS_ON_WHATSAPP=true` (cada número consultado quedaba en su base sin borrarse), registros `VERBOSE` y telemetría; el Compose de ventas los apaga (prueba nueva en `FlujoDeN8nTests`; Evolution sigue generando el QR). No estaba desplegado.
+
+## Hechos para la nueva versión de la política de privacidad (WhatsApp)
+
+- **Destinatario y país:** WhatsApp (de Meta), fuera del Perú. El aviso sale de n8n y Evolution API, programas que alojamos nosotros (Oracle, Santiago de Chile), desde un número común y dedicado, no la API oficial: no hay contrato de encargo con WhatsApp (trata los datos según sus propias condiciones), así que no describirlo como proveedor «solo para prestarnos su servicio».
+- **Qué se envía:** el número del destinatario y un texto fijo firmado «BabelHub» con el número de pedido (en los avisos de pago, la referencia del pago) y, según el aviso, estado o resultado, número de guía o identificador de devolución; a las sucursales, número de traslado, estado y cantidad. **Sin importe, sin enlace, sin datos de pago, dirección, documento ni libros** (catálogo cerrado y pruebas). El catálogo admite el primer nombre, pero hoy ningún emisor lo envía.
+- **Consentimiento:** opcional; casilla en «Mi cuenta → Avisos por WhatsApp» (con el número) o en el checkout; se guarda con su fecha. **Revocación:** desmarcarla en «Mi cuenta»; los pendientes se cancelan (uno ya en envío puede llegar). Cambiar el número exige confirmarlo otra vez; cancelar o desactivar la cuenta cancela los pendientes. Un titular de un número ajeno puede pedir que se desactiven (la administración lo hace; no hay pantalla, es por la API). Tope: 5 por hora y 20 por día por número.
+- **Conservación en la tienda:** el registro de avisos no guarda el número; sus campos se vacían al terminar y se borra a los 90 días. Los números desactivados quedan solo como huella.
+- **n8n:** no guarda las ejecuciones correctas; las fallidas (con número y texto) se purgan a los 7 días; recuerda identificadores de aviso (sin número) 48 horas.
+- **Evolution:** no guarda mensajes, contactos, chats ni números consultados (esto último con el Compose corregido el 8-dic, aún sin desplegar); guarda la sesión del número remitente, y las claves de esa sesión pueden incluir identificadores de destinatarios mientras siga vinculado (no comprobado sin vincular). Su base entra en los respaldos cifrados. Los registros de Docker rotan por tamaño.
+- **Teléfono del número remitente:** su WhatsApp conserva los chats enviados; al vincularlo se ponen los mensajes temporales en 7 días (opción recomendada, 16-dic; paso de la persona, guía §15.3) y, como no está comprobado que los envíos de Evolution hereden el plazo, se revisa en la prueba de humo o se borran esos chats cada 7 días.

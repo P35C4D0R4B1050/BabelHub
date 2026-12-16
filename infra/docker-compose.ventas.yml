@@ -231,6 +231,10 @@ services:
       DATABASE_SAVE_DATA_CHATS: "false"
       DATABASE_SAVE_DATA_LABELS: "false"
       DATABASE_SAVE_DATA_HISTORIC: "false"
+      # La imagen trae un .env con otros valores por defecto: guardaría cada número consultado en su base (sin borrarlo), lo escribiría en los registros en modo VERBOSE y enviaría telemetría.
+      DATABASE_SAVE_IS_ON_WHATSAPP: "false"
+      LOG_LEVEL: "ERROR,WARN"
+      TELEMETRY_ENABLED: "false"
     ports:
       - "127.0.0.1:8081:8080"
     volumes:

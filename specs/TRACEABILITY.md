@@ -41,7 +41,7 @@
 
 | Spec | Servicio | Estado | Requisitos | Criterios | Depende de |
 | :--- | :--- | :--- | ---: | ---: | :--- |
-| asistente-compra-ia | E-commerce | Planned | 35 | 34 | ecommerce-catalogo, identidad-seguridad, transversal-seguridad |
+| asistente-compra-ia | E-commerce | InProgress | 35 | 34 | ecommerce-catalogo, identidad-seguridad, transversal-seguridad |
 | ecommerce-biblioteca-digital | E-commerce | Done | 29 | 26 | ecommerce-catalogo, ecommerce-carrito-checkout, ecommerce-pagos, identidad-seguridad, transversal-auditoria, transversal-seguridad |
 | ecommerce-carrito-checkout | E-commerce | Planned | 66 | 63 | ecommerce-catalogo, inventario-seleccion-fuente, identidad-seguridad, transversal-seguridad, transversal-auditoria |
 | ecommerce-catalogo | E-commerce | Done | 25 | 20 | inventario-fuentes, inventario-ajustes, transversal-auditoria, transversal-seguridad |
