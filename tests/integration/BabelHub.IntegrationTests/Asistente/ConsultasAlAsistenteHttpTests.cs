@@ -629,6 +629,107 @@ public sealed class ConsultasAlAsistenteHttpTests(InstanciaParaMigrar postgres, 
         Assert.DoesNotContain("previa-de-otra-sesion", bloqueAjeno, StringComparison.Ordinal);
         Assert.Contains("previa-propia", servicio.Proveedor.Ultima!.BloqueDeLaConsulta, StringComparison.Ordinal);
     }
+
+    private static async Task<(HttpStatusCode Estado, string Html)> Pagina(HttpClient cliente, Sesion sesion, string ruta)
+    {
+        using var solicitud = new HttpRequestMessage(HttpMethod.Get, ruta);
+        if (sesion.Cookies.Length > 0)
+        {
+            solicitud.Headers.Add("Cookie", sesion.Cookies);
+        }
+
+        var respuesta = await cliente.SendAsync(solicitud);
+        return (respuesta.StatusCode, WebUtility.HtmlDecode(await respuesta.Content.ReadAsStringAsync()));
+    }
+
+    private static string Archivo(params string[] partes)
+    {
+        var raiz = new DirectoryInfo(AppContext.BaseDirectory);
+        while (raiz is not null && !File.Exists(Path.Combine(raiz.FullName, "BabelHub.sln")))
+        {
+            raiz = raiz.Parent;
+        }
+
+        return File.ReadAllText(Path.Combine([raiz!.FullName, "src", "BabelHub.Ecommerce", "BabelHub.Ecommerce.Api", .. partes]));
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-ASI-26")]
+    public async Task ElBoton_EstaEnElCatalogoLaFichaElCarritoYLaCuenta_YNoEnElCheckoutElPagoElIngresoNiElContacto()
+    {
+        await using var servicio = await Levantar();
+        var cliente = await Ingresar(servicio.Cliente, "cliente");
+        var visitante = new Sesion(string.Empty, string.Empty);
+
+        foreach (var ruta in new[] { "/catalogo", "/catalogo/obras/a1000000-0000-0000-0000-000000000002", "/carrito", "/cuenta" })
+        {
+            var (estado, html) = await Pagina(servicio.Cliente, cliente, ruta);
+            Assert.True(estado == HttpStatusCode.OK, $"{ruta}: {estado}");
+            Assert.Contains("id=\"asi-boton\"", html, StringComparison.Ordinal);
+        }
+
+        foreach (var (sesion, ruta) in new[] { (visitante, "/ingreso"), (visitante, "/contacto"), (visitante, "/registro"), (cliente, "/contacto"), (cliente, "/checkout"), (cliente, "/checkout/pago") })
+        {
+            var (_, html) = await Pagina(servicio.Cliente, sesion, ruta);
+            Assert.DoesNotContain("id=\"asi-boton\"", html, StringComparison.Ordinal);
+        }
+
+        // El checkout y el pago redirigen sin carrito: la regla del layout se comprueba también sobre la ruta misma.
+        foreach (var ruta in new[] { "/checkout", "/checkout/pago", "/checkout/pago/estado", "/ingreso", "/contacto", "/textos/aceptar" })
+        {
+            Assert.True(BabelHub.Ecommerce.Api.Asistente.PanelDelAsistenteWeb.OcultaElBoton(ruta), ruta);
+        }
+
+        foreach (var ruta in new[] { "/catalogo", "/catalogo/obras/x", "/carrito", "/cuenta", "/cuenta/pedidos", "/biblioteca" })
+        {
+            Assert.False(BabelHub.Ecommerce.Api.Asistente.PanelDelAsistenteWeb.OcultaElBoton(ruta), ruta);
+        }
+
+        // No tapa un precio ni una acción: abajo a la derecha, y el pie deja libre esa franja.
+        var estilos = Archivo("Web", "Estilos", "app.css");
+        Assert.Matches(@"body:has\(#asi-boton\) > footer \{\s*padding-bottom: 5rem;", estilos);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-ASI-27")]
+    [Trait("Criterio", "AC-ASI-28")]
+    public async Task ElPanel_EsAccesible_YElAvisoVaAntesDelCampo_AntesYDespuesDeConsultar()
+    {
+        await using var servicio = await Levantar();
+        var cliente = await Ingresar(servicio.Cliente, "cliente");
+
+        var (_, html) = await Pagina(servicio.Cliente, cliente, "/catalogo");
+        Assert.Matches("<button id=\"asi-boton\"[^>]*aria-label=\"Abrir el asistente de compra\"[^>]*aria-expanded=\"false\"[^>]*aria-controls=\"asi-panel\"", html);
+        Assert.Matches("id=\"asi-panel\"[^>]*role=\"dialog\"[^>]*aria-modal=\"false\"", html.ReplaceLineEndings(" "));
+        Assert.Matches("id=\"asi-log\"[^>]*aria-live=\"polite\"", html);
+        var aviso = html.IndexOf("fuera del Perú", StringComparison.Ordinal);
+        Assert.True(aviso > 0 && html.IndexOf("No escribas datos personales", StringComparison.Ordinal) > aviso, "el aviso completo");
+        Assert.True(aviso < html.IndexOf("id=\"asi-texto\"", StringComparison.Ordinal), "el aviso va antes del campo");
+        // El aviso no está dentro del registro de la conversación, que es lo único que cambia al consultar: sigue visible después.
+        Assert.True(html.IndexOf("id=\"asi-aviso\"", StringComparison.Ordinal) < html.IndexOf("id=\"asi-log\"", StringComparison.Ordinal), "el aviso queda fuera del registro");
+        await Estado(HttpStatusCode.OK, await Consultar(servicio.Cliente, cliente, "Quiero cuentos del río"));
+        var (_, despues) = await Pagina(servicio.Cliente, cliente, "/asistente");
+        Assert.True(despues.IndexOf("fuera del Perú", StringComparison.Ordinal) < despues.IndexOf("id=\"asi-texto\"", StringComparison.Ordinal));
+
+        // Sin animaciones con «reducir movimiento»: la del panel solo existe con no-preference y el giro se apaga con reduce.
+        var estilos = Archivo("Web", "Estilos", "app.css");
+        Assert.Matches(@"@media \(prefers-reduced-motion: no-preference\) \{\s*\.bh-asi-panel\[data-abierto\] \{\s*animation:", estilos);
+        Assert.Matches(@"@media \(prefers-reduced-motion: reduce\) \{\s*\.bh-asi-giro \{\s*animation: none !important;", estilos);
+        // Escape cierra y devuelve el foco al botón.
+        var guion = Archivo("wwwroot", "js", "asistente.js");
+        Assert.Matches(@"function cerrarPanel\(\)[\s\S]*?boton\.focus\(\)", guion);
+        Assert.Matches(@"evento\.key === 'Escape'[\s\S]{0,120}cerrarPanel\(\)", guion);
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-ASI-34")]
+    public void UnaConsultaEnCurso_BloqueaElEnvioYMuestraQueBusca()
+    {
+        var guion = Archivo("wwwroot", "js", "asistente.js");
+
+        Assert.Matches(@"function consultar\(valor\) \{\s*if \(buscando \|\| !formulario\) \{\s*return;", guion);
+        Assert.Matches(@"function ocupado\(si\) \{\s*buscando = si;\s*if \(enviar\) \{\s*enviar\.disabled = si;", guion);
+    }
 }
 
 #endif
