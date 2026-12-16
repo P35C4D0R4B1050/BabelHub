@@ -13,6 +13,7 @@ Un escenario por atributo de calidad, con su umbral como criterio de paso. Se ej
 | [`resiliencia`](escenarios/resiliencia.js) | Disponibilidad — RNF03 | PostgreSQL pausado 25 s: el proceso sigue vivo, las operaciones fallan con 503 uniforme (nunca 500) y el servicio se recupera solo |
 | [`rampa`](escenarios/rampa.js) | Escalabilidad (perfil de estrés, pausa de 0,5 s: evidencia de límite y degradación) | 50 → 100 → 250 → 500 → 1000 → 2000 usuarios virtuales por niveles, con p95 y errores por nivel (el techo medido del entorno acotado) |
 | [`perfil-realista`](escenarios/perfil-realista.js) | Capacidad realista (RNF02) | 100 a 2 000 sesiones de lectores concurrentes (pausa de 5 a 30 s, media 15 s; 75 % catálogo, 18 % detalle, 5 % carrito, 2 % checkout) con el dimensionamiento fijo de producción: por nivel, p95 < 500 ms (disponibilidad), p95 < 3 s (reservar + confirmar) y < 1 % de errores; la curva de sesiones sostenibles **La corrida debe durar menos de 14 minutos**: las credenciales de cliente de la carga caducan a los 14 (el Inventario no admite más de 15); para más niveles, repartirlos en corridas (`NIVELES=2000 SEGUNDOS_FINAL=240` es una corrida de ≈ 5 min). |
+| [`checkout-con-asistente`](escenarios/checkout-con-asistente.js) | Aislamiento del asistente — AC-ASI-19, ASI-20 (contra la **tienda**, ver abajo) | Checkout de la tienda (carrito y pantalla del checkout, 5/s, 30 compradores) primero solo y luego con 50 clientes consultando al asistente con el simulado lento: p95 con el asistente < 3 s y ≤ max(1 s, 5 × base), sin errores del checkout, ninguna consulta pasa de 35 s y los cupos llenos responden «ocupado» |
 
 `disponibilidad-inventario.js` (raíz) es el script original de T25 de `inventario-fuentes`; los escenarios de `escenarios/` lo reemplazan en la evidencia.
 
@@ -30,6 +31,20 @@ Desde la venta por sucursal los escenarios que reservan declaran la sucursal en 
 Variables opcionales de `ejecutar.sh`: `FALLOS_DE_CACHE` (solo `perfil-realista`: fracción de las consultas consultivas que llega al Inventario, modelo de la caché del E-commerce, DD-54; 1 = sin caché), `PANEL=1` (exporta además el panel web integrado de k6 como `<escenario>-panel.html`), `DURACION`, `RITMO` (compras por segundo), `UNIDADES`, `COMPETIDORES`, `NIVELES`, `SEGUNDOS_POR_NIVEL`, `PENSAR_S` (pausa de cada usuario entre solicitudes; 0,5 s por omisión, `0` mide el peor caso) y `CARGA_FECHA` (carpeta de resultados) y, al levantar el entorno, `CARGA_REFERENCIAS_S` (memoria de referencias del Inventario, 5 s por omisión, DD-51; 0 la apaga).
 
 **Requisitos:** Windows con Docker Desktop y Git Bash (los scripts usan `cygpath` y `docker`), Node (para emitir las credenciales de prueba) y .NET (migrar la base). En Linux o macOS habría que cambiar `cygpath -m` por la ruta directa.
+
+### Checkout con el asistente cargado (`ejecutar-tienda.sh`)
+
+El entorno de `entorno/` solo levanta el Inventario, así que `checkout-con-asistente` mide la **tienda** local de las pruebas E2E con su propio script: sesiones del sembrador de desarrollo (solo Development) y el proveedor simulado lento del asistente (la llave real nunca se usa en carga).
+
+```bash
+bash tests/e2e/entorno/preparar-entorno.sh && bash tests/e2e/entorno/sembrar-datos.sh
+bash tests/e2e/entorno/arrancar-host.sh inventario &
+# Un archivo fuera del repositorio con BABELHUB__Asistente__Adaptador='Simulado', BABELHUB__Asistente__Simulado__Modo='Lento' y BABELHUB__Asistente__Simulado__DemoraEnSegundos='40':
+E2E_TLS=1 E2E_ENV_ADICIONAL=<ese archivo> bash tests/e2e/entorno/arrancar-host.sh ecommerce &
+bash tests/load/ejecutar-tienda.sh checkout-con-asistente
+```
+
+Con otro proyecto y otros puertos (por ejemplo, si otra sesión corre E2E a la vez) se pasan `E2E_ENV_FILE` y `E2E_PUERTO_HTTPS` tanto al anfitrión como a `ejecutar-tienda.sh`. Variables del escenario: `CLIENTES_DEL_ASISTENTE` (50), `COMPRADORES` (30), `RITMO` (5 compras/s), `SEGUNDOS_BASE` (40), `SEGUNDOS_CON_ASISTENTE` (90), `PAUSA_DEL_ASISTENTE_S` (8: así cada cliente queda bajo su límite por minuto; sin pausa su origen acumula rechazos y la tienda le pide la verificación de persona, que es AC-ASI-33 y no lo que se mide aquí) y `DEPURAR=1` (muestra en la consola las respuestas que no esperaba). Cada corrida usa orígenes al azar de los rangos de documentación, y el resumen deja fuera los datos de la preparación (cookies y tokens de las sesiones de prueba).
 
 ## Cómo funciona el entorno (`entorno/`)
 
