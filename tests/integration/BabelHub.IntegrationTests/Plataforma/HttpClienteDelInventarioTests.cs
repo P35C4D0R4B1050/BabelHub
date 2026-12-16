@@ -708,6 +708,24 @@ public sealed class HttpClienteDelInventarioTests
         SinCabecerasDeActor(cabeceras);
     }
 
+    /// <summary>El límite de 10 reservas por hora es por origen (SEL-19): sin la dirección del cliente, el Inventario cuenta las reservas de toda la tienda en un solo cupo, el del origen desconocido.</summary>
+    [Fact]
+    [Trait("Criterio", "AC-SEL-19")]
+    public async Task Reservar_ReenviaLaDireccionDelClienteConSuCredencial()
+    {
+        var pedido = Guid.NewGuid();
+        var linea = Guid.NewGuid();
+        var servidor = new ServidorSimulado((_, _) => Task.FromResult(Json(Reserva(pedido, LineaReserva(linea, Edicion1, 2)), HttpStatusCode.Created)));
+        var origen = new OrigenDeSolicitud(HuellaDeOrigen.Crear("k3Jx9bQ2vT7mYw1ZpLr4NfA8sUe0dHcGiXoVtB5yMqE", "v1"), "203.0.113.7");
+        var (cliente, _) = Crear(servidor, origen: origen);
+
+        Assert.True((await cliente.Reservar(SolicitudDeReserva(pedido, linea), Clave)).Exitosa);
+
+        var cabeceras = Assert.Single(servidor.Cabeceras);
+        Assert.Equal("203.0.113.7", cabeceras[CredencialesDeSalidaHandler.CabeceraDeOrigenReenviado]);
+        Assert.Equal(SecretoDeOrigen, cabeceras[CredencialesDeSalidaHandler.CabeceraDeCredencialDeOrigen]);
+    }
+
     [Fact]
     [Trait("Criterio", "AC-CAR-09")]
     public async Task Reservar_ConUnaReservaDeOtroPedidoOConLineasAjenas_EsNoDisponible()

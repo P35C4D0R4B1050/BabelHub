@@ -250,7 +250,8 @@ public sealed class HttpClienteDelInventario(IHttpClientFactory fabrica) : IClie
             AlcanceDeServicio.OperacionDeUsuario,
             cuerpo,
             claveDeIdempotencia,
-            conOrigen: false,
+            // El límite de reservas por hora es por origen (SEL-19): sin la dirección del cliente, todas las reservas de la tienda compartían el cupo del origen desconocido.
+            conOrigen: true,
             texto => AReserva(JsonSerializer.Deserialize<ReservaDto>(texto, Json) ?? throw new JsonException("La respuesta no es una reserva."), solicitud.PedidoId, solicitud.Lineas.Select(l => l.LineaId).ToHashSet()),
             cancelacion,
             HttpStatusCode.Created);
