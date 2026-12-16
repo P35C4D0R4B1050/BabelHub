@@ -10,6 +10,7 @@ using BabelHub.Ecommerce.Application.Plataforma;
 using BabelHub.Ecommerce.Infrastructure.Asistente;
 using BabelHub.IntegrationTests.Api;
 using BabelHub.IntegrationTests.Despliegue;
+using BabelHub.IntegrationTests.Imagenes;
 using BabelHub.IntegrationTests.Limites;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -94,6 +95,7 @@ internal sealed class RegistroEnMemoria : ILoggerProvider
 /// proveedor cuando no corresponde, que la tienda sigue respondiendo y que ni la consulta, ni las previas, ni la respuesta, ni la llave quedan en registros, auditoría, eventos ni claves.
 /// </summary>
 [Trait("Categoria", "Integracion")]
+[Collection(ProcesosPesadosCollection.Nombre)]
 public sealed class ConsultasAlAsistenteHttpTests(InstanciaParaMigrar postgres, RedisDeContadoresFixture redis) : IClassFixture<InstanciaParaMigrar>, IClassFixture<RedisDeContadoresFixture>, IAsyncLifetime
 {
     private const string Origen = "https://localhost";
