@@ -96,6 +96,32 @@ public sealed class DetalleSeguroTests
     }
 
     [Theory]
+    [InlineData("dfa61839-dfda-43c6-8a31-682759338997")]
+    [InlineData("7f8773e9-b9e2-4be7-9438-00761540db7c")]
+    [InlineData("edición ABF41289-2318-4647-A074-8F1CD6CE7763 anulada")]
+    [Trait("Criterio", "AC-AUD-05")]
+    public void UnGuidConTramosDeDigitosQuePasanLuhn_NoSeRedacta(string valor)
+    {
+        var detalle = Construir(("motivoLibre", valor));
+
+        Assert.Equal(valor, detalle.Valores["motivoLibre"]);
+        Assert.Empty(detalle.ClavesRedactadas);
+    }
+
+    [Theory]
+    [InlineData("dfa61839-dfda-43c6-8a31-682759338997 4111 1111 1111 1111")]
+    [InlineData("4111111111111111 dfa61839-dfda-43c6-8a31-682759338997")]
+    [InlineData("00000000-0000-0000-4111-111111111111")]
+    [InlineData("xdfa61839-dfda-43c6-8a31-682759338997")]
+    [Trait("Criterio", "AC-AUD-05")]
+    public void UnaTarjetaJuntoAUnGuid_OUnoSoloDeDigitosOPegadoAOtraCosa_SeSigueRedactando(string valor)
+    {
+        var detalle = Construir(("motivoLibre", valor));
+
+        Assert.Equal(DetalleSeguro.ValorRedactado, detalle.Valores["motivoLibre"]);
+    }
+
+    [Theory]
     [InlineData("1234567890123")]
     [InlineData("pedido 12345678901234567890")]
     [InlineData("4111 1111 1111")]
