@@ -110,6 +110,9 @@ public sealed class ConsultasAlAsistenteHttpTests(InstanciaParaMigrar postgres, 
         {
             Cliente.Dispose();
             await App.DisposeAsync();
+
+            // Las cuentas del servicio tienen un tope de conexiones: lo que dejó este anfitrión no debe quitarle sitio al siguiente.
+            NpgsqlConnection.ClearAllPools();
         }
     }
 
@@ -118,7 +121,33 @@ public sealed class ConsultasAlAsistenteHttpTests(InstanciaParaMigrar postgres, 
         public string Marca { get; init; } = string.Empty;
     }
 
+    // Una sola base migrada por clase: las cuentas del servicio son del clúster y migrar otra base rota sus contraseñas bajo las conexiones del pool.
+    private static readonly SemaphoreSlim Preparacion = new(1, 1);
+    private static (InstanciaParaMigrar Instancia, string Propietaria, Dictionary<string, string?> Configuracion)? _compartida;
+
     public async Task InitializeAsync()
+    {
+        await Preparacion.WaitAsync();
+        try
+        {
+            if (_compartida is not { } compartida || !ReferenceEquals(compartida.Instancia, postgres))
+            {
+                await Preparar();
+                _compartida = (postgres, _propietaria, _configuracion);
+            }
+            else
+            {
+                _propietaria = compartida.Propietaria;
+                _configuracion = new Dictionary<string, string?>(compartida.Configuracion);
+            }
+        }
+        finally
+        {
+            Preparacion.Release();
+        }
+    }
+
+    private async Task Preparar()
     {
         _propietaria = await postgres.NuevaBase();
         var baseDeDatos = new NpgsqlConnectionStringBuilder(_propietaria).Database!;
@@ -131,7 +160,7 @@ public sealed class ConsultasAlAsistenteHttpTests(InstanciaParaMigrar postgres, 
         })
         {
             // Con pool, como en el despliegue: sin él, 50 solicitudes a la vez abren más conexiones de las que admite la instancia de prueba.
-            _configuracion[ruta] = new NpgsqlConnectionStringBuilder(postgres.Cadena(baseDeDatos, usuario, Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)))) { Pooling = true, MaxPoolSize = 20 }.ConnectionString;
+            _configuracion[ruta] = new NpgsqlConnectionStringBuilder(postgres.Cadena(baseDeDatos, usuario, Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24)))) { Pooling = true, MaxPoolSize = 6, ConnectionIdleLifetime = 1, ConnectionPruningInterval = 1 }.ConnectionString;
         }
 
         _configuracion[OpcionesDelAnfitrionDelEcommerce.RutaDelRedis] = redis.Limites.GetEndPoints()[0].ToString()!.Replace("Unspecified/", string.Empty, StringComparison.Ordinal);
@@ -213,7 +242,7 @@ public sealed class ConsultasAlAsistenteHttpTests(InstanciaParaMigrar postgres, 
             using var peticion = new HttpRequestMessage(HttpMethod.Post, SembradorDeSesionesEnLaApi.Ruta) { Content = JsonContent.Create(new { rol }) };
             peticion.Headers.TryAddWithoutValidation(SembradorDeSesionesEnLaApi.CabeceraDeAutorizacion, ClaveDelSembrador);
             var sembrada = await cliente.SendAsync(peticion);
-            Assert.True(sembrada.IsSuccessStatusCode, await sembrada.Content.ReadAsStringAsync());
+            Assert.True(sembrada.IsSuccessStatusCode, await sembrada.Content.ReadAsStringAsync() + "\n" + string.Join("\n", _ultimoRegistro?.Lineas.Where(l => l.Contains("xception", StringComparison.Ordinal) || l.Contains("Warn", StringComparison.Ordinal)).TakeLast(4) ?? []));
             using var json = JsonDocument.Parse(await sembrada.Content.ReadAsStringAsync());
             var cookie = json.RootElement.GetProperty("cookies")[0];
             cookies.Add($"{cookie.GetProperty("name").GetString()}={cookie.GetProperty("value").GetString()}");
