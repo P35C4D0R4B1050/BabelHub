@@ -24,16 +24,40 @@ public sealed class CargaDeArgon2idTests
         using var hasher = new Argon2idHasherDeContrasenas(espera: TimeSpan.FromMinutes(2));
         var correcta = Frase("la frase correcta de la cuenta");
         var resumen = await hasher.Resumir(correcta);
+        // Los primeros cálculos retienen su turno hasta que están los 4 a la vez (muestrearlo dependía del reloj y a veces veía 3), y cada entrada y salida se cuenta.
+        var dentro = 0;
         var picoDeTurnos = 0;
-        using var cierre = new CancellationTokenSource();
-        var muestreo = Task.Run(async () =>
+        var cerrojo = new object();
+        var llenos = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        hasher.EnElTurno = async calcular =>
         {
-            while (!cierre.IsCancellationRequested)
+            bool completa;
+            lock (cerrojo)
             {
-                picoDeTurnos = Math.Max(picoDeTurnos, TurnosPorDefecto - hasher.TurnosLibres);
-                await Task.Delay(2).ConfigureAwait(false);
+                picoDeTurnos = Math.Max(picoDeTurnos, ++dentro);
+                completa = dentro == TurnosPorDefecto;
             }
-        });
+
+            try
+            {
+                if (completa && !llenos.Task.IsCompleted)
+                {
+                    // Un momento más con los 4 retenidos: si el semáforo dejara pasar a un quinto, entraría ahora.
+                    await Task.Delay(200).ConfigureAwait(false);
+                    llenos.TrySetResult();
+                }
+
+                await llenos.Task.WaitAsync(TimeSpan.FromMinutes(1)).ConfigureAwait(false);
+                return await calcular().ConfigureAwait(false);
+            }
+            finally
+            {
+                lock (cerrojo)
+                {
+                    dentro--;
+                }
+            }
+        };
 
         var reloj = Stopwatch.StartNew();
         var intentos = Enumerable.Range(0, 32).Select(i => Task.Run(async () => (i % 4) switch
@@ -45,8 +69,6 @@ public sealed class CargaDeArgon2idTests
         })).ToArray();
         var resultados = await Task.WhenAll(intentos);
         reloj.Stop();
-        await cierre.CancelAsync();
-        await muestreo;
 
         Assert.All(resultados, r => Assert.Equal(r.Esperado, r.Obtenido));
         Assert.Equal(TurnosPorDefecto, picoDeTurnos);

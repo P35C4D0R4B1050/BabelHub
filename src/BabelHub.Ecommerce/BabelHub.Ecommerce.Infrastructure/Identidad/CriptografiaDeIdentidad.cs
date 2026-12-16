@@ -88,6 +88,9 @@ public sealed class Argon2idHasherDeContrasenas : IHasherDeContrasenas, IDisposa
     /// <summary>Los turnos libres ahora: para las pruebas y las métricas.</summary>
     public int TurnosLibres => _turnos.CurrentCount;
 
+    /// <summary>Envuelve cada cálculo, ya con su turno tomado. Solo lo cambian las pruebas, para retener los turnos y contar cuántos cálculos corren a la vez.</summary>
+    internal Func<Func<Task<byte[]>>, Task<byte[]>> EnElTurno { get; set; } = calcular => calcular();
+
     public async Task<string> Resumir(Contrasena contrasena, CancellationToken cancelacion = default)
     {
         ArgumentNullException.ThrowIfNull(contrasena);
@@ -122,7 +125,7 @@ public sealed class Argon2idHasherDeContrasenas : IHasherDeContrasenas, IDisposa
 
         try
         {
-            return await Task.Run(
+            return await EnElTurno(() => Task.Run(
                 () =>
                 {
                     var bytes = Encoding.UTF8.GetBytes(contrasena);
@@ -136,7 +139,7 @@ public sealed class Argon2idHasherDeContrasenas : IHasherDeContrasenas, IDisposa
                         CryptographicOperations.ZeroMemory(bytes);
                     }
                 },
-                CancellationToken.None).ConfigureAwait(false);
+                CancellationToken.None)).ConfigureAwait(false);
         }
         finally
         {
