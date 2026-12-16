@@ -17,6 +17,8 @@ infra/
 scripts/
 workflows/
 **/*.md
+# Excepción: la ayuda publicada del asistente va incrustada en el ensamblado del E-commerce.
+!src/BabelHub.Ecommerce/BabelHub.Ecommerce.Infrastructure/Asistente/Ayuda/ayuda-del-asistente.md
 .env
 .env.*
 !.env.example
