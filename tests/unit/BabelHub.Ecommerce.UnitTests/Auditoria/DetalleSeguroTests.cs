@@ -113,6 +113,10 @@ public sealed class DetalleSeguroTests
     [InlineData("4111111111111111 dfa61839-dfda-43c6-8a31-682759338997")]
     [InlineData("00000000-0000-0000-4111-111111111111")]
     [InlineData("xdfa61839-dfda-43c6-8a31-682759338997")]
+    [InlineData("dfa61839-dfda-43c6-4111-111111111111x")]
+    [InlineData("dfa61839-dfda-43c6-4111-1111111111113")]
+    [InlineData("dfa61839-dfda-43c6-8a31-682759338997-4111-1111-1111-1111")]
+    [InlineData("4111-1111-1111-1111-dfa61839-dfda-43c6-8a31-682759338997")]
     [Trait("Criterio", "AC-AUD-05")]
     public void UnaTarjetaJuntoAUnGuid_OUnoSoloDeDigitosOPegadoAOtraCosa_SeSigueRedactando(string valor)
     {
