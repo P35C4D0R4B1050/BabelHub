@@ -234,6 +234,29 @@ public sealed class FlujoDeLaConsultaTests
         Assert.Equal("Entra a «Mi biblioteca», abre el libro y pulsa «Descargar».", r.Valor.Texto);
     }
 
+    [Theory]
+    [Trait("Criterio", "AC-ASI-16")]
+    [InlineData("Pide el cambio en «Devolver libros».", true)]
+    [InlineData("Tienes «30 días» para devolverlo.", false)]
+    [InlineData("Tienes «treinta días» para devolverlo.", false)]
+    [InlineData("Entra a «www.ejemplo.com».", false)]
+    [InlineData("Paga «S/ 5» menos.", false)]
+    public void EtiquetasCitadas_SoloAdmiteNombresSinCifrasPlazosNiDirecciones(string ayuda, bool admitida)
+    {
+        Assert.Equal(admitida, FlujoDeLaConsulta.EtiquetasCitadas([ayuda]).Any());
+    }
+
+    [Fact]
+    [Trait("Criterio", "AC-ASI-16")]
+    public async Task Ayuda_QueCitaUnaEtiquetaValidaJuntoAUnaCifraInventada_SeDescarta()
+    {
+        _e.Proveedor.Devolver("ayuda", "Entra a «Mi biblioteca» y pulsa «Descargar» en 3 días.", secciones: ["biblioteca"]);
+
+        var r = await _e.Consultar("¿cómo descargo un libro digital?");
+
+        Assert.Equal(TextosFijosDelAsistente.SinDatos, r.Valor.Texto);
+    }
+
     [Fact]
     [Trait("Criterio", "AC-ASI-16")]
     public async Task Ayuda_QueCitaUnaEtiquetaQueNoEstaEnLaSeccionEnviada_SeDescarta()

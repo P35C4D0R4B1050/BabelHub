@@ -219,9 +219,20 @@ internal sealed partial class FlujoDeLaConsulta(
         return buscado.Length > 0 && titulos.Any(t => string.Equals(TextoCanonico.De(t), buscado, StringComparison.Ordinal));
     }
 
-    /// <summary>Las etiquetas que la ayuda enviada en esta consulta pone entre comillas («Descargar», «Mis devoluciones»): son de la ayuda publicada, no títulos de obras.</summary>
-    private static IEnumerable<string> EtiquetasCitadas(IEnumerable<string> textosDeAyuda) =>
-        textosDeAyuda.SelectMany(t => EntreComillasDeLaAyuda().Matches(t).Select(m => m.Groups[1].Value.Trim())).Where(e => e.Length > 0);
+    /// <summary>
+    /// Las etiquetas que la ayuda enviada en esta consulta pone entre comillas («Descargar», «Mis devoluciones»): son de la ayuda publicada, no títulos de obras. Una etiqueta
+    /// con cifras, números en letras, unidades, plazos o partes de una dirección no se admite: el verificador la quitaría del texto antes de revisar esos datos (ASI-17).
+    /// </summary>
+    internal static IEnumerable<string> EtiquetasCitadas(IEnumerable<string> textosDeAyuda) =>
+        textosDeAyuda
+            .SelectMany(t => EntreComillasDeLaAyuda().Matches(t).Select(m => m.Groups[1].Value.Trim()))
+            .Where(e => e.Length > 0 && !DatoEnUnaEtiqueta().IsMatch(TextoCanonico.De(e)));
+
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"[\p{N}@./:%]|(?<![\p{L}])(?:cero|uno?|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|treinta|cuarenta|cincuenta|cien|ciento|mil|"
+        + @"dias?|horas?|semanas?|mes|meses|minutos?|soles|sol|dolares|dolar|centimos|unidad|unidades|ejemplar|ejemplares|copias?|www|http|https|com|pe)(?![\p{L}])",
+        System.Text.RegularExpressions.RegexOptions.None, 1000)]
+    private static partial System.Text.RegularExpressions.Regex DatoEnUnaEtiqueta();
 
     [System.Text.RegularExpressions.GeneratedRegex("[«“]([^»”\\n]{1,80})[»”]", System.Text.RegularExpressions.RegexOptions.None, 1000)]
     private static partial System.Text.RegularExpressions.Regex EntreComillasDeLaAyuda();
