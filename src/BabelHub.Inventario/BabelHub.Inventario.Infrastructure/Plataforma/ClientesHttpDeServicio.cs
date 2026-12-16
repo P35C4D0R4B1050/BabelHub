@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text;
 using BabelHub.Inventario.Application.Plataforma;
@@ -120,7 +121,7 @@ public sealed class CredencialesDeSalidaHandler(OpcionesDeCredencialesDeSalida c
         AlcanceDeServicio.Historial,
     ];
 
-    private static readonly string[] CabecerasQueElLlamadorNoPuedeFijar =
+    internal static readonly string[] CabecerasQueElLlamadorNoPuedeFijar =
     [
         CabeceraDeCredencial,
         CabeceraDeCredencialDeOrigen,
@@ -197,8 +198,185 @@ public sealed record OpcionesDelClienteDeServicio
         new() { Espera = clase == ClaseDeDependencia.ProveedorDeLlm ? TimeSpan.FromSeconds(30) : TimeSpan.FromSeconds(10) };
 }
 
+/// <summary>
+/// La respuesta de un proveedor externo supera el tope de <see cref="ClientesHttpDeServicio.MaximoDeRespuestaDeProveedor"/> bytes (D16 de <c>asistente-compra-ia</c>): se rechaza sin leer el resto, se haya declarado su largo o
+/// llegue por flujo. Su mensaje nunca lleva nada de la respuesta.
+/// </summary>
+public sealed class RespuestaExternaDemasiadoGrandeException : HttpRequestException
+{
+    public RespuestaExternaDemasiadoGrandeException()
+        : base("La respuesta del proveedor externo supera el tope de tamaño.")
+    {
+    }
+
+    public RespuestaExternaDemasiadoGrandeException(string message)
+        : base(message)
+    {
+    }
+
+    public RespuestaExternaDemasiadoGrandeException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+/// <summary>
+/// Quita de una llamada a un proveedor externo toda cabecera de credencial interna, de reenvío, de actor y de verificación de persona, aunque el llamador las haya puesto: nada interno sale hacia un tercero. El
+/// <c>Authorization</c> sí pasa: en esta cadena no hay ningún manejador que ponga uno interno (ni la credencial de servicio ni el token del usuario), y es por donde el SDK del proveedor manda su propia llave. Las cabeceras de
+/// trazas no las agrega el manejador primario (no propaga el contexto).
+/// </summary>
+internal sealed class SinCabecerasInternasHandler : DelegatingHandler
+{
+    private static readonly string[] Quitadas =
+        [.. CredencialesDeSalidaHandler.CabecerasQueElLlamadorNoPuedeFijar.Where(c => !string.Equals(c, "Authorization", StringComparison.OrdinalIgnoreCase)), "X-Verificacion-De-Persona"];
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        foreach (var cabecera in Quitadas)
+        {
+            request.Headers.Remove(cabecera);
+        }
+
+        return base.SendAsync(request, cancellationToken);
+    }
+}
+
+/// <summary>
+/// Rechaza la respuesta de un proveedor externo de más de <paramref name="maximo"/> bytes: si declara un largo mayor, al recibir las cabeceras; si no, al leer el byte que pasa el tope, también cuando el cuerpo se lee por flujo y no
+/// se carga entero (donde <c>MaxResponseContentBufferSize</c> no aplica).
+/// </summary>
+internal sealed class LimiteDeRespuestaHandler(long maximo) : DelegatingHandler
+{
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var respuesta = await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        if (respuesta.Content.Headers.ContentLength > maximo)
+        {
+            respuesta.Dispose();
+            throw new RespuestaExternaDemasiadoGrandeException();
+        }
+
+        respuesta.Content = new ContenidoLimitado(respuesta.Content, maximo);
+        return respuesta;
+    }
+
+    /// <summary>El contenido de la respuesta leído a través de un flujo que cuenta los bytes; conserva las cabeceras del original.</summary>
+    private sealed class ContenidoLimitado : HttpContent
+    {
+        private readonly HttpContent _original;
+        private readonly long _maximo;
+
+        public ContenidoLimitado(HttpContent original, long maximo)
+        {
+            _original = original;
+            _maximo = maximo;
+            foreach (var cabecera in original.Headers)
+            {
+                Headers.TryAddWithoutValidation(cabecera.Key, cabecera.Value);
+            }
+        }
+
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => SerializeToStreamAsync(stream, context, CancellationToken.None);
+
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context, CancellationToken cancellationToken)
+        {
+            var origen = await CreateContentReadStreamAsync(cancellationToken).ConfigureAwait(false);
+            await using (origen.ConfigureAwait(false))
+            {
+                await origen.CopyToAsync(stream, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        protected override Task<Stream> CreateContentReadStreamAsync() => CreateContentReadStreamAsync(CancellationToken.None);
+
+        protected override async Task<Stream> CreateContentReadStreamAsync(CancellationToken cancellationToken) =>
+            new FlujoLimitado(await _original.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false), _maximo);
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = 0;
+            return false;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _original.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+    }
+
+    /// <summary>Un flujo de solo lectura que falla al pasar el tope de bytes leídos.</summary>
+    private sealed class FlujoLimitado(Stream original, long maximo) : Stream
+    {
+        private long _leidos;
+
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => Contar(original.Read(buffer, offset, count));
+
+        public override int Read(Span<byte> buffer) => Contar(original.Read(buffer));
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) => ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            Contar(await original.ReadAsync(buffer, cancellationToken).ConfigureAwait(false));
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override async ValueTask DisposeAsync()
+        {
+            await original.DisposeAsync().ConfigureAwait(false);
+            await base.DisposeAsync().ConfigureAwait(false);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                original.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+
+        private int Contar(int leidos)
+        {
+            _leidos += leidos;
+            return _leidos > maximo ? throw new RespuestaExternaDemasiadoGrandeException() : leidos;
+        }
+    }
+}
+
 public static class ClientesHttpDeServicio
 {
+    /// <summary>El tope de una respuesta de un proveedor externo: 64 KiB (D16 de <c>asistente-compra-ia</c>).</summary>
+    public const long MaximoDeRespuestaDeProveedor = 64 * 1024;
+
     /// <summary>
     /// Registra un cliente HTTP hacia otro servicio con el plazo, los reintentos solo de operaciones idempotentes y el cortacircuitos
     /// de <c>Microsoft.Extensions.Http.Resilience</c>, y con el manejador de salida que adjunta las credenciales (que queda dentro
@@ -222,6 +400,50 @@ public static class ClientesHttpDeServicio
         return cliente;
     }
 
+    /// <summary>
+    /// Registra un cliente HTTP hacia un <b>proveedor externo</b> (D16 de <c>asistente-compra-ia</c>; CTL-38, SEG-14): el mismo plazo y cortacircuitos que <see cref="AgregarClienteDeServicio"/>, pero <b>sin</b> el manejador de credenciales
+    /// (adjuntaría la credencial interna de servicio a un tercero) ni el del token del usuario, y quitando toda cabecera interna (el <c>Authorization</c> que pone quien llama, la llave del proveedor, sí pasa); <b>sin reintentos</b> aunque <paramref name="opciones"/> los pida; sin seguir redirecciones; sin cookies;
+    /// sin los registros del cliente HTTP (la telemetría de la resiliencia solo anota el evento, nunca el cuerpo ni las cabeceras); sin propagar el contexto de trazas al tercero; y con el tope de
+    /// <see cref="MaximoDeRespuestaDeProveedor"/> bytes en la respuesta, también leída por flujo. El plazo cubre también la lectura del cuerpo cuando se carga entero. Por omisión, es el del proveedor del modelo de lenguaje
+    /// (30 segundos).
+    /// </summary>
+    public static IHttpClientBuilder AgregarClienteDeProveedorExterno(
+        this IServiceCollection servicios,
+        string nombre,
+        Uri direccion,
+        OpcionesDelClienteDeServicio? opciones = null)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        ArgumentException.ThrowIfNullOrWhiteSpace(nombre);
+        ArgumentNullException.ThrowIfNull(direccion);
+        var configuracion = (opciones ?? OpcionesDelClienteDeServicio.ParaLaClase(ClaseDeDependencia.ProveedorDeLlm)) with { ReintentosMaximos = 0 };
+
+        var cliente = servicios.AddHttpClient(nombre, http =>
+        {
+            http.BaseAddress = direccion;
+
+            // El plazo de la resiliencia termina al llegar las cabeceras; este cubre también un cuerpo que llega despacio.
+            http.Timeout = configuracion.Espera;
+        });
+        cliente.RemoveAllLoggers();
+        cliente.AddResilienceHandler($"proveedor-{nombre}", constructor => Configurar(constructor, configuracion));
+        cliente.AddHttpMessageHandler(() => new SinCabecerasInternasHandler());
+        cliente.AddHttpMessageHandler(() => new LimiteDeRespuestaHandler(MaximoDeRespuestaDeProveedor));
+
+        // Sin descompresión automática: el tope cuenta los bytes que llegan, y una respuesta comprimida no puede inflarse por encima de él.
+        cliente.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            AutomaticDecompression = DecompressionMethods.None,
+            ConnectTimeout = TimeSpan.FromSeconds(5),
+
+            // Sin traceparent, tracestate, Request-Id ni baggage: el tercero no recibe identificadores con los que cruzar sus registros con los nuestros.
+            ActivityHeadersPropagator = DistributedContextPropagator.CreateNoOutputPropagator(),
+        });
+        return cliente;
+    }
+
     /// <summary>Reintenta solo lo idempotente: lo que la solicitud declare de sí misma (con clave de idempotencia, sí; <see cref="OpcionesDeLaSolicitudDeServicio.SinReintentos"/>, no) y, si no declara nada, los métodos que el protocolo define así.</summary>
     internal static bool EsIdempotente(HttpRequestMessage solicitud) =>
         solicitud.Options.TryGetValue(OpcionesDeLaSolicitudDeServicio.Idempotente, out var idempotente)
@@ -239,6 +461,7 @@ public static class ClientesHttpDeServicio
     private static bool EsFallaPasajera(Outcome<HttpResponseMessage> resultado) =>
         resultado.Result?.StatusCode != HttpStatusCode.TooManyRequests && HttpClientResiliencePredicates.IsTransient(resultado);
 
+    /// <summary>El plazo, los reintentos (si los hay) y el cortacircuitos comunes de los clientes entre servicios y hacia proveedores externos.</summary>
     private static void Configurar(ResiliencePipelineBuilder<HttpResponseMessage> constructor, OpcionesDelClienteDeServicio opciones)
     {
         constructor.AddTimeout(opciones.Espera);
