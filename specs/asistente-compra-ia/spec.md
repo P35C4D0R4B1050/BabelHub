@@ -1,7 +1,7 @@
 ---
 id: asistente-compra-ia
 titulo: Asistente de compra
-estado: InProgress
+estado: Done
 servicio: E-commerce
 prefijo: ASI
 origen: [RF08, NN04, NN14, NN18]
